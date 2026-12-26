@@ -364,6 +364,11 @@ milestone, que ferais-je ? ». Pour chaque écran, route ou fonction SQL ajouté
 2. **Les tester pour de vrai**, jamais contre la prod ni sur des données réelles : un test qui
    rejoue l'attaque au plus bas niveau possible (pgTAP pour la RLS et les droits, Vitest pour le
    domaine et les cas d'usage, `e2e/` pour un parcours). Une attaque repoussée garde son test.
+   Ce test n'attend aucune valeur que la correction d'une faille ouverte changerait, même une
+   faille que tu viens de consigner : un cas qui en dépend va dans l'issue de la faille, avec la
+   suite à rejouer (le fichier de test et ses étapes). En v0.70.1, `break_check_v0701.test.sql`
+   attendait le compte de 2 dû à la faille #2640 : sa correction l'a fait rougir et la PR #2642 a
+   été renvoyée à Claude (REX v0.70.1, #2645).
 3. **Consigner chaque faille** dans une issue (`bug`, zone, composant, titre qui commence par
    `Security:` si c'en est une). Une faille à régler avant l'ouverture au public reçoit
    `launch-checklist` et `needs-human`, et va dans le milestone dont le nom contient « Sécurité avant
