@@ -105,7 +105,8 @@ function chunks<T>(items: T[], size: number): T[][] {
  *     other page found goes to the admin; never a guess;
  *   - a link once set is never changed here; nothing is deleted. A failure of World Athletics,
  *     Wikidata or the store stops the run with its error, and so do 10 pages in a row without
- *     an athlete (WORLD_ATHLETICS_UNREADABLE).
+ *     an athlete (WORLD_ATHLETICS_UNREADABLE);
+ *   - `onRead` hears the count of pages read as it grows, so a stopped run can still tell it.
  */
 export function updateFromWorldAthletics(ports: {
   worldAthletics: WorldAthleticsSource;
@@ -113,7 +114,10 @@ export function updateFromWorldAthletics(ports: {
   athletes: WorldAthleticsAthleteStore;
 }) {
   return {
-    async execute(input: { season: number }): Promise<WorldAthleticsUpdateSummary> {
+    async execute(input: {
+      season: number;
+      onRead?: (read: number) => void;
+    }): Promise<WorldAthleticsUpdateSummary> {
       const summary: WorldAthleticsUpdateSummary = {
         read: 0,
         linked: 0,
@@ -128,6 +132,7 @@ export function updateFromWorldAthletics(ports: {
         if (page) {
           misses = 0;
           summary.read++;
+          input.onRead?.(summary.read);
           return page;
         }
         if (++misses >= WORLD_ATHLETICS_MISSES_IN_A_ROW) {

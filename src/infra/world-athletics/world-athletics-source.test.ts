@@ -6,6 +6,7 @@ import { robotsAllows } from "./robots";
 import {
   createWorldAthleticsSource,
   WORLD_ATHLETICS_INTERVAL_MS,
+  WORLD_ATHLETICS_RETRY_DELAYS_MS,
   WORLD_ATHLETICS_SITE,
   WORLD_ATHLETICS_USER_AGENT,
 } from "./world-athletics-source";
@@ -102,6 +103,95 @@ describe("createWorldAthleticsSource", () => {
     const { source, sent } = site({});
     expect(await source.readPage("../account")).toBeNull();
     expect(sent).toHaveLength(0);
+  });
+});
+
+/**
+ * A site whose requests go wrong as listed, in order: "network" (fetch rejects), "body" (the
+ * answer is cut while read), a status, then 200 once the list is over. robots.txt always answers.
+ */
+function flakySite(...failures: ("network" | "body" | number)[]) {
+  let clock = 0;
+  let inFlight = 0;
+  let overlapped = false;
+  const sent: number[] = [];
+  const fetch = (async (url: string) => {
+    overlapped ||= inFlight > 0;
+    inFlight++;
+    try {
+      await Promise.resolve();
+      if (url.endsWith("/robots.txt")) return new Response(ROBOTS);
+      sent.push(clock);
+      const failure = failures.shift();
+      if (failure === "network") throw new TypeError("fetch failed");
+      if (failure === "body") {
+        return new Response(
+          new ReadableStream({
+            start: (controller) => controller.error(new DOMException("timed out", "TimeoutError")),
+          }),
+        );
+      }
+      return new Response(WORLD_ATHLETICS_PAGE, { status: failure ?? 200 });
+    } finally {
+      inFlight--;
+    }
+  }) as typeof globalThis.fetch;
+  return {
+    sent,
+    overlapped: () => overlapped,
+    source: createWorldAthleticsSource({
+      fetch,
+      now: () => clock,
+      sleep: async (ms) => {
+        clock += ms;
+      },
+    }),
+  };
+}
+
+describe("createWorldAthleticsSource, when the network fails", () => {
+  it.each(["network", "body"] as const)(
+    "tries again after a %s failure, waiting longer than the usual 2 s",
+    async (failure) => {
+      const { source, sent } = flakySite(failure, failure);
+
+      const page = await source.readPage("14000001");
+
+      expect(page).toMatchObject({ id: "14000001" });
+      expect(sent).toHaveLength(3);
+      expect(sent[1] - sent[0]).toBe(WORLD_ATHLETICS_RETRY_DELAYS_MS[0]);
+      expect(sent[2] - sent[1]).toBe(WORLD_ATHLETICS_RETRY_DELAYS_MS[1]);
+      expect(Math.min(...WORLD_ATHLETICS_RETRY_DELAYS_MS)).toBeGreaterThan(
+        WORLD_ATHLETICS_INTERVAL_MS,
+      );
+    },
+  );
+
+  it("stops after 2 new tries", async () => {
+    const { source, sent } = flakySite("network", "network", "network");
+    await expect(source.readPage("14000001")).rejects.toMatchObject({
+      code: "WORLD_ATHLETICS_UNAVAILABLE",
+      cause: "network: fetch failed",
+    });
+    expect(sent).toHaveLength(3);
+  });
+
+  it.each([429, 403])("never tries again after an HTTP %i, even on a retry", async (status) => {
+    const { source, sent } = flakySite("network", status);
+    await expect(source.readPage("14000001")).rejects.toMatchObject({ cause: `HTTP ${status}` });
+    expect(sent).toHaveLength(2);
+  });
+
+  it("keeps one request at a time, 2 s apart at least, new tries included", async () => {
+    const { source, sent, overlapped } = flakySite("network");
+
+    await Promise.all([source.readPage("14000001"), source.readPage("14000002")]);
+
+    expect(overlapped()).toBe(false);
+    expect(sent).toHaveLength(3);
+    for (let i = 1; i < sent.length; i++) {
+      expect(sent[i] - sent[i - 1]).toBeGreaterThanOrEqual(WORLD_ATHLETICS_INTERVAL_MS);
+    }
   });
 });
 
