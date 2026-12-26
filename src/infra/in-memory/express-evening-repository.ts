@@ -10,9 +10,12 @@ type Competition = {
   slug: string;
   name: string;
   startsOn: string;
+  venue?: ExpressEvening["venue"];
   events: ExpressCandidateEvent[];
 };
-type Stored = Omit<ExpressEvening, "candidates" | "competitionName"> & { competitionSlug: string };
+type Stored = Omit<ExpressEvening, "candidates" | "competitionName" | "venue"> & {
+  competitionSlug: string;
+};
 
 /**
  * Test double of the ExpressEveningRepository port: one store, a session per player. Same checks
@@ -38,6 +41,7 @@ export function createInMemoryExpressEveningStore(
       lockAt,
       events,
       competitionName: competition.name,
+      venue: competition.venue ?? "outdoor",
       candidates: structuredClone(competition.events),
     };
   };

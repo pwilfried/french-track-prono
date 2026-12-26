@@ -5,7 +5,8 @@ import type {
   ExpressEveningRepository,
   ExpressRefusal,
 } from "@/application/manager-express-admin";
-import type { DisciplineFamily } from "@/domain/discipline";
+import type { CompetitionVenue } from "@/domain/competition";
+import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
 
 /** The error codes of 20261224060000_manager_express_evenings.sql. */
 const REFUSALS: Record<string, ExpressRefusal> = {
@@ -26,7 +27,7 @@ type EveningRow = {
   event_count: number;
   published_at: string | null;
   lock_at: string | null;
-  competitions: { name: string; starts_on: string };
+  competitions: { name: string; starts_on: string; venue: CompetitionVenue };
 };
 
 type CandidateRow = {
@@ -34,9 +35,64 @@ type CandidateRow = {
   discipline: string;
   gender: "F" | "M" | "X";
   starts_at: string;
-  disciplines: { family: DisciplineFamily } | null;
-  entries: { athlete_id: string; season_best: string | null; athletes: { name: string } }[];
+  disciplines: { family: DisciplineFamily; unit: MarkUnit; lower_is_better: boolean } | null;
+  event_odds: { athlete_id: string | null; odds: number | string }[];
+  entries: {
+    athlete_id: string;
+    season_best: string | null;
+    athletes: {
+      name: string;
+      athlete_records: {
+        discipline: string;
+        kind: string;
+        surface: "outdoor" | "indoor";
+        mark: string;
+      }[];
+    };
+  }[];
 };
+
+/**
+ * An event with its entrants and what prices them: their odds and their marks of the discipline.
+ * The SB of the start list stands for a missing one, on the surface of the competition.
+ */
+function candidateOf(c: CandidateRow, venue: CompetitionVenue) {
+  // numeric columns come back as text.
+  const oddsOf = (athleteId: string | null) => {
+    const row = c.event_odds.find((o) => o.athlete_id === athleteId);
+    return row ? Number(row.odds) : null;
+  };
+  return {
+    eventId: c.id,
+    discipline: c.discipline,
+    gender: c.gender,
+    family: c.disciplines?.family ?? null,
+    unit: c.disciplines?.unit ?? "time",
+    lowerIsBetter: c.disciplines?.lower_is_better ?? true,
+    otherOdds: oddsOf(null),
+    startsAt: iso(c.starts_at)!,
+    entrants: c.entries
+      .map((en) => {
+        const marks = (surface: "outdoor" | "indoor") => {
+          const of = (kind: "pr" | "sb") =>
+            en.athletes.athlete_records.find(
+              (r) => r.discipline === c.discipline && r.surface === surface && r.kind === kind,
+            )?.mark ?? null;
+          const listed = surface === venue ? en.season_best || null : null;
+          return { sb: of("sb") ?? listed, pb: of("pr") };
+        };
+        return {
+          athleteId: en.athlete_id,
+          name: en.athletes.name,
+          seasonBest: en.season_best || null,
+          odds: oddsOf(en.athlete_id),
+          outdoor: marks("outdoor"),
+          indoor: marks("indoor"),
+        };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, "fr")),
+  };
+}
 
 const iso = (at: string | null) => (at === null ? null : new Date(at).toISOString());
 
@@ -68,7 +124,7 @@ export function createSupabaseExpressEveningRepository(
       const evening = await client
         .from("express_evenings")
         .select(
-          "id, competition_id, budget, event_count, published_at, lock_at, competitions!inner(name, starts_on)",
+          "id, competition_id, budget, event_count, published_at, lock_at, competitions!inner(name, starts_on, venue)",
         )
         .eq("id", id)
         .returns<EveningRow[]>()
@@ -96,7 +152,7 @@ export function createSupabaseExpressEveningRepository(
         client
           .from("events")
           .select(
-            "id, discipline, gender, starts_at, disciplines(family), entries(athlete_id, season_best, athletes(name))",
+            "id, discipline, gender, starts_at, disciplines(family, unit, lower_is_better), event_odds(athlete_id, odds), entries(athlete_id, season_best, athletes(name, athlete_records(discipline, kind, surface, mark)))",
           )
           .eq("competition_id", row.competition_id)
           .order("starts_at")
@@ -107,6 +163,7 @@ export function createSupabaseExpressEveningRepository(
       return {
         id: row.id,
         competitionName: row.competitions.name,
+        venue: row.competitions.venue,
         budget: row.budget,
         eventCount: row.event_count,
         publishedAt: iso(row.published_at),
@@ -117,20 +174,7 @@ export function createSupabaseExpressEveningRepository(
             .filter((p) => p.event_id === e.event_id)
             .map((p) => ({ athleteId: p.athlete_id, price: p.price })),
         })),
-        candidates: candidates.data.map((c) => ({
-          eventId: c.id,
-          discipline: c.discipline,
-          gender: c.gender,
-          family: c.disciplines?.family ?? null,
-          startsAt: iso(c.starts_at)!,
-          entrants: c.entries
-            .map((en) => ({
-              athleteId: en.athlete_id,
-              name: en.athletes.name,
-              seasonBest: en.season_best || null,
-            }))
-            .sort((a, b) => a.name.localeCompare(b.name, "fr")),
-        })),
+        candidates: candidates.data.map((c) => candidateOf(c, row.competitions.venue)),
       };
     },
 

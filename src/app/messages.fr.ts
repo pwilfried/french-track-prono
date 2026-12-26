@@ -5581,6 +5581,14 @@ export const messages = {
     keep: (name: string) => `Retenir ${name}`,
     price: (name: string) => `Prix de ${name} (crédits)`,
     seasonBest: (mark: string) => `SB ${mark}`,
+    suggest: "Proposer les prix",
+    suggestHint:
+      "D'après les cotes de l'épreuve, sinon la SB puis la PB. Tu peux modifier chaque prix.",
+    suggested: (n: number) => `${n} prix ${n <= 1 ? "proposé" : "proposés"}.`,
+    typedKept: (n: number) => `${n} prix déjà ${n <= 1 ? "saisi, gardé" : "saisis, gardés"}.`,
+    replaceTyped: (n: number) => (n <= 1 ? "Le remplacer aussi" : "Les remplacer aussi"),
+    withoutMark: (n: number) => `${athletesCount(n)} sans marque : prix à saisir.`,
+    noMark: "Sans marque : prix à saisir",
     noEntrant: "Aucun engagé dans cette épreuve : importe d'abord sa liste de départ.",
     check: "Vérification",
     counts: (within: number, over: number, budget: number) =>
