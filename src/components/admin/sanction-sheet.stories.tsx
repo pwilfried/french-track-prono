@@ -42,10 +42,10 @@ export const OwnReason: Story = {
     const field = ui.getByRole("textbox", { name: "Motif" });
     await userEvent.clear(field);
     await expect(ui.getByText("Choisis ou écris un motif.")).toBeVisible();
-    await expect(ui.getByRole("button", { name: "Suspendre 7 jours" })).toBeDisabled();
+    await expect(ui.getByRole("button", { name: "Suspendre 7\u00a0jours" })).toBeDisabled();
     await expect(field).toHaveAttribute("maxlength", "200");
     await userEvent.type(field, " Nom de ligue déplacé ");
-    await userEvent.click(ui.getByRole("button", { name: "Suspendre 7 jours" }));
+    await userEvent.click(ui.getByRole("button", { name: "Suspendre 7\u00a0jours" }));
     await expect(args.onSubmit).toHaveBeenCalledWith("Nom de ligue déplacé", "7_days");
   },
 };
