@@ -1,10 +1,10 @@
 -- pgTAP: the feed of a Manager league and the badge moments (#875). A participant reads the
 -- athletes won at each reveal, the duels once scored and the badges of the league; someone
 -- outside reads nothing. Nobody writes a moment directly; a player publishes only a badge level
--- they hold, under its own key, once.
+-- they hold, under its own key, once, and nothing while they are suspended (#2674).
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(12);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('f8750000-0000-0000-0000-000000000001', 'home@example.test'),
@@ -126,6 +126,29 @@ select is(
   'someone outside the Manager league reads an empty feed');
 select is((select count(*) from manager_moments), 0::bigint,
   'someone outside the Manager league reads none of its moments');
+
+-- A suspended player keeps their badges but tells nothing to the others (#2674): no error, since
+-- the app calls the function by itself once the celebration is seen.
+reset role;
+insert into player_sanctions (user_id, kind, reason, ends_at)
+values ('f8750000-0000-0000-0000-000000000001', 'suspension', 'Motif', now() + interval '7 days');
+select set_config('request.jwt.claims',
+  json_build_object('sub', 'f8750000-0000-0000-0000-000000000001', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+set local role authenticated;
+select lives_ok($$ select raise_my_badge_levels('[{"badge": "foudre", "level": "gold"}]') $$,
+  'suspended: a badge level won is still stored');
+select is(
+  publish_my_badge_moments(jsonb_build_array(jsonb_build_object(
+    'key', 'badge:f8750000-0000-0000-0000-000000000001:foudre:gold',
+    'badge', 'foudre', 'level', 'gold'))),
+  0, 'suspended: publishing a badge adds no moment, without an error');
+reset role;
+select is(
+  (select array[(select count(*) from league_moments m where m.league_id = ctx.league
+                   and m.data ->> 'level' = 'gold'),
+                (select count(*) from manager_moments m where m.league_id = ctx.manager
+                   and m.data ->> 'level' = 'gold')] from ctx),
+  array[0, 0]::bigint[], 'suspended: neither feed tells the badge');
 
 select * from finish();
 rollback;
