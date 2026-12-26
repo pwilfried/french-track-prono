@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { ReportQueue } from "@/components/admin/report-queue";
 import type { ActionNotice } from "@/components/admin/undo-notice";
+import { useUndoExpiry } from "@/components/admin/use-admin-action";
 import type { ReportDecision } from "@/domain/report-queue";
 import { reportError } from "@/lib/report-error";
 
@@ -12,8 +13,6 @@ import { decideReportAction, undoReportAction } from "./actions";
 import type { QueueView } from "./card";
 
 const text = messages.adminReports;
-/** How long « Annuler » stays after a decision; the Historique offers it afterwards. */
-const UNDO_MS = 10_000;
 
 /** The queue as the admin goes through it: each decision brings the next report (#1925). */
 export function ReportsQueue({
@@ -32,11 +31,7 @@ export function ReportsQueue({
   const [notice, setNotice] = useState<ActionNotice | null>(null);
   const { report } = queue;
 
-  useEffect(() => {
-    if (!notice || !("line" in notice)) return;
-    const timer = setTimeout(() => setNotice(null), UNDO_MS);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  useUndoExpiry(notice, setNotice);
 
   const run = (work: () => Promise<{ notice: ActionNotice; queue?: QueueView }>) =>
     start(async () => {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { AdminList, type AdminListProps } from "./admin-list";
 
@@ -189,6 +189,18 @@ export const WithPages: Story = {
     const links = within(canvasElement).getAllByRole("link", { name: "Ouvrir Étoile de Sceaux" });
     await expect(links[0]).toHaveAttribute("href", "/admin/clubs/1");
     await expect(within(canvasElement).queryByRole("checkbox")).toBeNull();
+  },
+};
+
+/** Opened on a search and a chip, which the page follows (#1326). */
+export const OpenedOnAView: Story = {
+  args: { defaultQuery: "sceaux", defaultFilter: "pending", onView: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("searchbox")).toHaveValue("sceaux");
+    await expect(canvas.getByText("1–1 sur 1")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: /^Tous/ }));
+    await expect(args.onView).toHaveBeenLastCalledWith({ query: "sceaux", filter: "all" });
   },
 };
 

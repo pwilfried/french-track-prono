@@ -162,6 +162,13 @@ const WORST: Due[] = [
   },
   // #1262: « Sabotage », with the longest event and league.
   { kind: "sabotaged", evening: "e", ref: "l1:e1:u1", payload: { ...league, event: finalOf } },
+  // #1326: a league with a new admin, told to them and to the former one.
+  ...[true, false].map((named) => ({
+    kind: "league_admin",
+    evening: "e",
+    ref: "a1",
+    payload: { ...league, pseudo: PSEUDO, named },
+  })),
   // #1284: the admin alert, in its three cases, with the longest event and competition.
   ...[
     { no_start_list: true, no_odds: true },
@@ -532,6 +539,19 @@ describe("what each notification says (#1093, #1982)", () => {
       expect(t).toContain("Gazelle");
       expect(t).not.toMatch(/[Tt]on équipe/);
     }
+  });
+
+  it("tells the new admin of a league and the former one, with the league (#1326)", () => {
+    const payload = { ...league, league_name: "Les Lièvres", pseudo: "Gazelle", named: true };
+    const named = { kind: "league_admin", evening: "e", ref: "a1", payload };
+    expect(notificationOf(named, now)).toMatchObject({ url: "/ligues/l1", tag: "league_admin-a1" });
+    for (const t of texts(named)) {
+      expect(t).toMatch(/ · Les Lièvres$/);
+      expect(t).not.toContain("Gazelle");
+    }
+    const former = { ...named, payload: { ...payload, named: false } };
+    expect(notificationOf(former, now)).toMatchObject({ url: "/ligues/l1" });
+    for (const t of texts(former)) expect(t).toMatch(/Gazelle.* · Les Lièvres$/);
   });
 
   it("tells the opening of the mercato with the end of the first round and the catalogue link (#1437)", () => {

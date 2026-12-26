@@ -7,6 +7,7 @@ import type { PlayerCounts } from "@/application/player-moderation";
 import { messages } from "@/app/messages.fr";
 import { Bib } from "@/components/game/bib";
 import { AdminList, type ListColumn } from "@/components/admin/admin-list";
+import { StatusDot } from "@/components/admin/status-dot";
 import { PlayerSearch } from "@/components/admin/player-search";
 import { isEmailSearch, PLAYERS_PAGE, type PlayerFilter } from "@/domain/player-search";
 import { reportError } from "@/lib/report-error";
@@ -29,16 +30,7 @@ function PlayerStatus({ player }: { player: PlayerRow }) {
       </span>
     );
   return (
-    <span
-      className={
-        player.suspended
-          ? "inline-flex items-center gap-1.5 font-semibold text-muted-foreground"
-          : "inline-flex items-center gap-1.5 font-semibold text-accent-text"
-      }
-    >
-      <span aria-hidden="true" className="size-2 rounded-full bg-current" />
-      {player.suspended ? text.blocked : text.reported}
-    </span>
+    <StatusDot label={player.suspended ? text.blocked : text.reported} urgent={!player.suspended} />
   );
 }
 

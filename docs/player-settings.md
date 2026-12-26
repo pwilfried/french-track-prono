@@ -62,7 +62,7 @@ jouée reste expliquée sur la page de la ligue. La coupure publie une annonce.
 | `admin_set_fun_facts_enabled`, `admin_save_fun_fact` | Carte « Le saviez-vous ? » (texte libre de l'admin : ses chiffres ne suivent pas le barème) |
 | `admin_save_club`, `admin_save_race_meeting` | Données (clubs, meetings), pas de règle |
 | `admin_set_athlete_discipline`, `admin_set_athlete_record`, `admin_set_competition_athlete`, `admin_set_performances` | Données sportives, pas de règle |
-| `admin_set_player_blocked` (retirée, #1324), `admin_suspend_player`, `admin_warn_player`, `admin_lift_suspension`, `admin_set_suggestion_status`, `admin_set_trophy_witness` | Modération et vitrine, pas de valeur dans un texte |
+| `admin_set_player_blocked` (retirée, #1324), `admin_suspend_player`, `admin_warn_player`, `admin_lift_suspension`, `admin_set_league_admin`, `admin_set_suggestion_status`, `admin_set_trophy_witness` | Modération et vitrine, pas de valeur dans un texte |
 | Rappels (`save_reminder_settings`), trophées, podcast | Heure ou présence des envois, aucune valeur dans un texte |
 
 ## Valeurs fixes (pas des réglages)

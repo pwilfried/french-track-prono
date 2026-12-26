@@ -4537,6 +4537,7 @@ export const messages = {
       warnings: "avertissements",
       pseudo: "pseudo",
       league: "ligue",
+      league_admin: "admin de la ligue",
       reports: "signalements",
       hidden: "message du fil",
     } as Record<string, string>,
@@ -8867,43 +8868,38 @@ export const messages = {
   },
   adminLeagues: {
     title: "Ligues",
-    subtitle: "Toutes les ligues ; chaque action est notée dans l'historique.",
-    summary: (total: number, publicCount: number, reported: number) =>
-      `${total} ${total <= 1 ? "ligue" : "ligues"}, ${publicCount} ${publicCount <= 1 ? "publique" : "publiques"}, ${reported} ${reported <= 1 ? "signalée" : "signalées"}`,
+    subtitle: "Toutes les ligues ; chaque action est notée dans l'Historique.",
+    summary: (total: number, publicCount: number) =>
+      `${total} ${total <= 1 ? "ligue" : "ligues"} de pronos, ${publicCount} ${publicCount <= 1 ? "publique" : "publiques"}`,
     listLabel: "Ligues",
     searchLabel: "Chercher une ligue",
-    searchPlaceholder: "Nom de la ligue ou créateur",
+    searchPlaceholder: "Nom de la ligue ou son admin",
     filter: {
       all: "Toutes",
+      idle: "Admin inactif",
       reported: "Signalées",
-      public: "Publiques",
-      private: "Privées",
-      empty: "Vides",
     },
+    /** Under the title: what « Admin inactif » means (#1326). */
+    idleHelp:
+      "« Admin inactif » : l'admin de la ligue garde son compte mais ne vient plus depuis 30 jours. Ouvre la ligue pour lui donner un nouvel admin.",
+    noLeague: "Aucune ligue avec ce filtre.",
     column: {
       name: "Ligue",
       kind: "Type",
-      owner: "Créateur",
+      owner: "Admin",
       members: "Membres",
-      reports: "Signalements",
+      status: "À voir",
       created: "Créée le",
     },
     public: "Publique",
     private: "Privée",
     noOwner: "Compte supprimé",
     members: (n: number, capacity: number) => `${n} / ${capacity} membres`,
-    reports: (n: number) => `${n} ${n <= 1 ? "signalement" : "signalements"}`,
-    noReport: "—",
-    created: (date: string, owner: string) => `Créée par ${owner} le ${date}`,
-    competitions: "Compétitions",
-    noCompetition: "Aucune compétition pour l'instant.",
-    moderationTitle: (n: number) => `${n} ${n <= 1 ? "signalement" : "signalements"} à traiter`,
-    renameLabel: "Nouveau nom",
-    rename: "Renommer",
-    renamed: "Ligue renommée.",
-    dismiss: "Ignorer",
-    dismissed: "Signalements effacés.",
-    remove: "Supprimer…",
+    /** « Privée, 11 membres », on the card of a phone. */
+    card: (isPublic: boolean, n: number) =>
+      `${isPublic ? "Publique" : "Privée"}, ${n} ${n <= 1 ? "membre" : "membres"}`,
+    idle: "Admin inactif",
+    reported: "Signalée",
     removeMany: "Supprimer",
     removeTitle: (count: number, name?: string) =>
       name
@@ -8916,18 +8912,72 @@ export const messages = {
     dismissMany: "Ignorer les signalements",
     dismissedCount: (n: number) =>
       n <= 1 ? "Signalements effacés." : `Signalements effacés sur ${n} ligues.`,
-    membersTitle: "Classement et membres",
-    membersLoading: "Chargement des membres…",
-    owner: "Créateur",
-    points: pts,
-    rank: (n: number) => ordinal(n),
-    /** Instead of the points of a member out of the ranking (#1316). */
-    excluded: "Exclu du classement",
-    removeMember: (pseudo: string) => `Retirer ${pseudo}`,
-    removeMemberTitle: (pseudo: string) => `Retirer ${pseudo} de la ligue ?`,
-    removeMemberBody: "Il pourra la rejoindre à nouveau s'il a le code ou si elle est publique.",
-    removeMemberSubmit: "Retirer",
-    memberRemoved: "Membre retiré.",
+    /** The file of a league (#1326, mock-up boards/1323). */
+    file: {
+      back: "Ligues",
+      kicker: (isPublic: boolean, created: string, closed: boolean) =>
+        `Ligue de pronos ${isPublic ? "publique" : "privée"}, créée le ${created}${closed ? ", clôturée" : ""}`,
+      stats: {
+        members: (n: number) => (n <= 1 ? "membre" : "membres"),
+        active: (n: number) => (n <= 1 ? "actif en 30 jours" : "actifs en 30 jours"),
+        jokers: (n: number) => (n <= 1 ? "joker" : "jokers"),
+      },
+      competitions: "Compétitions",
+      noCompetition: "Aucune compétition pour l'instant.",
+      membersTitle: "Membres, par points",
+      more: (n: number) => `Voir ${n} de plus`,
+      points: pts,
+      rank: ordinal,
+      /** Instead of the points of a member out of the ranking (#1316). */
+      excluded: "Exclu du classement",
+      admin: "admin de la ligue",
+      suspended: "suspendu",
+      /** « actif hier », « actif il y a 3 j ». */
+      active: (since: string) => `actif ${since.toLowerCase()}`,
+      inactive: (days: number) => `inactif depuis ${days} j`,
+      removeMember: (pseudo: string) => `Retirer ${pseudo}`,
+      removeMemberTitle: (pseudo: string) => `Retirer ${pseudo} de la ligue ?`,
+      removeMemberBody:
+        "Ses points et sa place restent dans la ligue. Retour possible avec le code, ou si la ligue est publique.",
+      removeMemberSubmit: "Retirer",
+      memberRemoved: "Membre retiré.",
+      actions: "Actions",
+      pending: "En cours…",
+      rename: "Renommer",
+      renameLabel: "Nouveau nom",
+      renameSubmit: "Enregistrer le nom",
+      renamed: "Ligue renommée.",
+      close: "Clôturer la saison",
+      closeTitle: (name: string) => `Clôturer « ${name} » ?`,
+      closeBody:
+        "Le classement est figé, plus aucun prono ni joker dans la ligue. Tu peux la rouvrir ensuite.",
+      closeSubmit: "Clôturer",
+      closed: "Saison clôturée.",
+      reopen: "Rouvrir la ligue",
+      reopenTitle: (name: string) => `Rouvrir « ${name} » ?`,
+      reopenBody:
+        "Les membres jouent à nouveau dans la ligue. Les trophées donnés à la clôture sont repris, puis redonnés à la prochaine.",
+      reopenSubmit: "Rouvrir",
+      reopened: "Ligue rouverte.",
+      remove: "Supprimer",
+      /** The admin of the league does not come any more: the machine proposes, one tap does it. */
+      handover: {
+        title: (days: number) => `Admin inactif depuis ${days} ${days <= 1 ? "jour" : "jours"}`,
+        body: (pseudo: string, since: string) =>
+          `${pseudo} ne vient plus depuis le ${since}. Dans la ligue, personne ne peut clôturer la saison ni changer le code d'invitation.`,
+        proposed: "Proposé : le membre le plus actif",
+        name: (pseudo: string, activity: string) => `Désigner ${pseudo} (${activity})`,
+        naming: "Désignation en cours…",
+        predictions: (n: number) => `${n} ${n <= 1 ? "prono" : "pronos"} en 30 jours`,
+        other: "Choisir un autre membre",
+        others: "Autres membres actifs",
+        note: (pseudo: string) =>
+          `Une notification prévient les deux, s'ils les ont activées. ${pseudo} reste membre de la ligue.`,
+        none: "Personne à proposer : aucun autre membre n'est venu depuis 30 jours, ou il est suspendu. Tu peux clôturer la saison ou supprimer la ligue ci-dessous.",
+        done: (pseudo: string) => `${pseudo} est admin de la ligue.`,
+        undone: "Désignation annulée.",
+      },
+    },
     /** The two games, in the URL (#1213). */
     tabsLabel: "Jeu",
     tabs: { predictions: "Pronos", manager: "Manager" },
@@ -9626,6 +9676,9 @@ export const messages = {
     CLUB_UNDO_CHANGED: "Trop tard pour annuler : le club a changé depuis. Défais-le à la main.",
     MERCATO_RERUN_FAILED:
       "La clôture du tour a échoué : rien n'a changé dans la ligue. Transmets le code ci-dessous.",
+    LEAGUE_ADMIN_ACTIVE: "Rien à faire : l'admin de cette ligue est actif.",
+    LEAGUE_HEIR_REFUSED:
+      "Ce membre est suspendu ou ne vient plus depuis 30 jours. Choisis-en un autre.",
     LEAGUE_OWNER_STAYS:
       "Le créateur ne se retire pas : il passe la main, ou supprime la ligue entière.",
     RANKING_UNAVAILABLE:
