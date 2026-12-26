@@ -830,7 +830,8 @@ Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (
   est engagé et corrections de l'admin. Un compte remis à 0 sur la fiche l'emporte sur la compétition
   du jeu de la même saison et du même niveau ; une correction faite pendant la saison donne le même
   résultat une fois la saison finie (`athlete_race_adjustments.with_game` retient si la fiche
-  comptait les compétitions du jeu à la saisie) ; une saison à venir ne compte pas (#2628).
+  comptait les compétitions du jeu à la saisie) ; une saison à venir ne compte pas (#2628). Il
+  reste à 0 quand la même course arrive ensuite par l'autre voie (#2640, « Courses par athlète »).
   Sa première Ligue de diamant le rend éligible sans autre
   action. L'écran Cotes le range à part (« Filtres » › Sans grande course). L'admin peut toujours
   lui donner un prix à la main sur sa fiche ; ce prix reste. Le Manager express n'est pas concerné.
@@ -851,7 +852,10 @@ Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (
   liste de départ du même meeting (même nom, même jour), jamais l'inverse. Le RP et le SB lus dans
   un PDF sont proposés sur la fiche (`athlete_record_proposals`), écrits seulement si l'admin les
   reprend. Comptes par saison du jeu et par niveau (`athlete_race_counts`) : meetings passés, plus
-  les engagés des compétitions du jeu de la saison en cours ; l'admin corrige un compte sur la
+  les engagés des compétitions du jeu de la saison en cours. Un meeting importé et une compétition
+  du jeu de même niveau, tenu un des jours de celle-ci, sont une seule course pour l'athlète : dans
+  la fiche, les prix en lot et la participation (`private.athlete_game_races`, #2640) ; deux vraies
+  courses du même niveau aux mêmes dates ne se distinguent donc pas. L'admin corrige un compte sur la
   fiche (0 à 30), l'écart est gardé à part (`athlete_race_adjustments`). Règles de lecture dans
   `src/domain/race-history.ts`. La fusion de deux athlètes garde les courses du doublon.
 
