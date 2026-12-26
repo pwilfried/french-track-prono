@@ -1,0 +1,181 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-25T21:30:00Z"
+ },
+ "title": "Profil joueur, trois pistes d'identité",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 900,
+   "title": "Piste 1. Ton athlète (conseillée)",
+   "is_interactive": true
+  },
+  "ProfilActuel.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 900,
+   "title": "Aujourd'hui"
+  },
+  "ProfilMaillot.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 900,
+   "title": "Piste 2. Ton maillot"
+  },
+  "ProfilCarte.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 900,
+   "title": "Piste 3. Ta carte"
+  },
+  "ClassementActuel.dc.html": {
+   "x": 0,
+   "y": 1400,
+   "w": 390,
+   "h": 870,
+   "title": "Aujourd'hui"
+  },
+  "Classement.dc.html": {
+   "x": 470,
+   "y": 1400,
+   "w": 390,
+   "h": 870,
+   "title": "Piste 1. Ton athlète"
+  },
+  "ClassementMaillot.dc.html": {
+   "x": 940,
+   "y": 1400,
+   "w": 390,
+   "h": 870,
+   "title": "Piste 2. Ton maillot"
+  },
+  "ClassementCarte.dc.html": {
+   "x": 1410,
+   "y": 1400,
+   "w": 390,
+   "h": 870,
+   "title": "Piste 3. Ta carte"
+  },
+  "Tenue.dc.html": {
+   "x": 0,
+   "y": 2700,
+   "w": 390,
+   "h": 844,
+   "title": "Ma tenue (à essayer)",
+   "is_interactive": true
+  },
+  "TenueAnimal.dc.html": {
+   "x": 470,
+   "y": 2700,
+   "w": 390,
+   "h": 844,
+   "title": "Choisir son animal, clair",
+   "is_interactive": true
+  },
+  "TenueAccessoire.dc.html": {
+   "x": 940,
+   "y": 2700,
+   "w": 390,
+   "h": 844,
+   "title": "Choisir un accessoire",
+   "is_interactive": true
+  },
+  "Debloque.dc.html": {
+   "x": 1410,
+   "y": 2700,
+   "w": 390,
+   "h": 844,
+   "title": "Un animal débloqué"
+  },
+  "ProfilClair.dc.html": {
+   "x": 0,
+   "y": 3700,
+   "w": 390,
+   "h": 900,
+   "title": "Profil, clair"
+  },
+  "ProfilNouveau.dc.html": {
+   "x": 470,
+   "y": 3700,
+   "w": 390,
+   "h": 900,
+   "title": "Nouveau joueur"
+  },
+  "Tenue320.dc.html": {
+   "x": 940,
+   "y": 3700,
+   "w": 320,
+   "h": 844,
+   "title": "Ma tenue, petit téléphone",
+   "is_interactive": true
+  },
+  "Classement320.dc.html": {
+   "x": 1410,
+   "y": 3700,
+   "w": 320,
+   "h": 870,
+   "title": "Classement, petit téléphone, clair"
+  },
+  "Perso.dc.html": {
+   "x": 1900,
+   "y": 2700,
+   "w": 120,
+   "h": 150,
+   "title": "Le personnage (composant)"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "ProfilActuel.dc.html",
+  "ProfilMaillot.dc.html",
+  "ProfilCarte.dc.html",
+  "ClassementActuel.dc.html",
+  "Classement.dc.html",
+  "ClassementMaillot.dc.html",
+  "ClassementCarte.dc.html",
+  "Tenue.dc.html",
+  "TenueAnimal.dc.html",
+  "TenueAccessoire.dc.html",
+  "Debloque.dc.html",
+  "ProfilClair.dc.html",
+  "ProfilNouveau.dc.html",
+  "Tenue320.dc.html",
+  "Classement320.dc.html",
+  "Perso.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -300,
+   "text": "Le profil, aujourd'hui et trois pistes",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t2": {
+   "x": 0,
+   "y": 1130,
+   "text": "Les mêmes pistes au classement",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "t3": {
+   "x": 0,
+   "y": 2430,
+   "text": "La piste 1 en détail",
+   "kind": "title1",
+   "maxW": 1800
+  }
+ },
+ "designSystems": []
+}
