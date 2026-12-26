@@ -12,6 +12,7 @@ type Row = {
   ends_at: string | null;
   running: boolean;
   read: boolean;
+  new_pseudo: string | null;
 };
 
 /** The client must carry the player's session: a player reads only their own sanctions. */
@@ -28,6 +29,7 @@ export function createSupabaseSanctionRepository(client: SupabaseClient): Sancti
         endsAt: row.ends_at === null ? null : new Date(row.ends_at),
         running: row.running,
         read: row.read,
+        newPseudo: row.new_pseudo,
       }));
     },
 

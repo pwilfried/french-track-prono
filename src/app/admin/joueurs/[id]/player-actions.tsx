@@ -12,16 +12,15 @@ import {
   GAME_DANGER_BUTTON,
   GAME_OUTLINE_BUTTON,
 } from "@/components/game/game-buttons";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { SuspensionLength } from "@/domain/player-suspension";
-import { PSEUDO_MAX_LENGTH, suggestedPseudo } from "@/domain/profile";
 import { reportError } from "@/lib/report-error";
 import { cn } from "@/lib/utils";
 
 import {
   deletePlayerAction,
+  dismissPseudoReportsAction,
   liftSuspensionAction,
-  renamePlayerAction,
+  replacePseudoAction,
   signPlayerOutAction,
   suspendPlayerAction,
   undoSanctionAction,
@@ -103,7 +102,16 @@ function NoticeBanner({
 }
 
 /** The actions of the tab « Modération » (#1324): what can be undone runs without a confirmation. */
-export function ModerationActions({ player, suspended }: { player: Target; suspended: boolean }) {
+export function ModerationActions({
+  player,
+  suspended,
+  pseudoReported,
+}: {
+  player: Target;
+  suspended: boolean;
+  /** Reports on the pseudo wait (#2388): replaced, or nothing to blame. */
+  pseudoReported: boolean;
+}) {
   const { pending, notice, setNotice, run } = useFileAction();
   const [sheet, setSheet] = useState<"suspend" | "remove" | "rename" | null>(null);
   const open = (next: typeof sheet) => {
@@ -141,12 +149,24 @@ export function ModerationActions({ player, suspended }: { player: Target; suspe
           }
         />
       )}
+      {pseudoReported && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            run(async () => noticeOf(await dismissPseudoReportsAction(player.id), mod.dismissed))
+          }
+          className={GAME_OUTLINE_BUTTON}
+        >
+          {pending ? mod.pending : mod.dismissPseudo}
+        </button>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           disabled={pending}
           onClick={() => open("rename")}
-          className={GAME_OUTLINE_BUTTON}
+          className={cn(GAME_OUTLINE_BUTTON, "leading-tight")}
         >
           {mod.rename}
         </button>
@@ -196,70 +216,18 @@ export function ModerationActions({ player, suspended }: { player: Target; suspe
         {...sanction}
       />
       <SanctionSheet
+        kind="rename"
+        open={sheet === "rename"}
+        onSubmit={(reason) => send(() => replacePseudoAction(player.id, reason), mod.renamed)}
+        {...sanction}
+      />
+      <SanctionSheet
         kind="remove"
         open={sheet === "remove"}
         onSubmit={(reason) => send(() => deletePlayerAction(player.id, reason), "")}
         {...sanction}
       />
-      <BottomSheet
-        open={sheet === "rename"}
-        onClose={() => setSheet(null)}
-        title={text.rename.title(player.pseudo)}
-        game
-      >
-        {sheet === "rename" && (
-          <RenameForm
-            pending={pending}
-            error={failed(notice)}
-            onSubmit={(pseudo) => send(() => renamePlayerAction(player.id, pseudo), mod.renamed)}
-          />
-        )}
-      </BottomSheet>
     </section>
-  );
-}
-
-/** A neutral pseudo is ready (#1213); the player is told once in the app. */
-function RenameForm({
-  pending,
-  error,
-  onSubmit,
-}: {
-  pending: boolean;
-  error: string | null;
-  onSubmit: (pseudo: string) => void;
-}) {
-  // Opened on a click: the random suggestion never meets a server render.
-  const [pseudo, setPseudo] = useState(suggestedPseudo);
-  return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!pending) onSubmit(pseudo);
-      }}
-    >
-      <label className="flex flex-col gap-1.5 text-sm font-bold">
-        {text.rename.label}
-        <input
-          value={pseudo}
-          onChange={(event) => setPseudo(event.target.value)}
-          maxLength={PSEUDO_MAX_LENGTH}
-          required
-          autoComplete="off"
-          className="min-h-12 rounded-xl border-2 border-game-edge-strong bg-transparent px-3 text-base focus-visible:border-game-gold focus-visible:outline-none"
-        />
-      </label>
-      <p className="text-sm text-game-ink-soft">{text.rename.hint}</p>
-      {error && (
-        <p role="alert" className="text-sm font-semibold text-game-alert-text">
-          {error}
-        </p>
-      )}
-      <button type="submit" disabled={pending} className={cn(GAME_ACTION_BUTTON, "mb-1 text-base")}>
-        {pending ? mod.pending : text.rename.submit}
-      </button>
-    </form>
   );
 }
 

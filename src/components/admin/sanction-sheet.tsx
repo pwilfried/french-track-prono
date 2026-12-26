@@ -26,8 +26,11 @@ const endDay = new Intl.DateTimeFormat("fr-FR", {
 });
 
 type Props = {
-  /** « remove » deletes the account: no length, nothing the player will read. */
-  kind: "suspend" | "remove";
+  /**
+   * « rename » replaces the pseudo and warns (#2388): no length. « remove » deletes the account: no
+   * length either, and nothing the player will read.
+   */
+  kind: "suspend" | "rename" | "remove";
   pseudo: string;
   open: boolean;
   onClose: () => void;
@@ -37,19 +40,22 @@ type Props = {
   error: string | null;
 };
 
+const TITLE = {
+  suspend: text.suspendTitle,
+  rename: text.renameTitle,
+  remove: text.removeTitle,
+};
+/** The reason ready at once; a deletion cannot be undone: nothing is. */
+const FIRST_REASON = { suspend: text.readyReasons[0], rename: text.readyReasons[2], remove: "" };
+
 /**
- * The sheet of a suspension or of a deletion (#1324, mock-up boards/1323): the length, a ready
+ * The sheet of a sanction or of a deletion (#1324, mock-up boards/1323): the length, a ready
  * reason in one tap or one's own, and what the player will read. The ready reasons fill the field,
  * so there is one reason only.
  */
 export function SanctionSheet({ kind, pseudo, open, onClose, ...form }: Props) {
   return (
-    <BottomSheet
-      open={open}
-      onClose={onClose}
-      title={kind === "suspend" ? text.suspendTitle(pseudo) : text.removeTitle(pseudo)}
-      game
-    >
+    <BottomSheet open={open} onClose={onClose} title={TITLE[kind](pseudo)} game>
       {/* A new form each time: the choices of the last one do not come back. */}
       {open && <SanctionForm kind={kind} onClose={onClose} {...form} />}
     </BottomSheet>
@@ -60,8 +66,7 @@ function SanctionForm({ kind, onClose, onSubmit, pending, error }: Omit<Props, "
   const id = useId();
   const suspends = kind === "suspend";
   const [length, setLength] = useState<SuspensionLength>("7_days");
-  // A suspension can be undone: its first reason is ready. A deletion cannot: nothing is.
-  const [typed, setTyped] = useState<string>(suspends ? text.readyReasons[0] : "");
+  const [typed, setTyped] = useState<string>(FIRST_REASON[kind]);
   const [now] = useState(() => new Date());
   const reason = sanctionReason(typed);
   const end = suspensionEnd(length, now);
@@ -101,7 +106,7 @@ function SanctionForm({ kind, onClose, onSubmit, pending, error }: Omit<Props, "
           </div>
         </fieldset>
       ) : (
-        <p>{text.removeBody}</p>
+        <p>{kind === "rename" ? text.renameBody : text.removeBody}</p>
       )}
 
       <div className="flex flex-col gap-2">
@@ -131,15 +136,19 @@ function SanctionForm({ kind, onClose, onSubmit, pending, error }: Omit<Props, "
           className="rounded-xl border-2 border-game-edge-strong bg-transparent px-3 py-2 text-base focus-visible:border-game-gold focus-visible:outline-none"
         />
         <p id={`${id}-hint`} className="text-sm text-game-ink-soft">
-          {suspends ? text.suspendHint : text.removeHint}
+          {kind === "remove" ? text.removeHint : text.suspendHint}
         </p>
       </div>
 
-      {suspends && (
+      {kind !== "remove" && (
         <div className="flex flex-col gap-1 rounded-xl border border-game-edge-strong p-3">
           <p className="text-sm font-bold text-game-ink-soft">{text.previewTitle}</p>
           <p className="text-sm [overflow-wrap:anywhere]">
-            {reason ? text.preview(end && endDay.format(end), reason) : text.noReason}
+            {!reason
+              ? text.noReason
+              : suspends
+                ? text.preview(end && endDay.format(end), reason)
+                : text.renamePreview(reason)}
           </p>
         </div>
       )}
@@ -155,9 +164,9 @@ function SanctionForm({ kind, onClose, onSubmit, pending, error }: Omit<Props, "
         <button
           type="submit"
           disabled={!reason || pending}
-          className={cn(GAME_ACTION_BUTTON, "text-base")}
+          className={cn(GAME_ACTION_BUTTON, "text-base leading-tight")}
         >
-          {pending ? text.pending : suspends ? text.suspend[length] : text.remove}
+          {pending ? text.pending : suspends ? text.suspend[length] : text[kind]}
         </button>
       </div>
     </form>

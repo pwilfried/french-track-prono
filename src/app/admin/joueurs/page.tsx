@@ -14,7 +14,7 @@ import { createSupabasePlayerModerationRepository } from "@/infra";
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
-import { listStateOf } from "./list-state";
+import { listHref, listStateOf } from "./list-state";
 import { PlayersAdmin } from "./players-admin";
 import { playerRow } from "./rows";
 
@@ -63,6 +63,8 @@ export default async function AdminPlayersPage({
       )}
       {counts.toHandle > 0 && <ReportsCard count={counts.toHandle} />}
       <PlayersAdmin
+        // The card above changes the filter in the address: the list starts again from it.
+        key={listHref(state)}
         initial={{ players: page.players.map(playerRow), total: page.total, ...state }}
         counts={counts}
       />
@@ -70,11 +72,11 @@ export default async function AdminPlayersPage({
   );
 }
 
-/** What the players reported and nobody handled yet; handled in « Ligues » until #1925. */
+/** What the players reported and nobody handled yet: the players concerned, until #1925. */
 function ReportsCard({ count }: { count: number }) {
   return (
     <Link
-      href="/admin/ligues"
+      href={listHref({ query: "", filter: "reported" })}
       className="flex min-h-11 items-center gap-3 rounded-2xl border border-border bg-card p-3.5"
     >
       <span className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-primary px-2 font-game text-lg font-bold tabular-nums text-primary-foreground">

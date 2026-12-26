@@ -1,23 +1,8 @@
-import type { Page } from "@playwright/test";
-
 import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
-import { passSecondFactor } from "./admin";
+import { openPlayerFile, passSecondFactor } from "./admin";
 import { newPlayer, signIn, signUp } from "./players";
-
-/** Finds a player by pseudo in the back-office list, then opens their file on one of its tabs. */
-async function openFile(page: Page, pseudo: string, tab: "Support" | "Modération") {
-  await page.goto("/admin/joueurs");
-  await page.getByLabel("Chercher un joueur").fill(pseudo);
-  await page
-    .getByRole("list", { name: "Joueurs" })
-    .getByRole("link", { name: `Ouvrir ${pseudo}` })
-    .click();
-  await expect(page.getByRole("heading", { level: 1, name: pseudo })).toBeVisible();
-  await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).click();
-  await expect(page.getByRole("tabpanel", { name: new RegExp(`^${tab}`) })).toBeVisible();
-}
 
 test("the admin suspends a player, who leaves the general ranking, then lifts the suspension", async ({
   page,
@@ -144,39 +129,6 @@ test("the admin suspends a player, who leaves the general ranking, then lifts th
   sql(`delete from competitions where slug = 'e2e-mod-${tag}'`);
 });
 
-test("the admin renames an offensive pseudo and the player is told on the home page", async ({
-  page,
-  browser,
-}) => {
-  const admin = newPlayer("ren");
-  await page.goto("/connexion?next=/admin/joueurs");
-  await signUp(page, admin);
-  sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
-  await passSecondFactor(page);
-  const target = newPlayer("rude");
-  const targetPage = await (await browser.newContext()).newPage();
-  await targetPage.goto("/connexion?next=/");
-  await signUp(targetPage, target);
-  const clean = `Propre ${Date.now().toString(36)}`;
-
-  await openFile(page, target.pseudo, "Modération");
-  await page.getByRole("button", { name: "Renommer" }).click();
-  // A pseudo is offered; the admin types another one.
-  const sheet = page.getByRole("dialog", { name: `Renommer ${target.pseudo}` });
-  await expect(sheet.getByLabel("Nouveau pseudo")).toHaveValue(/^Joueur\d{4}$/);
-  await sheet.getByLabel("Nouveau pseudo").fill(clean);
-  await sheet.getByRole("button", { name: "Renommer" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Pseudo changé." })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: clean })).toBeVisible();
-
-  await targetPage.goto("/");
-  await expect(targetPage.getByText(`tu t'appelles maintenant « ${clean} »`)).toBeVisible();
-  expect(
-    sql(`select payload->>'renamed_to' from admin_actions
-         where action = 'moderate_player' and payload->>'pseudo' = '${target.pseudo}'`),
-  ).toBe(clean);
-});
-
 test("the admin opens a file while the search is still waiting, and « back » finds the search again", async ({
   page,
 }) => {
@@ -286,7 +238,7 @@ test("the admin signs a player whose account is stolen out of every device, and 
   await signUp(targetPage, target);
   await targetPage.waitForURL(/\/profil\/reglages$/);
 
-  await openFile(page, target.pseudo, "Support");
+  await openPlayerFile(page, target.pseudo, "Support");
   await page
     .getByRole("region", { name: "Compte volé ?" })
     .getByRole("button", { name: "Déconnecter partout" })

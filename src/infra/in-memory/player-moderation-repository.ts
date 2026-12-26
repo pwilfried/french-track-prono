@@ -32,6 +32,8 @@ export function createInMemoryPlayerStore(players: NewPlayer[] = []) {
   const emails = new Map<string, string>();
   const sessions = new Map<string, number>();
   const sanctions = new Map<string, PlayerSanction[]>();
+  /** The pseudo the team gave to a player, by player. */
+  const provisional = new Map<string, string>();
   const running = (id: string) => sanctions.get(id)?.find((s) => s.running);
   const outOfRankings = (id: string) => running(id)?.endsAt === null;
   const add = (player: NewPlayer, email?: string) => {
@@ -64,6 +66,11 @@ export function createInMemoryPlayerStore(players: NewPlayer[] = []) {
     add,
     /** A new player is signed in on one device. */
     sessionsOf: (playerId: string) => sessions.get(playerId) ?? 0,
+    /** Another player reports the pseudo of this one. */
+    reportPseudo(playerId: string) {
+      const player = all.get(playerId);
+      if (player) player.reports += 1;
+    },
     /** The player is alone in a new league. */
     joinLeague(playerId: string, name: string) {
       const list = leagues.get(playerId) ?? [];
@@ -178,15 +185,31 @@ export function createInMemoryPlayerStore(players: NewPlayer[] = []) {
           sessions.delete(id);
           return "done";
         },
-        async rename(id, pseudo) {
+        async replacePseudo(id, reason) {
           if (!isAdmin) return "not_admin";
           const player = target(id);
           if (!player) return "unknown";
-          const taken = [...all.values()].some(
-            (p) => p.id !== id && p.pseudo.toLowerCase() === pseudo.toLowerCase(),
-          );
-          if (taken) return "pseudo_taken";
-          player.pseudo = pseudo;
+          if (provisional.get(id) === player.pseudo) return "already_replaced";
+          player.pseudo = `Joueur_${1000 + provisional.size}`;
+          provisional.set(id, player.pseudo);
+          player.reports = 0;
+          const warning: PlayerSanction = {
+            id: crypto.randomUUID(),
+            kind: "warning",
+            reason,
+            startsAt: new Date().toISOString(),
+            endsAt: null,
+            lifted: false,
+            running: false,
+          };
+          sanctions.set(id, [warning, ...(sanctions.get(id) ?? [])]);
+          return { line: crypto.randomUUID() };
+        },
+        async dismissPseudoReports(id) {
+          if (!isAdmin) return "not_admin";
+          const player = all.get(id);
+          if (!player) return "unknown";
+          player.reports = 0;
           return "done";
         },
       };

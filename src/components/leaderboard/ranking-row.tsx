@@ -91,6 +91,7 @@ export function RankingRow({
           club={row.club ?? null}
           rank={row.rank}
           total={total}
+          me={me}
         />
       }
       className={cn(

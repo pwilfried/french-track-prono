@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { getRouter } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { BackOnTrack, YellowCardSheet } from "./sanction-notices";
@@ -6,6 +7,7 @@ import { BackOnTrack, YellowCardSheet } from "./sanction-notices";
 const meta = {
   title: "Sanctions/YellowCardSheet",
   component: YellowCardSheet,
+  parameters: { nextjs: { appDirectory: true } },
   args: {
     reason: "Propos insultants dans le nom d'une ligue",
     bib: { number: 412, color: "gold" },
@@ -26,6 +28,18 @@ export const Warned: Story = {
     await expect(args.close).not.toHaveBeenCalled();
     await userEvent.click(within(sheet).getByRole("button", { name: "J'ai compris" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(args.close).toHaveBeenCalledOnce();
+  },
+};
+
+/** The team replaced the pseudo (#2388): the provisional one, then the page to choose another. */
+export const Renamed: Story = {
+  args: { reason: "Pseudo inapproprié", newPseudo: "Joueur_4821" },
+  play: async ({ args }) => {
+    const sheet = await screen.findByRole("dialog", { name: "Carton jaune" });
+    await expect(sheet).toHaveTextContent("En attendant, tu t'appelles Joueur_4821.");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Choisir un autre pseudo" }));
+    await waitFor(() => expect(getRouter().push).toHaveBeenCalledWith("/profil/modifier"));
     await expect(args.close).toHaveBeenCalledOnce();
   },
 };

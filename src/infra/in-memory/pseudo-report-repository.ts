@@ -1,0 +1,35 @@
+import type { PseudoReportRepository } from "@/application/pseudo-reports";
+
+/** As in the database: reports a player may send in 24 hours. */
+const REPORTS = 20;
+
+/** Test double of the PseudoReportRepository port: one store, a session per player. */
+export function createInMemoryPseudoReportStore() {
+  const pseudos = new Map<string, string>();
+  const reports: { by: string; playerId: string; pseudo: string }[] = [];
+  return {
+    /** A new player, or a new pseudo for one. */
+    setPseudo(playerId: string, pseudo: string) {
+      pseudos.set(playerId, pseudo);
+    },
+    session(me: string): PseudoReportRepository {
+      const mine = () => reports.filter((r) => r.by === me);
+      return {
+        async listMine() {
+          return mine()
+            .filter((r) => pseudos.get(r.playerId) === r.pseudo)
+            .map((r) => r.pseudo);
+        },
+        async report(pseudo) {
+          const player = [...pseudos].find(([id, theirs]) => theirs === pseudo && id !== me);
+          if (!player) return "unknown";
+          const [playerId] = player;
+          if (mine().some((r) => r.playerId === playerId && r.pseudo === pseudo)) return "done";
+          if (mine().length >= REPORTS) return "too_many";
+          reports.push({ by: me, playerId, pseudo });
+          return "done";
+        },
+      };
+    },
+  };
+}

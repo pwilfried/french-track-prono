@@ -1,6 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 
 import { totpCode } from "../src/infra/contract/totp";
+import { expect } from "./fixtures";
 
 /** The back-office menu: a drop-down on a phone, opened before following one of its sections. */
 export function adminMenu(page: Page) {
@@ -81,4 +82,17 @@ export async function passSecondFactor(page: Page) {
   // Let the redirect finish: a goto sent while it is still loading is aborted (ERR_ABORTED) on
   // the slower pre-production.
   await page.waitForLoadState("load");
+}
+
+/** Finds a player by pseudo in the back-office list, then opens their file on one of its tabs. */
+export async function openPlayerFile(page: Page, pseudo: string, tab: "Support" | "Modération") {
+  await page.goto("/admin/joueurs");
+  await page.getByLabel("Chercher un joueur").fill(pseudo);
+  await page
+    .getByRole("list", { name: "Joueurs" })
+    .getByRole("link", { name: `Ouvrir ${pseudo}` })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: pseudo })).toBeVisible();
+  await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).click();
+  await expect(page.getByRole("tabpanel", { name: new RegExp(`^${tab}`) })).toBeVisible();
 }

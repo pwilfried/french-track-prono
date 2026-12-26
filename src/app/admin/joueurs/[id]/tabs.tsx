@@ -158,14 +158,21 @@ const AdminNote = () => (
   <p className="text-sm text-muted-foreground">{text.moderation.adminNote}</p>
 );
 
+function reportWords(r: PlayerReport): Pick<Line, "title" | "detail"> {
+  const words = text.moderation;
+  const day = dayLabel(r.lastAt);
+  if (r.kind === "pseudo")
+    return { title: words.pseudo(r.players), detail: words.pseudoReason(r.code, day) };
+  if (r.kind === "league") return { title: words.league(r.league, r.players), detail: day };
+  return {
+    title: words.reaction(reportedWhat(r), r.players),
+    detail: words.inLeague(r.league, day),
+  };
+}
+
 const reportLine = (r: PlayerReport): Line => ({
   key: r.id,
-  ...(r.code === null
-    ? { title: text.moderation.league(r.league, r.players), detail: dayLabel(r.lastAt) }
-    : {
-        title: text.moderation.reaction(reportedWhat({ kind: r.kind, code: r.code }), r.players),
-        detail: text.moderation.inLeague(r.league, dayLabel(r.lastAt)),
-      }),
+  ...reportWords(r),
 });
 
 function sanctionLine(s: PlayerSanction): Line {
@@ -197,8 +204,8 @@ export function ModerationTab({ file }: { file: PlayerFile }) {
         empty={text.moderation.none}
         lines={[...reports.map(reportLine), ...sanctions.map(sanctionLine)]}
       />
-      {/* Handled one by one in the queue of #1925; in « Ligues » until then. */}
-      {reports.length > 0 && (
+      {/* Handled one by one in the queue of #1925; until then in « Ligues », the pseudo below. */}
+      {reports.some((r) => r.kind !== "pseudo") && (
         <Link
           href="/admin/ligues"
           className="inline-flex min-h-11 items-center self-start font-bold underline"
@@ -209,7 +216,11 @@ export function ModerationTab({ file }: { file: PlayerFile }) {
       {player.isAdmin ? (
         <AdminNote />
       ) : (
-        <ModerationActions player={player} suspended={player.suspended} />
+        <ModerationActions
+          player={player}
+          suspended={player.suspended}
+          pseudoReported={reports.some((r) => r.kind === "pseudo")}
+        />
       )}
     </>
   );

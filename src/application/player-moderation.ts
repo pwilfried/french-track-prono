@@ -2,7 +2,6 @@ import { validateEmail } from "@/domain/auth";
 import type { Bib } from "@/domain/bib";
 import { PLAYERS_PAGE, type PlayerFilter } from "@/domain/player-search";
 import { sanctionReason, type SuspensionLength } from "@/domain/player-suspension";
-import { validatePseudo } from "@/domain/profile";
 
 import { UseCaseError } from "./errors";
 import type { PlayerFileData } from "./player-file";
@@ -24,7 +23,7 @@ export type AdminPlayer = {
   leagues: number;
   /** ISO 8601: the latest sign-in, prediction or reaction. */
   lastActiveAt: string;
-  /** Reports that wait on the leagues this player created and on their reactions. */
+  /** Reports that wait on the leagues this player created, their reactions and their pseudo. */
   reports: number;
   /** In the general ranking (#382); null for a player suspended for good or without points. */
   rank: number | null;
@@ -45,7 +44,7 @@ export type PlayerPageQuery = {
 export type PlayerCounts = Record<PlayerFilter, number> & {
   /** Players active in the last 7 days. */
   activeWeek: number;
-  /** Reported leagues and reactions that wait for the admin. */
+  /** Reported leagues, reactions and pseudos that wait for the admin. */
   toHandle: number;
 };
 
@@ -88,8 +87,13 @@ export interface PlayerModerationRepository {
   remove(playerId: string, reason: string): Promise<"done" | Refusal>;
   /** Closes every session of the player and removes their notification devices (#2381). */
   signOutEverywhere(playerId: string): Promise<"done" | Refusal>;
-  /** Gives the player a new pseudo; they are told once in the app (#1213). */
-  rename(playerId: string, pseudo: string): Promise<"done" | Refusal | "pseudo_taken">;
+  /**
+   * Replaces the pseudo by a provisional one, « Joueur_ » and digits, with a warning the player
+   * reads (#2388); they cannot take the former one back. Once: it is then already replaced.
+   */
+  replacePseudo(playerId: string, reason: string): Promise<Logged | Refusal | "already_replaced">;
+  /** The reports on the pseudo were unfounded: it stays. */
+  dismissPseudoReports(playerId: string): Promise<"done" | Refusal>;
 }
 
 type Ports = { players: PlayerModerationRepository };
@@ -206,15 +210,26 @@ export function signPlayerOut(ports: Ports) {
   };
 }
 
-/** Replaces an offensive pseudo (#1213), with the rules of the sign-up, uniqueness included. */
-export function renamePlayer(ports: Ports) {
+/** Replaces an offensive or misleading pseudo and warns the player (#2388); undone by its line. */
+export function replacePlayerPseudo(ports: Ports) {
   return {
-    async execute(input: { playerId: string; pseudo: string }): Promise<void> {
-      const pseudo = validatePseudo(input.pseudo);
-      if (!pseudo.ok) throw new UseCaseError(pseudo.code);
-      const outcome = await ports.players.rename(input.playerId, pseudo.pseudo);
-      if (outcome === "pseudo_taken") throw new UseCaseError("PSEUDO_TAKEN");
+    async execute(input: { playerId: string; reason: string }): Promise<Logged> {
+      const outcome = await ports.players.replacePseudo(
+        input.playerId,
+        requireReason(input.reason),
+      );
+      if (outcome === "already_replaced") throw new UseCaseError("PSEUDO_ALREADY_REPLACED");
       check(outcome);
+      return outcome;
+    },
+  };
+}
+
+/** « Rien à reprocher »: the reports on the pseudo no longer wait. */
+export function dismissPseudoReports(ports: Ports) {
+  return {
+    async execute(input: { playerId: string }): Promise<void> {
+      check(await ports.players.dismissPseudoReports(input.playerId));
     },
   };
 }

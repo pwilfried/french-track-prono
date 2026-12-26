@@ -73,7 +73,10 @@ export function EditProfileForm({
   const error = state.error;
   const message = error ? messages.errors[error] : undefined;
   const pseudoError =
-    error === "PSEUDO_INVALID" || error === "PSEUDO_TAKEN" || error === "PSEUDO_BANNED"
+    error === "PSEUDO_INVALID" ||
+    error === "PSEUDO_TAKEN" ||
+    error === "PSEUDO_BANNED" ||
+    error === "PSEUDO_REPLACED"
       ? message
       : undefined;
   const bibNumberError = error === "BIB_NUMBER_INVALID" ? message : undefined;
