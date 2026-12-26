@@ -1,10 +1,11 @@
 -- pgTAP: « Ma sélection » published at the very moment another admin brings the championship forward
 -- (#2525), with two real connections (dblink). Whichever comes first, the lock never ends up after
--- the start of the championship. The two connections commit: the test deletes what it created.
+-- the start of the championship. Break check of v0.70 (#2512): the same for an event added, deleted
+-- or imported, an import undone, a draft saved, a second publication, a championship deleted. The two connections commit: the test deletes what it created.
 -- Run with `supabase test db`.
 begin;
 create extension if not exists dblink with schema extensions;
-select plan(16);
+select plan(30);
 
 -- What this test commits, removed before (a run cut short) and after. The admin log refuses it: its
 -- append-only guard is off for this one transaction.
@@ -36,7 +37,9 @@ select dblink_exec('a', $sql$
   insert into competitions (slug, name, starts_on, ends_on)
   select 'course2525-' || s, 'Mondiaux ' || s, current_date + 60, current_date + 69
   from unnest(array['dates-first', 'dates-second', 'event-first', 'event-second', 'shift-first',
-                    'shift-second', 'edits']) s;
+                    'shift-second', 'edits', 'add-first', 'add-second', 'import-first',
+                    'import-second', 'undo-first', 'undo-second', 'remove', 'save-first',
+                    'save-second', 'twice', 'gone']) s;
   insert into events (competition_id, slug, discipline, gender, starts_at, lock_at, round)
   select id, slug || '-' || n, n || '00 m', 'F', now() + interval '61 days',
          now() + interval '61 days', 'final'
@@ -46,6 +49,12 @@ select dblink_exec('a', $sql$
      rare_below_percent, rare_min_players, final_points)
   select id, current_date - 5, now() + interval '40 days', 2, 0, 1, 2, 10, 50, '{8,7,6,5,4,3,2,1}'
   from competitions where slug like 'course2525-%';
+$sql$);
+
+-- « undo-… »: the first event was in 30 days, before the lock, until an import moves it.
+select dblink_exec('a', $sql$
+  update events set starts_at = now() + interval '30 days', lock_at = now() + interval '30 days'
+  where slug in ('course2525-undo-first-1', 'course2525-undo-second-1', 'course2525-remove-1');
 $sql$);
 
 -- Both act as the admin, as through the API. A wait that never ends fails the test.
@@ -98,6 +107,39 @@ $$;
 create function pg_temp.shift(p_game text) returns text language sql as $$
   select format('select admin_shift_competition_events(%L, -62)', 'course2525-' || p_game)
 $$;
+create function pg_temp.add(p_game text) returns text language sql as $$
+  select format('select admin_add_event(%L, %L, ''800 m'', ''F'', ''final'', now() - interval ''1 hour'', now() - interval ''1 hour'')',
+                'course2525-' || p_game, 'course2525-' || p_game || '-3')
+$$;
+create function pg_temp.import(p_game text) returns text language sql as $$
+  select format($f$select admin_import_program(%L, jsonb_build_array(jsonb_build_object('new_slug', %L,
+                  'discipline', '800 m', 'gender', 'F', 'starts_at', now() - interval '1 hour',
+                  'lock_at', now() - interval '1 hour', 'entries', '[]'::jsonb)), '[]')$f$,
+                'course2525-' || p_game, 'course2525-' || p_game || '-3')
+$$;
+-- An import that puts off the first event, by 31 days, then its undo.
+create function pg_temp.import_later(p_game text) returns text language sql as $$
+  select format($f$select admin_import_program(%L, jsonb_build_array(jsonb_build_object('slug', %L,
+                  'move', true, 'discipline', '100 m', 'gender', 'F', 'starts_at', now() + interval '61 days',
+                  'lock_at', now() + interval '61 days', 'entries', '[]'::jsonb)), '[]')$f$,
+                'course2525-' || p_game, 'course2525-' || p_game || '-1')
+$$;
+create function pg_temp.undo(p_game text) returns text language sql as $$
+  select format($f$select admin_undo_action((select id from admin_actions
+                  where payload ->> 'action' = 'import_program' and payload ->> 'competition' = %L))$f$,
+                'course2525-' || p_game)
+$$;
+create function pg_temp.remove(p_game text) returns text language sql as $$
+  select format('select admin_delete_event(%L)', 'course2525-' || p_game || '-1')
+$$;
+-- The draft saved with a lock after the start of the championship.
+create function pg_temp.save_late(p_game text) returns text language sql as $$
+  select format($f$select admin_save_national_team(%L, current_date - 5, now() + interval '65 days',
+                  2, 0, 1, 2, 10, 50, '{8,7,6,5,4,3,2,1}')$f$, 'course2525-' || p_game)
+$$;
+create function pg_temp.drop(p_game text) returns text language sql as $$
+  select format('select admin_delete_competition(%L)', 'course2525-' || p_game)
+$$;
 create function pg_temp.published(p_game text) returns boolean language sql as $$
   select g.published_at is not null from national_team_games g
   join competitions c on c.id = g.competition_id where c.slug = 'course2525-' || p_game
@@ -132,6 +174,44 @@ select ok(pg_temp.locked('event-second'), 'and locked at the start of its first 
 select is(pg_temp.race(pg_temp.publish('shift-second'), pg_temp.shift('shift-second')),
   'waited, ok', 'events moved together wait for the game being published');
 select ok(pg_temp.locked('shift-second'), 'and the game is locked at the start of the first one');
+
+-- An event added, by hand or by an import.
+select is(pg_temp.race(pg_temp.add('add-first'), pg_temp.publish('add-first')),
+  'waited, FT115', 'the publication waits for an event being added, then is refused');
+select is(pg_temp.race(pg_temp.publish('add-second'), pg_temp.add('add-second')),
+  'waited, ok', 'an event added waits for the game being published');
+select ok(pg_temp.locked('add-second'), 'and locks it at its start');
+select is(pg_temp.race(pg_temp.import('import-first'), pg_temp.publish('import-first')),
+  'waited, FT115', 'the publication waits for a program being imported, then is refused');
+select is(pg_temp.race(pg_temp.publish('import-second'), pg_temp.import('import-second')),
+  'waited, ok', 'a program imported waits for the game being published');
+select ok(pg_temp.locked('import-second'), 'and locks it at its first event');
+
+-- An import undone puts the first event back before the lock.
+select * from dblink('a', pg_temp.import_later('undo-first')) t(x text);
+select * from dblink('a', pg_temp.import_later('undo-second')) t(x text);
+select is(pg_temp.race(pg_temp.undo('undo-first'), pg_temp.publish('undo-first')),
+  'waited, FT115', 'the publication waits for an import being undone, then is refused');
+select is(pg_temp.race(pg_temp.publish('undo-second'), pg_temp.undo('undo-second')),
+  'waited, ok', 'an import undone waits for the game being published');
+select is((select g.lock_at from national_team_games g join competitions c on c.id = g.competition_id
+           where c.slug = 'course2525-undo-second'),
+  (select starts_at from events where slug = 'course2525-undo-second-1'),
+  'and brings its lock back to the first event');
+
+-- The early event deleted: the game becomes ready to publish.
+select is(pg_temp.race(pg_temp.remove('remove'), pg_temp.publish('remove')),
+  'waited, ok', 'the publication waits for the early event being deleted, then goes through');
+
+-- The game itself, from two tabs.
+select is(pg_temp.race(pg_temp.save_late('save-first'), pg_temp.publish('save-first')),
+  'waited, FT115', 'a lock saved too late at that moment is not published');
+select is(pg_temp.race(pg_temp.publish('save-second'), pg_temp.save_late('save-second')),
+  'waited, FT113', 'nor is it saved once the game is published');
+select is(pg_temp.race(pg_temp.publish('twice'), pg_temp.publish('twice')),
+  'waited, FT113', 'the game is published once');
+select is(pg_temp.race(pg_temp.drop('gone'), pg_temp.publish('gone')),
+  'waited, FT114', 'a championship deleted at that moment has no game to publish');
 
 -- Only the publication is waited for: two admins still edit two events at once (no deadlock).
 select is(pg_temp.race(pg_temp.event('edits', 1), pg_temp.event('edits', 2)),
