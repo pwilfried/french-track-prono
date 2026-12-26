@@ -24,6 +24,7 @@ import {
   renamePlayerAction,
   searchPlayersAction,
   setBlockedAction,
+  signPlayerOutAction,
   type PlayerListResult,
   type PlayerSearchResult,
 } from "./actions";
@@ -223,7 +224,7 @@ function emptyLabel(query: string): string {
 
 /**
  * The back-office list of players (#382, #1323): search, filters, the player's sheet, suspend,
- * rename (#1213) and delete.
+ * rename (#1213), sign out of every device (#2381) and delete.
  */
 export function PlayersAdmin({ initial, counts }: { initial: Page; counts: PlayerCounts }) {
   const list = usePlayerPages(initial);
@@ -448,6 +449,28 @@ function PlayerSheet({
             {text.rename}
           </button>
         </form>
+      )}
+      {!player.isAdmin && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-bold text-muted-foreground">{text.stolenTitle}</h3>
+          <p className="text-sm">{text.stolenHelp}</p>
+          <button
+            type="button"
+            onClick={() =>
+              context.confirm(
+                {
+                  title: text.signOutConfirmTitle(player.pseudo),
+                  body: text.signOutConfirmBody,
+                  submit: text.signOutSubmit,
+                },
+                async () => done(await signPlayerOutAction(player.id), () => text.signedOut),
+              )
+            }
+            className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-border px-4 font-bold"
+          >
+            {text.signOut}
+          </button>
+        </section>
       )}
       {player.isAdmin ? (
         <p className="text-sm text-muted-foreground">{text.adminNote}</p>

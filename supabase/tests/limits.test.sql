@@ -11,6 +11,9 @@ insert into profiles (id, pseudo, age_confirmed_at) values
   ('f9130000-0000-0000-0000-000000000001', 'Owner913', now()),
   ('f9130000-0000-0000-0000-000000000002', 'Reporter913', now());
 
+-- A live session, asked by save_push_subscription() (#2381).
+insert into auth.sessions (id, user_id) values ('f9130000-0000-0000-0000-000000000002', 'f9130000-0000-0000-0000-000000000002');
+
 -- 25 public leagues; the reporter is a member of the first, which has a moment and two reactions.
 insert into leagues (id, name, owner_id, is_public)
 select ('f913eeee-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, 'Ligue 913 n' || n,
@@ -36,7 +39,7 @@ select ('f913eeee-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid,
 from generate_series(1, 19) n;
 
 select set_config('request.jwt.claims',
-  json_build_object('sub', 'f9130000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  json_build_object('sub', 'f9130000-0000-0000-0000-000000000002', 'session_id', 'f9130000-0000-0000-0000-000000000002', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
 
 select lives_ok($$ select report_league('f913eeee-0000-0000-0000-000000000020') $$,

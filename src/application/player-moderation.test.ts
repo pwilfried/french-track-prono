@@ -10,6 +10,7 @@ import {
   listAdminPlayers,
   renamePlayer,
   setPlayerBlocked,
+  signPlayerOut,
   type AdminPlayer,
   type PlayerModerationRepository,
   type PlayerPageQuery,
@@ -22,6 +23,8 @@ function fakePlayers(isAdmin = true): PlayerModerationRepository & {
   asked: PlayerPageQuery[];
   /** The addresses searched. */
   searched: string[];
+  /** The players signed out of every device. */
+  signedOut: string[];
 } {
   const player = (id: string, pseudo: string, points: number): AdminPlayer => ({
     id,
@@ -47,10 +50,12 @@ function fakePlayers(isAdmin = true): PlayerModerationRepository & {
   const find = (id: string) => all.find((p) => p.id === id);
   const asked: PlayerPageQuery[] = [];
   const searched: string[] = [];
+  const signedOut: string[] = [];
   return {
     all,
     asked,
     searched,
+    signedOut,
     async list(query) {
       if (!isAdmin) return "not_admin";
       asked.push(query);
@@ -91,6 +96,12 @@ function fakePlayers(isAdmin = true): PlayerModerationRepository & {
       const index = all.findIndex((p) => p.id === id);
       if (index < 0) return "unknown";
       all.splice(index, 1);
+      return "done";
+    },
+    async signOutEverywhere(id) {
+      if (!isAdmin) return "not_admin";
+      if (!find(id)) return "unknown";
+      signedOut.push(id);
       return "done";
     },
     async rename(id, pseudo) {
@@ -163,6 +174,15 @@ describe("the admin moderates players", () => {
     ).rejects.toEqual(new UseCaseError("PLAYER_UNKNOWN"));
   });
 
+  it("signs a player whose account is stolen out of every device", async () => {
+    const players = fakePlayers();
+    await signPlayerOut({ players }).execute({ playerId: "p1" });
+    expect(players.signedOut).toEqual(["p1"]);
+    await expect(signPlayerOut({ players }).execute({ playerId: "x" })).rejects.toEqual(
+      new UseCaseError("PLAYER_UNKNOWN"),
+    );
+  });
+
   it("renames an offensive pseudo, cleaned as at the sign-up", async () => {
     // given Gazelle's pseudo shocks the other players
     const players = fakePlayers();
@@ -210,5 +230,8 @@ describe("the admin moderates players", () => {
     await expect(
       renamePlayer({ players }).execute({ playerId: "p1", pseudo: "Joueur1234" }),
     ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
+    await expect(signPlayerOut({ players }).execute({ playerId: "p1" })).rejects.toEqual(
+      new UseCaseError("NOT_ADMIN"),
+    );
   });
 });

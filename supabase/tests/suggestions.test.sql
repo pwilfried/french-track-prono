@@ -114,9 +114,11 @@ reset role;
 select is(pg_temp.told(), 0, 'a suggestion done again is not told again');
 
 -- The suggestions go with the account.
+-- A live session, asked by delete_my_account() (#2381).
+insert into auth.sessions (id, user_id) values ('dddddddd-0000-0000-0000-000000001349', 'dddddddd-0000-0000-0000-000000001349');
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"dddddddd-0000-0000-0000-000000001349","role":"authenticated","aal":"aal2"}', true);
+  '{"sub":"dddddddd-0000-0000-0000-000000001349","session_id":"dddddddd-0000-0000-0000-000000001349","role":"authenticated","aal":"aal2"}', true);
 select delete_my_account();
 reset role;
 select is((select count(*)::int from suggestions

@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
-import { newPlayer, signUp } from "./players";
+import { newPlayer, signIn, signUp } from "./players";
 
 test("the admin suspends a player, who leaves the general ranking, then lifts the suspension", async ({
   page,
@@ -175,4 +175,51 @@ test("the admin finds a player by their whole e-mail address, and the search is 
   await page.getByRole("button", { name: /^Tous/ }).click();
   await expect(list.getByRole("listitem")).toContainText(target);
   sql(`delete from auth.users where email = '${email}'`);
+});
+
+test("the admin signs a player whose account is stolen out of every device, and they sign in again", async ({
+  page,
+  browser,
+}) => {
+  const admin = newPlayer("out");
+  await page.goto("/connexion?next=/admin/joueurs");
+  await signUp(page, admin);
+  sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
+  const target = newPlayer("stolen");
+  const targetPage = await (await browser.newContext()).newPage();
+  await targetPage.goto("/connexion?next=/profil/reglages");
+  await signUp(targetPage, target);
+  await targetPage.waitForURL(/\/profil\/reglages$/);
+
+  await page.goto("/admin/joueurs");
+  await page.getByLabel("Chercher un joueur").fill(target.pseudo);
+  const row = page
+    .getByRole("list", { name: "Joueurs" })
+    .getByRole("listitem")
+    .filter({ hasText: target.pseudo });
+  await row.getByRole("button", { name: `Ouvrir ${target.pseudo}` }).click();
+  await page
+    .getByRole("complementary", { name: target.pseudo })
+    .getByRole("button", { name: "Déconnecter partout…" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: `Déconnecter ${target.pseudo} partout ?` });
+  await expect(dialog).toContainText("une heure au plus");
+  await dialog.getByRole("button", { name: "Déconnecter partout" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Joueur déconnecté de tous ses appareils." }),
+  ).toBeVisible();
+
+  // The player's next page asks them to sign in; a new link lets them back in.
+  await targetPage.goto("/profil/reglages");
+  await targetPage.waitForURL(/\/connexion/);
+  await signIn(targetPage, target.email);
+  await targetPage.waitForURL(/\/profil\/reglages$/);
+
+  await page.goto("/admin/historique?type=security");
+  await expect(page.getByText("Joueur déconnecté partout").first()).toBeVisible();
+  expect(
+    sql(`select count(*) from admin_actions
+         where action = 'sign_out_player' and payload->>'pseudo' = '${target.pseudo}'`),
+  ).toBe("1");
 });
