@@ -36,7 +36,7 @@ function todoHref({ kind, target }: TodoLine): string {
     odds: target ? `/admin/${target}/cotes` : "/admin",
     nextRound: target ? `/admin/${target}` : "/admin",
     challenges: target ? `/admin/${target}/frenchtrack` : "/admin",
-    reports: "/admin/ligues",
+    reports: "/admin/signalements",
     athletes: "/admin/athletes/a-traiter",
     recordGaps: target ? `/admin/athletes/${target}#disciplines-title` : "/admin/athletes",
     clubs: "/admin/clubs",

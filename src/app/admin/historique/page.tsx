@@ -78,6 +78,7 @@ function rightAnswersText(field: string, value: string): string {
 function valueOf(action: AdminAction, field: string, value: unknown): string {
   if (value === undefined || value === null) return text.none;
   if (action.kind === "set_pentathlon_answer") return rightAnswersText(field, String(value));
+  if (field === "hidden") return value ? text.hidden : text.shown;
   if (typeof value === "boolean") return value ? text.yes : text.no;
   if (action.kind === "set_rule" && typeof value === "number") {
     return messages.scale.value(field, value);

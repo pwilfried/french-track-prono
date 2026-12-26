@@ -50,7 +50,7 @@ L'admin gère les faits et peut éteindre la carte.
 - Réactions (#672) : les six moments de « La tribune » depuis #1728 (avant : 🔥 👏 😮 😂) et cinq messages (« Bien joué ! », « Quel flair ! »,
   « Revanche ? », « Pas de chance », « Je te rattrape »), stockés comme des codes. « Signaler » est
   proposé sous chaque message (la base accepte aussi un emoji, l'interface ne le propose pas) ;
-  l'admin traite les « Signalements du fil » depuis la page « Ligues » du back-office. Le joueur concerné reçoit une notification
+  l'admin les traite dans la file des signalements du back-office (#1925). Le joueur concerné reçoit une notification
   regroupée (famille « Ma ligue » de ses rappels, son interrupteur arrive avec #903).
 - « Battez FrenchTrack » (#674, #877) : posé par l'admin depuis l'épreuve, calculé avec le même
   barème que les joueurs (sans joker de ligue), classement `/classement/frenchtrack` par saison d'athlé (#1225) ; un

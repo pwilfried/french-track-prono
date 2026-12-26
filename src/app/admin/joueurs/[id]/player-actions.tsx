@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { messages } from "@/app/messages.fr";
 import { ConfirmDialog } from "@/components/admin/admin-list";
 import { SanctionSheet } from "@/components/admin/sanction-sheet";
+import { UndoNotice, type ActionNotice } from "@/components/admin/undo-notice";
 import {
   GAME_ACTION_BUTTON,
   GAME_DANGER_BUTTON,
@@ -18,7 +19,6 @@ import { cn } from "@/lib/utils";
 
 import {
   deletePlayerAction,
-  dismissPseudoReportsAction,
   liftSuspensionAction,
   replacePseudoAction,
   signPlayerOutAction,
@@ -32,17 +32,15 @@ const text = players.file;
 const mod = text.moderation;
 
 type Target = { id: string; pseudo: string };
-/** What the last action did, in place of a confirmation; `line` undoes it. */
-type Notice = { message: string; line?: string } | { error: string };
 
 /** One action at a time, and what it did or why it failed. */
 function useFileAction() {
   const [pending, start] = useTransition();
-  const [notice, setNotice] = useState<Notice | null>(null);
-  const run = (work: () => Promise<Notice>) =>
+  const [notice, setNotice] = useState<ActionNotice | null>(null);
+  const run = (work: () => Promise<ActionNotice>) =>
     start(async () => {
       setNotice(null);
-      let next: Notice;
+      let next: ActionNotice;
       try {
         next = await work();
       } catch (failure) {
@@ -56,62 +54,13 @@ function useFileAction() {
   return { pending, notice, setNotice, run };
 }
 
-const noticeOf = (result: FileResult, message: string): Notice =>
+const noticeOf = (result: FileResult, message: string): ActionNotice =>
   result.error ? { error: messages.errors[result.error] } : { message, line: result.line };
 
-const failed = (notice: Notice | null) => (notice && "error" in notice ? notice.error : null);
-
-/** « Suspendu 7 jours. Annuler » (mock-up boards/1323), or why the action failed. */
-function NoticeBanner({
-  notice,
-  pending,
-  onUndo,
-}: {
-  notice: Notice | null;
-  pending: boolean;
-  onUndo?: (line: string) => void;
-}) {
-  if (!notice) return null;
-  if ("error" in notice)
-    return (
-      <p
-        role="alert"
-        className="rounded-2xl bg-muted px-3.5 py-3 text-sm font-semibold text-accent-text"
-      >
-        {notice.error}
-      </p>
-    );
-  const { line, message } = notice;
-  return (
-    <div className="flex min-h-12 items-center justify-between gap-3 rounded-2xl bg-success/15 px-3.5 text-sm font-semibold text-success-text">
-      <p role="status" className="py-3">
-        {message}
-      </p>
-      {line && onUndo && (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => onUndo(line)}
-          className="inline-flex min-h-11 shrink-0 items-center px-2 font-bold underline disabled:opacity-60"
-        >
-          {pending ? mod.pending : mod.undo}
-        </button>
-      )}
-    </div>
-  );
-}
+const failed = (notice: ActionNotice | null) => (notice && "error" in notice ? notice.error : null);
 
 /** The actions of the tab « Modération » (#1324): what can be undone runs without a confirmation. */
-export function ModerationActions({
-  player,
-  suspended,
-  pseudoReported,
-}: {
-  player: Target;
-  suspended: boolean;
-  /** Reports on the pseudo wait (#2388): replaced, or nothing to blame. */
-  pseudoReported: boolean;
-}) {
+export function ModerationActions({ player, suspended }: { player: Target; suspended: boolean }) {
   const { pending, notice, setNotice, run } = useFileAction();
   const [sheet, setSheet] = useState<"suspend" | "remove" | "rename" | null>(null);
   const open = (next: typeof sheet) => {
@@ -136,7 +85,7 @@ export function ModerationActions({
   return (
     <section aria-label={mod.actions} className="flex flex-col gap-3">
       {!sheet && (
-        <NoticeBanner
+        <UndoNotice
           notice={notice}
           pending={pending}
           onUndo={(line) =>
@@ -148,18 +97,6 @@ export function ModerationActions({
             })
           }
         />
-      )}
-      {pseudoReported && (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() =>
-            run(async () => noticeOf(await dismissPseudoReportsAction(player.id), mod.dismissed))
-          }
-          className={GAME_OUTLINE_BUTTON}
-        >
-          {pending ? mod.pending : mod.dismissPseudo}
-        </button>
       )}
       <div className="grid grid-cols-2 gap-2">
         <button
@@ -244,7 +181,7 @@ export function StolenAccount({ player }: { player: Target }) {
         {players.stolenTitle}
       </h2>
       <p className="text-sm text-muted-foreground">{players.stolenHelp}</p>
-      <NoticeBanner notice={notice} pending={pending} />
+      <UndoNotice notice={notice} pending={pending} />
       <button
         type="button"
         disabled={pending}

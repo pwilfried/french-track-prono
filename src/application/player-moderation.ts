@@ -92,8 +92,6 @@ export interface PlayerModerationRepository {
    * reads (#2388); they cannot take the former one back. Once: it is then already replaced.
    */
   replacePseudo(playerId: string, reason: string): Promise<Logged | Refusal | "already_replaced">;
-  /** The reports on the pseudo were unfounded: it stays. */
-  dismissPseudoReports(playerId: string): Promise<"done" | Refusal>;
 }
 
 type Ports = { players: PlayerModerationRepository };
@@ -221,15 +219,6 @@ export function replacePlayerPseudo(ports: Ports) {
       if (outcome === "already_replaced") throw new UseCaseError("PSEUDO_ALREADY_REPLACED");
       check(outcome);
       return outcome;
-    },
-  };
-}
-
-/** « Rien à reprocher »: the reports on the pseudo no longer wait. */
-export function dismissPseudoReports(ports: Ports) {
-  return {
-    async execute(input: { playerId: string }): Promise<void> {
-      check(await ports.players.dismissPseudoReports(input.playerId));
     },
   };
 }

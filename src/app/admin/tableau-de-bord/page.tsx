@@ -16,11 +16,10 @@ import {
   createSentryErrorCounter,
   createSupabaseGamePulseReader,
   createSupabaseJobRunReader,
-  createSupabaseLeagueModerationRepository,
-  createSupabaseMomentReactionRepository,
   createSupabaseProfileRepository,
   createSupabaseReadinessReader,
   createSupabaseResultBacklog,
+  createSupabaseReportQueueRepository,
   createSupabaseSuggestionRepository,
 } from "@/infra";
 
@@ -72,8 +71,7 @@ export default async function AdminDashboardPage() {
         frenchTrack: createSupabaseFrenchTrackRepository(client),
         athletes: createSupabaseAthleteAdminRepository(client),
         clubs: createSupabaseClubAdminRepository(client),
-        moderation: createSupabaseLeagueModerationRepository(client),
-        feedReports: createSupabaseMomentReactionRepository(client),
+        reports: createSupabaseReportQueueRepository(client),
         suggestions: createSupabaseSuggestionRepository(client),
       }).execute({ now, cutover }),
     ),

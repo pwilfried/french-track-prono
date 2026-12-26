@@ -160,6 +160,8 @@ export { createInMemoryClubAdminStore } from "./in-memory/club-admin-repository"
 export { createSupabaseClubAdminRepository } from "./supabase/club-admin-repository";
 export { createInMemoryClubNoticeStore } from "./in-memory/club-notice-repository";
 export { createSupabaseClubNoticeRepository } from "./supabase/club-notice-repository";
+export { createInMemoryReportQueue } from "./in-memory/report-queue-repository";
+export { createSupabaseReportQueueRepository } from "./supabase/report-queue-repository";
 export { createInMemoryPseudoReportStore } from "./in-memory/pseudo-report-repository";
 export { createSupabasePseudoReportRepository } from "./supabase/pseudo-report-repository";
 export { createInMemorySanctionStore } from "./in-memory/sanction-repository";

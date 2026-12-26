@@ -167,16 +167,16 @@ select is(
 
 -- 3. The moderation of the reactions stays the admin's.
 select act_as('f8070000-0000-0000-0000-000000000002');
-select throws_ok($$select * from admin_list_moment_reports()$$,
+select throws_ok($$select admin_next_report()$$,
   '42501', null, 'a player cannot read the reports');
-select throws_ok($$select admin_dismiss_moment_reports((select reaction from ctx))$$,
+select throws_ok($$select admin_decide_report('message', (select reaction from ctx), 'dismiss')$$,
   '42501', null, 'a player cannot dismiss the reports');
 select throws_ok($$update moment_reactions set hidden_at = now()$$,
   '42501', null, 'a player cannot hide a reaction directly');
 reset role;
-select ok(not has_function_privilege('anon', 'admin_list_moment_reports()', 'execute')
-          and not has_function_privilege('anon', 'admin_hide_moment_reaction(uuid)', 'execute')
-          and not has_function_privilege('anon', 'admin_dismiss_moment_reports(uuid)', 'execute'),
+select ok(not has_function_privilege('anon', 'admin_next_report(uuid)', 'execute')
+          and not has_function_privilege('anon', 'admin_decide_report(text, uuid, text, text)',
+                                         'execute'),
   'a visitor who is not signed in cannot reach the moderation');
 
 -- 4. Polls and announcements of the community block.
