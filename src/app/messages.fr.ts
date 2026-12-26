@@ -5604,6 +5604,8 @@ export const messages = {
     counts: (within: number, over: number, budget: number) =>
       `${teamsCount(within)} ${within <= 1 ? "tient" : "tiennent"} dans ${budget} crédits, ${over} ${over <= 1 ? "est trop chère" : "sont trop chères"}.`,
     ready: "Le choix est ouvert, tu peux publier.",
+    missingPrices: (n: number, { min, max }: { min: number; max: number }) =>
+      `${n} prix ${n <= 1 ? "manque" : "manquent"} : des crédits entiers, de ${min} à ${max}.`,
     lock: (time: string) =>
       `Verrou à ${time}, au départ de la première épreuve. Après la publication, les règles et les prix ne changent plus.`,
     save: "Enregistrer",
@@ -5828,7 +5830,7 @@ export const messages = {
       "Participation : les trois saisons passées, la dernière compte 3, la précédente 2, la plus ancienne 1. La saison en cours ne compte pas.",
     views: "Athlètes affichés",
     /** The button of the lists, with the one shown. */
-    filters: (list: string, n: number) => `Filtres · ${list} (${n})`,
+    filters: (list: string, n: number) => `Filtres : ${list} (${n})`,
     /** One list in the sheet, with how many athletes it holds. */
     filterChoice: (list: string, n: number) => `${list} (${n})`,
     all: "Toutes",

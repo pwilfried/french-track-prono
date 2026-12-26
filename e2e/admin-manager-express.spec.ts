@@ -95,6 +95,10 @@ test("the admin prepares a Manager express evening and publishes it", async ({ p
       await expect(page.getByLabel(`Prix de ${jumpers[n]} (crédits)`)).toHaveValue(String(price));
     await expect(page.getByLabel(`Prix de ${jumpers[4]} (crédits)`)).toHaveValue("");
     await expect(page.getByText("Sans marque : prix à saisir", { exact: true })).toBeVisible();
+    // Without it, no team is counted and the evening is not said ready (#2633).
+    await expect(page.getByText("1 prix manque")).toBeVisible();
+    await expect(page.getByText(/tiennent dans/)).toHaveCount(0);
+    await expect(page.getByText("Le choix est ouvert, tu peux publier.")).toHaveCount(0);
     await page.getByLabel(`Prix de ${jumpers[4]} (crédits)`).fill("4");
     await expect(page.getByText(/tiennent dans 30 crédits/)).toBeVisible();
     await expect(page.getByText("Le choix est ouvert, tu peux publier.")).toBeVisible();

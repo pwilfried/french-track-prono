@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   type ExpressDraft,
   expressLock,
+  expressMissingPrices,
   expressProblem,
   expressTeamCounts,
 } from "./manager-express";
@@ -53,6 +54,17 @@ describe("expressTeamCounts", () => {
         },
       ),
     );
+  });
+});
+
+describe("expressMissingPrices", () => {
+  it("counts no missing price when every athlete has whole credits within the bounds", () => {
+    expect(expressMissingPrices([[1, 100], [7]])).toBe(0);
+  });
+
+  it("counts every price that is empty, out of the bounds or not whole", () => {
+    // An empty box reads as 0 in the form.
+    expect(expressMissingPrices([[0, 12, 101], [2.5, Number.NaN], [-3]])).toBe(5);
   });
 });
 
