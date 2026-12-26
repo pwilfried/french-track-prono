@@ -49,6 +49,10 @@ describe("ui-shots routes (#2305)", () => {
     expect(segmentKind("admin", "[unknown]")).toBeUndefined();
   });
 
+  it("gives a Manager express evening page an evening (#2647)", () => {
+    expect(segmentKind("express", "[id]")).toBe("evening");
+  });
+
   it("flags a page that answers not found, by its status or by its title (#2429)", () => {
     expect(landedOnNotFound(404, "French Track")).toBe(true);
     expect(landedOnNotFound(200, "Page introuvable")).toBe(true);

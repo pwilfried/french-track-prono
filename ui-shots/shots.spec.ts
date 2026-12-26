@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join } from "node:path";
 
 import { passSecondFactor } from "../e2e/admin";
+import { deleteCompetition } from "../e2e/competitions";
 import { test } from "../e2e/fixtures";
 import { newPlayer, signUp } from "../e2e/players";
 import { sql } from "../src/infra/contract/database";
@@ -77,8 +78,62 @@ function touchedRoutes(files: string[]): string[] {
   return [...new Set(appFiles.map(routeOf).filter((r): r is string => r !== undefined))].sort();
 }
 
+const EVENING = "captures-express";
+const EVENING_EVENTS = [
+  { key: "100m", discipline: "100 m", gender: "F" },
+  { key: "1500m", discipline: "1500 m", gender: "M" },
+  { key: "longueur", discipline: "Saut en longueur", gender: "F" },
+] as const;
+const EVENING_PRICES = [15, 12, 10, 7, 4];
+
+/**
+ * An invented Manager express evening (#2647), complete: three events, five priced athletes each.
+ * Its id. A draft, as the admin prepares it; published for the players' page, which hides drafts.
+ */
+function createEvening(published: boolean): string {
+  const competitionId = sql(`insert into competitions (slug, name, starts_on, ends_on)
+    values ('${EVENING}', 'Soirée des captures', current_date + 10, current_date + 10)
+    returning id`);
+  const eveningId = sql(`insert into express_evenings (competition_id, budget, event_count)
+    values ('${competitionId}', 30, ${EVENING_EVENTS.length}) returning id`);
+  EVENING_EVENTS.forEach(({ key, discipline, gender }, i) => {
+    const startsAt = `now() + interval '10 days' + interval '15 minutes' * ${i}`;
+    const eventId =
+      sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+      values ('${competitionId}', '${EVENING}-${key}', '${discipline}', '${gender}',
+              ${startsAt}, ${startsAt})
+      returning id`);
+    sql(`insert into express_events (evening_id, event_id, position)
+      values ('${eveningId}', '${eventId}', ${i + 1})`);
+    EVENING_PRICES.forEach((price, n) => {
+      const athleteId = sql(`insert into athletes (slug, name, country_code, gender)
+        values ('${EVENING}-${key}-${n + 1}', 'Athlète ${discipline} ${n + 1}', 'FRA', '${gender}')
+        returning id`);
+      sql(`insert into entries (event_id, athlete_id) values ('${eventId}', '${athleteId}')`);
+      sql(`insert into express_prices (evening_id, event_id, athlete_id, price)
+        values ('${eveningId}', '${eventId}', '${athleteId}', ${price})`);
+    });
+  });
+  if (published)
+    sql(`update express_evenings set published_at = now(),
+           lock_at = (select min(starts_at) from events where competition_id = '${competitionId}')
+         where id = '${eveningId}'`);
+  return eveningId;
+}
+
+/** Deletes the evening, so that the pages captured next do not show its competition. */
+function deleteEvening() {
+  deleteCompetition(EVENING);
+  sql(`delete from athletes where slug like '${EVENING}-%'`, { idempotent: true });
+}
+
 /** An example value for a dynamic segment. Undefined: the page is listed as not captured. */
-function segmentValue(parent: string, segment: string, email: string): string | undefined {
+function segmentValue(
+  route: string,
+  parent: string,
+  segment: string,
+  email: string,
+): string | undefined {
   const league = () =>
     sql(`select l.id || ' ' || l.invite_code from leagues l join auth.users u on u.id = l.owner_id
          where u.email = '${email}'`).split(" ");
@@ -96,6 +151,9 @@ function segmentValue(parent: string, segment: string, email: string): string | 
       return league()[0];
     case "invite":
       return league()[1];
+    case "evening":
+      deleteEvening();
+      return createEvening(!isAdminRoute(route));
     default:
       return undefined;
   }
@@ -105,7 +163,7 @@ function resolve(route: string, email: string): string | undefined {
   const parts = route.split("/");
   for (let i = 1; i < parts.length; i++) {
     if (!parts[i].startsWith("[")) continue;
-    const value = segmentValue(parts[i - 1], parts[i], email);
+    const value = segmentValue(route, parts[i - 1], parts[i], email);
     if (!value) return undefined;
     parts[i] = value;
   }
@@ -165,6 +223,8 @@ test("screenshots of the touched pages", async ({ page }) => {
         fullPage: true,
       });
     }
+    // The capture ran on the evening made for this page: the next pages do without it.
+    if (route.includes("/express/[id]")) deleteEvening();
     lines.push(captureLine(url, fileName(route), { secondFactor: redirected, notFound }));
     if (redirected) console.error(`::warning::ui-shots: ${url} ends on ${SECOND_FACTOR}`);
     if (notFound) console.error(`::warning::ui-shots: ${url} answers "not found" (404)`);

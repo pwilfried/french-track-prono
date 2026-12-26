@@ -21,7 +21,8 @@ export const landedOnNotFound = (status: number | undefined, title: string) =>
   status === 404 || title.startsWith(messages.notFound.title);
 
 /** What a dynamic segment needs as example value, keyed by the segment and the one before it. */
-export type SegmentKind = "competition" | "event" | "athlete" | "club" | "league" | "invite";
+export type SegmentKind =
+  "competition" | "event" | "athlete" | "club" | "league" | "invite" | "evening";
 
 export function segmentKind(parent: string, segment: string): SegmentKind | undefined {
   switch (`${parent}/${segment}`) {
@@ -39,6 +40,9 @@ export function segmentKind(parent: string, segment: string): SegmentKind | unde
       return "league";
     case "rejoindre/[code]":
       return "invite";
+    // A Manager express evening, in the back-office and for the players (#2647).
+    case "express/[id]":
+      return "evening";
     default:
       return undefined;
   }
