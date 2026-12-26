@@ -5817,16 +5817,24 @@ export const messages = {
     seasons:
       "Participation : les trois saisons passées, la dernière compte 3, la précédente 2, la plus ancienne 1. La saison en cours ne compte pas.",
     views: "Athlètes affichés",
+    /** The button of the lists, with the one shown. */
+    filters: (list: string, n: number) => `Filtres · ${list} (${n})`,
+    /** One list in the sheet, with how many athletes it holds. */
+    filterChoice: (list: string, n: number) => `${list} (${n})`,
     all: "Toutes",
     changing: "Qui changent",
     frozen: "Achetées, figées",
     missing: "Sans marque",
+    ineligible: "Sans grande course",
+    ineligibleHint:
+      "Ces athlètes n'ont couru ni Ligue de diamant, ni grand championnat, ni Tour Gold : aucun prix ne leur est suggéré. Ils entrent dans la liste dès leur première course de ce niveau. Tu peux leur donner un prix à la main sur leur fiche.",
     current: "actuelle",
     suggested: "suggérée",
     none: "aucune",
     gap: (n: number) => (n > 0 ? `+${n}` : `−${-n}`),
     keptNote: "dans une ligue en cours, cote gardée",
     missingNote: "aucune marque : fiche à compléter",
+    ineligibleNote: "ni Ligue de diamant, ni championnat, ni Tour Gold",
     level: "Niveau",
     levelValue: (points: number) => `${points.toLocaleString("fr-FR")} pts`,
     participation: "Participation",
@@ -6276,7 +6284,7 @@ export const messages = {
       apply: (n: number) =>
         n === 1 ? "Appliquer le prix proposé" : `Appliquer les ${n} prix proposés`,
       pending: "Application en cours…",
-      hint: "Calculés sur leurs records. Un athlète sans marque reste à fixer à la main.",
+      hint: "Calculés sur leurs records. Un athlète sans marque reste à fixer à la main, comme celui qui n'a couru ni Ligue de diamant, ni grand championnat, ni Tour Gold.",
       withoutMark: (n: number) =>
         n === 1
           ? "1 athlète sans marque reste à fixer."

@@ -65,6 +65,18 @@ test("the admin reads every Manager price on the Cotes screen, with its detail",
        select id, '100 m', true from athletes where slug = '${slug}'`);
   sql(`insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, record_date)
        select id, '100 m', 'sb', '10.95', 10.95, current_date - 30 from athletes where slug = '${slug}'`);
+  // A Diamond League makes the athlete eligible; the other one only ran a French championship (#2520).
+  const other = `Sans Course ${tag}`;
+  sql(`insert into athletes (slug, name, country_code, gender)
+       values ('${slug}-france', '${other}', 'FRA', 'F')`);
+  sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
+       select id, '100 m', true from athletes where slug = '${slug}-france'`);
+  sql(`insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, record_date)
+       select id, '100 m', 'sb', '11.20', 11.20, current_date - 30 from athletes where slug = '${slug}-france'`);
+  sql(`insert into athlete_race_adjustments (athlete_id, season, race_level, delta)
+       select id, season_of(current_date),
+              case when slug = '${slug}' then 'diamond_league' else 'france_elite' end, 1
+       from athletes where slug like '${slug}%'`);
   const admin = newPlayer("cotes");
   await page.goto("/profil");
   await signUp(page, admin);
@@ -84,6 +96,9 @@ test("the admin reads every Manager price on the Cotes screen, with its detail",
     // Without a price yet, the athlete is among those that change; every one is shown at once.
     await page.goto("/admin/manager/cotes?vue=changent&n=20000");
     const views = page.getByRole("navigation", { name: "Athlètes affichés" });
+    const filters = page.getByText(/^Filtres · /);
+    await expect(filters).toHaveText(/^Filtres · Qui changent \(\d+\)$/);
+    await filters.click();
     await expect(views.getByRole("link", { name: /^Qui changent/ })).toHaveAttribute(
       "aria-current",
       "page",
@@ -92,6 +107,7 @@ test("the admin reads every Manager price on the Cotes screen, with its detail",
     await row.getByText(name).click();
     await expect(row.getByText("Niveau")).toBeVisible();
     await expect(row.getByText(/^aucune course, × 0,8$/)).toBeVisible();
+    await expect(page.getByText(other)).toHaveCount(0);
 
     // The bulk apply asks first; cancelled, nothing changes (other tests share the database).
     await page
@@ -104,7 +120,19 @@ test("the admin reads every Manager price on the Cotes screen, with its detail",
     expect(
       sql(`select coalesce(manager_price::text, 'none') from athletes where slug = '${slug}'`),
     ).toBe("none");
+
+    // Without a big race: out of the default list, shown by a choice of « Filtres », with the reason.
+    await page.goto("/admin/manager/cotes?n=20000");
+    await expect(page.getByText(name)).toBeVisible();
+    await expect(page.getByText(other)).toHaveCount(0);
+    await page.getByText(/^Filtres · /).click();
+    await views.getByRole("link", { name: /^Sans grande course/ }).click();
+    await expect(page).toHaveURL(/vue=sans-course/);
+    await page.goto("/admin/manager/cotes?vue=sans-course&n=20000");
+    const left = page.getByRole("listitem").filter({ hasText: other });
+    await expect(left).toContainText("ni Ligue de diamant, ni championnat, ni Tour Gold");
+    await expect(page.getByText(name)).toHaveCount(0);
   } finally {
-    sql(`delete from athletes where slug = '${slug}'`);
+    sql(`delete from athletes where slug like '${slug}%'`);
   }
 });

@@ -222,13 +222,21 @@ export interface AthleteAdminRepository {
   pricingSeason(): Promise<{ currentSeason: number; gamesPlayed: number }>;
   /** The athletes bought in a Manager league still running: they keep their price (#1265). */
   frozen(): Promise<string[]>;
-  /** Sets many Manager prices at once; an athlete bought in a league still running keeps theirs. */
+  /**
+   * The athletes the bulk prices may touch (#2520): at least one Diamond League, championship or
+   * Tour Gold run, in any season up to the current one.
+   */
+  priceEligible(): Promise<string[]>;
+  /**
+   * Sets many Manager prices at once; an athlete bought in a league still running keeps theirs,
+   * and one who is not eligible (`priceEligible`) is left as they are.
+   */
   applyPrices(
     prices: { athleteId: string; price: number }[],
   ): Promise<{ updated: number; frozen: number } | "not_admin">;
   /**
    * Gives the proposed prices to athletes who have none (#2010); a price already set is never
-   * overwritten. `batch` is null when nothing was written. Refused when more than 200 athletes
+   * overwritten, and an athlete who is not eligible gets none. `batch` is null when nothing was written. Refused when more than 200 athletes
    * are sent or another action is running.
    */
   applyProposedPrices(

@@ -15,6 +15,7 @@ import type { WorldAthleticsCandidate } from "@/application/world-athletics-upda
 import { UseCaseError } from "@/application/errors";
 import { athleteNameKey } from "@/domain/athlete-name-key";
 import { filterAthletes, searchAthletes } from "@/domain/start-list";
+import type { RaceLevel } from "@/domain/race-history";
 import { nameKey } from "@/domain/wikidata-match";
 
 /** Test double of the AthleteAdminRepository port: one store, a session per player. */
@@ -29,12 +30,14 @@ export function createInMemoryAthleteAdminStore(
   usage: Record<string, { uses: AthleteUse[]; places: AthleteMergeConflict[] }> = {},
   /**
    * What prices a Manager athlete (#1265): the participation by season, the pricing season, and
-   * the athletes bought in a league still running (their price is kept).
+   * the athletes bought in a league still running (their price is kept), and the races run, which
+   * make an athlete eligible to the bulk prices (#2520).
    */
   manager: {
     participation?: AthleteSeasonParticipation[];
     season?: { currentSeason: number; gamesPlayed: number };
     bought?: string[];
+    races?: { athleteId: string; level: RaceLevel }[];
   } = {},
   /** The gaps between a manual record and a source (#1319), by athlete id. */
   gaps: Record<string, RecordGap[]> = {},
@@ -44,6 +47,13 @@ export function createInMemoryAthleteAdminStore(
     disciplines?: string[];
   } = {},
 ) {
+  const races = [...(manager.races ?? [])];
+  const priceable = (athleteId: string) =>
+    races.some(
+      (r) =>
+        r.athleteId === athleteId &&
+        ["diamond_league", "championship", "tour_gold"].includes(r.level),
+    );
   const batches = new Map<string, { athleteId: string; discipline: string }[]>();
   const priceBatches = new Map<string, { athleteId: string; price: number }[]>();
   const undone = new Set<string>();
@@ -133,6 +143,9 @@ export function createInMemoryAthleteAdminStore(
     proposeWorldAthleticsPage(athleteId: string, page: WorldAthleticsCandidate) {
       byId(athleteId).worldAthleticsStatus = "to_review";
       (pages[athleteId] ??= []).push({ ...page });
+    },
+    addRace(athleteId: string, level: RaceLevel) {
+      races.push({ athleteId, level });
     },
     addRecordGap(athleteId: string, gap: RecordGap) {
       gapRows.push({ athleteId, gap: { ...gap }, previous: null });
@@ -528,13 +541,17 @@ export function createInMemoryAthleteAdminStore(
           if (!options.isAdmin) throw new UseCaseError("NOT_ADMIN");
           return [...(manager.bought ?? [])];
         },
+        async priceEligible() {
+          if (!options.isAdmin) throw new UseCaseError("NOT_ADMIN");
+          return stored.map((a) => a.athleteId).filter(priceable);
+        },
         async applyPrices(prices) {
           if (!options.isAdmin) return "not_admin";
           let updated = 0;
           let frozen = 0;
           for (const { athleteId, price } of prices) {
             const athlete = byId(athleteId);
-            if (athlete.managerPrice === price) continue;
+            if (athlete.managerPrice === price || !priceable(athleteId)) continue;
             if (manager.bought?.includes(athleteId)) frozen += 1;
             else {
               athlete.managerPrice = price;
@@ -549,7 +566,7 @@ export function createInMemoryAthleteAdminStore(
           const written: { athleteId: string; price: number }[] = [];
           for (const { athleteId, price } of prices) {
             const athlete = stored.find((a) => a.athleteId === athleteId);
-            if (!athlete || athlete.managerPrice !== null) continue;
+            if (!athlete || athlete.managerPrice !== null || !priceable(athleteId)) continue;
             if (!Number.isInteger(price) || price < 1 || price > 10000) continue;
             athlete.managerPrice = price;
             written.push({ athleteId, price });

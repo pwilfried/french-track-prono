@@ -12,6 +12,7 @@ import {
   reviewDuplicate,
   takeDeducedDisciplines,
   undoDeducedDisciplines,
+  proposePrices,
   undoProposedPrices,
 } from "@/application/athlete-quality";
 
@@ -33,12 +34,17 @@ const athlete = (id: string, name: string, over: Record<string, unknown> = {}) =
   ...over,
 });
 
-const store = () =>
-  createInMemoryAthleteAdminStore([
+const store = () => {
+  const made = createInMemoryAthleteAdminStore([
     athlete("a1", "Zoé Inventée"),
     athlete("a2", "Zoe Inventee", { disciplines: [], managerPrice: null }),
     athlete("a3", "Autre Fictive", { wikidataStatus: "to_review" }),
   ]);
+  // Without such a race, no price is proposed (#2520).
+  made.addRace("a1", "diamond_league");
+  made.addRace("a2", "diamond_league");
+  return made;
+};
 
 describe("the data quality of the athlete list", () => {
   it("counts each hole and the possible duplicates", async () => {
@@ -174,6 +180,58 @@ describe("applying the proposed prices", () => {
     const { batch } = done as { batch: string };
     expect(await undoProposedPrices({ athletes }).execute({ batch })).toBe(1);
     expect(await undoProposedPrices({ athletes }).execute({ batch })).toBe(0);
+  });
+
+  it("proposes a price to the athletes who ran a big race, however many others have none (#2520)", async () => {
+    const priced = {
+      managerPrice: null,
+      records: [
+        {
+          discipline: "100 m",
+          kind: "pr" as const,
+          mark: "10.95",
+          date: null,
+          meeting: null,
+          source: "admin" as const,
+          verified: true,
+        },
+      ],
+    };
+    const others = Array.from({ length: 201 }, (_, i) => athlete(`b${i}`, `Aa ${i}`, priced));
+    const filled = createInMemoryAthleteAdminStore([
+      ...others,
+      athlete("z1", "Zoé Diamant", priced),
+      athlete("z2", "Zoé Sans Marque", { managerPrice: null }),
+      athlete("z3", "Zoé Déjà", { ...priced, managerPrice: 12 }),
+    ]);
+    filled.addRace("b0", "france_elite");
+    for (const id of ["z1", "z2", "z3"]) filled.addRace(id, "diamond_league");
+
+    const proposed = await proposePrices({
+      athletes: filled.session({ isAdmin: true }),
+    }).execute({
+      disciplines: [
+        {
+          name: "100 m",
+          family: "sprint",
+          unit: "time",
+          lowerIsBetter: true,
+          tolerance: 0.05,
+          chronoMargin: 0.1,
+          markRange: { min: 9, max: 14 },
+        },
+      ],
+      pricing: {
+        curve: { a: 2, b: 111.6, cap: 45 },
+        participation: { minFactor: 0.4, maxFactor: 1.2, fullRate: 0.5, unknownFactor: 0.8 },
+        oldMarkPenalty: 0.05,
+        unfitFactor: 0.5,
+      },
+      today: "2026-12-26",
+    });
+
+    expect(proposed.prices.map((p) => p.athleteId)).toEqual(["z1"]);
+    expect(proposed.withoutMark).toBe(1);
   });
 
   it("refuses the use case to a player", async () => {
