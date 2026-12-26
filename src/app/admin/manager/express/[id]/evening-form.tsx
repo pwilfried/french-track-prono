@@ -9,8 +9,10 @@ import { suggestExpressPrices } from "@/domain/express-price-suggestion";
 import {
   EXPRESS_BOUNDS,
   expressLock,
+  expressMissingPrices,
   expressProblem,
   expressTeamCounts,
+  isExpressPrice,
 } from "@/domain/manager-express";
 import { managerFamilyOf, type ManagerFamily } from "@/domain/manager-rules";
 import { cn } from "@/lib/utils";
@@ -93,10 +95,10 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
     })),
   };
   const problem = expressProblem(draft, new Date());
-  const counts = expressTeamCounts(
-    draft.events.map((e) => e.prices),
-    draft.budget,
-  );
+  const catalogue = draft.events.map((e) => e.prices);
+  // An empty price reads as 0: no team is counted until every kept athlete has one.
+  const missing = expressMissingPrices(catalogue);
+  const counts = expressTeamCounts(catalogue, draft.budget);
   const lock = expressLock(draft.events);
   const { min: minEvents, max: maxEvents } = EXPRESS_BOUNDS.events;
   const { min: minKept, max: maxKept } = EXPRESS_BOUNDS.athletesPerEvent;
@@ -229,7 +231,9 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
                 <p className="text-sm text-muted-foreground">
                   {t.eventMeta(t.family[family as keyof typeof t.family], t.time(event.startsAt))}
                   {", "}
-                  {t.priced(slot.kept.length)}
+                  {t.priced(
+                    slot.kept.filter((id) => isExpressPrice(Number(slot.prices[id]))).length,
+                  )}
                 </p>
               )}
             </div>
@@ -368,12 +372,16 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
         <h2 id="express-check" className="font-display text-xl font-bold uppercase">
           {t.check}
         </h2>
-        {counts.within + counts.over > 0 && (
+        {missing === 0 && counts.within + counts.over > 0 && (
           <p className="text-lg">{t.counts(counts.within, counts.over, draft.budget)}</p>
         )}
         {!frozen && (
           <p className="font-semibold">
-            {problem ? messages.errors[PROBLEM_CODES[problem]] : t.ready}
+            {missing > 0
+              ? t.missingPrices(missing, EXPRESS_BOUNDS.price)
+              : problem
+                ? messages.errors[PROBLEM_CODES[problem]]
+                : t.ready}
           </p>
         )}
         {lock && <p className="text-muted-foreground">{t.lock(t.time(lock))}</p>}

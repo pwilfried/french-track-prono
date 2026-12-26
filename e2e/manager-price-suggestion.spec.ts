@@ -96,8 +96,8 @@ test("the admin reads every Manager price on the Cotes screen, with its detail",
     // Without a price yet, the athlete is among those that change; every one is shown at once.
     await page.goto("/admin/manager/cotes?vue=changent&n=20000");
     const views = page.getByRole("navigation", { name: "Athlètes affichés" });
-    const filters = page.getByText(/^Filtres · /);
-    await expect(filters).toHaveText(/^Filtres · Qui changent \(\d+\)$/);
+    const filters = page.getByText(/^Filtres : /);
+    await expect(filters).toHaveText(/^Filtres : Qui changent \(\d+\)$/);
     await filters.click();
     await expect(views.getByRole("link", { name: /^Qui changent/ })).toHaveAttribute(
       "aria-current",
@@ -125,7 +125,7 @@ test("the admin reads every Manager price on the Cotes screen, with its detail",
     await page.goto("/admin/manager/cotes?n=20000");
     await expect(page.getByText(name)).toBeVisible();
     await expect(page.getByText(other)).toHaveCount(0);
-    await page.getByText(/^Filtres · /).click();
+    await page.getByText(/^Filtres : /).click();
     await views.getByRole("link", { name: /^Sans grande course/ }).click();
     await expect(page).toHaveURL(/vue=sans-course/);
     await page.goto("/admin/manager/cotes?vue=sans-course&n=20000");

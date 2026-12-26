@@ -6,6 +6,7 @@ import {
   type ExpressDraft,
   type ExpressProblem,
   expressProblem,
+  isExpressPrice,
 } from "@/domain/manager-express";
 
 import { type ErrorCode, UseCaseError } from "./errors";
@@ -110,7 +111,7 @@ function isValidInput(input: ExpressEveningInput): boolean {
       (e) =>
         e.prices.length <= EXPRESS_BOUNDS.athletesPerEvent.max &&
         new Set(e.prices.map((p) => p.athleteId)).size === e.prices.length &&
-        e.prices.every((p) => within(p.price, EXPRESS_BOUNDS.price)),
+        e.prices.every((p) => isExpressPrice(p.price)),
     )
   );
 }
