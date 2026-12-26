@@ -792,7 +792,9 @@ Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (
   1 200 ≈ 12, 1 285 ≈ 26, 1 322 ≈ 36). **Participation** : courses (#1264, niveaux ≠ `other`) ÷
   compétitions classées de la saison où l'épreuve de l'athlète était au programme (un meeting
   passé l'a au programme quand un athlète de même discipline principale et de même sexe y a couru ;
-  une compétition du jeu de la saison en cours, quand elle a l'épreuve). Saisons lues (#1951,
+  une compétition du jeu de la saison en cours, quand elle a l'épreuve). Une compétition de niveau
+  `france_elite` n'est au programme que des athlètes `FRA`, et d'un étranger seulement s'il y a
+  couru (#2519). Saisons lues (#1951,
   décision de Prince du 19 déc. 2026) : les trois saisons passées, poids 3 / 2 / 1 (la dernière
   compte triple) ; une saison où l'épreuve n'était pas au programme est ignorée et les poids restants
   ramenés à 1. La saison en cours n'entre jamais dans le prix : la fiche athlète la montre (4 onglets
@@ -815,7 +817,9 @@ Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (
   chaque compétition où il court, donc la fréquence compte. Chaque compétition a un niveau de
   course (`competitions.race_level` : `diamond_league`, `championship` — JO, Mondiaux, Europe,
   salle comprise —, `france_elite`, `tour_gold`, `other` par défaut, qui ne compte pas), réglable
-  sur sa page de modification. L'admin dépose un meeting passé par dépôt (back-office › Meetings
+  sur sa page de modification. Seuls les France Élite (plein air et salle) sont `france_elite` ; les
+  autres championnats de France (jeunes, U*NXT, épreuves combinées, hivernaux de lancers) et l'Open
+  de France sont `other` (choix de Prince, 25 déc. 2026, #2519). L'admin dépose un meeting passé par dépôt (back-office › Meetings
   passés) : nom, date, niveau, résultats ou liste de départ, puis le PDF du chronométreur, la page
   de résultats World Athletics enregistrée (.html) ou un texte collé (nom ; épreuve). Le fichier
   est lu côté serveur (5 Mo et 50 pages au plus), jamais gardé : seules les présences (athlète,
