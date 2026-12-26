@@ -10,7 +10,7 @@ export type LegalVersions = Record<LegalText, string>;
  * The versions in force. Change one (and add its summary of changes in `messages.consent.changes`)
  * when its text changes: every signed-in player sees « Nos règles ont changé » once.
  */
-export const CURRENT_VERSIONS: LegalVersions = { terms: "2026-12-06", privacy: "2026-12-06" };
+export const CURRENT_VERSIONS: LegalVersions = { terms: "2026-12-26", privacy: "2026-12-06" };
 
 /** One version of a text the player accepted, and when. */
 export type Acceptance = { text: LegalText; version: string; acceptedAt: Date };

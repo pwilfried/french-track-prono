@@ -23,6 +23,8 @@ import { messages } from "../../../messages.fr";
 import { readOr } from "../../../read-or";
 import { getCurrentUser, getSessionClient } from "../../../session";
 import { setNationalTeamPickAction } from "./actions";
+import { PlayFieldset, SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../../suspension";
 
 const text = messages.nationalTeam;
 
@@ -30,7 +32,7 @@ const text = messages.nationalTeam;
  * « Ma sélection » (#2098): the player picks their French team, reads it once locked, then sees who
  * goes (#2343) and, at the championship, what their team gives (#2344).
  */
-export default async function NationalTeamPage({ params }: { params: Promise<{ slug: string }> }) {
+async function NationalTeamPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const competitionPath = `/competitions/${slug}`;
   const path = `${competitionPath}/selection`;
@@ -65,11 +67,14 @@ export default async function NationalTeamPage({ params }: { params: Promise<{ s
       : undefined;
 
   const header = (line?: string) => (
-    <ChampionshipHeader
-      back={{ href: competitionPath, label: competition.name }}
-      title={text.title}
-      line={line}
-    />
+    <>
+      <ChampionshipHeader
+        back={{ href: competitionPath, label: competition.name }}
+        title={text.title}
+        line={line}
+      />
+      <SuspensionBanner />
+    </>
   );
   return (
     <ChampionshipPage>
@@ -133,15 +138,20 @@ export default async function NationalTeamPage({ params }: { params: Promise<{ s
               messages.competitionPage.when(team.lockAt, now),
             ),
           )}
-          <NationalTeamPlay
-            team={team}
-            athletes={athletes}
-            path={path}
-            competition={competition.name}
-            save={setNationalTeamPickAction.bind(null, slug)}
-          />
+          <PlayFieldset>
+            {" "}
+            <NationalTeamPlay
+              team={team}
+              athletes={athletes}
+              path={path}
+              competition={competition.name}
+              save={setNationalTeamPickAction.bind(null, slug)}
+            />
+          </PlayFieldset>
         </>
       )}
     </ChampionshipPage>
   );
 }
+
+export default withSuspension(NationalTeamPage);

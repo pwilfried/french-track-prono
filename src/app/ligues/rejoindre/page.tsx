@@ -6,8 +6,10 @@ import { JoinLeagueForm } from "@/components/leagues/league-forms";
 
 import { messages } from "../../messages.fr";
 import { leaguePorts } from "../data";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../suspension";
 
-export default async function JoinLeaguePage() {
+async function JoinLeaguePage() {
   await leaguePorts("/ligues/rejoindre");
   const text = messages.leagues;
   return (
@@ -21,6 +23,7 @@ export default async function JoinLeaguePage() {
         />
       </div>
       <div className="mx-auto flex w-full max-w-md flex-col gap-[18px] px-4 py-6">
+        <SuspensionBanner />
         <JoinLeagueForm />
         <div
           aria-hidden="true"
@@ -47,3 +50,5 @@ export default async function JoinLeaguePage() {
     </main>
   );
 }
+
+export default withSuspension(JoinLeaguePage);

@@ -86,6 +86,8 @@ import {
   reportMomentReactionAction,
   sendMomentMessageAction,
 } from "./reaction-actions";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../suspension";
 
 /** Views reached from « Plus sur la ligue » under the ranking (#1447): no longer in the bar. */
 const VIEWS = ["fil", "membres", "inviter"] as const;
@@ -283,7 +285,7 @@ async function loadLatestResult(
   }
 }
 
-export default async function LeaguePage({
+async function LeaguePage({
   params,
   searchParams,
 }: {
@@ -609,6 +611,7 @@ export default async function LeaguePage({
         />
       )}
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-4">
+        <SuspensionBanner />
         {jokerChoice.offered.length > 0 && (
           <JokerOffer
             href={`/ligues/${id}/jokers`}
@@ -944,3 +947,5 @@ export default async function LeaguePage({
     </main>
   );
 }
+
+export default withSuspension(LeaguePage);

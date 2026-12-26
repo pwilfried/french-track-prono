@@ -53,6 +53,8 @@ import { countCatalogueAction } from "../../catalogue-actions";
 import { managerPorts } from "../../data";
 import { DraftPanel, DraftValidated } from "../../draft-panel";
 import { MyBidsPanel } from "../../my-bids-panel";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../../suspension";
 
 const text = messages.catalogue;
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-card px-2.5 text-base";
@@ -110,7 +112,7 @@ function caught(error: unknown): "error" {
  * Before the mercato opens, a band says when and who plays; the catalogue shows without bids (#620),
  * but takes a draft of bids, kept until round 1 where the player validates it (#1167).
  */
-export default async function CataloguePage({
+async function CataloguePage({
   params,
   searchParams,
 }: {
@@ -303,6 +305,7 @@ export default async function CataloguePage({
         />
       )}
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6 md:max-w-3xl">
+        <SuspensionBanner />
         {validated && (
           <DraftValidated
             setAside={setAside.map((l) => ({
@@ -564,3 +567,5 @@ export default async function CataloguePage({
     </main>
   );
 }
+
+export default withSuspension(CataloguePage);

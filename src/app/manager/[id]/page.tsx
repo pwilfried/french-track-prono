@@ -70,6 +70,8 @@ import { DeleteManagerLeagueForm } from "../delete-form";
 import { LeaveManagerLeagueForm } from "../leave-form";
 import { ReplacementBlock } from "../replacement-block";
 import { CompetitionsForm, LaunchMercatoForm, MercatoSettingsForm } from "../mercato-form";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../suspension";
 
 const text = messages.manager;
 
@@ -91,7 +93,7 @@ function competitionChoices(league: SeasonCompetition[], available: SeasonCompet
  * saison » with the action of the moment (#606), its competitions and its mercato (set and
  * launched by its creator, #619, #644), what is inside, its frozen rules.
  */
-export default async function ManagerLeaguePage({
+async function ManagerLeaguePage({
   params,
   searchParams,
 }: {
@@ -214,6 +216,7 @@ export default async function ManagerLeaguePage({
         back={{ href: "/manager", label: text.back }}
       />
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
+        <SuspensionBanner />
         {query.reprise !== undefined && (
           <p
             role="status"
@@ -671,3 +674,5 @@ async function leagueSeason(
     return "error";
   }
 }
+
+export default withSuspension(ManagerLeaguePage);

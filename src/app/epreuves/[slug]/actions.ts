@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { UseCaseError, type ErrorCode } from "@/application/errors";
+import type { ErrorCode } from "@/application/errors";
 import { playLeagueJoker } from "@/application/league-jokers";
 import { savePredictionLeagues } from "@/application/prediction-leagues";
 import { savePrediction } from "@/application/save-prediction";
@@ -18,6 +18,7 @@ import {
 import { formText } from "../../form-data";
 import { publicDisciplines } from "../../public-data";
 import { getCurrentUser, getSessionClient } from "../../session";
+import { refusalCode } from "../../suspension";
 
 export type MarkTexts = { first: string; second: string; third: string };
 
@@ -65,9 +66,7 @@ export async function savePredictionAction(
       markRange: discipline?.markRange,
     });
   } catch (error) {
-    // Only known error codes are expected here; anything else is a bug and stays visible.
-    if (error instanceof UseCaseError) return { ...state, error: error.code };
-    throw error;
+    return { ...state, error: refusalCode(error) };
   }
   revalidatePath("/competitions");
   return { ...state, saved: true };
@@ -89,8 +88,7 @@ export async function savePredictionLeaguesAction(
       predictionLeagues: createSupabasePredictionLeagueRepository(await getSessionClient()),
     }).execute({ eventId, leagueIds });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   revalidatePath(`/epreuves/${slug}`);
   return {};
@@ -123,8 +121,7 @@ export async function playLeagueJokerAction(
       jokers: createSupabaseLeagueJokerRepository(await getSessionClient()),
     }).execute({ leagueId, eventId, joker, target: target ?? null, mark: mark ?? null });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   revalidatePath(`/epreuves/${slug}`);
   return {};

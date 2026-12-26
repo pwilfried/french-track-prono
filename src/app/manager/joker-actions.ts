@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { UseCaseError, type ErrorCode } from "@/application/errors";
+import type { ErrorCode } from "@/application/errors";
 import {
   coachManagerLineup,
   playManagerJoker,
@@ -14,6 +14,7 @@ import { isManagerJoker, type ManagerJoker } from "@/domain/manager-jokers";
 import { createSupabaseManagerJokerRepository } from "@/infra";
 
 import { getSessionClient } from "../session";
+import { refusalCode } from "../suspension";
 import { managerPorts } from "./data";
 
 type Matchday = { leagueId: string; competitionId: string; slug: string };
@@ -28,8 +29,7 @@ async function run(
   try {
     await action(ports);
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   revalidatePath(`/manager/${input.leagueId}/alignement/${input.slug}`);
   return {};
@@ -81,8 +81,7 @@ export async function signExpressTransferAction(input: {
   try {
     await signExpressTransfer(ports).execute({ leagueId, outId, inId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   revalidatePath(`/manager/${leagueId}`, "layout");
   return {};
