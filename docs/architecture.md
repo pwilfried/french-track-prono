@@ -1126,8 +1126,8 @@ en mémoire, adaptateur Supabase sur les fonctions `admin_wikidata_save_*`), scr
 SB de World Athletics (#1392, `docs/decisions/athletes-world-athletics.md`) : `athlete_records` et
 `athlete_record_gaps` ont une `surface` (`outdoor` par défaut, `indoor`) dans leur clé ; la page
 publique d'un athlète est lue par `src/domain/world-athletics.ts`, port `WorldAthleticsSource`
-(fake ; adaptateur `src/infra/world-athletics/` : une requête toutes les 2 s, `robots.txt`, arrêt
-sur 429/403), cas d'usage `updateFromWorldAthletics`, port `WorldAthleticsAthleteStore` (fonctions
+(fake ; adaptateur `src/infra/world-athletics/` : une requête toutes les 2 s, `robots.txt`, 2 nouveaux
+essais sur une coupure réseau, arrêt sur 429/403), cas d'usage `updateFromWorldAthletics`, port `WorldAthleticsAthleteStore` (fonctions
 `admin_wa_save_*`, `service_role` seul), script `scripts/world-athletics/update.mjs`, workflow
 « World Athletics » à la main (`docs/SETUP.md`). World Athletics passe avant Wikidata ; le reste de
 l'app lit les records plein air. L'admin tranche les liens World Athletics dans

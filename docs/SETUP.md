@@ -1092,8 +1092,9 @@ environnements « production » et « preprod ») ; rien de nouveau.
   `athlete_world_athletics_candidates`). Sans élément Wikidata ni identifiant, rien n'est lu (la
   recherche du site est interdite par son `robots.txt`) ;
 - une requête toutes les 2 s au plus, `User-Agent` qui nomme le projet avec son adresse de contact,
-  `robots.txt` lu en premier ; un refus (429, 403), une autre erreur, ou 10 pages de suite sans
-  athlète (le site a changé) arrêtent le passage en rouge, sans rien effacer ;
+  `robots.txt` lu en premier ; une coupure réseau ou un délai dépassé est réessayé 2 fois ; un
+  refus (429, 403), une autre erreur, ou 10 pages de suite sans athlète (le site a changé) arrêtent
+  le passage en rouge, avec le nombre de fiches lues, sans rien effacer ;
 - résumé en fin de passage (aussi dans le résumé du run) : fiches lues, reliés tout seuls, liens à
   valider, sans fiche connue, fiches disparues, PB et SB écrits.
 
