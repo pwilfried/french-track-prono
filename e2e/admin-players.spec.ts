@@ -177,6 +177,44 @@ test("the admin renames an offensive pseudo and the player is told on the home p
   ).toBe(clean);
 });
 
+test("the admin opens a file while the search is still waiting, and « back » finds the search again", async ({
+  page,
+}) => {
+  const admin = newPlayer("fast");
+  await page.goto("/connexion?next=/admin/joueurs");
+  await signUp(page, admin);
+  sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
+  // The newest player is listed before any search: their line can be tapped while typing.
+  const target = `Rapide ${Date.now().toString(36)}`;
+  const id = sql(`with u as (
+      insert into auth.users (id, email)
+      values (gen_random_uuid(), 'e2e-${target.replace(" ", "-")}@example.test') returning id
+    )
+    insert into profiles (id, pseudo, age_confirmed_at) select id, '${target}', now() from u
+    returning id`);
+  // A slow file: longer to come than the pause in the typing that starts the search.
+  await page.route(
+    (url) => url.pathname === `/admin/joueurs/${id}`,
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.continue();
+    },
+  );
+
+  await page.goto("/admin/joueurs");
+  const field = page.getByLabel("Chercher un joueur");
+  await field.fill(target);
+  await page
+    .getByRole("list", { name: "Joueurs" })
+    .getByRole("link", { name: `Ouvrir ${target}` })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: target })).toBeVisible();
+  await page.goBack();
+  await expect(field).toHaveValue(target);
+  sql(`delete from auth.users where id = '${id}'`);
+});
+
 test("the admin finds a player by their whole e-mail address, and the search is logged without it", async ({
   page,
 }) => {

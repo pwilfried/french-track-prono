@@ -83,6 +83,8 @@ export type AdminListProps<T> = {
   renderDetail?: (item: T, context: DetailContext) => ReactNode;
   /** The page of a row, instead of a detail panel (#1324). */
   hrefOf?: (item: T) => string;
+  /** The page of a row is about to open, in this tab. */
+  onOpen?: () => void;
   pageSize?: number;
   status?: "ready" | "loading" | "error";
   errorText?: string;
@@ -213,6 +215,7 @@ export function AdminList<T>(props: AdminListProps<T>) {
         <Link
           {...shared}
           href={props.hrefOf(item)}
+          onNavigate={props.onOpen}
           className={cn(shared.className, "flex items-center")}
         >
           {content}

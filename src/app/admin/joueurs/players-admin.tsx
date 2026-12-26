@@ -134,8 +134,10 @@ function usePlayerPages(initial: Page & ListState) {
     if ("error" in result) setError(messages.errors[result.error]);
     else setPage(merge(result));
   };
-  const read = (wanted: string, by: PlayerFilter) => {
+  const keepInAddress = (wanted: string, by: PlayerFilter) =>
     window.history.replaceState(null, "", listHref({ query: wanted, filter: by }));
+  const read = (wanted: string, by: PlayerFilter) => {
+    keepInAddress(wanted, by);
     return show("search", () =>
       searchPlayersAction({ query: wanted, filter: by, offset: 0, limit: PLAYERS_PAGE }),
     );
@@ -174,6 +176,14 @@ function usePlayerPages(initial: Page & ListState) {
     pick(next: PlayerFilter) {
       setFilter(next);
       void read(query, next);
+    },
+    /**
+     * A file opens: a search still waiting would change the address meanwhile, and Next.js would
+     * then drop the opening. The address is written now instead, for the browser's « back ».
+     */
+    leave() {
+      window.clearTimeout(timer.current);
+      keepInAddress(query, filter);
     },
     more() {
       const seen = page?.players ?? [];
@@ -258,6 +268,7 @@ export function PlayersAdmin({
           errorText={list.error ?? undefined}
           emptyText={emptyLabel(list.query)}
           hrefOf={(p) => fileHref(p.id, { query: list.query, filter: list.filter })}
+          onOpen={list.leave}
         />
       )}
     </div>
