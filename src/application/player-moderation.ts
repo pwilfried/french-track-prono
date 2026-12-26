@@ -1,16 +1,19 @@
 import { validateEmail } from "@/domain/auth";
 import type { Bib } from "@/domain/bib";
 import { PLAYERS_PAGE, type PlayerFilter } from "@/domain/player-search";
+import { sanctionReason, type SuspensionLength } from "@/domain/player-suspension";
 import { validatePseudo } from "@/domain/profile";
 
 import { UseCaseError } from "./errors";
+import type { PlayerFileData } from "./player-file";
 
 /** A player as the admin sees them in the back-office « Joueurs » (#343). */
 export type AdminPlayer = {
   id: string;
   pseudo: string;
   bib: Bib;
-  blocked: boolean;
+  /** Cannot play now: for a few days, or for good. */
+  suspended: boolean;
   isAdmin: boolean;
   /** ISO 8601. */
   joinedAt: string;
@@ -23,7 +26,7 @@ export type AdminPlayer = {
   lastActiveAt: string;
   /** Reports that wait on the leagues this player created and on their reactions. */
   reports: number;
-  /** In the general ranking (#382); null for a blocked player or one without points. */
+  /** In the general ranking (#382); null for a player suspended for good or without points. */
   rank: number | null;
 };
 
@@ -49,9 +52,13 @@ export type PlayerCounts = Record<PlayerFilter, number> & {
 /** One league of a player, with their rank in it (#382). */
 export type PlayerLeague = { id: string; name: string; memberCount: number; rank: number };
 
+type Refusal = "not_admin" | "unknown";
+/** The id of the line of the Historique, to undo it. */
+export type Logged = { line: string };
+
 /**
  * Port: the admin's moderation of players. Real adapter = Supabase (the database checks the
- * admin and logs each action), fake = in memory. An admin cannot be blocked or deleted.
+ * admin and logs each action), fake = in memory. An admin cannot be suspended or deleted.
  */
 export interface PlayerModerationRepository {
   /** One page of the players, the newest first. Never the e-mail address. */
@@ -64,28 +71,40 @@ export interface PlayerModerationRepository {
    */
   findIdByEmail(email: string): Promise<string | null | "not_admin" | "too_many">;
   counts(): Promise<PlayerCounts | "not_admin">;
-  /** Every blocked player. */
+  /** Every player suspended for good: out of the rankings. */
   blockedIds(): Promise<string[] | "not_admin">;
   /** The leagues of a player and their rank in each. */
   leaguesOf(playerId: string): Promise<PlayerLeague[] | "not_admin">;
-  setBlocked(playerId: string, blocked: boolean): Promise<"done" | "not_admin" | "unknown">;
-  /** Deletes the account as if the player did it. */
-  remove(playerId: string): Promise<"done" | "not_admin" | "unknown">;
-  /** Closes every session of the player and removes their notification devices (#2381). */
-  signOutEverywhere(playerId: string): Promise<"done" | "not_admin" | "unknown">;
-  /** Gives the player a new pseudo; they are told once in the app (#1213). */
-  rename(
+  /** What the file of a player adds to the list (#1324); null when there is none. */
+  file(playerId: string): Promise<PlayerFileData | null | "not_admin">;
+  /** One suspension at a time: the one that runs is lifted first. The player reads the reason. */
+  suspend(
     playerId: string,
-    pseudo: string,
-  ): Promise<"done" | "not_admin" | "unknown" | "pseudo_taken">;
+    length: SuspensionLength,
+    reason: string,
+  ): Promise<Logged | Refusal | "already_suspended">;
+  liftSuspension(playerId: string): Promise<Logged | Refusal | "not_suspended">;
+  /** Deletes the account as if the player did it; the log keeps the reason. */
+  remove(playerId: string, reason: string): Promise<"done" | Refusal>;
+  /** Closes every session of the player and removes their notification devices (#2381). */
+  signOutEverywhere(playerId: string): Promise<"done" | Refusal>;
+  /** Gives the player a new pseudo; they are told once in the app (#1213). */
+  rename(playerId: string, pseudo: string): Promise<"done" | Refusal | "pseudo_taken">;
 }
 
 type Ports = { players: PlayerModerationRepository };
 
-const check = (outcome: "done" | "not_admin" | "unknown") => {
+function check<T>(outcome: T | Refusal): asserts outcome is Exclude<T, Refusal> {
   if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
   if (outcome === "unknown") throw new UseCaseError("PLAYER_UNKNOWN");
-};
+}
+
+/** The reason of a sanction or a deletion, required. */
+function requireReason(text: string): string {
+  const reason = sanctionReason(text);
+  if (reason === null) throw new UseCaseError("SANCTION_REASON_INVALID");
+  return reason;
+}
 
 /** One page of the back-office list (#1323): the search, the filter and the page run in the database. */
 export function listAdminPlayers(ports: Ports) {
@@ -114,7 +133,7 @@ export function countAdminPlayers(ports: Ports) {
   };
 }
 
-/** One player as in the list, read again after an action on them; null when they are gone. */
+/** One player as in the list; null when they are gone. */
 export function getAdminPlayer(ports: Ports) {
   return {
     async execute(input: { playerId: string }): Promise<AdminPlayer | null> {
@@ -142,28 +161,38 @@ export function findPlayerByEmail(ports: Ports) {
   };
 }
 
-export function getPlayerLeagues(ports: Ports) {
+/** Suspends a player with a reason they will read (#1324); the line of the log undoes it. */
+export function suspendPlayer(ports: Ports) {
   return {
-    async execute(input: { playerId: string }): Promise<PlayerLeague[]> {
-      const leagues = await ports.players.leaguesOf(input.playerId);
-      if (leagues === "not_admin") throw new UseCaseError("NOT_ADMIN");
-      return leagues;
+    async execute(input: {
+      playerId: string;
+      length: SuspensionLength;
+      reason: string;
+    }): Promise<Logged> {
+      const reason = requireReason(input.reason);
+      const outcome = await ports.players.suspend(input.playerId, input.length, reason);
+      if (outcome === "already_suspended") throw new UseCaseError("PLAYER_ALREADY_SUSPENDED");
+      check(outcome);
+      return outcome;
     },
   };
 }
 
-export function setPlayerBlocked(ports: Ports) {
+export function liftPlayerSuspension(ports: Ports) {
   return {
-    async execute(input: { playerId: string; blocked: boolean }): Promise<void> {
-      check(await ports.players.setBlocked(input.playerId, input.blocked));
+    async execute(input: { playerId: string }): Promise<Logged> {
+      const outcome = await ports.players.liftSuspension(input.playerId);
+      if (outcome === "not_suspended") throw new UseCaseError("PLAYER_NOT_SUSPENDED");
+      check(outcome);
+      return outcome;
     },
   };
 }
 
 export function deletePlayer(ports: Ports) {
   return {
-    async execute(input: { playerId: string }): Promise<void> {
-      check(await ports.players.remove(input.playerId));
+    async execute(input: { playerId: string; reason: string }): Promise<void> {
+      check(await ports.players.remove(input.playerId, requireReason(input.reason)));
     },
   };
 }

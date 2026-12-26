@@ -40,7 +40,7 @@ export function playerModerationContract(
       const found = await byId(w.admin, id);
       expect(found).toMatchObject({
         pseudo: `Éloïse ${t}`,
-        blocked: false,
+        suspended: false,
         isAdmin: false,
         club: null,
         points: 0,
@@ -87,7 +87,7 @@ export function playerModerationContract(
       expect(await kept("fresh")).toBe(true);
       expect(await kept("no_prediction")).toBe(true);
 
-      await w.admin.setBlocked(id, true);
+      await w.admin.suspend(id, "for_good", "Spam");
       expect(await kept("blocked")).toBe(true);
       expect(await w.admin.blockedIds()).toContain(id);
       const counts = await w.admin.counts();
@@ -122,16 +122,54 @@ export function playerModerationContract(
       expect((await byId(w.admin, id)) as { leagues: number }).toMatchObject({ leagues: 1 });
     });
 
-    it("blocks, then unblocks a player", async () => {
+    it("suspends a player for 7 days, who stays in the rankings, then lifts it", async () => {
+      const w = await world();
+      const id = await w.newPlayer(`Suspendu ${tag()}`);
+      const line = { line: expect.any(String) };
+
+      expect(await w.admin.suspend(id, "7_days", "Spam")).toEqual(line);
+      expect(await w.admin.suspend(id, "for_good", "Spam")).toBe("already_suspended");
+      expect(await byId(w.admin, id)).toMatchObject({ id, suspended: true });
+      expect(await w.admin.blockedIds()).not.toContain(id);
+      const suspended = await w.admin.file(id);
+      if (!suspended || suspended === "not_admin") throw new Error("no file");
+      const [sanction] = suspended.sanctions;
+      expect(sanction).toMatchObject({ kind: "suspension", reason: "Spam", running: true });
+      expect(Date.parse(sanction.endsAt!) - Date.parse(sanction.startsAt)).toBe(7 * 86_400_000);
+
+      expect(await w.admin.liftSuspension(id)).toEqual(line);
+      expect(await w.admin.liftSuspension(id)).toBe("not_suspended");
+      expect(await byId(w.admin, id)).toMatchObject({ id, suspended: false });
+      expect(await w.admin.file(id)).toMatchObject({
+        sanctions: [{ running: false, lifted: true }],
+      });
+    });
+
+    it("gives the file of a player, never their e-mail", async () => {
       const w = await world();
       const t = tag();
-      const id = await w.newPlayer(`Bloqué ${t}`);
+      const id = await w.newPlayer(`Fiche ${t}`);
+      await w.joinLeague(id, `Ligue ${t}`);
+      const leagues = await w.admin.leaguesOf(id);
+      const file = await w.admin.file(id);
 
-      expect(await w.admin.setBlocked(id, true)).toBe("done");
-      expect(await byId(w.admin, id)).toMatchObject({ id, blocked: true });
-
-      expect(await w.admin.setBlocked(id, false)).toBe("done");
-      expect(await byId(w.admin, id)).toMatchObject({ id, blocked: false });
+      expect(file).toEqual({
+        ownedLeagues: leagues !== "not_admin" && leagues.map((l) => l.id),
+        predictions: [],
+        managerTeams: [],
+        trophies: [],
+        reports: [],
+        sanctions: [],
+        support: {
+          lastSignInAt: expect.any(String),
+          emailConfirmed: true,
+          demo: true,
+          notified: false,
+          reminders: null,
+        },
+      });
+      expect(JSON.stringify(file)).not.toContain("@");
+      expect(await w.admin.file(crypto.randomUUID())).toBeNull();
     });
 
     it("deletes a player", async () => {
@@ -139,9 +177,9 @@ export function playerModerationContract(
       const t = tag();
       const id = await w.newPlayer(`Parti ${t}`);
 
-      expect(await w.admin.remove(id)).toBe("done");
+      expect(await w.admin.remove(id, "Spam")).toBe("done");
       expect(await byId(w.admin, id)).toBeNull();
-      expect(await w.admin.remove(id)).toBe("unknown");
+      expect(await w.admin.remove(id, "Spam")).toBe("unknown");
     });
 
     it("renames a player, never to a pseudo already taken whatever the case", async () => {
@@ -168,10 +206,10 @@ export function playerModerationContract(
       expect(await w.admin.signOutEverywhere(id)).toBe("done");
     });
 
-    it("never blocks, deletes, renames nor signs out an admin", async () => {
+    it("never suspends, deletes, renames nor signs out an admin", async () => {
       const w = await world();
-      expect(await w.admin.setBlocked(w.adminId, true)).toBe("unknown");
-      expect(await w.admin.remove(w.adminId)).toBe("unknown");
+      expect(await w.admin.suspend(w.adminId, "7_days", "Spam")).toBe("unknown");
+      expect(await w.admin.remove(w.adminId, "Spam")).toBe("unknown");
       expect(await w.admin.rename(w.adminId, `Admin ${tag()}`)).toBe("unknown");
       expect(await w.admin.signOutEverywhere(w.adminId)).toBe("unknown");
     });
@@ -187,8 +225,10 @@ export function playerModerationContract(
       expect(await w.notAdmin.counts()).toBe("not_admin");
       expect(await w.notAdmin.blockedIds()).toBe("not_admin");
       expect(await w.notAdmin.leaguesOf(id)).toBe("not_admin");
-      expect(await w.notAdmin.setBlocked(id, true)).toBe("not_admin");
-      expect(await w.notAdmin.remove(id)).toBe("not_admin");
+      expect(await w.notAdmin.file(id)).toBe("not_admin");
+      expect(await w.notAdmin.suspend(id, "7_days", "Spam")).toBe("not_admin");
+      expect(await w.notAdmin.liftSuspension(id)).toBe("not_admin");
+      expect(await w.notAdmin.remove(id, "Spam")).toBe("not_admin");
       expect(await w.notAdmin.rename(id, `Pirate ${tag()}`)).toBe("not_admin");
       expect(await w.notAdmin.signOutEverywhere(id)).toBe("not_admin");
     });

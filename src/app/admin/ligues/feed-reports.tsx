@@ -5,7 +5,6 @@ import { useState, useTransition } from "react";
 import type { MomentReport } from "@/application/moment-reactions";
 import { messages } from "@/app/messages.fr";
 import { ReactionPicto } from "@/components/game/reaction-picto";
-import { isPresetMessage } from "@/domain/moment-reactions";
 import { isReaction } from "@/domain/reveal";
 
 import {
@@ -13,17 +12,10 @@ import {
   hideMomentReactionAction,
   type LeagueListResult,
 } from "./actions";
+import { reportedWhat } from "./reported-what";
 
 const text = messages.adminLeagues.feedReports;
 const feed = messages.leagues.feed;
-
-/** « Bien joué ! » for a message, « Clap rythmé » for a reaction (#1728). */
-const whatOf = (report: MomentReport) =>
-  report.kind === "message" && isPresetMessage(report.code)
-    ? `« ${feed.reactions.messages[report.code]} »`
-    : isReaction(report.code)
-      ? `« ${messages.reactions.names[report.code]} »`
-      : report.code;
 
 /**
  * The reported reactions and messages of the leagues' feeds (#672): the admin hides one (gone for
@@ -59,7 +51,7 @@ export function FeedReports({ reports }: { reports: MomentReport[] }) {
       ) : (
         <ul aria-label={text.title} className="flex flex-col gap-2">
           {reports.map((report) => {
-            const what = whatOf(report);
+            const what = reportedWhat(report);
             return (
               <li
                 key={report.id}
