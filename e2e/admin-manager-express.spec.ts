@@ -76,7 +76,7 @@ test("the admin prepares a Manager express evening and publishes it", async ({ p
     await fill(1);
     await expect(page.getByText("Il manque des épreuves")).toBeVisible();
     await page.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(page.locator("main").getByRole("status")).toHaveText("Enregistré.");
+    await expect(page.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
 
     await fill(2);
     // The suggested prices (#2513): the season bests of the third event, its favourite first.
@@ -94,12 +94,12 @@ test("the admin prepares a Manager express evening and publishes it", async ({ p
     for (const [n, price] of [15, 12, 8, 5].entries())
       await expect(page.getByLabel(`Prix de ${jumpers[n]} (crédits)`)).toHaveValue(String(price));
     await expect(page.getByLabel(`Prix de ${jumpers[4]} (crédits)`)).toHaveValue("");
-    await expect(page.getByText("Sans marque : prix à saisir")).toBeVisible();
+    await expect(page.getByText("Sans marque : prix à saisir", { exact: true })).toBeVisible();
     await page.getByLabel(`Prix de ${jumpers[4]} (crédits)`).fill("4");
     await expect(page.getByText(/tiennent dans 30 crédits/)).toBeVisible();
     await expect(page.getByText("Le choix est ouvert, tu peux publier.")).toBeVisible();
     await page.getByRole("button", { name: "Publier la soirée" }).click();
-    await expect(page.locator("main").getByRole("status")).toContainText("Soirée publiée");
+    await expect(page.getByRole("status").filter({ hasText: "Soirée publiée" })).toBeVisible();
     await expect(page.getByLabel("Crédits par joueur")).toBeDisabled();
     // The screen still shows what was published, frozen.
     await expect(page.getByRole("combobox", { name: "Épreuve 1", exact: true })).toHaveValue(
