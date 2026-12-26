@@ -11,6 +11,9 @@ const fail = (): never => {
   throw new UseCaseError("PLAYERS_UNAVAILABLE");
 };
 
+/** What a read gives for its error: only an admin reads players. */
+const notAdmin = (error: { code?: string }) =>
+  error.code === "42501" ? ("not_admin" as const) : fail();
 const refusalOf = (error: { code?: string }) => {
   if (error.code === "42501") return "not_admin" as const;
   if (error.code === "P0002" || error.code === "22P02") return "unknown" as const;
@@ -134,14 +137,14 @@ export function createSupabasePlayerModerationRepository(
         p_offset: offset,
         p_limit: limit,
       });
-      if (error) return error.code === "42501" ? "not_admin" : fail();
+      if (error) return notAdmin(error);
       const rows = data as PlayerRow[];
       return { players: rows.map(playerOf), total: Number(rows[0]?.total ?? 0) };
     },
 
     async find(playerId) {
       const { data, error } = await client.rpc("admin_list_players", { p_player: playerId });
-      if (error) return error.code === "42501" ? "not_admin" : fail();
+      if (error) return notAdmin(error);
       const row = (data as PlayerRow[])[0];
       return row ? playerOf(row) : null;
     },
@@ -155,7 +158,7 @@ export function createSupabasePlayerModerationRepository(
 
     async counts() {
       const { data, error } = await client.rpc("admin_player_counts").single();
-      if (error) return error.code === "42501" ? "not_admin" : fail();
+      if (error) return notAdmin(error);
       const row = data as Record<string, number>;
       return {
         all: Number(row.total),
@@ -169,17 +172,17 @@ export function createSupabasePlayerModerationRepository(
       };
     },
 
-    async blockedIds() {
+    async suspendedForGoodIds() {
       const { data, error } = await readAll<PlayerRow>((from, to) =>
         client.rpc("admin_list_players", { p_filter: "blocked" }).range(from, to),
       );
-      if (error) return error.code === "42501" ? "not_admin" : fail();
+      if (error) return notAdmin(error);
       return data.filter((row) => row.blocked).map((row) => row.user_id);
     },
 
     async leaguesOf(playerId) {
       const { data, error } = await client.rpc("admin_player_leagues", { p_user: playerId });
-      if (error) return error.code === "42501" ? "not_admin" : fail();
+      if (error) return notAdmin(error);
       return (
         data as { league_id: string; name: string; member_count: number; rank: number }[]
       ).map((row) => ({
@@ -192,7 +195,7 @@ export function createSupabasePlayerModerationRepository(
 
     async file(playerId) {
       const { data, error } = await client.rpc("admin_player_file", { p_user: playerId });
-      if (error) return error.code === "42501" ? "not_admin" : fail();
+      if (error) return notAdmin(error);
       return data ? fileOf(data as FileRow) : null;
     },
 

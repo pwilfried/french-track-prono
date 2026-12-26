@@ -19,7 +19,7 @@ export type TeamMember = {
 /**
  * Port: the admin team. Real adapter = Supabase (the admin's own session, SQL functions reserved
  * to the owner), fake = in memory. Each refusal is a UseCaseError: NOT_ADMIN (list), NOT_OWNER,
- * ADMIN_PLAYER_UNKNOWN, ADMIN_ALREADY, ADMIN_PLAYER_BLOCKED (add), ADMIN_UNKNOWN, OWNER_NOT_REMOVABLE
+ * ADMIN_PLAYER_UNKNOWN, ADMIN_ALREADY, ADMIN_PLAYER_SUSPENDED (add), ADMIN_UNKNOWN, OWNER_NOT_REMOVABLE
  * (remove), ADMIN_TEAM_UNAVAILABLE.
  */
 export interface AdminTeamRepository {

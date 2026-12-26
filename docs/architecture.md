@@ -77,7 +77,7 @@ Numérotées pour la planification. F11 et F12, d'abord repoussées, arrivent av
 | F15 | Cotes fixées par l'admin, « Autre athlète », perf pronostiquée par athlète, barème ajustable (v0.9) | Des choix plus fins, plus de suspense |
 | F16 | Page « Comment jouer » et premier prono guidé (v0.9) | Comprendre des règles plus riches |
 | F17 | Ligues publiques jusqu'à 200 joueurs, sans code, noms modérés, signalement (v0.7) | Jouer avec la communauté FrenchTrack |
-| F18 | Gestion des profils : pseudo, dossard, e-mail, club, disciplines ; fiche minimale ; admin chercher, bloquer, supprimer (v0.10, `docs/decisions/profils.md`) | Un compte que le joueur maîtrise |
+| F18 | Gestion des profils : pseudo, dossard, e-mail, club, disciplines ; fiche minimale ; admin chercher, avertir, suspendre, supprimer (v0.10, puis v0.71, `docs/decisions/profils.md`) | Un compte que le joueur maîtrise |
 | F19 | French Track Manager : équipe recrutée aux enchères secrètes, alignement avant chaque compétition, barème hongrois, bonus et pronos, championnat aller-retour (v0.12 à v0.16, `docs/decisions/french-track-manager.md`) | Jouer toute la saison en manager |
 | F20 | Ligues thématiques : une ligue limitée à une ou plusieurs familles d'épreuves (sprint, haies, lancers…), seul son classement change (v0.17, #613) | Jouer entre spécialistes d'une famille |
 | F21 | Communauté : fil de ligue écrit par l'app, réactions par emojis et messages prédéfinis, « Battez FrenchTrack », annonces et sondages de l'admin, « Le saviez-vous ? » (v0.19, `docs/decisions/communaute.md`) | Faire vivre les ligues sans texte libre |
@@ -260,7 +260,7 @@ Conséquences :
   compétition finie avec au moins une finale au podium complet, sans rien écrire : pronos touchés sur
   le total, écart moyen de points par prono (donc par finale jouée), rangs 1 à 10 qui n'ont plus les
   mêmes joueurs. Les deux classements passent par `scoreEvent` ; « avant » prend le barème de cette
-  compétition, et les joueurs bloqués ou exclus du général n'y comptent pas. Ne rend que des totaux.
+  compétition, et les joueurs suspendus sans fin ou exclus du général n'y comptent pas. Ne rend que des totaux.
 - **Écran Barème (#1310).** `/admin/bareme` : valeurs avec − et +, bornées par règle (`scaleBounds`,
   `src/domain/scale.ts` ; 0 coupe un bonus ; les mêmes bornes en base, dans `scoring_rules`,
   comparées par un test, #2550 : une valeur enregistrée avant hors bornes reste jusqu'à son prochain
@@ -598,7 +598,7 @@ reste est relu à chaque page, comme avant.
   « terminée ») → `events`, `competitions` (une compétition compte ses épreuves et ses engagés) ;
   discipline → `disciplines`, `events`, `scale` ; barème → `scale`. La feuille de résultats (points
   calculés) expire aussi `rankings`, comme un changement de ce qu'une ligne montre d'un joueur
-  (`player` : profil modifié, club choisi, compte supprimé, joueur bloqué ou supprimé par
+  (`player` : profil modifié, club choisi, compte supprimé, joueur suspendu ou supprimé par
   l'admin). Athlète corrigé (nom, pays : les podiums des listes d'épreuves) → `events` ; club
   (créé, renommé, validé, fusionné, supprimé : le club d'une ligne) → `rankings` (#1070). Les
   autres sections (ligues, communauté, trophées, Manager, « Le saviez-vous ? ») ne lisent pas ce
@@ -810,8 +810,8 @@ moins de `rare_below_percent` % des joueurs, à partir de `rare_min_players`. «
 le non retenu le plus choisi (à égalité, le premier par ordre alphabétique) ; il n'est pas donné à
 moins de 4 joueurs, où son pourcentage trahirait les choix des autres.
 
-Faux comptes : un joueur bloqué ne compte ni parmi les joueurs ni dans les pourcentages. Après avoir
-bloqué des comptes, ou fusionné un athlète, « Publier à nouveau » recalcule tout. Risque restant :
+Faux comptes : un joueur suspendu sans fin ne compte ni parmi les joueurs ni dans les pourcentages. Après avoir
+suspendu sans fin des comptes, ou fusionné un athlète, « Publier à nouveau » recalcule tout. Risque restant :
 des faux comptes pas encore repérés peuvent rendre un choix rare ou désigner le grand absent.
 
 ### Ma sélection : finales, classement et bilan (#2344)
@@ -841,6 +841,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 | Référentiel | `competitions`, `events` (dont `kind` et `sub_disciplines` des épreuves combinées), `athletes`, `entries` (liste de départ), `results`, `athlete_records` (PR, SB, WR, WB), `race_history_meetings` et `race_history_entries` (présences des meetings passés, sans marques), `athlete_race_adjustments`, `athlete_record_proposals` (RP/SB lus dans un PDF, à valider), `athlete_race_counts()` (fonction : courses par saison et niveau) ; niveau d'une compétition : `competitions.race_level` (v0.55, #1264 ; prix et règles : `docs/decisions/french-track-manager.md`) ; fiche d'une discipline pour un néophyte : `disciplines.description` et `disciplines.tip` (texte brut, 400 et 300 caractères au plus), `discipline_records` (records du monde et de France par sexe, avec leur date de mise à jour), écrits par un admin seulement (`admin_set_discipline_sheet`, `admin_set_discipline_record`) ; le schéma de l'épreuve est dessiné dans le code (`diagramOf`, `src/domain/discipline-sheet.ts`, v0.64, #1352) |
 | Jeu | `predictions`, `score_events`, `scoring_rules`, `scale_versions` (chaque valeur du barème enregistrée, #1309), `joker_cuts` (jokers coupés, #2378), `ranking_exclusions` et `podium_flag_dismissals` (#1316), `reactions`, `badges`, `user_badges` (niveau de badge gagné, #821), `trophies` et `trophy_settings` (trophées de saison et compte FrenchTrack du Témoin d'or, #822), `season_settings` (bascule de la saison d'athlé, lue par `season_of()`, #1225), `fun_facts` et `fun_fact_settings` (« Le saviez-vous ? », #766) |
 | Communauté (v0.19) | `league_moments`, `game_moments` (#1992), `manager_moments`, `moment_reactions`, `moment_reaction_reports`, `frenchtrack_picks`, `announcements`, `polls`, `poll_votes` |
+| Modération (v0.71) | `player_sanctions` (avertissements et suspensions), `league_reports`, `moment_reaction_reports`, `pseudo_reports`, `private.handled_league_reports` (signalements de ligue traités, pour « Annuler ») ; règles : `docs/decisions/profils.md` |
 | Notifications | `push_subscriptions`, `reminder_settings`, `reminder_log`, `program_alerts`, `admin_pushes`, `admin_push_tokens` et `push_open_misses` (#2106) |
 | Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
 | Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `close_league()`, `reopen_league()`, `league_season_ranking()` (#1200, `docs/decisions/saison-athle.md`), `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `league_spy_trend()`, `set_joker_active()`, `admin_cut_joker()`, `admin_cancel_joker_cut()`, `admin_finish_joker_cut()`, `admin_restore_joker()`, `admin_joker_cuts()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
@@ -849,7 +850,8 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 
 Garanties portées par la base : pronostic impossible après `lock_at`, pronos des autres
 illisibles avant verrouillage, chaque joker de ligue joué une fois par ligue et un par épreuve, un pronostic
-par joueur et par épreuve, seuls les athlètes engagés sont pronostiquables.
+par joueur et par épreuve, seuls les athlètes engagés sont pronostiquables, un joueur suspendu
+ne peut rien jouer ni écrire aux autres (FT014, #2380).
 
 Ligues (v0.5, décisions du propriétaire dans l'issue #112) : code d'invitation de 6 caractères sans
 caractères ambigus (ni 0/O, ni 1/I/L), 50 membres au plus, le créateur passe la main à un membre
@@ -932,7 +934,7 @@ compétitions, sa place avant et après la dernière soirée avec des points, au
 l'ont dépassé, ses deux voisins du dessus et l'écart avec celui juste au-dessus (`eveningRecap`,
 #1450). Le calcul est en TypeScript, pas en SQL (décision de Prince du 12 déc. 2026) : il reprend
 les lignes et le `rankPlayers` du classement de ligue affiché (jokers, périodes de membre,
-familles, égalités R9, joueurs bloqués exclus par la RLS), donc même ordre et mêmes égalités. La page
+familles, égalités R9, joueurs suspendus sans fin exclus par la RLS), donc même ordre et mêmes égalités. La page
 d'une finale une fois le résultat saisi (#1453) suit la même méthode : `getMyEventStandings` lit les
 lignes des compétitions une fois pour toutes les ligues du joueur et rend sa place sur cette finale
 dans chaque ligue où son podium compte (jokers compris) et parmi tous les joueurs ; la feuille d'une
@@ -1004,7 +1006,8 @@ Ajouts nécessaires au schéma (à faire dans la version indiquée) :
 
 - `profiles.age_confirmed_at` : case « 15 ans ou plus » (v0.2, fait : obligatoire en base). Le pseudo est unique sans tenir compte de la casse.
 - `profiles.is_admin` : accès au back-office (v0.4) ; depuis la v0.40 il ne suffit plus, voir « Sécurité du back-office » ci-dessous. `profiles.is_owner` : le propriétaire, un seul compte.
-- Suppression de compte et export des données : fonctions SQL (v0.7).
+- Suppression de compte : fonction SQL `delete_my_account()` (v0.7). L'export des données (RGPD) n'existe pas
+  encore : #1325, jalon « Sécurité avant lancement ».
 - Les tables de questions bonus ne sont pas utilisées avant leur version. Les badges sont calculés ; `user_badges` garde seulement le niveau le plus haut gagné et montré (#821).
 
 Back-office (v0.8) : la liste de départ, le résultat et le calcul des points passent par les
@@ -1381,7 +1384,7 @@ sa soirée (et sa famille) : `admin_publish_game_moments()` remplace les moments
 recalculées, donc une soirée garde un seul n° 1, celui de la fin ; relancer le calcul ne change rien.
 Table `game_moments` sans lecture directe ; `game_moments()` donne pseudo, dossard, points, club,
 le slug de la finale, jamais un identifiant, et « c'est toi » pour le seul lecteur ; un joueur
-bloqué ou supprimé disparaît des moments déjà publiés. Écran de stade (toujours sombre) pour le plus
+suspendu sans fin ou supprimé disparaît des moments déjà publiés. Écran de stade (toujours sombre) pour le plus
 grand moment de la dernière soirée (podium de la saison, n° 1, podium rare, club de la saison,
 club, famille), puis 3 lignes et « Voir plus » (10 de plus) ; les familles d'une soirée sur une
 ligne. Fin de saison : une fois la saison finie, le tirage des trophées (bouton du back-office et
@@ -1391,7 +1394,7 @@ additionne le général de la saison (ses trois premières lignes, ses deux prem
 en tête), datés du dernier jour de la saison, clés `season_podium:<saison>` et
 `season_club:<saison>` (`admin_publish_season_moments()`) ; le calcul d'une soirée ne les retire
 jamais. Le podium garde les identifiants dans la table ; `game_moments()` le rend en pseudos,
-dossards et points, sans joueur bloqué ou supprimé.
+dossards et points, sans joueur suspendu sans fin ou supprimé.
 
 Programmation des annonces (v0.59, #1328, `announcement_schedule.sql`) : une annonce a une date de
 publication (`published_at`, future = programmée) et une date de retrait facultative (`remove_at`,
@@ -1506,7 +1509,7 @@ les clés VAPID, des rappels groupés (#681, règles de référence dans `src/do
   finales de la ligue alors que tous les autres ont marqué), seul à rater le vainqueur d'une
   finale, seul à le trouver (deux autres au moins dans les deux cas). Les points de ligue se
   comptent sur les pronos ajoutés à la ligue, avec les jokers de ligne (sans Chrono, Miroir ni
-  Sabotage) ; le message ne nomme qu'un membre de la ligue, jamais un joueur bloqué. Il parle de la
+  Sabotage) ; le message ne nomme qu'un membre de la ligue, jamais un joueur suspendu sans fin. Il parle de la
   ligue, jamais du classement général : il ne répète pas « Résultats du soir ».
 
 Boîte à idées (v0.39, #1349) : « 💡 Une idée pour l'app ? » (`/profil/idee`, depuis Réglages › Appli,
@@ -1531,7 +1534,7 @@ valeur à l'enregistrement), le
 délai avant verrou. Pas d'heures calmes (supprimées par #1982) : un push part à toute heure. Réglages dans `reminder_settings` (sans ligne :
 valeurs par défaut), écrite seulement par `save_reminder_settings()` ; ce qui est parti est noté
 dans `reminder_log` (joueur, type, soirée, et pour le Manager la ligue et son tour ou sa
-compétition), jamais deux fois. Rien pour un joueur bloqué.
+compétition), jamais deux fois. Rien pour un joueur suspendu sans fin.
 
 Limite quotidienne (#1982) : 3 push au plus par joueur et par jour de Paris, appliquée en un seul
 endroit (`private.push_due()`, lu par `private.reminder_due()` et `private.program_due()`). Passent
@@ -1556,7 +1559,7 @@ s'abonne (`program_alerts`, écrite seulement par `turn_on_program_alert()` et
 `turn_off_program_alert()`, chacun ne lit que ses lignes). Dès que la compétition a sa première
 épreuve, l'Edge Function `push-notifications` lit `private.program_due()` et envoie une seule
 notification par joueur et par compétition (« 📣 Le programme de … est en ligne », lien vers
-l'onglet), notée par `private.program_mark_sent()` ; rien pour un joueur bloqué ou sans appareil.
+l'onglet), notée par `private.program_mark_sent()` ; rien pour un joueur suspendu sans fin ou sans appareil.
 
 Textes des notifications (#1982, remplace le ton « chambrage » de #1093 ;
 `supabase/functions/_shared/push.mjs`) : chaque type de notification est un moment d'un meeting
@@ -1890,14 +1893,14 @@ résultats (`src/domain/result-import.ts`, #666).
 | R18 | Un joueur crée une ligue, ajoute une compétition à sa ligue ou pose une alerte de programme sur le slug d'un brouillon ; un brouillon rendu éligible au Manager (#1637) | « compétition inconnue » (P0002), comme un slug inconnu ; le brouillon n'est pas proposé au Manager. Une compétition publiée se comporte comme avant |
 | R19 | Un joueur crée une ligue (ou une ligue Manager) dont le nom cache un mot interdit ou se rend invisible par un appel direct : espace de largeur nulle, nom invisible, retour à la ligne, U+202E, lettre cyrillique sosie (#1762) | refusé (FT076, ou FT010 pour un nom public) ; un pseudo du même genre est refusé (FT013) |
 | R20 | Pentathlon du championnat (#2339) : un joueur, ou un admin sans second facteur, lit un brouillon ou la bonne réponse, enregistre ou publie ; l'admin enregistre plus ou moins de cinq questions, 1 ou 9 choix, un choix en double, des points hors de 1 à 10 000 ; il publie sans épreuve, après le départ de la première épreuve, ou avec une ouverture qui ne la précède pas ; il change une question publiée, même en propriétaire de la base | refusés (42501, FT104, FT105, 23514, FT106, FT103) ; un joueur ne lit qu'un pentathlon publié d'une compétition publiée (#2505), sans `correct_answer` ; seule la bonne réponse s'écrit encore après la publication ; le verrou (`pentathlon_lock_at`) suit le départ de la première épreuve tant qu'elle n'est pas partie ; ensuite, repousser ou supprimer cette épreuve ne rouvre rien (`locked_at`) |
-| R21 | Réponses au pentathlon (#1833) : un joueur répond avant l'ouverture, à un brouillon, dès le départ de la première épreuve (même si elle est repoussée ensuite), avec une réponse qui ne va pas avec la question (nombre hors de 0 à 999, choix non proposé, athlète non engagé), ou en écrivant dans `bonus_answers` ; il lit les réponses d'un autre ; un joueur bloqué répond | refusés (FT108, FT109, FT110, 42501, FT014) ; seule `answer_pentathlon` écrit, jamais `points_awarded` ; chacun ne lit que ses réponses, la bonne réponse n'est jamais donnée. Une réponse s'écrit d'une seule façon (en-tête de la migration `20261225020000_pentathlon_answers.sql`) : la correction (#2340) compare avec la même |
+| R21 | Réponses au pentathlon (#1833) : un joueur répond avant l'ouverture, à un brouillon, dès le départ de la première épreuve (même si elle est repoussée ensuite), avec une réponse qui ne va pas avec la question (nombre hors de 0 à 999, choix non proposé, athlète non engagé), ou en écrivant dans `bonus_answers` ; il lit les réponses d'un autre ; un joueur suspendu répond | refusés (FT108, FT109, FT110, 42501, FT014) ; seule `answer_pentathlon` écrit, jamais `points_awarded` ; chacun ne lit que ses réponses, la bonne réponse n'est jamais donnée. Une réponse s'écrit d'une seule façon (en-tête de la migration `20261225020000_pentathlon_answers.sql`) : la correction (#2340) compare avec la même |
 | R22 | Bonnes réponses du pentathlon (#2340) : un joueur, ou un admin sans second facteur, lit la page des réponses, valide ou calcule ; un joueur écrit `points_awarded`, `correct_answers` ou `ranked_at` ; l'admin valide avant le départ de la première épreuve, sans réponse, avec deux nombres, un athlète non engagé, des points manquants ou hors de 0 aux points de la question ; il calcule le classement final avant les cinq réponses | refusés (42501, FT111, FT110, 22023, FT112) ; `admin_validate_pentathlon_answer` écrit d'un coup les bonnes réponses (plusieurs à égalité) et les points de tous ; une correction change les points et laisse une ligne d'Historique, avant et après ; la même réponse, ou un calcul relancé, ne change rien |
-| R23 | Suivi et classement du pentathlon (#2341) : un joueur lit la bonne réponse ou les podiums avant le verrou, une bonne réponse pas encore validée, les réponses ou le compte d'un autre, ou le classement avant la première réponse validée ; un visiteur lit le classement ; un joueur bloqué ou supprimé y figure ; les points du pentathlon changent le général ou une ligue | rien n'est donné avant le verrou ni avant la validation ; `pentathlon_ranking` ne donne que pseudo, dossard, points et place, 100 lignes au plus et la sienne ; un bloqué, ou un exclu du général de la saison (#2504), n'y est pas, même pour lui-même, ni parmi les gagnants du trophée ; le général et les ligues ne bougent pas ; une correction déplace le classement et le gagnant |
+| R23 | Suivi et classement du pentathlon (#2341) : un joueur lit la bonne réponse ou les podiums avant le verrou, une bonne réponse pas encore validée, les réponses ou le compte d'un autre, ou le classement avant la première réponse validée ; un visiteur lit le classement ; un joueur suspendu sans fin ou supprimé y figure ; les points du pentathlon changent le général ou une ligue | rien n'est donné avant le verrou ni avant la validation ; `pentathlon_ranking` ne donne que pseudo, dossard, points et place, 100 lignes au plus et la sienne ; un suspendu sans fin, ou un exclu du général de la saison (#2504), n'y est pas, même pour lui-même, ni parmi les gagnants du trophée ; le général et les ligues ne bougent pas ; une correction déplace le classement et le gagnant |
 | R24 | Réglages de Ma sélection (#2342) : un visiteur, un joueur, ou un admin sans second facteur, lit un brouillon, enregistre ou publie ; l'admin met le verrou avant l'ouverture, un minimum par sexe au-delà de la moitié de l'équipe, des points négatifs ; il publie avec un verrou passé ou après le début du championnat, ou avec moins de Français dans l'app que d'athlètes à choisir (en tout, ou d'un sexe) ; il change un jeu publié, même en propriétaire de la base ; il avance les dates ou une épreuve après la publication, puis les repousse (#2506), ou à la même seconde qu'elle, depuis une autre connexion (#2525) | refusés (42501, 23514, FT115, FT116, FT117, FT113) ; un joueur ne lit qu'un jeu publié d'une compétition publiée ; les relais ne comptent pas parmi les athlètes français ; le verrou avance avec le championnat (choix refusé, FT119, dès son début ou sa première épreuve) et, une fois passé, ne rouvre pas ; à la même seconde, la seconde action attend la première, et la publication est refusée (FT115) si le championnat a été avancé |
-| R25 | Choix de Ma sélection (#2098) : un joueur choisit ou retire un athlète avant l'ouverture, sur un brouillon ou dès le verrou ; il prend un étranger, un relais, un athlète de trop, ou un de trop du même sexe, même avec deux onglets à la fois ; il écrit dans `national_team_picks`, ou lit les choix d'un autre ; un joueur bloqué choisit ; l'admin supprime ou fusionne un athlète choisi | refusés (FT118, FT119, FT120, FT121, FT122, 42501, FT014) ; seule `set_national_team_pick` écrit ; chacun ne lit que ses choix, avant comme après le verrou, et aucun pourcentage n'est donné ; la liste des athlètes ne donne pas la date de naissance ; un athlète choisi ne se supprime pas, une fusion déplace les choix sans doublon |
-| R26 | Vraie sélection (#2343) : un visiteur, un joueur, ou un admin sans second facteur, ouvre la page, publie ou crée un athlète ; l'admin publie avant le verrou, une liste vide, un athlète deux fois, un étranger, un relais, des points qui ne suivent pas les règles, un grand absent sélectionné ou que personne n'a choisi, une date avant le verrou ou à venir ; un joueur lit les tables ou un pourcentage avant le verrou ; des faux comptes gonflent les choix | refusés (42501, FT123, FT125, 22023, FT124) ; avant le verrou, même l'admin ne lit aucun pourcentage ; après, un joueur ne lit que les points de ses athlètes et le grand absent ; un joueur bloqué ne compte pas ; une vague ou une correction laisse une ligne d'Historique, la même publication ne change rien |
-| R27 | Classement de Ma sélection (#2344) : un visiteur lit le classement ; un joueur lit, par appel direct, le classement d'une ligue où il n'est pas (ou n'est plus), ou les choix d'un de ses membres ; il lit les choix d'un ami avant le verrou, ou d'un joueur hors de la ligue ; un joueur bloqué ou supprimé y figure ; un relais ou une série donne des points ; les points changent le général ou une ligue | refusés (42501) ou rien n'est donné ; le classement de tous ne donne ni compte ni athlète ; un bloqué, ou un exclu du général de la saison (#2504), n'y est pas, même pour lui-même, ni parmi les gagnants du trophée ; un exclu d'une ligue ne sort que du classement de cette ligue ; le général et les ligues ne bougent pas ; un résultat corrigé déplace le classement et le gagnant |
-| R28 | Carte des jeux du championnat sur l'accueil (#2345) : un visiteur ou un joueur bloqué la lit ; un joueur en tire les choix, les réponses ou la place d'un autre | rien pour le visiteur ni le bloqué ; `home_championship_games` ne donne que les données du joueur connecté |
+| R25 | Choix de Ma sélection (#2098) : un joueur choisit ou retire un athlète avant l'ouverture, sur un brouillon ou dès le verrou ; il prend un étranger, un relais, un athlète de trop, ou un de trop du même sexe, même avec deux onglets à la fois ; il écrit dans `national_team_picks`, ou lit les choix d'un autre ; un joueur suspendu choisit ; l'admin supprime ou fusionne un athlète choisi | refusés (FT118, FT119, FT120, FT121, FT122, 42501, FT014) ; seule `set_national_team_pick` écrit ; chacun ne lit que ses choix, avant comme après le verrou, et aucun pourcentage n'est donné ; la liste des athlètes ne donne pas la date de naissance ; un athlète choisi ne se supprime pas, une fusion déplace les choix sans doublon |
+| R26 | Vraie sélection (#2343) : un visiteur, un joueur, ou un admin sans second facteur, ouvre la page, publie ou crée un athlète ; l'admin publie avant le verrou, une liste vide, un athlète deux fois, un étranger, un relais, des points qui ne suivent pas les règles, un grand absent sélectionné ou que personne n'a choisi, une date avant le verrou ou à venir ; un joueur lit les tables ou un pourcentage avant le verrou ; des faux comptes gonflent les choix | refusés (42501, FT123, FT125, 22023, FT124) ; avant le verrou, même l'admin ne lit aucun pourcentage ; après, un joueur ne lit que les points de ses athlètes et le grand absent ; un joueur suspendu sans fin ne compte pas ; une vague ou une correction laisse une ligne d'Historique, la même publication ne change rien |
+| R27 | Classement de Ma sélection (#2344) : un visiteur lit le classement ; un joueur lit, par appel direct, le classement d'une ligue où il n'est pas (ou n'est plus), ou les choix d'un de ses membres ; il lit les choix d'un ami avant le verrou, ou d'un joueur hors de la ligue ; un joueur suspendu sans fin ou supprimé y figure ; un relais ou une série donne des points ; les points changent le général ou une ligue | refusés (42501) ou rien n'est donné ; le classement de tous ne donne ni compte ni athlète ; un suspendu sans fin, ou un exclu du général de la saison (#2504), n'y est pas, même pour lui-même, ni parmi les gagnants du trophée ; un exclu d'une ligue ne sort que du classement de cette ligue ; le général et les ligues ne bougent pas ; un résultat corrigé déplace le classement et le gagnant |
+| R28 | Carte des jeux du championnat sur l'accueil (#2345) : un visiteur ou un joueur suspendu sans fin la lit ; un joueur en tire les choix, les réponses ou la place d'un autre | rien pour le visiteur ni le suspendu sans fin ; `home_championship_games` ne donne que les données du joueur connecté |
 | R29 | Joueur suspendu (#2380) : il pronostique, joue un joker, crée ou rejoint une ligue, enchérit, aligne, invite, réagit, envoie une idée, signale, par l'écran ou par appel direct ; un joueur ou un visiteur suspend, lève, lit le motif d'un autre ou demande qui est suspendu ; l'admin suspend deux fois, sans motif, sans durée, ou suspend un admin | FT014 pour tout ce qui se joue (`private.refuse_suspended_player`), même juste avant la fin ; 42501 pour les droits ; FT130, 22023, P0002 pour l'admin ; à l'heure de fin, tout rouvre sans tâche |
 | R30 | Pseudo signalé (#2388) : un visiteur ou un joueur suspendu signale ; un joueur se signale lui-même, signale deux fois, envoie un motif libre, dépasse 20 signalements par jour, cherche qui l'a signalé ; des amis signalent ensemble un joueur ; le joueur renommé reprend son ancien pseudo (majuscules, accents ou séparateurs changés) ; l'admin renomme deux fois | 42501, FT014, P0002, sans effet, 22023, FT035 ; la table ne se lit pas, l'admin ne voit qu'un nombre ; aucune sanction automatique ; FT132 ; FT133, un seul avertissement |
 | R31 | File des signalements (#1925) : un visiteur ou un joueur lit la file, classe ou sanctionne ; l'admin tape deux fois, sanctionne sans motif, sans signalement, deux fois avec une suspension en cours, ou sanctionne un admin ; il annule alors que la ligue a été renommée, la suspension levée ou le message renvoyé | 42501 ; FT134 (une seule sanction) ; 22023, FT134, FT130, P0002, sans rien changer à moitié ; FT070, rien n'est annulé à moitié ; la file donne un nombre de joueurs, jamais qui |

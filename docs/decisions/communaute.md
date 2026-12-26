@@ -34,6 +34,9 @@ profil complet. Un moment ne se lit que par les membres de la ligue.
 - Un joueur peut **signaler** une réaction ou un message sous un moment.
 - L'**admin** voit les signalements dans le back-office et **masque** ce qui doit l'être ; un
   élément masqué disparaît pour tous. Les joueurs ne masquent rien eux-mêmes.
+- Depuis la v0.71 (#1925), masquer peut s'accompagner d'un avertissement ou d'une suspension de
+  l'auteur, avec un motif qu'il lit (`docs/decisions/profils.md`, « File des signalements »). Un
+  joueur suspendu ne réagit ni ne signale.
 - Les annonces et sondages viennent de l'admin seul ; il peut les retirer.
 
 ## « Le saviez-vous ? » (#766)

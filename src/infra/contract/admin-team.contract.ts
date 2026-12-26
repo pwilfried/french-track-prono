@@ -4,7 +4,7 @@ import type { AdminTeamRepository } from "@/application/admin-team";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 
 /**
- * The owner (second factor on), an admin who is not the owner, a player `fan` and a blocked
+ * The owner (second factor on), an admin who is not the owner, a player `fan` and a suspended
  * player, each with their own session. `logged` counts the security lines of a kind about a player.
  */
 export type AdminTeamWorld = {
@@ -12,7 +12,7 @@ export type AdminTeamWorld = {
   admin: AdminTeamRepository;
   fan: AdminTeamRepository;
   ids: { owner: string; admin: string; fan: string };
-  pseudos: { fan: string; blocked: string };
+  pseudos: { fan: string; suspended: string };
   logged: (kind: "add_admin" | "remove_admin", userId: string) => Promise<number>;
 };
 
@@ -43,7 +43,7 @@ export function adminTeamContract(name: string, world: () => Promise<AdminTeamWo
       const w = await world();
 
       expect(await codeOf(w.owner.add("Nobody here at all"))).toBe("ADMIN_PLAYER_UNKNOWN");
-      expect(await codeOf(w.owner.add(w.pseudos.blocked))).toBe("ADMIN_PLAYER_BLOCKED");
+      expect(await codeOf(w.owner.add(w.pseudos.suspended))).toBe("ADMIN_PLAYER_SUSPENDED");
       await w.owner.add(w.pseudos.fan.toUpperCase());
 
       expect((await w.owner.list()).some((m) => m.id === w.ids.fan)).toBe(true);

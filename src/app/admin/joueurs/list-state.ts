@@ -31,3 +31,7 @@ export const listHref = (state: ListState) => href("/admin/joueurs", state);
 
 export const fileHref = (playerId: string, state: ListState, tab?: FileTab) =>
   href(`/admin/joueurs/${playerId}`, state, tab);
+
+/** The moderation tab of a player, from elsewhere than the list. */
+export const moderationHref = (playerId: string) =>
+  fileHref(playerId, { query: "", filter: "all" }, "moderation");
