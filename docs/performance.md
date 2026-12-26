@@ -85,6 +85,43 @@ Depuis l'onglet Actions : workflow « Pre-production speed » (`.github/workflow
 lancé à la main seulement). Le tableau sort dans le résumé du passage et dans l'artefact
 `perf-results`.
 
+### Mesurer à froid (#2528)
+
+Après un moment calme, la première visite est plus lente : Vercel a endormi le serveur, et les
+données gardées en cache ont expiré. L'entrée `cold` du workflow (ou `PERF_COLD=15`) mesure cette
+visite : avant chaque page, le script attend 15 minutes sans rien visiter, note la première visite,
+puis fait les visites habituelles à chaud. Compter 16 minutes par page ; connexion normale seulement.
+
+- **Pourquoi 15 minutes** : la doc de Vercel ne donne pas de durée
+  ([démarrage à froid](https://vercel.com/kb/guide/improve-function-cold-start-performance-on-vercel),
+  lue le 25 déc. 2026). Constaté ce jour-là en préprod : après 16 minutes sans visite, la première
+  requête est partie à froid.
+- **Le script ne dit pas si le serveur dormait** : quelqu'un a pu le réveiller, et le premier octet
+  n'en montre rien (25 ms même après un calme : la coquille de la page part tout de suite). Le
+  rapport donne le numéro de la requête : les métriques de Vercel (`functionStartType`, par
+  `requestId`) disent `cold` ou `hot`, pendant 30 minutes seulement.
+- **« Vu par »** : « visiteur » alors qu'un joueur était attendu veut dire que la session du joueur de
+  test est perdue ; la mesure ne vaut alors que pour un visiteur non connecté.
+- Une seule première visite par page : un ordre de grandeur, pas une médiane.
+
+Deux passages le 25 déc. 2026 (préprod, joueur neuf, base chargée de 5 000 joueurs fictifs), contenu
+affiché, en secondes : première visite, puis médiane des trois suivantes.
+
+| Page | Passage 1, 1re visite | Ensuite | Passage 2, 1re visite | Ensuite |
+|---|---:|---:|---:|---:|
+| Accueil | 1,6 | 1,2 | 11,9 | 8,4 |
+| Compétitions | 1,2 | 0,6 | 3,3 | 1,5 |
+| Classement | 4,9 | 1,3 | 3,0 | 2,3 |
+| Profil | non valable | non valable | 9,3 | 1,7 |
+
+- La première visite est plus lente à chaque fois, mais les écarts d'un passage à l'autre sont trop
+  grands pour en tirer un chiffre. Au passage 1, le joueur de test a perdu sa session en route.
+- Le réveil du serveur n'explique pas ces temps : au passage 2, Vercel donne `hot` pour les quatre
+  premières visites. Un réveil, vu sur d'autres requêtes, coûte environ 1 s.
+- Au passage 2, l'Accueil est resté lent quatre visites de suite, avec 3,6 à 10,8 s passées dans la
+  fonction. Piste non prouvée : les lectures dans la base gratuite de préprod, plus lente à certains
+  moments (`docs/e2e-preprod-cost.md`). La mesure qui compte sera celle de la prod (#1987).
+
 ## Mesures
 
 ### 19 déc. 2026 : première mesure complète

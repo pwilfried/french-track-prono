@@ -11,16 +11,21 @@ on:
         description: "1: the measured player has played every finished event and joined the Ligue volume (after the volume load)."
         required: false
         default: ""
+      cold:
+        description: "15: measure the first visit of each page after 15 minutes without any (sleeping server). About 16 minutes per page."
+        required: false
+        default: ""
 permissions:
   contents: read
 jobs:
   measure:
     runs-on: ubuntu-latest
     environment: preprod
-    timeout-minutes: 45
+    timeout-minutes: ${{ inputs.cold && 250 || 45 }}
     env:
       PERF_ONLY: ${{ inputs.pages }}
       PERF_ACTIVE: ${{ inputs.active }}
+      PERF_COLD: ${{ inputs.cold }}
       E2E_BASE_URL: https://french-track-preprod.vercel.app
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

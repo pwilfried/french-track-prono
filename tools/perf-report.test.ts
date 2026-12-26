@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { median, renderTable, slowest, type PageResult } from "../perf/report";
+import {
+  median,
+  renderColdTable,
+  renderTable,
+  slowest,
+  type ColdResult,
+  type PageResult,
+} from "../perf/report";
 
 const page = (name: string, normal: number, slow: number, requests: number | null): PageResult => ({
   name,
@@ -11,6 +18,22 @@ const page = (name: string, normal: number, slow: number, requests: number | nul
 });
 
 describe("perf report", () => {
+  it("puts the first visit after a quiet time next to the usual ones, with who saw it", () => {
+    const cold: ColdResult = {
+      name: "home",
+      path: "/home",
+      first: { ttfb: 25, content: 2400, hydrated: 2000 },
+      warm: { ttfb: 15, content: 1200, hydrated: 900 },
+      viewer: "player",
+      requestId: "abc-1-2",
+    };
+    const rows = renderColdTable([cold, { ...cold, viewer: "visitor", requestId: null }]);
+    expect(rows.split("\n").slice(2)).toEqual([
+      "| home (`/home`) | joueur | 2400 | 2000 | 1200 | 900 | abc-1-2 |",
+      "| home (`/home`) | visiteur | 2400 | 2000 | 1200 | 900 | n/d |",
+    ]);
+  });
+
   it("takes the middle value of an odd list and the mean of the two middle ones otherwise", () => {
     expect(median([300, 100, 200])).toBe(200);
     expect(median([400, 100, 200, 300])).toBe(250);
