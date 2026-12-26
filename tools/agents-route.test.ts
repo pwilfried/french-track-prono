@@ -127,9 +127,30 @@ it("asks for a local database for a PR that adds a migration without the label (
   expect(out).toContain("database=true");
 });
 
+it.each(["feature", "zone:app"])(
+  "asks for a local database for a %s issue or PR, which may write an end-to-end spec (#2635)",
+  (name) => {
+    expect(route({ labels: label(name) })).toContain("database=true");
+    expect(route({ labels: label(name), pullRequest: true })).toContain("database=true");
+  },
+);
+
+it("asks for a local database for a PR that touches the end-to-end tests (#2635)", () => {
+  const out = route({
+    labels: label("bug"),
+    pullRequest: true,
+    prFiles: ["src/domain/scoring.ts", "e2e/final-result.spec.ts"],
+  });
+  expect(out).toContain("database=true");
+});
+
 it("starts no local database for the other issues and PRs (#2221)", () => {
   expect(route({ labels: label("bug") })).toContain("database=false");
-  const pr = route({ labels: label("bug"), pullRequest: true, prFiles: ["src/domain/scoring.ts"] });
+  const pr = route({
+    labels: label("bug", "zone:ci"),
+    pullRequest: true,
+    prFiles: ["src/domain/scoring.ts", "tools/e2e-fixtures.test.ts"],
+  });
   expect(pr).toContain("database=false");
   expect(pr).not.toContain("database=true");
 });
