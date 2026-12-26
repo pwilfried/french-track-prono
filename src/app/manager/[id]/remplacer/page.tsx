@@ -24,6 +24,8 @@ import {
 import { messages } from "../../../messages.fr";
 import { managerPorts, replacementPorts } from "../../data";
 import { CancelReplacementForm, InviteReplacementForm } from "../../replacement-forms";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../../suspension";
 
 const text = messages.manager.replace;
 
@@ -44,7 +46,7 @@ const one = (value: unknown) => (typeof value === "string" ? value : "");
  * with « Annuler l'invitation ». The player who goes opens it from the league; the creator of the
  * league or the admin opens it for an inactive player (`?joueur=`). The database checks the right.
  */
-export default async function ReplacePlayerPage({
+async function ReplacePlayerPage({
   params,
   searchParams,
 }: {
@@ -165,6 +167,7 @@ export default async function ReplacePlayerPage({
       <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
         {header(text.confirmTitle(invitee.pseudo), here({ q: chosen }), text.backToSearch)}
         <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
+          <SuspensionBanner />
           <RelayHandover
             from={{ name: leavingName, bib: place.leaving.bib }}
             to={{ name: invitee.pseudo, bib: invitee.bib }}
@@ -250,3 +253,5 @@ export default async function ReplacePlayerPage({
     </main>
   );
 }
+
+export default withSuspension(ReplacePlayerPage);

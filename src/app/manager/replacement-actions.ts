@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { UseCaseError, type ErrorCode } from "@/application/errors";
+import type { ErrorCode } from "@/application/errors";
 import {
   answerReplacement,
   cancelReplacement,
@@ -11,6 +11,7 @@ import {
 } from "@/application/manager-replacement";
 
 import { formText } from "../form-data";
+import { refusalCode } from "../suspension";
 import { managerPorts, replacementPorts } from "./data";
 
 export type ReplacementFormState = { error?: ErrorCode; kept?: boolean };
@@ -34,8 +35,7 @@ export async function inviteReplacementAction(
       pseudo: formText(data, "pseudo"),
     });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   refresh();
   redirect(`${placePath(leagueId, leavingId)}&envoyee=1`);
@@ -54,8 +54,7 @@ export async function cancelReplacementAction(
       invitationId: formText(data, "invitation"),
     });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   refresh();
   redirect(`${placePath(leagueId, leavingId)}&annulee=1`);
@@ -75,8 +74,7 @@ export async function keepTeamAction(
       invitationId: formText(data, "invitation"),
     });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   return { kept: true };
 }
@@ -93,8 +91,7 @@ export async function answerReplacementAction(
   try {
     leagueId = await answerReplacement(await replacementPorts()).execute({ invitationId, accept });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   refresh();
   redirect(accept ? `/manager/${leagueId}?reprise=1` : "/manager?refusee=1");

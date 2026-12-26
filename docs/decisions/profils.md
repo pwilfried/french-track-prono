@@ -88,6 +88,13 @@ dans le code (`src/domain`) et en base.
 - **Motif** : dans `player_sanctions`, lue par le joueur et l'admin seulement (RLS), jamais dans
   `profiles`. Le joueur lit ses sanctions par `my_sanctions()` et ferme le message par
   `mark_my_sanction_read()` ; une suspension en cours reste « non lue », sa fin est à annoncer.
+- **À l'écran** (#2387, maquette `boards/2380`) : une seule chose à la fois (`sanctionNotice`,
+  `src/domain/sanction.ts`), la suspension en cours, sinon la dernière sanction pas encore fermée ;
+  un avertissement plus ancien qu'une suspension n'est plus montré. Carton jaune, carte rouge et
+  « Te revoilà en piste » sont sur l'accueil. Une page où l'on joue est enveloppée par
+  `withSuspension` (`src/app/suspension.tsx`) : elle montre `SuspensionBanner`, et ce qui joue ou
+  écrit aux autres va dans `PlayFieldset`, qui désactive tout. Une action serveur passe ses refus
+  par `refusalCode`, qui recharge la page d'un joueur suspendu entre-temps.
 - **Annuler** depuis l'Historique : un avertissement ou une suspension annulé est effacé de la
   table, une levée annulée remet la suspension jusqu'à sa fin. L'Historique, lui, ne s'efface pas :
   pas de donnée personnelle dans le motif.

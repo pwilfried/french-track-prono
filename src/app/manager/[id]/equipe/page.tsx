@@ -24,6 +24,8 @@ import { messages } from "../../../messages.fr";
 import { getSessionClient } from "../../../session";
 import { managerPorts } from "../../data";
 import { TransferPanel } from "./transfer-panel";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../../suspension";
 
 const text = messages.team;
 
@@ -60,7 +62,7 @@ function Figure({
  * express » (#1249), played here. A team under its minimum size or its quotas (« Équipe non conforme », #1165) reads
  * what it misses, and that it plays all the same.
  */
-export default async function MyTeamPage({ params }: { params: Promise<{ id: string }> }) {
+async function MyTeamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ports = await managerPorts(`/manager/${id}/equipe`);
   const client = await getSessionClient();
@@ -104,6 +106,7 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
         back={{ href: `/manager/${id}`, label: messages.manager.back }}
       />
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6 md:max-w-3xl">
+        <SuspensionBanner />
         {team === "error" ? (
           <ErrorNotice
             retryHref={`/manager/${id}/equipe`}
@@ -227,3 +230,5 @@ export default async function MyTeamPage({ params }: { params: Promise<{ id: str
     </main>
   );
 }
+
+export default withSuspension(MyTeamPage);
