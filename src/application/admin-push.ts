@@ -1,5 +1,6 @@
 import {
   checkPush,
+  isPushOpenToken,
   type PushAudience,
   type PushHistoryEntry,
   type PushInput,
@@ -25,6 +26,12 @@ export interface AdminPushRepository {
   /** Sends at once a send still waiting. False when it already left. */
   sendNow(id: string): Promise<boolean | "not_admin">;
   history(limit: number): Promise<PushHistoryEntry[] | "not_admin">;
+}
+
+/** Port: a device reports that it opened a notification, without identity (#2106). */
+export interface PushOpenRepository {
+  /** Counts the opening once; an unknown, used or expired token counts nothing, silently. */
+  record(token: string): Promise<void>;
 }
 
 const orDenied = <T>(result: T | "not_admin"): T => {
@@ -80,6 +87,15 @@ export function sendPushNow(ports: { push: AdminPushRepository }) {
   return {
     async execute(id: string) {
       if (!orDenied(await ports.push.sendNow(id))) throw new UseCaseError("PUSH_TOO_LATE");
+    },
+  };
+}
+
+/** Counts an opened notification from the token its device received (#2106). */
+export function recordPushOpen(ports: { opens: PushOpenRepository }) {
+  return {
+    async execute(token: string) {
+      if (isPushOpenToken(token)) await ports.opens.record(token);
     },
   };
 }

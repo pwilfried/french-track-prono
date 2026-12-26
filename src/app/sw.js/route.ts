@@ -77,7 +77,7 @@ async function updateBadge() {
   }
 }
 
-// Notifications (#203): { title, body, url, tag } sent by the « Push notifications » workflow.
+// Notifications (#203): { title, body, url, tag, open } sent by the « Push notifications » workflow.
 self.addEventListener("push", (event) => {
   const data = event.data ? event.data.json() : {};
   event.waitUntil(
@@ -86,7 +86,10 @@ self.addEventListener("push", (event) => {
       icon: "/icons/icon-192.png",
       badge: "/icons/badge-96.png",
       tag: data.tag,
-      data: { url: typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/" },
+      data: {
+        url: typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/",
+        open: data.open,
+      },
     }).then(updateBadge),
   );
 });
@@ -103,6 +106,17 @@ function appUrl(link) {
   }
 }
 
+// Reports that a free send of the admin was opened (#2106): its single-use token, in the body (an
+// address ends up in the logs), without the session cookie. A failure is silent.
+async function reportOpening(token) {
+  if (!token) return;
+  try {
+    await fetch("/api/push-open", { method: "POST", body: token, credentials: "omit", keepalive: true });
+  } catch {
+    // The count is a bonus.
+  }
+}
+
 // A touch opens the page, in the app's window when it is already open.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
@@ -111,7 +125,7 @@ self.addEventListener("notificationclick", (event) => {
     const open = windows[0];
     if (!open) return self.clients.openWindow(url);
     return open.navigate(url).then((client) => (client || open).focus()).catch(() => self.clients.openWindow(url));
-  })]));
+  }), reportOpening(event.notification.data && event.notification.data.open)]));
 });
 `;
 

@@ -1,12 +1,24 @@
+import { createHash, randomBytes } from "node:crypto";
 import { describe, it } from "vitest";
 
 import { adminPushContract } from "./contract/admin-push.contract";
+import { sql } from "./contract/database";
 import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
-import { createInMemoryAdminPushStore, createSupabaseAdminPushRepository } from "./index";
+import {
+  createInMemoryAdminPushStore,
+  createPublicSupabaseClient,
+  createSupabaseAdminPushRepository,
+  createSupabasePushOpenRepository,
+} from "./index";
 
 adminPushContract("in-memory fake", async () => {
   const store = createInMemoryAdminPushStore();
-  return { admin: store.as({ admin: true }), player: store.as() };
+  return {
+    admin: store.as({ admin: true }),
+    player: store.as(),
+    opens: store.opens,
+    giveToken: store.giveToken,
+  };
 });
 
 // The real adapter runs only when a local Supabase is configured (.env.local or CI).
@@ -20,6 +32,14 @@ if (url && key) {
     return {
       admin: createSupabaseAdminPushRepository(admin.client),
       player: createSupabaseAdminPushRepository(player.client),
+      opens: createSupabasePushOpenRepository(createPublicSupabaseClient()),
+      giveToken: (pushId) => {
+        const token = randomBytes(32).toString("hex");
+        const hash = createHash("sha256").update(token).digest("hex");
+        const tokens = JSON.stringify([{ ref: `push:${pushId}`, hash }]);
+        sql(`select private.admin_push_save_tokens('${tokens}')`);
+        return token;
+      },
     };
   });
 } else {

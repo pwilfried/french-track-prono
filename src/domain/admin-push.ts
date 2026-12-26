@@ -49,6 +49,9 @@ export function checkPush(input: {
   return { title, message, link: input.link, target: input.target };
 }
 
+/** The token a device received with a notification, 32 random bytes in hexadecimal (#2106). */
+export const isPushOpenToken = (text: string) => /^[0-9a-f]{64}$/.test(text);
+
 /** The players touched by a target. */
 export type PushAudience = { reached: number; muted: number };
 
@@ -64,6 +67,8 @@ export type PushHistoryEntry = {
   cancelled: boolean;
   received: number;
   failed: number;
+  /** Devices that opened it: a total, never which ones (#2106). */
+  opened: number;
 };
 
 export type PushState = {

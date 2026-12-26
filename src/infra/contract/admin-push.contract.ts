@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import type { AdminPushRepository } from "@/application/admin-push";
+import type { AdminPushRepository, PushOpenRepository } from "@/application/admin-push";
 
-/** `admin` acts as an admin; `player` as an ordinary player. */
-export type AdminPushWorld = { admin: AdminPushRepository; player: AdminPushRepository };
+/** `admin` acts as an admin; `player` as an ordinary player; `opens` as a device, no identity. */
+export type AdminPushWorld = {
+  admin: AdminPushRepository;
+  player: AdminPushRepository;
+  opens: PushOpenRepository;
+  /** The token a device receives with the notification of this send. */
+  giveToken: (pushId: string) => string;
+};
 
 const input = {
   title: "Finale ce soir",
@@ -36,6 +42,24 @@ export function adminPushContract(name: string, world: () => Promise<AdminPushWo
       expect(
         (history as { id: string; cancelled: boolean }[]).find((h) => h.id === id)?.cancelled,
       ).toBe(true);
+    });
+
+    it("counts an opening once per device, and nothing for an unknown token", async () => {
+      const { admin, opens, giveToken } = await world();
+      const id = (await admin.schedule(input, true)) as string;
+      const opened = async () => {
+        const history = await admin.history(50);
+        if (history === "not_admin") throw new Error("the admin reads the history");
+        return history.find((h) => h.id === id)?.opened;
+      };
+      expect(await opened()).toBe(0);
+      const [first, second] = [giveToken(id), giveToken(id)];
+      await opens.record(first);
+      await opens.record(first);
+      await opens.record("f".repeat(64));
+      expect(await opened()).toBe(1);
+      await opens.record(second);
+      expect(await opened()).toBe(2);
     });
 
     it("allows one free send a day, a cancelled one not counting", async () => {

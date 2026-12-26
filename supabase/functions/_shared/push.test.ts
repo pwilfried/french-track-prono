@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -362,5 +363,63 @@ describe("the free notification of the admin (#1330)", () => {
       { kind: "admin_push", status: 500, count: 2 },
     ]);
     expect(marked).toEqual([{ ref: "push:1", failed: 2 }]);
+  });
+});
+
+// #2106: a random token per device, kept as a hash only, tells how many opened a free send.
+describe("the openings of a free send", () => {
+  const adminPush = {
+    user_id: "u9",
+    kind: "admin_push",
+    evening: "2026-12-21",
+    ref: "push:1",
+    payload: { title: "Finale ce soir", message: "Pronos avant 21 h", link: "/competitions" },
+    devices: devices12,
+  };
+  type Saved = { ref: string; hash: string };
+
+  it("gives each device its own token, known to the database by its hash before the send", async () => {
+    const steps: string[] = [];
+    let saved: Saved[] = [];
+    const database = {
+      ...fakeDatabase([reminder, adminPush]),
+      saveOpenTokens: async (tokens: Saved[]) => {
+        steps.push("saved");
+        saved = tokens;
+      },
+    };
+    const payloads: { title: string; open?: string }[] = [];
+    await sendDue(database, async (_device: unknown, payload: string) => {
+      steps.push("sent");
+      payloads.push(JSON.parse(payload));
+    });
+    expect(steps).toEqual(["saved", "sent", "sent", "sent", "sent"]);
+    const tokens = payloads.filter((p) => p.title === "Finale ce soir").map((p) => p.open ?? "");
+    expect(new Set(tokens).size).toBe(2);
+    for (const token of tokens) expect(token).toMatch(/^[0-9a-f]{64}$/);
+    // The other notifications are not counted.
+    expect(payloads.filter((p) => p.open)).toHaveLength(2);
+    // Nothing but the send and the hash, in an order that says nothing of the devices.
+    const hashes = tokens.map((t) => createHash("sha256").update(t).digest("hex")).sort();
+    expect(saved).toEqual(hashes.map((hash) => ({ ref: "push:1", hash })));
+  });
+
+  it("sends the notification without a token when the tokens cannot be kept", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const database = {
+      ...fakeDatabase([adminPush]),
+      saveOpenTokens: async () => {
+        throw new Error("database away");
+      },
+    };
+    const payloads: { open?: string }[] = [];
+    const report = await sendDue(database, async (_device: unknown, payload: string) => {
+      payloads.push(JSON.parse(payload));
+    });
+    expect(report).toMatchObject({ sent: 1, failed: 0 });
+    expect(payloads).toHaveLength(2);
+    expect(payloads.some((p) => p.open)).toBe(false);
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
   });
 });

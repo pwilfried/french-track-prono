@@ -73,7 +73,7 @@ export default async function AdminPushPage() {
                     <span className="font-game text-sm tabular-nums">
                       {send.cancelled
                         ? text.historyCancelled
-                        : `${text.received(send.received)}, ${text.failed(send.failed)}`}
+                        : `${text.received(send.received)}, ${text.failed(send.failed)}, ${text.opened(send.opened)}`}
                     </span>
                   </li>
                 ))}
