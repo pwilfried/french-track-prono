@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 
 import {
+  automaticRounds,
   canLaunchMercato,
   firstRoundEnd,
   hasEnoughCompetitions,
@@ -330,6 +331,19 @@ describe("mercatoRounds", () => {
       longRounds: 1,
       nextHours: 12,
     });
+  });
+});
+
+describe("automaticRounds", () => {
+  const league = { firstHours: 48, longRounds: 1, nextHours: 24 };
+  const frenchTrack = { firstHours: 12, longRounds: 1, nextHours: 6 };
+
+  it("are the ones an automatic league holds, even after the French Track rules changed", () => {
+    expect(automaticRounds("auto", league, frenchTrack)).toEqual(league);
+  });
+
+  it("are the French Track ones in force for a league with custom rounds", () => {
+    expect(automaticRounds("custom", league, frenchTrack)).toEqual(frenchTrack);
   });
 });
 

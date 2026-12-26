@@ -44,6 +44,7 @@ import { competitionDay, utcToParis } from "@/domain/competition";
 import type { FeedGroup } from "@/domain/league-moments";
 import { seasonName, seasonOf } from "@/domain/season";
 import {
+  automaticRounds,
   mercatoCalendar,
   mercatoDeadline,
   mercatoStatus,
@@ -173,7 +174,6 @@ export default async function ManagerLeaguePage({
           .execute()
           .catch(() => [])
       : [];
-  // « Automatique » sets the rounds of the rules in force, not those the league holds (#2509).
   const frenchTrack = isOwner && !open ? await frenchTrackRounds() : "error";
   const short = !open && !seasonFits(league, new Date().toISOString());
   // The creator of a private league changes its jokers until the mercato opens (#2212); a joker
@@ -326,7 +326,7 @@ export default async function ManagerLeaguePage({
                           }
                         : { mode: "auto" }
                     }
-                    frenchTrack={frenchTrack}
+                    automatic={automaticRounds(mercato.roundMode, rules.rounds, frenchTrack)}
                   />
                 )}
                 <LaunchMercatoForm leagueId={league.id} awaited={awaited} short={short} />

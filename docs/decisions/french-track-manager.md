@@ -57,8 +57,11 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   6, 12, 24, 48 ou 72 h, 6 h depuis #1166). Le back-office a les deux mêmes réglages et la même
   liste (#2509, accord du propriétaire du 25 déc. 2026) : une autre durée est refusée par le domaine
   et par la base, et `longRounds` vaut toujours 1 (une ligue déjà créée garde ses durées).
-  « Automatique » annonce les durées des règles French Track en cours, même après une durée
-  personnalisée (« 1er tour 48 h, puis 24 h » si elles diffèrent) ; pas de nombre de tours (#1166), mais la date limite
+  « Automatique » annonce toujours les durées que le mercato aura (« 1er tour 48 h, puis 24 h » si
+  elles diffèrent) : pour une ligue déjà en « Automatique », celles prises à sa création, même si
+  l'admin change ensuite les règles, et enregistrer une date de début ne les change pas (#2627) ;
+  pour une ligue en « Personnalisé », celles des règles French Track en cours, prises à
+  l'enregistrement ; pas de nombre de tours (#1166), mais la date limite
   (« Le mercato se termine au plus tard le … ») ; date et heure de début (heure de Paris). Le mercato s'ouvre à cette date
   **si et seulement si** la cible est atteinte et qu'il reste assez de compétitions (#644), sinon
   il attend (la tâche des tours l'ouvre dès que c'est le cas). Le créateur peut aussi le lancer tout de suite, seulement quand la

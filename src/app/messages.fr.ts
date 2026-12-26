@@ -34,9 +34,14 @@ const leaguesCount = (n: number) => `${bigNumber(n)} ${n <= 1 ? "ligue" : "ligue
 const signedDecimal = (n: number) =>
   `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`;
 const credits = (n: number) => `${n} ${n <= 1 ? "crédit" : "crédits"}`;
-/** « 24 h », or « 1er tour 48 h, puis 24 h » when the next rounds last another time (#2509). */
-const roundDurations = (first: number, next: number) =>
-  first === next ? `${first} h` : `1er tour ${first} h, puis ${next} h`;
+/**
+ * « 24 h », or « 1er tour 48 h, puis 24 h » when the next rounds last another time (#2509). A
+ * league created before may hold several first rounds (`long`): « 2 premiers tours 48 h… » (#2627).
+ */
+const roundDurations = (first: number, next: number, long = 1) =>
+  first === next
+    ? `${first} h`
+    : `${long === 1 ? "1er tour" : `${long} premiers tours`} ${first} h, puis ${next} h`;
 
 /** The format of a Manager season (#2100): « Aller simple » or « Aller-retour », and what it means. */
 const FORMAT_NAME = { 1: "Aller simple", 2: "Aller-retour" } as Record<1 | 2, string>;
@@ -1383,8 +1388,8 @@ export const messages = {
     startsAtHint:
       "Le mercato s'ouvre à cette heure si et seulement si tous les joueurs sont là. Laisse vide pour le lancer toi-même.",
     roundsLabel: "Durée des tours",
-    roundsAuto: (first: number, next: number) =>
-      `Automatique, règles French Track (${roundDurations(first, next)})`,
+    roundsAuto: (first: number, next: number, long = 1) =>
+      `Automatique, règles French Track (${roundDurations(first, next, long)})`,
     roundsCustom: "Personnalisé",
     firstRoundLabel: "1er tour",
     nextRoundsLabel: "Tours suivants",
