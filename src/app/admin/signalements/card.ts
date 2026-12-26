@@ -2,6 +2,7 @@ import type { QueuedReport, ReportQueue } from "@/application/report-queue";
 import type { ReportCardData } from "@/components/admin/report-queue";
 import { reportDecisions } from "@/domain/report-queue";
 
+import { moderationHref } from "../joueurs/list-state";
 import { messages } from "../../messages.fr";
 import { dayLabel, momentLabel } from "../joueurs/rows";
 import { reportedWhat } from "./reported-what";
@@ -52,7 +53,7 @@ export function reportCard(report: QueuedReport, now: Date): ReportCardData {
     title: text.kind[kind](report.players),
     ...reported(report, momentLabel(report.lastAt, now)),
     reaction: kind === "emoji" ? report.code : null,
-    author: { pseudo: author.pseudo, href: `/admin/joueurs/${author.id}?onglet=moderation` },
+    author: { pseudo: author.pseudo, href: moderationHref(author.id) },
     history: historyOf(report),
     decisions,
     reason: !sanctions

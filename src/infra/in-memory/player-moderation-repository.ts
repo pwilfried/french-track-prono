@@ -117,7 +117,7 @@ export function createInMemoryPlayerStore(players: NewPlayer[] = []) {
             toHandle: count("reported"),
           };
         },
-        async blockedIds() {
+        async suspendedForGoodIds() {
           if (!isAdmin) return "not_admin";
           return [...all.values()].filter((p) => outOfRankings(p.id)).map((p) => p.id);
         },

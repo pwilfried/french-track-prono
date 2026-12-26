@@ -81,7 +81,7 @@ function fakePlayers(isAdmin = true): PlayerModerationRepository & {
         ...{ activeWeek: 4, toHandle: 0 },
       };
     },
-    async blockedIds() {
+    async suspendedForGoodIds() {
       return isAdmin ? all.filter((p) => p.suspended).map((p) => p.id) : "not_admin";
     },
     async leaguesOf(id) {

@@ -71,7 +71,7 @@ export interface PlayerModerationRepository {
   findIdByEmail(email: string): Promise<string | null | "not_admin" | "too_many">;
   counts(): Promise<PlayerCounts | "not_admin">;
   /** Every player suspended for good: out of the rankings. */
-  blockedIds(): Promise<string[] | "not_admin">;
+  suspendedForGoodIds(): Promise<string[] | "not_admin">;
   /** The leagues of a player and their rank in each. */
   leaguesOf(playerId: string): Promise<PlayerLeague[] | "not_admin">;
   /** What the file of a player adds to the list (#1324); null when there is none. */

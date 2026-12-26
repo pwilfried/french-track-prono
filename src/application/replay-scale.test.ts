@@ -65,7 +65,7 @@ function world(
       },
     },
     players: {
-      blockedIds: async () => (isAdmin ? (options.blocked ?? []) : "not_admin"),
+      suspendedForGoodIds: async () => (isAdmin ? (options.blocked ?? []) : "not_admin"),
     },
     trophies: {
       seasonFacts: async (season) => {

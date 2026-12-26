@@ -9338,7 +9338,7 @@ export const messages = {
     },
     points: pts,
     predictions: (n: number) => `${n} ${n <= 1 ? "prono" : "pronos"}`,
-    blocked: "Suspendu",
+    suspended: "Suspendu",
     reported: "Signalé",
     admin: "Admin",
     noClub: "Sans club",
@@ -9596,7 +9596,7 @@ export const messages = {
     CAPTCHA_FAILED: "La vérification anti-robot n'a pas abouti. Coche-la à nouveau puis réessaie.",
     CAPTCHA_UNAVAILABLE:
       "La vérification anti-robot ne s'affiche pas. Réessaie ; si ça bloque encore, recharge la page.",
-    ACCOUNT_BLOCKED:
+    ACCOUNT_SUSPENDED:
       "Ton compte est suspendu : tu ne peux pas faire ça pour le moment. Le motif et la durée sont sur l'accueil.",
     PLAYER_UNKNOWN: "Ce joueur n'existe plus (ou c'est un admin).",
     EMAIL_SEARCH_LIMIT:
@@ -9628,7 +9628,7 @@ export const messages = {
     ADMIN_CONFIRM_REQUIRED: "Coche la case pour confirmer que tu donnes l'accès au back-office.",
     ADMIN_PLAYER_UNKNOWN: "Aucun joueur n'a ce pseudo : il doit d'abord créer son compte.",
     ADMIN_ALREADY: "Ce joueur est déjà admin.",
-    ADMIN_PLAYER_BLOCKED: "Ce joueur est bloqué : débloque-le d'abord dans Joueurs.",
+    ADMIN_PLAYER_SUSPENDED: "Ce joueur est suspendu : lève d'abord sa suspension sur sa fiche.",
     ADMIN_UNKNOWN: "Cet admin n'est plus dans l'équipe.",
     OWNER_NOT_REMOVABLE: "Le propriétaire ne peut pas être retiré.",
     SUGGESTION_INVALID: "Ton message doit faire entre 10 et 1 000 caractères.",

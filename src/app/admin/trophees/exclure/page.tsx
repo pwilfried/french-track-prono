@@ -24,6 +24,7 @@ import { messages } from "../../../messages.fr";
 import { AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
 import { excludeAction, undoExclusionAction } from "../exclusion-actions";
+import { moderationHref } from "../../joueurs/list-state";
 
 const text = messages.adminExclusion;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -68,7 +69,7 @@ export default async function ExcludeFromRankingPage({
   const back =
     userId && search.retour === "fiche"
       ? {
-          href: `/admin/joueurs/${userId}?onglet=moderation`,
+          href: moderationHref(userId),
           label: messages.adminPlayers.file.backTo,
         }
       : { href: "/admin/trophees", label: text.back };

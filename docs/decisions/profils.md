@@ -57,7 +57,8 @@ dans le code (`src/domain`) et en base.
 
 ## Ce que fait l'admin
 
-- **Chercher** un joueur par pseudo (back-office « Joueurs »).
+- **Chercher** un joueur par pseudo ou par e-mail complet (back-office « Joueurs ») ; la recherche
+  par e-mail est notée dans l'Historique.
 - **Avertir et suspendre** un joueur : voir « Avertir et suspendre ». La suspension se donne depuis
   sa fiche, un joueur à la fois : la liste n'a plus d'action groupée, chaque sanction a son motif.
 - **Supprimer** un compte, comme si le joueur le faisait lui-même, avec un motif gardé dans
@@ -65,6 +66,8 @@ dans le code (`src/domain`) et en base.
 - **Remplacer un pseudo** choquant ou trompeur, avec un avertissement : voir « Signaler un pseudo ».
 - Chaque action est notée dans l'Historique.
 - Un admin ne peut être ni averti, ni suspendu, ni supprimé depuis le back-office.
+- **Demande d'accès RGPD** : l'export des données d'un joueur et la réponse type à lui envoyer
+  arrivent avec #1325 (jalon « Sécurité avant lancement ») ; rien ne les fournit aujourd'hui.
 
 ### Fiche joueur (#1324)
 
@@ -84,8 +87,11 @@ dans le code (`src/domain`) et en base.
 
 ### Avertir et suspendre (#2380)
 
+- La suspension remplace l'ancien blocage sans fin ni motif (#343) : les comptes bloqués alors sont
+  devenus des suspensions sans fin, au motif « Compte bloqué par l'équipe ».
 - `admin_warn_player` (motif seul), `admin_suspend_player` (`7_days`, `30_days`, `for_good`) et
-  `admin_lift_suspension` ; motif de 1 à 200 caractères. Une seule suspension à la fois (FT130) :
+  `admin_lift_suspension` ; motif de 1 à 200 caractères, choisi d'un tap parmi les motifs tout prêts
+  de la feuille (`messages.adminPlayers.sanction`) ou tapé. Une seule suspension à la fois (FT130) :
   pour l'allonger, on la lève d'abord.
 - **Un seul contrôle**, `private.is_suspended()`, qui compare la fin à l'heure de la base à chaque
   écriture : aucune tâche planifiée. Il refuse avec FT014 (`ACCOUNT_BLOCKED` dans l'app), par le

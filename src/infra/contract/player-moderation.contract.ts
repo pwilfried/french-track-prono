@@ -91,7 +91,7 @@ export function playerModerationContract(
 
       await w.admin.suspend(id, "for_good", "Spam");
       expect(await kept("blocked")).toBe(true);
-      expect(await w.admin.blockedIds()).toContain(id);
+      expect(await w.admin.suspendedForGoodIds()).toContain(id);
       const counts = await w.admin.counts();
       if (counts === "not_admin") throw new Error("the admin is refused");
       expect(counts.blocked).toBeGreaterThanOrEqual(1);
@@ -132,7 +132,7 @@ export function playerModerationContract(
       expect(await w.admin.suspend(id, "7_days", "Spam")).toEqual(line);
       expect(await w.admin.suspend(id, "for_good", "Spam")).toBe("already_suspended");
       expect(await byId(w.admin, id)).toMatchObject({ id, suspended: true });
-      expect(await w.admin.blockedIds()).not.toContain(id);
+      expect(await w.admin.suspendedForGoodIds()).not.toContain(id);
       const suspended = await w.admin.file(id);
       if (!suspended || suspended === "not_admin") throw new Error("no file");
       const [sanction] = suspended.sanctions;
@@ -234,7 +234,7 @@ export function playerModerationContract(
       expect(await w.notAdmin.find(id)).toBe("not_admin");
       expect(await w.notAdmin.findIdByEmail("cible@example.test")).toBe("not_admin");
       expect(await w.notAdmin.counts()).toBe("not_admin");
-      expect(await w.notAdmin.blockedIds()).toBe("not_admin");
+      expect(await w.notAdmin.suspendedForGoodIds()).toBe("not_admin");
       expect(await w.notAdmin.leaguesOf(id)).toBe("not_admin");
       expect(await w.notAdmin.file(id)).toBe("not_admin");
       expect(await w.notAdmin.suspend(id, "7_days", "Spam")).toBe("not_admin");

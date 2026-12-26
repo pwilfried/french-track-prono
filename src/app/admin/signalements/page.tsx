@@ -3,6 +3,7 @@ import { getNextReport, type ReportQueue } from "@/application/report-queue";
 import { ErrorNotice } from "@/components/error-notice";
 import { createSupabaseReportQueueRepository } from "@/infra";
 
+import { moderationHref } from "../joueurs/list-state";
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
@@ -26,7 +27,7 @@ export default async function AdminReportsPage({
   const { joueur } = await searchParams;
   const authorId = typeof joueur === "string" && UUID.test(joueur) ? joueur : undefined;
   const back = authorId
-    ? { href: `/admin/joueurs/${authorId}?onglet=moderation`, label: text.backToFile }
+    ? { href: moderationHref(authorId), label: text.backToFile }
     : { href: "/admin/joueurs", label: text.back };
 
   let queue: ReportQueue | null;

@@ -19,7 +19,7 @@ const ADD_ERRORS: Record<string, ErrorCode> = {
   "42501": "NOT_OWNER",
   P0002: "ADMIN_PLAYER_UNKNOWN",
   FT071: "ADMIN_ALREADY",
-  FT072: "ADMIN_PLAYER_BLOCKED",
+  FT072: "ADMIN_PLAYER_SUSPENDED",
 };
 const REMOVE_ERRORS: Record<string, ErrorCode> = {
   "42501": "NOT_OWNER",

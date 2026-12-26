@@ -43,6 +43,6 @@ export function withSuspension<Props>(Page: (props: Props) => Promise<ReactNode>
  */
 export function refusalCode(error: unknown): ErrorCode {
   if (!(error instanceof UseCaseError)) throw error;
-  if (error.code === "ACCOUNT_BLOCKED") refresh();
+  if (error.code === "ACCOUNT_SUSPENDED") refresh();
   return error.code;
 }
