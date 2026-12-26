@@ -236,8 +236,8 @@ export interface AthleteAdminRepository {
   ): Promise<{ updated: number; frozen: number } | "not_admin">;
   /**
    * Gives the proposed prices to athletes who have none (#2010); a price already set is never
-   * overwritten, and an athlete who is not eligible gets none. `batch` is null when nothing was written. Refused when more than 200 athletes
-   * are sent or another action is running.
+   * overwritten, and an athlete who is not eligible gets none. `batch` is null when nothing was
+   * written. Refused when more than 200 athletes are sent or another action is running.
    */
   applyProposedPrices(
     prices: { athleteId: string; price: number }[],

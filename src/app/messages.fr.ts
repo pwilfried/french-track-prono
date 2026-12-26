@@ -34,11 +34,11 @@ const leaguesCount = (n: number) => `${bigNumber(n)} ${n <= 1 ? "ligue" : "ligue
 const signedDecimal = (n: number) =>
   `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`;
 const credits = (n: number) => `${n} ${n <= 1 ? "crédit" : "crédits"}`;
-/** The format of a Manager season (#2100): « Aller simple » or « Aller-retour », and what it means. */
 /** « 24 h », or « 1er tour 48 h, puis 24 h » when the next rounds last another time (#2509). */
 const roundDurations = (first: number, next: number) =>
   first === next ? `${first} h` : `1er tour ${first} h, puis ${next} h`;
 
+/** The format of a Manager season (#2100): « Aller simple » or « Aller-retour », and what it means. */
 const FORMAT_NAME = { 1: "Aller simple", 2: "Aller-retour" } as Record<1 | 2, string>;
 const seasonPhrase = (legs: 1 | 2, duelDays: number, bonusDays: number) =>
   `Chacun affronte les autres ${legs === 1 ? "une fois" : "deux fois"} : ${duelDays} journées${bonusDays > 0 ? `, puis ${bonusDays} bonus sans duel` : ""}.`;
