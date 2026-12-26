@@ -13,6 +13,7 @@ import {
   keepTeamAction,
   type ReplacementFormState,
 } from "./replacement-actions";
+import { PlayFieldset } from "@/components/sanctions/suspension";
 
 const text = messages.manager.replace;
 
@@ -39,15 +40,17 @@ export function InviteReplacementForm({
     {},
   );
   return (
-    <form action={action} className="flex flex-col gap-3">
-      <input type="hidden" name="league" value={leagueId} />
-      <input type="hidden" name="leaving" value={leavingId} />
-      <input type="hidden" name="pseudo" value={pseudo} />
-      <Refusal state={state} />
-      <SubmitButton pendingLabel={text.sending} variant="game">
-        {text.send}
-      </SubmitButton>
-    </form>
+    <PlayFieldset>
+      <form action={action} className="flex flex-col gap-3">
+        <input type="hidden" name="league" value={leagueId} />
+        <input type="hidden" name="leaving" value={leavingId} />
+        <input type="hidden" name="pseudo" value={pseudo} />
+        <Refusal state={state} />
+        <SubmitButton pendingLabel={text.sending} variant="game">
+          {text.send}
+        </SubmitButton>
+      </form>
+    </PlayFieldset>
   );
 }
 
@@ -123,9 +126,11 @@ export function AnswerReplacementForm({
       <input type="hidden" name="invitation" value={invitationId} />
       <Refusal state={state} />
       {canTake && (
-        <SubmitButton pendingLabel={text.accepting} variant="game" intent="accept">
-          {text.accept}
-        </SubmitButton>
+        <PlayFieldset>
+          <SubmitButton pendingLabel={text.accepting} variant="game" intent="accept">
+            {text.accept}
+          </SubmitButton>
+        </PlayFieldset>
       )}
       <SubmitButton
         pendingLabel={text.refusing}

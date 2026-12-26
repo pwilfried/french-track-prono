@@ -12,6 +12,7 @@ import {
   joinPublicManagerLeagueAction,
   type JoinManagerLeagueState,
 } from "./actions";
+import { PlayFieldset } from "@/components/sanctions/suspension";
 
 const text = messages.manager;
 
@@ -22,22 +23,24 @@ export function JoinManagerLeagueForm({ initialCode }: { initialCode: string }) 
     { value: initialCode },
   );
   return (
-    <form action={action} noValidate className="flex flex-col gap-5">
-      <Field
-        id="code"
-        name="code"
-        label={text.codeLabel}
-        hint={text.codeHint}
-        error={state.error ? messages.errors[state.error] : undefined}
-        defaultValue={state.value}
-        maxLength={12}
-        autoComplete="off"
-        autoCapitalize="characters"
-        spellCheck={false}
-        className="text-center font-game text-2xl font-black uppercase tracking-[0.3em]"
-      />
-      <SubmitButton pendingLabel={text.joining}>{text.joinSubmit}</SubmitButton>
-    </form>
+    <PlayFieldset>
+      <form action={action} noValidate className="flex flex-col gap-5">
+        <Field
+          id="code"
+          name="code"
+          label={text.codeLabel}
+          hint={text.codeHint}
+          error={state.error ? messages.errors[state.error] : undefined}
+          defaultValue={state.value}
+          maxLength={12}
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          className="text-center font-game text-2xl font-black uppercase tracking-[0.3em]"
+        />
+        <SubmitButton pendingLabel={text.joining}>{text.joinSubmit}</SubmitButton>
+      </form>
+    </PlayFieldset>
   );
 }
 
@@ -48,18 +51,20 @@ export function JoinPublicManagerLeagueForm({ id, name }: { id: string; name: st
     { value: id },
   );
   return (
-    <form action={action} className="flex flex-col items-end gap-1">
-      <input type="hidden" name="league" value={id} />
-      <SubmitButton pendingLabel={text.joining} variant="muted">
-        <span aria-hidden>{text.join}</span>
-        <span className="sr-only">{text.joinLeague(name)}</span>
-      </SubmitButton>
-      {state.error && (
-        <p role="alert" className="text-sm font-semibold text-accent-text">
-          {messages.errors[state.error]}
-        </p>
-      )}
-    </form>
+    <PlayFieldset>
+      <form action={action} className="flex flex-col items-end gap-1">
+        <input type="hidden" name="league" value={id} />
+        <SubmitButton pendingLabel={text.joining} variant="muted">
+          <span aria-hidden>{text.join}</span>
+          <span className="sr-only">{text.joinLeague(name)}</span>
+        </SubmitButton>
+        {state.error && (
+          <p role="alert" className="text-sm font-semibold text-accent-text">
+            {messages.errors[state.error]}
+          </p>
+        )}
+      </form>
+    </PlayFieldset>
   );
 }
 
@@ -70,11 +75,13 @@ export function JoinWithCodeForm() {
     { value: "" },
   );
   return (
-    <JoinWithCodeView
-      action={action}
-      pending={pending}
-      error={state.error}
-      defaultValue={state.value}
-    />
+    <PlayFieldset>
+      <JoinWithCodeView
+        action={action}
+        pending={pending}
+        error={state.error}
+        defaultValue={state.value}
+      />
+    </PlayFieldset>
   );
 }

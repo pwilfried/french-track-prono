@@ -2,12 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
-import { UseCaseError, type ErrorCode } from "@/application/errors";
+import type { ErrorCode } from "@/application/errors";
 import { saveMyLineup } from "@/application/manager-lineup";
 import type { MatchSheet } from "@/domain/manager-lineup";
 import { createSupabaseManagerLineups } from "@/infra";
 
 import { getSessionClient } from "../session";
+import { refusalCode } from "../suspension";
 import { managerPorts } from "./data";
 
 /**
@@ -26,8 +27,7 @@ export async function saveLineupAction(input: {
   try {
     await saveMyLineup(ports).execute({ leagueId, competitionId, sheet });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   revalidatePath(`/manager/${leagueId}/alignement`);
   revalidatePath(`/manager/${leagueId}/alignement/${slug}`);

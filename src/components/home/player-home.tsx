@@ -58,6 +58,13 @@ export type PlayerHomeProps = {
   funFact?: React.ReactNode;
   /** « Complète ton profil » (#540); left out when the profile is complete. */
   completeProfile?: React.ReactNode;
+  /**
+   * The red card of a suspended player (#2387), in place of the greeting and of all that is to
+   * play; for good, the player left the rankings: no league either.
+   */
+  suspension?: { card: React.ReactNode; forGood: boolean } | null;
+  /** « Te revoilà en piste » (#2387), once, under the greeting. */
+  welcomeBack?: React.ReactNode;
 };
 
 /**
@@ -68,16 +75,42 @@ export type PlayerHomeProps = {
  * right; below, the two columns stack.
  */
 export function PlayerHome(props: PlayerHomeProps) {
-  const { pseudo, isNew, now, action, competitionSlug, friends } = props;
+  const { pseudo, isNew, now, action, competitionSlug, friends, suspension } = props;
+  const recap = props.morningRecap ? (
+    <MorningRecap card={props.morningRecap} animal={props.morningRecapAnimal ?? "lievre"} />
+  ) : props.shareEvening ? (
+    <ShareEvening />
+  ) : null;
+  const others = (
+    <div className="flex min-w-0 flex-col gap-5">
+      {props.funFact}
+      {props.community}
+    </div>
+  );
+  if (suspension) {
+    return (
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-8">
+        <div className="flex min-w-0 flex-col gap-5">
+          {suspension.card}
+          {recap}
+          {friends && !suspension.forGood ? (
+            <FriendsBlock
+              leagues={friends.leagues}
+              initialId={friends.initialId}
+              challenge={props.challenge}
+            />
+          ) : null}
+        </div>
+        {others}
+      </div>
+    );
+  }
   return (
     <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-8">
       <div className="flex min-w-0 flex-col gap-5">
         <h1 className="text-lg font-bold text-muted-foreground">{text.hello(pseudo, isNew)}</h1>
-        {props.morningRecap ? (
-          <MorningRecap card={props.morningRecap} animal={props.morningRecapAnimal ?? "lievre"} />
-        ) : props.shareEvening ? (
-          <ShareEvening />
-        ) : null}
+        {props.welcomeBack}
+        {recap}
         {props.evening ? (
           <div className="flex flex-col gap-2">
             <EveningCard
@@ -123,10 +156,7 @@ export function PlayerHome(props: PlayerHomeProps) {
           challenge={props.challenge}
         />
       </div>
-      <div className="flex min-w-0 flex-col gap-5">
-        {props.funFact}
-        {props.community}
-      </div>
+      {others}
     </div>
   );
 }

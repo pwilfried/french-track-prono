@@ -65,6 +65,8 @@ import { RevealHidden, RevealSection } from "./reveal-section";
 import { WhatIsIt } from "./what-is-it";
 import { publicEventReader } from "../../public-data";
 import { playerRanking } from "../../player-ranking";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { loadSuspension, withSuspension } from "../../suspension";
 
 async function loadEvent(slug: string): Promise<EventDetail | "error"> {
   try {
@@ -330,6 +332,7 @@ async function PredictionSection({
   requestedLeague,
   national,
   chainNext,
+  suspended = false,
 }: {
   event: EventDetail;
   slug: string;
@@ -350,6 +353,8 @@ async function PredictionSection({
   national: boolean;
   /** Chaining the evening of « Mes pronos » (#1445): where a save leads. */
   chainNext?: ChainNext;
+  /** The player is suspended (#2387): they read the event and their podium, nothing more. */
+  suspended?: boolean;
 }) {
   const back = `/epreuves/${slug}`;
 
@@ -403,6 +408,44 @@ async function PredictionSection({
     third: markText(mine?.marks?.third),
   };
 
+  const saved = mine && (
+    <>
+      <PodiumPicker athletes={choices} initialDraft={draft} disabled />
+      {mine.marks && (
+        <dl className="mx-4 flex flex-col gap-1 rounded-2xl bg-muted px-3.5 py-3 text-sm">
+          {(["first", "second", "third"] as const).map((slot) => {
+            const name = choices.find((c) => c.athleteId === mine.podium[slot])?.name;
+            return marks[slot] && name ? (
+              <div key={slot} className="flex justify-between gap-3">
+                <dt>{messages.picker.markLabel(name)}</dt>
+                <dd className="font-mono font-bold">{marks[slot]}</dd>
+              </div>
+            ) : null;
+          })}
+        </dl>
+      )}
+    </>
+  );
+
+  if (open && suspended) {
+    return (
+      <div className="flex flex-col gap-3">
+        {saved}
+        <p className="mx-4 text-sm text-game-ink-soft">
+          {mine ? messages.sanctions.podiumKept : messages.sanctions.watchOnly}
+        </p>
+        <div className="px-4">
+          <button
+            type="button"
+            disabled
+            className="min-h-[52px] w-full rounded-xl bg-game-tile px-4 text-base font-bold text-game-ink-soft"
+          >
+            {messages.sanctions.predictionClosed}
+          </button>
+        </div>
+      </div>
+    );
+  }
   if (open) {
     const [scale, jokersInPlay, jokers] = await Promise.all([
       loadScale(competitionSlug),
@@ -456,20 +499,7 @@ async function PredictionSection({
   }
   return (
     <div className="flex flex-col gap-3">
-      <PodiumPicker athletes={choices} initialDraft={draft} disabled />
-      {mine.marks && (
-        <dl className="mx-4 flex flex-col gap-1 rounded-2xl bg-muted px-3.5 py-3 text-sm">
-          {(["first", "second", "third"] as const).map((slot) => {
-            const name = choices.find((c) => c.athleteId === mine.podium[slot])?.name;
-            return marks[slot] && name ? (
-              <div key={slot} className="flex justify-between gap-3">
-                <dt>{messages.picker.markLabel(name)}</dt>
-                <dd className="font-mono font-bold">{marks[slot]}</dd>
-              </div>
-            ) : null;
-          })}
-        </dl>
-      )}
+      {saved}
       {predictionLeagues && predictionLeagues.length > 0 && (
         <PredictionLeaguesBlock
           leagues={predictionLeagues}
@@ -481,7 +511,7 @@ async function PredictionSection({
   );
 }
 
-export default async function EventPage({
+async function EventPage({
   params,
   searchParams,
 }: {
@@ -497,7 +527,12 @@ export default async function EventPage({
   const requestedLeague = typeof ligue === "string" && ligue !== "" ? ligue : undefined;
   const chainNext = eveningChainNext(paramText(soiree), slug);
   // The player is read while the event is.
-  const [loaded, user] = await Promise.all([loadEvent(slug), getCurrentUser()]);
+  const [loaded, user, suspension] = await Promise.all([
+    loadEvent(slug),
+    getCurrentUser(),
+    loadSuspension(),
+  ]);
+  const suspended = suspension !== null;
 
   if (loaded === "error") {
     return (
@@ -528,7 +563,7 @@ export default async function EventPage({
     user && readsPrediction && mine !== "error" && (open || mine)
       ? await loadPredictionLeagues(user.userId, competition.slug, event.id, !!mine)
       : null;
-  const showStartList = !(user && open);
+  const showStartList = !(user && open) || suspended;
   const markOf = new Map(event.results.map((result) => [result.athleteId, result.mark]));
   const startList = sortStartList(event.entries, event.markUnit);
   const bySeasonBest = !!event.markUnit && startList.some((entry) => entry.seasonBest);
@@ -567,6 +602,7 @@ export default async function EventPage({
         </header>
         <OfficialPodium results={event.results} />
         <div className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-6">
+          <SuspensionBanner />
           {user ? (
             <FinalResultSection event={event} slug={slug} user={user} />
           ) : (
@@ -646,6 +682,7 @@ export default async function EventPage({
       )}
       <header className="px-4 pt-4">
         <div className="mx-auto flex max-w-md flex-col gap-4 lg:max-w-5xl">
+          <SuspensionBanner />
           <div className="flex items-center gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <p className="text-sm text-game-ink-soft">
@@ -724,6 +761,7 @@ export default async function EventPage({
               requestedLeague={requestedLeague}
               national={competition.scope === "france"}
               chainNext={chainNext}
+              suspended={suspended}
             />
           </section>
 
@@ -787,3 +825,5 @@ export default async function EventPage({
     </main>
   );
 }
+
+export default withSuspension(EventPage);

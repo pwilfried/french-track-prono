@@ -20,6 +20,8 @@ import { messages } from "../../../messages.fr";
 import { readOr } from "../../../read-or";
 import { getCurrentUser, getSessionClient } from "../../../session";
 import { answerPentathlonAction, searchPentathlonAthletesAction } from "./actions";
+import { PlayFieldset, SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../../suspension";
 
 const text = messages.pentathlon;
 
@@ -27,7 +29,7 @@ const text = messages.pentathlon;
  * The championship pentathlon (#1833): the player's five answers, until the first event starts;
  * then where they stand, and the ranking (#2341).
  */
-export default async function PentathlonPage({ params }: { params: Promise<{ slug: string }> }) {
+async function PentathlonPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const path = `/competitions/${slug}/pentathlon`;
   const [competition, user] = await Promise.all([findCompetition(slug), getCurrentUser()]);
@@ -87,6 +89,7 @@ export default async function PentathlonPage({ params }: { params: Promise<{ slu
                   )
         }
       />
+      <SuspensionBanner />
       {mine === "error" ? (
         <ErrorNotice retryHref={path} message={messages.errors.PENTATHLON_UNREADABLE} />
       ) : mine.locked ? (
@@ -99,16 +102,21 @@ export default async function PentathlonPage({ params }: { params: Promise<{ slu
           competition={competition.name}
         />
       ) : (
-        <PentathlonPlay
-          questions={mine.questions}
-          athletes={athletes}
-          when={messages.competitionPage.when(mine.lockAt, now)}
-          path={path}
-          competition={competition.name}
-          save={answerPentathlonAction.bind(null, slug)}
-          search={searchPentathlonAthletesAction.bind(null, slug)}
-        />
+        <PlayFieldset>
+          {" "}
+          <PentathlonPlay
+            questions={mine.questions}
+            athletes={athletes}
+            when={messages.competitionPage.when(mine.lockAt, now)}
+            path={path}
+            competition={competition.name}
+            save={answerPentathlonAction.bind(null, slug)}
+            search={searchPentathlonAthletesAction.bind(null, slug)}
+          />
+        </PlayFieldset>
       )}
     </ChampionshipPage>
   );
 }
+
+export default withSuspension(PentathlonPage);

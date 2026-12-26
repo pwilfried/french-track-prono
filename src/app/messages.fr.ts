@@ -182,6 +182,23 @@ const BONUS_TAGS = {
 /** How a substitute came in for a place (#1036): « T » tactical, « R » a starter without a mark. */
 const SUBSTITUTION_MARK = { tactical: "T", forfeit: "R", bench: "R" } as const;
 type SubstitutionKind = keyof typeof SUBSTITUTION_MARK;
+/** « 1er janvier », « 29 décembre »: a moment as a day in Paris; `weekday` adds « mardi ». */
+const parisDayMonth = (at: Date, weekday = false) =>
+  at
+    .toLocaleDateString("fr-FR", {
+      ...(weekday ? { weekday: "long" } : {}),
+      day: "numeric",
+      month: "long",
+      timeZone: "Europe/Paris",
+    })
+    .replace(/(\d+) /, (_, day: string) => `${day === "1" ? "1er" : day}\u00a0`);
+/** « 18 h 40 », « 18 h »: the hour in Paris. */
+const parisHour = (at: Date) => {
+  const [hour, minute] = at
+    .toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })
+    .split(":");
+  return `${Number(hour)}\u00a0h${minute === "00" ? "" : `\u00a0${minute}`}`;
+};
 /** The contact address published on the site: written here only. */
 const CONTACT_EMAIL = "frenchtrackprono@gmail.com";
 /** Competition levels with a name of their own (#647). */
@@ -394,6 +411,53 @@ export const messages = {
         },
       ].filter((fact) => fact !== false);
     },
+  },
+  /** The yellow and red cards of a player (#2387, boards/2380). */
+  sanctions: {
+    reasonLabel: "Motif donné par l'équipe",
+    contact: "Écrire à l'équipe",
+    contactHref: `mailto:${CONTACT_EMAIL}`,
+    yellowTitle: "Carton jaune",
+    yellowIntro: "L'équipe te donne un avertissement.",
+    yellowText:
+      "Rien ne change pour tes pronos, tes points et tes ligues. La prochaine fois, ton compte peut être suspendu.",
+    understood: "J'ai compris",
+    closing: "En cours…",
+    unfair: "Ce n'est pas juste ? Écris-nous",
+    suspendedFor: (days: number) => `Suspendu ${days}\u00a0${days <= 1 ? "jour" : "jours"}`,
+    suspendedForGood: "Compte suspendu",
+    /** « Jusqu'au mardi 29 décembre à 18 h 40 », Paris time. */
+    until: (end: Date) => `Jusqu'au ${parisDayMonth(end, true)} à\u00a0${parisHour(end)}`,
+    noEnd: "Sans date de fin",
+    day: (day: number, days: number) => `Jour ${day} sur ${days}`,
+    backIn: (daysLeft: number) =>
+      daysLeft <= 1 ? "Retour dans moins de 24\u00a0h" : `Retour dans ${daysLeft}\u00a0jours`,
+    effects: {
+      forDays: {
+        stops:
+          "Pas de nouveau prono, de joker, d'enchère ni de réaction, et pas de nouvelle ligue.",
+        stays: [
+          "Tes points et ta place restent. Les podiums déjà posés comptent.",
+          "Tu peux suivre les finales et tes ligues.",
+        ],
+      },
+      forGood: {
+        stops: "Tu ne peux plus jouer et tu sors des classements en cours.",
+        stays: ["Tes points restent dans les saisons terminées."],
+      },
+    },
+    mistake: "Tu penses que c'est une erreur ? Écris-nous, quelqu'un de l'équipe relit ton cas.",
+    deleteAccount: "Supprimer mon compte",
+    /** The banner of a final, a league or a mercato; `end` null: for good. */
+    short: (end: Date | null) =>
+      end ? `Suspendu jusqu'au ${parisDayMonth(end)}` : "Compte suspendu",
+    why: "Voir pourquoi",
+    predictionClosed: "Pronos fermés pour toi",
+    watchOnly: "Tu peux regarder l'épreuve, pas poser de podium.",
+    podiumKept: "Ton podium reste posé. Tu ne peux pas le changer pendant ta suspension.",
+    backTitle: "Te revoilà en piste",
+    backText: "Ta suspension est terminée. Tu peux de nouveau tout jouer.",
+    closeBack: "Fermer ce message",
   },
   clubNotices: {
     validated: (club: string) =>
@@ -8251,6 +8315,10 @@ export const messages = {
      * version here when CURRENT_VERSIONS changes (src/domain/consent.ts).
      */
     changes: {
+      "2026-12-26": [
+        "Suspension : l'équipe peut t'avertir, ou suspendre ton compte 7 jours, 30 jours ou sans date de fin.",
+        "Pendant une suspension, tu ne peux plus jouer ni rejoindre de ligue. Tu vois toujours le motif.",
+      ],
       "2026-12-06": [
         "Nouvelles conditions d'utilisation : les règles du jeu, des fils et du chambrage, noir sur blanc.",
         "Ton accord est gardé avec sa date, visible dans Réglages › Compte › Mes consentements.",
@@ -9236,7 +9304,7 @@ export const messages = {
     CAPTCHA_UNAVAILABLE:
       "La vérification anti-robot ne s'affiche pas. Réessaie ; si ça bloque encore, recharge la page.",
     ACCOUNT_BLOCKED:
-      "Ton compte est bloqué par l'équipe : tu ne peux plus pronostiquer ni rejoindre de ligue. Écris-nous pour en savoir plus.",
+      "Ton compte est suspendu : tu ne peux pas faire ça pour le moment. Le motif et la durée sont sur l'accueil.",
     PLAYER_UNKNOWN: "Ce joueur n'existe plus (ou c'est un admin).",
     EMAIL_SEARCH_LIMIT:
       "Tu as fait 10 recherches par e-mail en une minute. Attends un peu, puis réessaie.",
@@ -9736,7 +9804,7 @@ export const messages = {
         {
           heading: "Suspension",
           body: [
-            "Si ces règles ne sont pas respectées, l'équipe peut bloquer un compte : il ne peut alors plus pronostiquer ni rejoindre de ligue. Dans les cas graves ou répétés, le compte peut être supprimé.",
+            "Si ces règles ne sont pas respectées, l'équipe peut t'avertir, suspendre ton compte 7 ou 30 jours, ou le suspendre sans date de fin. Pendant une suspension, tu ne peux plus jouer ni rejoindre de ligue. Tu vois toujours le motif. Dans les cas graves ou répétés, le compte peut être supprimé.",
             `Tu peux nous écrire à ${CONTACT_EMAIL} pour en savoir plus ou contester.`,
           ],
         },
