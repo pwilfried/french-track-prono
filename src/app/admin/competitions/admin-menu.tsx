@@ -5,8 +5,7 @@ import { getAdminTodo, type AdminTodo } from "@/application/admin-todo";
 import {
   createSupabaseAthleteAdminRepository,
   createSupabaseClubAdminRepository,
-  createSupabaseLeagueModerationRepository,
-  createSupabaseMomentReactionRepository,
+  createSupabaseReportQueueRepository,
   createSupabaseResultBacklog,
   createSupabaseSuggestionRepository,
 } from "@/infra";
@@ -99,8 +98,9 @@ const ENTRIES: { key: EntryKey; tabs: AdminTab[] }[] = [
 const COUNTED: Partial<Record<AdminSection, keyof AdminTodo>> = {
   results: "results",
   athletes: "athletes",
+  // Their queue opens from « Joueurs » (#1925).
+  players: "reports",
   clubs: "clubs",
-  leagues: "leagues",
   ideas: "ideas",
 };
 
@@ -259,8 +259,7 @@ const readTodo = cache(async (): Promise<AdminTodo | null> => {
     return await getAdminTodo({
       backlog: createSupabaseResultBacklog(client),
       clubs: createSupabaseClubAdminRepository(client),
-      moderation: createSupabaseLeagueModerationRepository(client),
-      feedReports: createSupabaseMomentReactionRepository(client),
+      reports: createSupabaseReportQueueRepository(client),
       suggestions: createSupabaseSuggestionRepository(client),
       athletes: createSupabaseAthleteAdminRepository(client),
     }).execute({ now: new Date() });

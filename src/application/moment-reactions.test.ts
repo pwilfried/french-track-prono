@@ -4,17 +4,14 @@ import type { MomentResponse } from "@/domain/moment-reactions";
 
 import { UseCaseError } from "./errors";
 import {
-  dismissMomentReports,
   getMomentReactions,
-  hideMomentReaction,
-  listMomentReports,
   reactToMoment,
   reportMomentReaction,
   sendPresetMessage,
   type MomentReactionRepository,
 } from "./moment-reactions";
 
-type Item = MomentResponse & { userId: string; hidden: boolean; reportedBy: Set<string> };
+type Item = MomentResponse & { userId: string; reportedBy: Set<string> };
 
 /**
  * A small store: Ana and Bob in « Les amis », one moment about Ana; each player sees it through
@@ -25,10 +22,10 @@ function world() {
   const members = ["ana", "bob"];
   const pseudos: Record<string, string> = { ana: "Ana", bob: "Bob", cid: "Cid" };
   const key = "perfect_podium:e1:ana";
-  const repository = (me: string, admin = false): MomentReactionRepository => {
+  const repository = (me: string): MomentReactionRepository => {
     const ok = (leagueId: string, momentKey: string) =>
       leagueId === "friends" && momentKey === key && members.includes(me);
-    const visible = (id: string) => items.find((i) => i.id === id && !i.hidden);
+    const visible = (id: string) => items.find((i) => i.id === id);
     const add = (kind: Item["kind"], code: string) =>
       items.push({
         id: `r${items.length + 1}`,
@@ -39,20 +36,16 @@ function world() {
         mine: false,
         reported: false,
         userId: me,
-        hidden: false,
         reportedBy: new Set(),
       });
     const drop = (test: (i: Item) => boolean) => {
-      const at = items.findIndex((i) => test(i) && i.userId === me && !i.hidden);
+      const at = items.findIndex((i) => test(i) && i.userId === me);
       if (at >= 0) items.splice(at, 1);
     };
-    const open = () => items.filter((i) => !i.hidden && i.reportedBy.size > 0);
     return {
       list: async (leagueId) =>
         members.includes(me) && leagueId === "friends"
-          ? items
-              .filter((i) => !i.hidden)
-              .map((i) => ({ ...i, mine: i.userId === me, reported: i.reportedBy.has(me) }))
+          ? items.map((i) => ({ ...i, mine: i.userId === me, reported: i.reportedBy.has(me) }))
           : [],
       addReaction: async (leagueId, momentKey, reaction) => {
         if (!ok(leagueId, momentKey)) return "refused";
@@ -77,39 +70,11 @@ function world() {
         item.reportedBy.add(me);
         return "done";
       },
-      reports: async () =>
-        admin
-          ? open().map((i) => ({
-              id: i.id,
-              kind: i.kind,
-              code: i.code,
-              pseudo: i.pseudo,
-              leagueId: "friends",
-              leagueName: "Les amis",
-              momentKind: "perfect_podium",
-              reports: i.reportedBy.size,
-              lastReportedAt: "2026-11-15T20:00:00.000Z",
-            }))
-          : "not_admin",
-      hide: async (id) => {
-        if (!admin) return "not_admin";
-        const item = visible(id);
-        if (!item) return "unknown";
-        item.hidden = true;
-        return "done";
-      },
-      dismiss: async (id) => {
-        if (!admin) return "not_admin";
-        const item = visible(id);
-        if (!item) return "unknown";
-        item.reportedBy.clear();
-        return "done";
-      },
     };
   };
   const moment = { leagueId: "friends", momentKey: key };
   const as = (id: string) => ({ reactions: repository(id) });
-  return { moment, as, admin: { reactions: repository("admin", true) } };
+  return { moment, as };
 }
 
 const shown = async (ports: ReturnType<ReturnType<typeof world>["as"]>) =>
@@ -171,57 +136,23 @@ describe("reacting to a league moment", () => {
   });
 });
 
-describe("moderating the reactions of the feed", () => {
-  it("a player reports a message, the admin hides it, it disappears for everyone", async () => {
+describe("reporting a reaction of the feed", () => {
+  it("shows a message as reported to the player who reported it only", async () => {
     // Given Bob's message under Ana's moment
-    const { moment, as, admin } = world();
+    const { moment, as } = world();
     await sendPresetMessage(as("bob")).execute({ ...moment, message: "rematch" });
     const id = (await shown(as("ana")))!.messages[0].id;
     // When Ana reports it, twice
     await reportMomentReaction(as("ana")).execute({ reactionId: id });
     await reportMomentReaction(as("ana")).execute({ reactionId: id });
-    // Then the admin sees one report
-    const reports = await listMomentReports(admin).execute();
-    expect(reports).toMatchObject([
-      { id, kind: "message", code: "rematch", pseudo: "Bob", leagueName: "Les amis", reports: 1 },
-    ]);
+    // Then she sees it reported, and Bob learns nothing
     expect((await shown(as("ana")))!.messages[0].reported).toBe(true);
-    // When the admin hides it
-    await hideMomentReaction(admin).execute({ reactionId: id });
-    // Then nobody reads it any more, and the report is handled
-    expect((await shown(as("ana")))?.messages ?? []).toEqual([]);
-    expect((await shown(as("bob")))?.messages ?? []).toEqual([]);
-    expect(await listMomentReports(admin).execute()).toEqual([]);
-  });
-
-  it("the admin dismisses a report: the message stays", async () => {
-    const { moment, as, admin } = world();
-    await sendPresetMessage(as("bob")).execute({ ...moment, message: "bad_luck" });
-    const id = (await shown(as("ana")))!.messages[0].id;
-    await reportMomentReaction(as("ana")).execute({ reactionId: id });
-    await dismissMomentReports(admin).execute({ reactionId: id });
-    expect(await listMomentReports(admin).execute()).toEqual([]);
-    expect((await shown(as("ana")))!.messages).toHaveLength(1);
-  });
-
-  it("only the admin hides or lists the reports", async () => {
-    const { moment, as } = world();
-    await sendPresetMessage(as("bob")).execute({ ...moment, message: "bad_luck" });
-    const id = (await shown(as("ana")))!.messages[0].id;
-    await expect(hideMomentReaction(as("ana")).execute({ reactionId: id })).rejects.toEqual(
-      new UseCaseError("NOT_ADMIN"),
-    );
-    await expect(listMomentReports(as("ana")).execute()).rejects.toEqual(
-      new UseCaseError("NOT_ADMIN"),
-    );
+    expect((await shown(as("bob")))!.messages[0].reported).toBe(false);
   });
 
   it("refuses to report a reaction that is not there", async () => {
-    const { as, admin } = world();
+    const { as } = world();
     await expect(reportMomentReaction(as("ana")).execute({ reactionId: "nope" })).rejects.toEqual(
-      new UseCaseError("REACTION_UNKNOWN"),
-    );
-    await expect(hideMomentReaction(admin).execute({ reactionId: "nope" })).rejects.toEqual(
       new UseCaseError("REACTION_UNKNOWN"),
     );
   });

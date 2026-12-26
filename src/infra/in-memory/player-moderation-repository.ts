@@ -205,13 +205,6 @@ export function createInMemoryPlayerStore(players: NewPlayer[] = []) {
           sanctions.set(id, [warning, ...(sanctions.get(id) ?? [])]);
           return { line: crypto.randomUUID() };
         },
-        async dismissPseudoReports(id) {
-          if (!isAdmin) return "not_admin";
-          const player = all.get(id);
-          if (!player) return "unknown";
-          player.reports = 0;
-          return "done";
-        },
       };
     },
   };

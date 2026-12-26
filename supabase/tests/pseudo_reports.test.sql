@@ -32,7 +32,7 @@ select throws_ok($$select * from my_pseudo_reports()$$, '42501', null, 'nor read
 select throws_ok($$select * from pseudo_reports$$, '42501', null, 'nor the table');
 select throws_ok($$select admin_replace_pseudo(pg_temp.p(2), 'Motif')$$, '42501', null,
   'nor replaces a pseudo');
-select throws_ok($$select admin_dismiss_pseudo_reports(pg_temp.p(2))$$, '42501', null,
+select throws_ok($$select admin_decide_report('pseudo', pg_temp.p(2), 'dismiss')$$, '42501', null,
   'nor dismisses reports');
 reset role;
 set local role authenticated;
@@ -47,7 +47,7 @@ select throws_ok($$insert into pseudo_reports (player_id, pseudo, user_id, reaso
   'nor reports in the name of another');
 select throws_ok($$select admin_replace_pseudo(pg_temp.p(2), 'Motif')$$, '42501', null,
   'a player replaces no pseudo');
-select throws_ok($$select admin_dismiss_pseudo_reports(pg_temp.p(2))$$, '42501', null,
+select throws_ok($$select admin_decide_report('pseudo', pg_temp.p(2), 'dismiss')$$, '42501', null,
   'nor dismisses reports');
 
 -- 2. Reporting -----------------------------------------------------------------------------------
@@ -112,14 +112,16 @@ select throws_ok($$select report_pseudo('Kiko du 2388', 'offensive')$$, 'P0002',
 
 -- 5. « Rien à reprocher » ---------------------------------------------------------------------------
 select pg_temp.act_as(1);
-select lives_ok($$select admin_dismiss_pseudo_reports(pg_temp.p(2))$$, 'the admin dismisses');
-select lives_ok($$select admin_dismiss_pseudo_reports(pg_temp.p(2))$$, 'twice changes nothing');
-select throws_ok($$select admin_dismiss_pseudo_reports(pg_temp.p(9))$$, 'P0002', null,
+select lives_ok($$select admin_decide_report('pseudo', pg_temp.p(2), 'dismiss')$$,
+  'the admin dismisses');
+select throws_ok($$select admin_decide_report('pseudo', pg_temp.p(2), 'dismiss')$$, 'FT134', null,
+  'once');
+select throws_ok($$select admin_decide_report('pseudo', pg_temp.p(9), 'dismiss')$$, 'FT134', null,
   'an unknown player');
 select is((select reports::int from admin_list_players(p_player => pg_temp.p(2))), 0,
   'nothing waits any more');
 select is((select count(*)::int from admin_actions where payload ->> 'player' = pg_temp.p(2)::text
-           and payload ->> 'action' = 'dismiss_reports'), 1, 'logged once');
+           and payload ->> 'action' = 'dismiss'), 1, 'logged once');
 select pg_temp.act_as(3);
 select report_pseudo('Kiko bis 2388', 'offensive');
 select is((select count(*)::int from my_pseudo_reports()), 1,

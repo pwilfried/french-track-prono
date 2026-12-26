@@ -18,11 +18,9 @@ import {
   renameManagerLeague,
   type AdminManagerMember,
 } from "@/application/manager-league-moderation";
-import { dismissMomentReports, hideMomentReaction } from "@/application/moment-reactions";
 import {
   createSupabaseLeagueModerationRepository,
   createSupabaseManagerLeagueModerationRepository,
-  createSupabaseMomentReactionRepository,
   createSupabaseRankingRepository,
 } from "@/infra";
 
@@ -113,28 +111,6 @@ export async function leagueMembersAction(
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;
   }
-}
-
-/** The admin hides a reported reaction or message of a feed: gone for everyone (#672). */
-export async function hideMomentReactionAction(reactionId: string): Promise<LeagueListResult> {
-  const { client } = await adminOnly();
-  return run(async () => {
-    await hideMomentReaction({
-      reactions: createSupabaseMomentReactionRepository(client),
-    }).execute({ reactionId });
-    return 1;
-  });
-}
-
-/** The reports were unfounded: the reaction stays (#672). */
-export async function dismissMomentReportsAction(reactionId: string): Promise<LeagueListResult> {
-  const { client } = await adminOnly();
-  return run(async () => {
-    await dismissMomentReports({
-      reactions: createSupabaseMomentReactionRepository(client),
-    }).execute({ reactionId });
-    return 1;
-  });
 }
 
 async function manager() {

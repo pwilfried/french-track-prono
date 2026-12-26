@@ -1,9 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
-import type { MomentReactionRepository, MomentReport } from "@/application/moment-reactions";
+import type { MomentReactionRepository } from "@/application/moment-reactions";
 import { bibOf } from "@/domain/bib";
-import { isMomentKind } from "@/domain/league-moments";
 import type { MomentResponse } from "@/domain/moment-reactions";
 
 import { throwIfSuspended } from "./suspended-player";
@@ -20,18 +19,6 @@ type ReactionRow = {
   reported: boolean;
 };
 
-type ReportRow = {
-  reaction_id: string;
-  kind: "emoji" | "message";
-  code: string;
-  pseudo: string;
-  league_id: string;
-  league_name: string;
-  moment_kind: string;
-  report_count: number;
-  last_reported_at: string;
-};
-
 // Not a member (42501), an unknown moment (P0002), a code out of the lists (23514).
 const REFUSED = new Set(["42501", "P0002", "23514"]);
 
@@ -41,8 +28,8 @@ const fail = (): never => {
 
 
 /**
- * The client carries the player's session: the database functions check the member, the lists
- * and the admin; row level security hides what is hidden, and everything outside the league.
+ * The client carries the player's session: the database functions check the member and the
+ * lists; row level security hides what is hidden, and everything outside the league.
  */
 export function createSupabaseMomentReactionRepository(
   client: SupabaseClient,
@@ -54,15 +41,6 @@ export function createSupabaseMomentReactionRepository(
     if (REFUSED.has(error.code)) return "refused" as const;
     return fail();
   };
-  const moderate = async (fn: string, reactionId: string) => {
-    const { error } = await client.rpc(fn, { p_reaction: reactionId });
-    if (!error) return "done" as const;
-    if (error.code === "42501") return "not_admin" as const;
-    // An unknown id, or one that is not a UUID.
-    if (error.code === "P0002" || error.code === "22P02") return "unknown" as const;
-    return fail();
-  };
-
   return {
     async list(leagueId) {
       const { data, error } = await client.rpc("league_feed_reactions", { p_league: leagueId });
@@ -98,33 +76,5 @@ export function createSupabaseMomentReactionRepository(
       if (error.code === "FT035") return "too_many";
       return fail();
     },
-
-    async reports() {
-      const { data, error } = await client.rpc("admin_list_moment_reports");
-      if (error) {
-        if (error.code === "42501") return "not_admin";
-        return fail();
-      }
-      return ((data ?? []) as ReportRow[]).flatMap((row): MomentReport[] =>
-        isMomentKind(row.moment_kind)
-          ? [
-              {
-                id: row.reaction_id,
-                kind: row.kind,
-                code: row.code,
-                pseudo: row.pseudo,
-                leagueId: row.league_id,
-                leagueName: row.league_name,
-                momentKind: row.moment_kind,
-                reports: Number(row.report_count),
-                lastReportedAt: new Date(row.last_reported_at).toISOString(),
-              },
-            ]
-          : [],
-      );
-    },
-
-    hide: (reactionId) => moderate("admin_hide_moment_reaction", reactionId),
-    dismiss: (reactionId) => moderate("admin_dismiss_moment_reports", reactionId),
   };
 }

@@ -8,6 +8,7 @@ import { MANAGER_JOKER_EXAMPLE } from "@/domain/manager-jokers";
 import { seasonRounds } from "@/domain/manager-schedule";
 import type { ManagerFamily } from "@/domain/manager-rules";
 import type { PlayerFilter } from "@/domain/player-search";
+import type { ReportDecision, ReportKind } from "@/domain/report-queue";
 import type { PseudoReportReason } from "@/domain/pseudo-report";
 import type { SuspensionLength } from "@/domain/player-suspension";
 
@@ -4535,6 +4536,9 @@ export const messages = {
       suspension: "suspension",
       warnings: "avertissements",
       pseudo: "pseudo",
+      league: "ligue",
+      reports: "signalements",
+      hidden: "message du fil",
     } as Record<string, string>,
     /** How long the suspension of a player lasts (#2380), by its code in the log. */
     suspension: {
@@ -4564,6 +4568,9 @@ export const messages = {
     more: (n: number) => `+${n}`,
     yes: "actif",
     no: "retiré",
+    /** A reaction or a message of a feed (#1925). */
+    hidden: "masqué",
+    shown: "visible",
     none: "rien",
     /** The ready reasons, by code: an exclusion from a ranking (#1316), a joker stopped (#2378); others are shown as written. */
     reasons: {
@@ -6961,8 +6968,8 @@ export const messages = {
       todo: "Tableau de bord et soirées à saisir",
       competitions: "Épreuves, engagés et cotes",
       athletes: "Fiches, meetings et disciplines",
-      players: "Comptes, modération et clubs",
-      leagues: "Ligues et signalements",
+      players: "Comptes, signalements et clubs",
+      leagues: "Ligues Pronos et Manager",
       manager: "Les ligues Manager",
       messages: "Annonces, sondages, push et anecdotes",
       ideas: "Les suggestions des joueurs",
@@ -8859,22 +8866,6 @@ export const messages = {
     lockedFoot: "Épreuve verrouillée : plus de changement.",
   },
   adminLeagues: {
-    feedReports: {
-      title: "Signalements du fil",
-      hint: "Réactions et messages signalés par les joueurs. Masquer les retire pour tous.",
-      empty: "Aucun signalement dans les fils.",
-      item: (pseudo: string, what: string) => `${what} de ${pseudo}`,
-      context: (league: string, moment: string, reports: number) =>
-        `${league}, ${moment}, ${reports} ${reports <= 1 ? "signalement" : "signalements"}`,
-      hide: "Masquer",
-      hideLabel: (what: string, pseudo: string) => `Masquer ${what} de ${pseudo}`,
-      dismiss: "Classer",
-      dismissLabel: (what: string, pseudo: string) =>
-        `Classer le signalement de ${what} de ${pseudo}`,
-      pending: "En cours…",
-      hidden: "Masqué pour tous.",
-      dismissed: "Signalement classé.",
-    },
     title: "Ligues",
     subtitle: "Toutes les ligues ; chaque action est notée dans l'historique.",
     summary: (total: number, publicCount: number, reported: number) =>
@@ -9129,6 +9120,104 @@ export const messages = {
     backToMe: "Revenir à mon compte",
     goingBack: "Retour en cours…",
   },
+  /** The queue of the reports (#1925, mock-up boards/1323, « Signalements »). */
+  adminReports: {
+    title: "Signalements",
+    back: "Joueurs",
+    /** From the file of a player: only what waits on them. */
+    backToFile: "Fiche du joueur",
+    /** « 0 sur 3 ». */
+    progress: (done: number, total: number) => `${done} sur ${total}`,
+    progressLabel: "Signalements traités",
+    kind: {
+      league: (by: number) => `Nom de ligue signalé par ${playersCount(by)}`,
+      emoji: (by: number) => `Réaction signalée par ${playersCount(by)}`,
+      message: (by: number) => `Message signalé par ${playersCount(by)}`,
+      pseudo: (by: number) => `Pseudo signalé par ${playersCount(by)}`,
+    } satisfies Record<ReportKind, (by: number) => string>,
+    /** `at`: « hier à 22:14 ». */
+    inLeagues: (at: string) => `Liste des ligues publiques, ${at}`,
+    inFeed: (league: string, moment: string, at: string) =>
+      `Fil de la ligue « ${league} », sous « ${moment} », ${at}`,
+    forReason: (reason: string, at: string) => `${reason}, ${at}`,
+    file: "Sa fiche",
+    fileOf: (pseudo: string) => `Sa fiche : ${pseudo}`,
+    history: {
+      admin: "Admin : jamais sanctionné.",
+      clean: (joined: string) => `Jamais sanctionné. Inscrit le ${joined}.`,
+      /** « 1 avertissement, 1 suspension, dernière sanction le 3 déc. 2026. » */
+      sanctioned: (warnings: number, suspensions: number, last: string) =>
+        [
+          warnings > 0 && `${warnings} ${warnings === 1 ? "avertissement" : "avertissements"}`,
+          suspensions > 0 && `${suspensions} ${suspensions === 1 ? "suspension" : "suspensions"}`,
+          `dernière sanction le ${last}.`,
+        ]
+          .filter(Boolean)
+          .join(", "),
+      suspended: "Suspendu en ce moment.",
+      provisional: "Pseudo donné par l'équipe.",
+    },
+    proposed: "Proposé, d'après son historique",
+    /** A pseudo is replaced or left, whatever the history. */
+    proposedPseudo: "Proposé",
+    decide: {
+      league: {
+        warn: "Renommer et avertir",
+        suspend: "Renommer et suspendre 7 jours",
+        content: "Renommer la ligue",
+      },
+      emoji: {
+        warn: "Masquer et avertir",
+        suspend: "Masquer et suspendre 7 jours",
+        content: "Masquer la réaction",
+      },
+      message: {
+        warn: "Masquer et avertir",
+        suspend: "Masquer et suspendre 7 jours",
+        content: "Masquer le message",
+      },
+      pseudo: { warn: "Renommer et avertir", suspend: "", content: "" },
+    } satisfies Record<ReportKind, Record<Exclude<ReportDecision, "dismiss">, string>>,
+    dismiss: "Rien à reprocher",
+    pending: "En cours…",
+    /** The ready reason of a sanction: the player reads it, the Historique keeps it. */
+    reason: {
+      league: "Nom de ligue déplacé",
+      emoji: "Réaction déplacée dans un fil",
+      message: "Message déplacé dans un fil",
+    },
+    pseudoReason: {
+      offensive: "Pseudo insultant ou choquant",
+      impersonation: "Pseudo qui se fait passer pour quelqu'un",
+      advertising: "Pseudo publicitaire",
+    } satisfies Record<PseudoReportReason, string>,
+    recorded: (reason: string) =>
+      `Motif enregistré : « ${reason} ». Le joueur le voit avec la sanction.`,
+    /** What was done, with « Annuler ». */
+    done: (
+      kind: ReportKind,
+      decision: ReportDecision,
+      pseudo: string,
+      renamed: string | null,
+    ): string => {
+      if (decision === "dismiss") return "Signalement classé.";
+      const change =
+        kind === "league"
+          ? `Ligue renommée en «\u00a0${renamed}\u00a0»`
+          : kind === "pseudo"
+            ? `Pseudo changé en ${renamed}`
+            : kind === "emoji"
+              ? "Réaction masquée"
+              : "Message masqué";
+      if (decision === "content") return `${change}.`;
+      return `${change}, ${pseudo} ${decision === "warn" ? "averti" : "suspendu 7 jours"}.`;
+    },
+    undone: "Action annulée : le signalement attend de nouveau.",
+    emptyTitle: "Plus rien à traiter",
+    empty: "Le prochain signalement s'affichera dans le menu et sur le tableau de bord.",
+    toPlayers: "Voir les joueurs",
+    toFile: "Retour à sa fiche",
+  },
   adminPlayers: {
     title: "Joueurs",
     subtitle:
@@ -9265,9 +9354,6 @@ export const messages = {
           `${day}${state ? `, ${state}` : ""}, motif : ${reason}`,
         actions: "Actions",
         rename: "Renommer et avertir",
-        /** The reports on the pseudo were unfounded (#2388). */
-        dismissPseudo: "Rien à reprocher au pseudo",
-        dismissed: "Signalement du pseudo classé.",
         suspend: "Suspendre",
         lift: "Lever la suspension",
         exclude: "Exclure d'un classement",
@@ -9443,6 +9529,10 @@ export const messages = {
     PLAYER_UNKNOWN: "Ce joueur n'existe plus (ou c'est un admin).",
     EMAIL_SEARCH_LIMIT:
       "Tu as fait 10 recherches par e-mail en une minute. Attends un peu, puis réessaie.",
+    REPORT_ALREADY_HANDLED:
+      "Ce signalement est déjà traité, ou ce qui était signalé n'existe plus.",
+    REPORTS_UNAVAILABLE:
+      "Impossible de joindre les signalements pour le moment. Réessaie dans un instant.",
     PLAYER_ALREADY_SUSPENDED:
       "Ce joueur est déjà suspendu. Pour changer la durée, lève d'abord la suspension.",
     PLAYER_NOT_SUSPENDED: "La suspension est déjà terminée ou levée.",

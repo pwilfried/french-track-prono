@@ -2,24 +2,22 @@ import { describe, it } from "vitest";
 
 import { sql } from "./contract/database";
 import { momentReactionContract } from "./contract/moment-reaction.contract";
-import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
+import { signedInPlayer } from "./contract/test-player";
 import { createInMemoryMomentReactionStore, createSupabaseMomentReactionRepository } from "./index";
 
 const MOMENT = "perfect_podium:e1:ana";
 
 momentReactionContract("in-memory fake", async () => {
   const store = createInMemoryMomentReactionStore({
-    leagues: [{ id: "friends", name: "Les amis", members: ["ana", "bob"] }],
-    moments: [{ leagueId: "friends", key: MOMENT, kind: "perfect_podium" }],
+    leagues: [{ id: "friends", members: ["ana", "bob"] }],
+    moments: [{ leagueId: "friends", key: MOMENT }],
     pseudos: { ana: "Ana", bob: "Bob" },
   });
   return {
-    admin: store.as("admin", { admin: true }),
     member: store.as("ana"),
     friend: store.as("bob"),
     outsider: store.as("cid"),
     leagueId: "friends",
-    leagueName: "Les amis",
     momentKey: MOMENT,
     friendPseudo: "Bob",
   };
@@ -31,13 +29,11 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 if (url && key) {
   momentReactionContract("Supabase (local)", async () => {
-    const [admin, member, friend, outsider] = await Promise.all([
-      signedInPlayer(url, key),
+    const [member, friend, outsider] = await Promise.all([
       signedInPlayer(url, key),
       signedInPlayer(url, key),
       signedInPlayer(url, key),
     ]);
-    await promoteToAdmin(admin);
     const leagueName = `Ligue des réactions ${crypto.randomUUID().slice(0, 6)}`;
     const momentKey = `perfect_podium:${crypto.randomUUID()}:${member.userId}`;
     const leagueId = sql(`with l as (
@@ -54,12 +50,10 @@ if (url && key) {
       )
       select id from l`).trim();
     return {
-      admin: createSupabaseMomentReactionRepository(admin.client),
       member: createSupabaseMomentReactionRepository(member.client),
       friend: createSupabaseMomentReactionRepository(friend.client),
       outsider: createSupabaseMomentReactionRepository(outsider.client),
       leagueId,
-      leagueName,
       momentKey,
       friendPseudo: sql(`select pseudo from profiles where id = '${friend.userId}'`).trim(),
     };

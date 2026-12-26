@@ -9,7 +9,8 @@ import { SHOWN_REMINDER_FAMILIES } from "@/domain/reminders";
 import { seasonName } from "@/domain/season";
 
 import { messages } from "../../../messages.fr";
-import { reportedWhat } from "../../ligues/reported-what";
+import { reportsHref } from "../../signalements/href";
+import { reportedWhat } from "../../signalements/reported-what";
 import { dayLabel, momentLabel } from "../rows";
 import { ModerationActions, StolenAccount } from "./player-actions";
 
@@ -204,10 +205,9 @@ export function ModerationTab({ file }: { file: PlayerFile }) {
         empty={text.moderation.none}
         lines={[...reports.map(reportLine), ...sanctions.map(sanctionLine)]}
       />
-      {/* Handled one by one in the queue of #1925; until then in « Ligues », the pseudo below. */}
-      {reports.some((r) => r.kind !== "pseudo") && (
+      {reports.length > 0 && (
         <Link
-          href="/admin/ligues"
+          href={reportsHref(player.id)}
           className="inline-flex min-h-11 items-center self-start font-bold underline"
         >
           {text.moderation.handle}
@@ -216,11 +216,7 @@ export function ModerationTab({ file }: { file: PlayerFile }) {
       {player.isAdmin ? (
         <AdminNote />
       ) : (
-        <ModerationActions
-          player={player}
-          suspended={player.suspended}
-          pseudoReported={reports.some((r) => r.kind === "pseudo")}
-        />
+        <ModerationActions player={player} suspended={player.suspended} />
       )}
     </>
   );

@@ -204,18 +204,6 @@ export function playerModerationContract(
       });
     });
 
-    it("dismisses the reports on a pseudo, which stays", async () => {
-      const w = await world();
-      const pseudo = `Correct ${tag()}`;
-      const id = await w.newPlayer(pseudo);
-      await w.reportPseudo(id);
-
-      expect(await w.admin.dismissPseudoReports(id)).toBe("done");
-      expect(await byId(w.admin, id)).toMatchObject({ pseudo, reports: 0 });
-      expect(await w.admin.dismissPseudoReports(id)).toBe("done");
-      expect(await w.admin.dismissPseudoReports(crypto.randomUUID())).toBe("unknown");
-    });
-
     it("signs a player out of every device, and nobody else", async () => {
       const w = await world();
       const id = await w.newPlayer(`Volé ${tag()}`);
@@ -253,7 +241,6 @@ export function playerModerationContract(
       expect(await w.notAdmin.liftSuspension(id)).toBe("not_admin");
       expect(await w.notAdmin.remove(id, "Spam")).toBe("not_admin");
       expect(await w.notAdmin.replacePseudo(id, "Spam")).toBe("not_admin");
-      expect(await w.notAdmin.dismissPseudoReports(id)).toBe("not_admin");
       expect(await w.notAdmin.signOutEverywhere(id)).toBe("not_admin");
     });
   });

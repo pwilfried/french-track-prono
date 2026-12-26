@@ -4,7 +4,6 @@ import { UseCaseError } from "./errors";
 import {
   countAdminPlayers,
   deletePlayer,
-  dismissPseudoReports,
   findPlayerByEmail,
   getAdminPlayer,
   liftPlayerSuspension,
@@ -132,13 +131,6 @@ function fakePlayers(isAdmin = true): PlayerModerationRepository & {
       given.push(`renamed: ${reason}`);
       return { line: "line-3" };
     },
-    async dismissPseudoReports(id) {
-      if (!isAdmin) return "not_admin";
-      const player = find(id);
-      if (!player) return "unknown";
-      player.reports = 0;
-      return "done";
-    },
   };
 }
 
@@ -248,22 +240,12 @@ describe("the admin moderates players", () => {
     expect(players.all[0]!.pseudo).toBe("Gazelle");
   });
 
-  it("dismisses the reports on a pseudo", async () => {
-    const players = fakePlayers();
-    players.all[0]!.reports = 2;
-    await dismissPseudoReports({ players }).execute({ playerId: "p1" });
-    expect(players.all[0]).toMatchObject({ pseudo: "Gazelle", reports: 0 });
-  });
-
   it("says when the player whose pseudo is reported is gone", async () => {
     const players = fakePlayers();
     const gone = new UseCaseError("PLAYER_UNKNOWN");
     await expect(
       replacePlayerPseudo({ players }).execute({ playerId: "x", reason: "Spam" }),
     ).rejects.toEqual(gone);
-    await expect(dismissPseudoReports({ players }).execute({ playerId: "x" })).rejects.toEqual(
-      gone,
-    );
   });
 
   it("refuses a player who is not admin", async () => {
@@ -286,9 +268,6 @@ describe("the admin moderates players", () => {
     await expect(
       replacePlayerPseudo({ players }).execute({ playerId: "p1", reason: "Spam" }),
     ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
-    await expect(dismissPseudoReports({ players }).execute({ playerId: "p1" })).rejects.toEqual(
-      new UseCaseError("NOT_ADMIN"),
-    );
     await expect(signPlayerOut({ players }).execute({ playerId: "p1" })).rejects.toEqual(
       new UseCaseError("NOT_ADMIN"),
     );

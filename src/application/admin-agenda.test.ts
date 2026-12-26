@@ -58,7 +58,7 @@ type World = {
   /** The athletes (slugs) with a record gap to settle. */
   gaps?: string[];
   clubs?: number;
-  reportedLeagues?: number;
+  reports?: number;
 };
 
 /** In-memory fakes: everything nobody mentions is empty. */
@@ -104,25 +104,7 @@ function ports(world: World = {}): AdminAgendaPorts {
       merges: async () => [],
       undo: async () => "unknown",
     },
-    moderation: {
-      list: async () =>
-        Array.from({ length: world.reportedLeagues ?? 0 }, (_, i) => ({
-          id: `l${i}`,
-          name: `Ligue ${i}`,
-          isPublic: true,
-          owner: "Patronne",
-          createdAt: "2026-08-01T10:00:00.000Z",
-          memberCount: 3,
-          reportCount: 1,
-          competitions: [],
-        })),
-      counting: async () => "unknown",
-      dismissReports: async () => "unknown",
-      removeMember: async () => "unknown",
-      rename: async () => "unknown",
-      remove: async () => "unknown",
-    },
-    feedReports: { reports: async () => [] },
+    reports: { next: async () => ({ left: world.reports ?? 0, report: null }) },
     suggestions: { listAll: async () => [] },
   };
 }
@@ -260,7 +242,7 @@ describe("admin agenda", () => {
   });
 
   it("sorts every waiting task by urgency, results of every competition first", async () => {
-    // given results left in two competitions, a club, an athlete and a reported league
+    // given results left in two competitions, a club, an athlete and a report
     const p = ports({
       locked: [
         event("old-meeting", "2026-08-01T20:00", "meeting"),
@@ -268,7 +250,7 @@ describe("admin agenda", () => {
       ],
       clubs: 1,
       toLink: 2,
-      reportedLeagues: 1,
+      reports: 1,
     });
 
     // when the admin opens the dashboard

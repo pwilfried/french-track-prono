@@ -1,5 +1,4 @@
-import type { MomentReactionRepository, MomentReport } from "@/application/moment-reactions";
-import type { MomentKind } from "@/domain/league-moments";
+import type { MomentReactionRepository } from "@/application/moment-reactions";
 import type { MomentResponse } from "@/domain/moment-reactions";
 
 type Stored = {
@@ -9,34 +8,31 @@ type Stored = {
   userId: string;
   kind: "emoji" | "message";
   code: string;
-  hidden: boolean;
   createdAt: number;
 };
 
-type Report = { reactionId: string; userId: string; at: string; dismissed: boolean };
+type Report = { reactionId: string; userId: string };
 
 /**
  * Test double of the MomentReactionRepository port: one store, seen by each player through
- * `as(viewerId)` (an admin through `as(id, { admin: true })`). Same rules as the database: members
- * only, one reaction of each sort, one message per player and moment, a hidden item gone for all.
+ * `as(viewerId)`. Same rules as the database: members only, one reaction of each sort, one message
+ * per player and moment.
  */
 export function createInMemoryMomentReactionStore(world: {
-  leagues: { id: string; name: string; members: string[] }[];
-  moments: { leagueId: string; key: string; kind: MomentKind }[];
+  leagues: { id: string; members: string[] }[];
+  moments: { leagueId: string; key: string }[];
   pseudos?: Record<string, string>;
-}): { as(viewerId: string, options?: { admin?: boolean }): MomentReactionRepository } {
+}): { as(viewerId: string): MomentReactionRepository } {
   const stored: Stored[] = [];
   const reports: Report[] = [];
   let next = 0;
   const isMember = (leagueId: string, userId: string) =>
     world.leagues.some((l) => l.id === leagueId && l.members.includes(userId));
-  const momentOf = (leagueId: string, key: string) =>
-    world.moments.find((m) => m.leagueId === leagueId && m.key === key);
-  const shown = (id: string) => stored.find((s) => s.id === id && !s.hidden);
 
-  const as = (viewerId: string, options: { admin?: boolean } = {}): MomentReactionRepository => {
+  const as = (viewerId: string): MomentReactionRepository => {
     const allowed = (leagueId: string, key: string) =>
-      isMember(leagueId, viewerId) && momentOf(leagueId, key) !== undefined;
+      isMember(leagueId, viewerId) &&
+      world.moments.some((m) => m.leagueId === leagueId && m.key === key);
     const add = (leagueId: string, momentKey: string, kind: Stored["kind"], code: string) =>
       stored.push({
         id: `reaction-${++next}`,
@@ -45,11 +41,10 @@ export function createInMemoryMomentReactionStore(world: {
         userId: viewerId,
         kind,
         code,
-        hidden: false,
         createdAt: next,
       });
     const remove = (test: (s: Stored) => boolean) => {
-      const index = stored.findIndex((s) => test(s) && s.userId === viewerId && !s.hidden);
+      const index = stored.findIndex((s) => test(s) && s.userId === viewerId);
       if (index >= 0) stored.splice(index, 1);
     };
 
@@ -57,7 +52,7 @@ export function createInMemoryMomentReactionStore(world: {
       async list(leagueId) {
         if (!isMember(leagueId, viewerId)) return [];
         return stored
-          .filter((s) => s.leagueId === leagueId && !s.hidden)
+          .filter((s) => s.leagueId === leagueId)
           .sort((a, b) => a.createdAt - b.createdAt)
           .map((s): MomentResponse => ({
             id: s.id,
@@ -78,8 +73,7 @@ export function createInMemoryMomentReactionStore(world: {
             s.momentKey === momentKey &&
             s.userId === viewerId &&
             s.kind === "emoji" &&
-            s.code === reaction &&
-            !s.hidden,
+            s.code === reaction,
         );
         if (!has) add(leagueId, momentKey, "emoji", reaction);
         return "done";
@@ -105,59 +99,10 @@ export function createInMemoryMomentReactionStore(world: {
       },
 
       async report(reactionId) {
-        const item = shown(reactionId);
+        const item = stored.find((s) => s.id === reactionId);
         if (!item || !isMember(item.leagueId, viewerId)) return "unknown";
         if (!reports.some((r) => r.reactionId === reactionId && r.userId === viewerId))
-          reports.push({
-            reactionId,
-            userId: viewerId,
-            at: new Date(Date.UTC(2026, 10, 15, 0, 0, next++)).toISOString(),
-            dismissed: false,
-          });
-        return "done";
-      },
-
-      async reports() {
-        if (!options.admin) return "not_admin";
-        const open = reports.filter((r) => !r.dismissed && shown(r.reactionId));
-        const ids = [...new Set(open.map((r) => r.reactionId))];
-        return ids
-          .map((id): MomentReport => {
-            const item = shown(id)!;
-            const mine = open.filter((r) => r.reactionId === id);
-            return {
-              id,
-              kind: item.kind,
-              code: item.code,
-              pseudo: world.pseudos?.[item.userId] ?? item.userId,
-              leagueId: item.leagueId,
-              leagueName: world.leagues.find((l) => l.id === item.leagueId)?.name ?? "",
-              momentKind: momentOf(item.leagueId, item.momentKey)!.kind,
-              reports: mine.length,
-              lastReportedAt: mine
-                .map((r) => r.at)
-                .sort()
-                .at(-1)!,
-            };
-          })
-          .sort(
-            (a, b) => b.reports - a.reports || b.lastReportedAt.localeCompare(a.lastReportedAt),
-          );
-      },
-
-      async hide(reactionId) {
-        if (!options.admin) return "not_admin";
-        const item = shown(reactionId);
-        if (!item) return "unknown";
-        item.hidden = true;
-        for (const r of reports) if (r.reactionId === reactionId) r.dismissed = true;
-        return "done";
-      },
-
-      async dismiss(reactionId) {
-        if (!options.admin) return "not_admin";
-        if (!stored.some((s) => s.id === reactionId)) return "unknown";
-        for (const r of reports) if (r.reactionId === reactionId) r.dismissed = true;
+          reports.push({ reactionId, userId: viewerId });
         return "done";
       },
     };

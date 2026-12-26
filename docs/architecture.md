@@ -878,8 +878,9 @@ saison ; terminée : `admin_list_manager_leagues()`), leurs participants (taille
 restant : `admin_manager_league_members()`) ; l'admin renomme (`admin_rename_manager_league()`),
 retire un participant (`admin_remove_manager_member()`, jamais le créateur) ou supprime la ligue
 (`admin_delete_manager_league()`, tout part en cascade), journalisé `moderate_league` avec
-`game = 'manager'`. La pastille « Ligues » du menu additionne ligues signalées et réactions ou
-messages signalés des fils (`getAdminTodo`). Dans la fiche d'un joueur, l'admin remplace un pseudo
+`game = 'manager'`. Les signalements (ligues, réactions et messages des fils, pseudos) se traitent un par un sur
+`/admin/signalements` (#1925, `docs/decisions/profils.md`, « File des signalements ») ; la pastille
+« Joueurs » du menu les compte (`getAdminTodo`). Dans la fiche d'un joueur, l'admin remplace un pseudo
 choquant ou trompeur par « Joueur_ » suivi de chiffres, avec un avertissement
 (`admin_replace_pseudo()`, #2388, `docs/decisions/profils.md`, « Signaler un pseudo »).
 Ligues thématiques (v0.17, #613) : à la création, une ligue compte « Toutes les épreuves » (par
@@ -1416,9 +1417,8 @@ sont dans `messages.fr.ts`, les dessins dans `src/components/game/reaction-picto
 `remove_moment_reaction()`, `send_moment_message()` (membre seulement, en son nom), lecture par
 `league_feed_reactions()` sous la sécurité par ligne. Modération (décision du 14 nov. 2026) :
 « Signaler » un message (un signalement par joueur et par élément, `moment_reaction_reports`) ;
-l'admin voit les « Signalements du fil » en tête de la page « Ligues » du back-office, masque
-l'élément (`admin_hide_moment_reaction()`, il disparaît pour tous, noté dans l'historique) ou classe
-le signalement. Plafond (#913) : 20 signalements (ligues, fil et pseudos confondus) par joueur et par
+l'admin le traite dans la file des signalements (`admin_decide_report()`, #1925) : masqué, il
+disparaît pour tous, avec une sanction pour son auteur ; ou classé. Plafond (#913) : 20 signalements (ligues, fil et pseudos confondus) par joueur et par
 24 h, au-delà `FT035` (`REPORT_LIMIT`) ; resignaler le même élément ne compte pas. Le joueur concerné par un moment reçoit une notification push regroupée quand
 d'autres y réagissent (`private.moment_reaction_due()`, famille `league` de `reminder_settings`,
 interrupteur « Ma ligue » de « Mes rappels », #903 ; au plus une par heure).
@@ -1875,6 +1875,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R28 | Carte des jeux du championnat sur l'accueil (#2345) : un visiteur ou un joueur bloqué la lit ; un joueur en tire les choix, les réponses ou la place d'un autre | rien pour le visiteur ni le bloqué ; `home_championship_games` ne donne que les données du joueur connecté |
 | R29 | Joueur suspendu (#2380) : il pronostique, joue un joker, crée ou rejoint une ligue, enchérit, aligne, invite, réagit, envoie une idée, signale, par l'écran ou par appel direct ; un joueur ou un visiteur suspend, lève, lit le motif d'un autre ou demande qui est suspendu ; l'admin suspend deux fois, sans motif, sans durée, ou suspend un admin | FT014 pour tout ce qui se joue (`private.refuse_suspended_player`), même juste avant la fin ; 42501 pour les droits ; FT130, 22023, P0002 pour l'admin ; à l'heure de fin, tout rouvre sans tâche |
 | R30 | Pseudo signalé (#2388) : un visiteur ou un joueur suspendu signale ; un joueur se signale lui-même, signale deux fois, envoie un motif libre, dépasse 20 signalements par jour, cherche qui l'a signalé ; des amis signalent ensemble un joueur ; le joueur renommé reprend son ancien pseudo (majuscules, accents ou séparateurs changés) ; l'admin renomme deux fois | 42501, FT014, P0002, sans effet, 22023, FT035 ; la table ne se lit pas, l'admin ne voit qu'un nombre ; aucune sanction automatique ; FT132 ; FT133, un seul avertissement |
+| R31 | File des signalements (#1925) : un visiteur ou un joueur lit la file, classe ou sanctionne ; l'admin tape deux fois, sanctionne sans motif, sans signalement, deux fois avec une suspension en cours, ou sanctionne un admin ; il annule alors que la ligue a été renommée, la suspension levée ou le message renvoyé | 42501 ; FT134 (une seule sanction) ; 22023, FT134, FT130, P0002, sans rien changer à moitié ; FT070, rien n'est annulé à moitié ; la file donne un nombre de joueurs, jamais qui |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

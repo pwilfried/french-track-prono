@@ -233,10 +233,5 @@ export function createSupabasePlayerModerationRepository(
       if (error?.code === "FT133") return "already_replaced";
       return error ? refusalOf(error) : { line: data as string };
     },
-
-    async dismissPseudoReports(playerId) {
-      const { error } = await client.rpc("admin_dismiss_pseudo_reports", { p_user: playerId });
-      return outcomeOf(error);
-    },
   };
 }

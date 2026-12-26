@@ -4,20 +4,20 @@ import {
   listAdminManagerLeagues,
   type AdminManagerLeague,
 } from "@/application/manager-league-moderation";
-import { listMomentReports, type MomentReport } from "@/application/moment-reactions";
+import { getNextReport, type ReportQueue } from "@/application/report-queue";
 import { ErrorNotice } from "@/components/error-notice";
 import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 import { TIME_ZONE } from "@/domain/competition";
 import {
   createSupabaseLeagueModerationRepository,
   createSupabaseManagerLeagueModerationRepository,
-  createSupabaseMomentReactionRepository,
+  createSupabaseReportQueueRepository,
 } from "@/infra";
 
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
-import { FeedReports } from "./feed-reports";
+import { ReportsCard } from "../signalements/reports-card";
 import { LeaguesAdmin, type LeagueRow } from "./leagues-admin";
 import { ManagerLeaguesAdmin, type ManagerLeagueRow } from "./manager-leagues-admin";
 
@@ -60,7 +60,7 @@ const stateLabel = (league: AdminManagerLeague) => {
 
 /**
  * Back-office « Ligues » (#321, #383): two tabs in the URL (#1213). Pronos: every league, the
- * reported ones first; above them, the reported reactions and messages of the feeds (#672).
+ * reported ones first; above them, the queue of the reports (#1925).
  * Manager: every Manager league with where its mercato or season stands.
  */
 export default async function AdminLeaguesPage({
@@ -102,16 +102,14 @@ export default async function AdminLeaguesPage({
 type Client = Awaited<ReturnType<typeof adminOnly>>["client"];
 
 async function PredictionsPanel({ client }: { client: Client }) {
-  const [leagues, feedReports] = await Promise.all([
+  const [leagues, queue] = await Promise.all([
     attempt<AdminLeague[]>(() =>
       listAdminLeagues({
         moderation: createSupabaseLeagueModerationRepository(client),
       }).execute(),
     ),
-    attempt<MomentReport[]>(() =>
-      listMomentReports({
-        reactions: createSupabaseMomentReactionRepository(client),
-      }).execute(),
+    attempt<ReportQueue>(() =>
+      getNextReport({ reports: createSupabaseReportQueueRepository(client) }).execute(),
     ),
   ]);
   const rows: LeagueRow[] =
@@ -133,10 +131,10 @@ async function PredictionsPanel({ client }: { client: Client }) {
               rows.filter((l) => l.reportCount > 0).length,
             )}
       </p>
-      {feedReports === "error" ? (
-        <ErrorNotice retryHref="/admin/ligues" message={messages.errors.LEAGUES_UNAVAILABLE} />
+      {queue === "error" ? (
+        <ErrorNotice retryHref="/admin/ligues" message={messages.errors.REPORTS_UNAVAILABLE} />
       ) : (
-        <FeedReports reports={feedReports} />
+        <ReportsCard count={queue.left} />
       )}
       {leagues === "error" ? (
         <ErrorNotice retryHref="/admin/ligues" message={messages.errors.LEAGUES_UNAVAILABLE} />

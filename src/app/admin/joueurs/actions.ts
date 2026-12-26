@@ -7,7 +7,6 @@ import { UseCaseError, type ErrorCode } from "@/application/errors";
 import type { UndoOutcome } from "@/application/list-admin-actions";
 import {
   deletePlayer,
-  dismissPseudoReports,
   findPlayerByEmail,
   liftPlayerSuspension,
   listAdminPlayers,
@@ -114,11 +113,6 @@ export async function undoSanctionAction(line: string): Promise<{ outcome: UndoO
 /** Replaces an offensive or misleading pseudo and warns the player (#2388). */
 export async function replacePseudoAction(playerId: string, reason: string): Promise<FileResult> {
   return change((ports) => replacePlayerPseudo(ports).execute({ playerId, reason }));
-}
-
-/** « Rien à reprocher » to a reported pseudo (#2388). */
-export async function dismissPseudoReportsAction(playerId: string): Promise<FileResult> {
-  return change((ports) => dismissPseudoReports(ports).execute({ playerId }));
 }
 
 /** Signs a player out of every device (#2381), confirmed in the page's window before this runs. */

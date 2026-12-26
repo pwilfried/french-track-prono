@@ -127,12 +127,31 @@ dans le code (`src/domain`) et en base.
   peut être signalé de nouveau, et les signalements de l'ancien n'attendent plus. Personne ne lit la
   table : l'admin voit combien de joueurs ont signalé et le motif le plus donné, jamais qui.
 - **Aucune sanction automatique**, quel que soit le nombre : des amis pourraient s'unir contre un
-  joueur. En attendant la file de #1925, les signalements se traitent dans la fiche du joueur :
-  « Rien à reprocher au pseudo » (`admin_dismiss_pseudo_reports()`) les classe.
+  joueur. L'admin les traite dans la file des signalements (ci-dessous).
 - « Renommer et avertir » (`admin_replace_pseudo()`) donne « Joueur_ » suivi de chiffres et un
   avertissement avec son motif. L'ancien pseudo reste refusé à ce joueur (FT132), même avec d'autres
   majuscules, accents ou séparateurs ; un autre joueur peut le prendre. « Annuler » rend le pseudo et
   efface l'avertissement, sauf si le joueur en a choisi un autre depuis.
+
+### File des signalements (#1925)
+
+- `/admin/signalements` (maquette `boards/1323`) montre un signalement à la fois, le plus signalé
+  d'abord : ligue publique, réaction ou message d'un fil, pseudo. `?joueur=` la limite à un joueur,
+  depuis sa fiche. `admin_next_report()` donne combien de joueurs ont signalé, jamais lesquels.
+- **Ce qui est proposé** (`reportDecisions`, `src/domain/report-queue.ts`) : jamais sanctionné,
+  l'avertissement ; déjà averti ou suspendu, la suspension de 7 jours ; suspendu en ce moment,
+  l'avertissement seul. Un pseudo est renommé avec un avertissement ou laissé, sans suspension. Un
+  admin n'est jamais sanctionné : sa ligue est renommée, sa réaction masquée, c'est tout.
+- `admin_decide_report()` fait tout d'un coup : la ligue devient « Ligue » suivi de quatre chiffres
+  ou la réaction est masquée, l'auteur est sanctionné avec un motif tout prêt, les signalements sont
+  traités, une seule ligne va dans l'Historique. Un deuxième tap est refusé (FT134) ; les boutons du
+  signalement suivant attendent aussi une demi-seconde, sous le doigt.
+- **Annuler** (dix secondes à l'écran, puis dans l'Historique) défait le nom ou le masquage, la
+  sanction et le traitement ensemble, ou rien si quelque chose a changé depuis (FT070).
+- Une ligue signalée peut l'être de nouveau sous son nouveau nom : ses signalements traités quittent
+  `league_reports` pour `private.handled_league_reports`, d'où « Annuler » les reprend.
+- La sanction va à l'**admin actuel de la ligue** : la base ne garde pas qui a choisi le nom. Après
+  un changement d'admin, regarder avant d'avertir.
 
 ### Compte volé : déconnecter partout (#2381)
 
