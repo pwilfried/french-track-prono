@@ -10,6 +10,8 @@ export type PlayerModerationWorld = {
   newPlayer(pseudo: string, email?: string): Promise<string>;
   /** The id of an admin. */
   adminId: string;
+  /** On how many devices the player is signed in. */
+  sessionsOf(playerId: string): Promise<number>;
   /** The player is alone in a new league with this name. */
   joinLeague(playerId: string, name: string): Promise<void>;
 };
@@ -153,11 +155,25 @@ export function playerModerationContract(
       expect(await byId(w.admin, id)).toMatchObject({ id, pseudo: `Propre ${t}` });
     });
 
-    it("never blocks, deletes nor renames an admin", async () => {
+    it("signs a player out of every device, and nobody else", async () => {
+      const w = await world();
+      const id = await w.newPlayer(`Volé ${tag()}`);
+      const other = await w.newPlayer(`Tiers ${tag()}`);
+      expect(await w.sessionsOf(id)).toBe(1);
+
+      expect(await w.admin.signOutEverywhere(id)).toBe("done");
+      expect(await w.sessionsOf(id)).toBe(0);
+      expect(await w.sessionsOf(other)).toBe(1);
+      // Asked again, nothing is left to close.
+      expect(await w.admin.signOutEverywhere(id)).toBe("done");
+    });
+
+    it("never blocks, deletes, renames nor signs out an admin", async () => {
       const w = await world();
       expect(await w.admin.setBlocked(w.adminId, true)).toBe("unknown");
       expect(await w.admin.remove(w.adminId)).toBe("unknown");
       expect(await w.admin.rename(w.adminId, `Admin ${tag()}`)).toBe("unknown");
+      expect(await w.admin.signOutEverywhere(w.adminId)).toBe("unknown");
     });
 
     it("refuses a player who is not admin", async () => {
@@ -174,6 +190,7 @@ export function playerModerationContract(
       expect(await w.notAdmin.setBlocked(id, true)).toBe("not_admin");
       expect(await w.notAdmin.remove(id)).toBe("not_admin");
       expect(await w.notAdmin.rename(id, `Pirate ${tag()}`)).toBe("not_admin");
+      expect(await w.notAdmin.signOutEverywhere(id)).toBe("not_admin");
     });
   });
 }

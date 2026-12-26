@@ -92,6 +92,24 @@ dans le code (`src/domain`) et en base.
   table, une levée annulée remet la suspension jusqu'à sa fin. L'Historique, lui, ne s'efface pas :
   pas de donnée personnelle dans le motif.
 
+### Compte volé : déconnecter partout (#2381)
+
+- `admin_sign_out_player()` supprime les lignes du joueur dans `auth.sessions` (les jetons de
+  renouvellement partent avec) et dans `push_subscriptions`, puis écrit la ligne `sign_out_player`
+  de l'Historique : le pseudo, jamais l'adresse ni les appareils. `auth.admin.signOut()` de Supabase
+  ne convient pas : elle attend le jeton du joueur. Refusé pour un compte admin (P0002). Ne
+  s'annule pas ; le joueur se reconnecte avec un nouveau lien.
+- **Ce qui reste ouvert** : un jeton d'accès déjà émis vaut jusqu'à son expiration (`jwt_expiry`,
+  une heure au plus). L'app le refuse tout de suite (`getUser` interroge le serveur d'authentification),
+  mais un appel direct à l'API peut encore lire et jouer. La fenêtre de confirmation le dit.
+- **Ce qui est fermé tout de suite** : renouveler la session et changer d'adresse (le serveur
+  d'authentification refuse une session supprimée), supprimer le compte et rallumer des notifications
+  (`private.require_live_session()`, 42501 si le `session_id` du jeton n'existe plus). Une nouvelle
+  fonction SQL sensible appelle ce contrôle ; son test pgTAP crée la ligne `auth.sessions` et met
+  `session_id` dans les claims.
+- Le navigateur du joueur garde son abonnement : l'interrupteur « Notifications » demande donc à la
+  base si l'appareil y est encore, et s'affiche éteint après une déconnexion.
+
 ## Livraison
 
 v0.10 : #344 (mots interdits), #339 (clubs), #340 (inscription), #341 (profil et e-mail),

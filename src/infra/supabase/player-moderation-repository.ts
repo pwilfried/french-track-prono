@@ -133,6 +133,11 @@ export function createSupabasePlayerModerationRepository(
       return outcomeOf(error);
     },
 
+    async signOutEverywhere(playerId) {
+      const { error } = await client.rpc("admin_sign_out_player", { p_user: playerId });
+      return outcomeOf(error);
+    },
+
     async rename(playerId, pseudo) {
       const { error } = await client.rpc("admin_rename_player", {
         p_user: playerId,

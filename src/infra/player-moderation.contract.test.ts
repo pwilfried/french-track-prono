@@ -1,4 +1,4 @@
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { sql } from "./contract/database";
 import { playerModerationContract } from "./contract/player-moderation.contract";
@@ -33,6 +33,7 @@ playerModerationContract("in-memory fake", async () => {
       );
       return id;
     },
+    sessionsOf: async (playerId) => store.sessionsOf(playerId),
     async joinLeague(playerId, name) {
       store.joinLeague(playerId, name);
     },
@@ -59,6 +60,8 @@ if (url && key) {
         if (email) sql(`update auth.users set email = '${email}' where id = '${other.userId}'`);
         return other.userId;
       },
+      sessionsOf: async (playerId) =>
+        Number(sql(`select count(*) from auth.sessions where user_id = '${playerId}'`)),
       async joinLeague(playerId, name) {
         const league = sql(`insert into leagues (name, owner_id)
           values ('${name.replaceAll("'", "''")}', '${playerId}') returning id`);
@@ -66,6 +69,37 @@ if (url && key) {
           values ('${league}', '${playerId}', 'owner')`);
       },
     };
+  });
+
+  // What is left to a thief once the admin signed the player out (#2381): the access token they
+  // hold lives on for an hour at most, but neither renews nor does anything sensitive.
+  describe("a stolen session, once closed by the admin", () => {
+    it("neither renews, changes the address, deletes the account nor turns notifications on", async () => {
+      const [admin, stolen] = await Promise.all([
+        signedInPlayer(url, key),
+        signedInPlayer(url, key),
+      ]);
+      await promoteToAdmin(admin);
+      const moderation = createSupabasePlayerModerationRepository(admin.client);
+      expect(await moderation.signOutEverywhere(stolen.userId)).toBe("done");
+
+      const { client } = stolen;
+      // The app asks the auth server on each page: signed out at once.
+      expect((await client.auth.getUser()).error).not.toBeNull();
+      const change = await client.auth.updateUser({
+        email: `thief-${crypto.randomUUID()}@example.test`,
+      });
+      expect(change.error).not.toBeNull();
+      expect((await client.rpc("delete_my_account")).error?.code).toBe("42501");
+      const device = {
+        p_endpoint: `https://push.example.test/${crypto.randomUUID()}`,
+        p_p256dh: "key",
+        p_auth: "secret",
+      };
+      expect((await client.rpc("save_push_subscription", device)).error?.code).toBe("42501");
+      expect((await client.auth.refreshSession()).error).not.toBeNull();
+      expect(sql(`select email_change from auth.users where id = '${stolen.userId}'`)).toBe("");
+    });
   });
 } else {
   describe("Supabase player moderation repository", () => {

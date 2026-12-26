@@ -11,13 +11,14 @@ import {
 } from "./admin-log";
 
 describe("categoryOf", () => {
-  it("puts sign-ins, admin changes, e-mail searches and data exports in security", () => {
+  it("puts sign-ins, admin changes, e-mail searches, data exports and players signed out in security", () => {
     expect(kindsOf("security")).toEqual([
       "admin_sign_in",
       "add_admin",
       "remove_admin",
       "search_email",
       "export_personal_data",
+      "sign_out_player",
     ]);
   });
 

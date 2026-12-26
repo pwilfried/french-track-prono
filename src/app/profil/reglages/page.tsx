@@ -14,7 +14,11 @@ import {
 } from "@/infra";
 
 import { messages } from "../../messages.fr";
-import { turnOffNotificationsAction, turnOnNotificationsAction } from "../../push-actions";
+import {
+  hasNotificationsAction,
+  turnOffNotificationsAction,
+  turnOnNotificationsAction,
+} from "../../push-actions";
 import { readOr } from "../../read-or";
 import { getCurrentUser, getSessionClient, getSessionProfiles } from "../../session";
 import { BackHeader } from "@/components/game/back-header";
@@ -143,6 +147,7 @@ export default async function SettingsPage() {
           layout="row"
           turnOn={turnOnNotificationsAction}
           turnOff={turnOffNotificationsAction}
+          isSaved={hasNotificationsAction}
         />
         <SettingRow
           icon={Bell}

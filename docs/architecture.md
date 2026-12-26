@@ -1005,7 +1005,7 @@ UPDATE, DELETE et TRUNCATE (FT067), même au propriétaire de la base et aux fon
 (`admin_id`, `event_id` à null), la ligne reste. Une ligne peut porter `before` et `after` (JSON)
 et un motif (`reason`), écrits par `private.log_admin_change()` : le barème, les règles Manager et
 les jokers le font. Types sécurité : `admin_sign_in`, `add_admin`, `remove_admin`,
-`search_email`, `export_personal_data` (catégories dans `src/domain/admin-log.ts`) ; l'app écrit
+`search_email`, `export_personal_data`, `sign_out_player` (catégories dans `src/domain/admin-log.ts`) ; l'app écrit
 ceux que la base ne voit pas par `admin_log_security_event()`. Annulation générique :
 `admin_undo_action()` remet la valeur d'avant d'une ligne `reversible`, une seule fois (FT069),
 si personne ne l'a changée depuis (FT070), sinon FT068 ; l'annulation est une ligne à part
@@ -1278,7 +1278,8 @@ retrouve un joueur par son adresse e-mail complète (`admin_find_player_by_email
 compte de la casse, 10 recherches par minute et par admin, FT129 ; la fonction écrit elle-même la ligne `search_email`
 de l'Historique, avec le joueur trouvé et jamais l'adresse, et `admin_log_security_event()` refuse cette action),
 avertit ou suspend (7 jours, 30 jours ou sans fin, avec un motif : `docs/decisions/profils.md`,
-« Avertir et suspendre », #2380) ou supprime un joueur
+« Avertir et suspendre », #2380), déconnecte de partout un joueur dont le compte est volé
+(`admin_sign_out_player()`, #2381, `docs/decisions/profils.md`, « Compte volé ») ou supprime un joueur
 (`private.delete_account()`, partagé avec « Supprimer mon compte »), et crée une discipline
 (`create_discipline()`). Un compte sans activité depuis 24 mois est supprimé après un e-mail de
 prévenance (workflow « Inactive accounts »). Épreuves et accueil suivent d'abord les compétitions

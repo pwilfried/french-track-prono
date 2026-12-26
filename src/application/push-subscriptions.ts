@@ -7,6 +7,8 @@ export type PushDevice = { endpoint: string; p256dh: string; auth: string };
 export interface PushSubscriptionRepository {
   save(device: PushDevice): Promise<void>;
   remove(endpoint: string): Promise<void>;
+  /** The device is still the player's: the admin may have removed it (#2381). */
+  has(endpoint: string): Promise<boolean>;
 }
 
 const isPushEndpoint = (endpoint: string) => {
