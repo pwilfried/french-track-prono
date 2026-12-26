@@ -98,6 +98,9 @@ dans le code (`src/domain`) et en base.
   déclencheur `private.refuse_suspended_player()` posé sur les tables où le joueur écrit. Une
   nouvelle table où un joueur joue, réagit ou signale reçoit ce déclencheur (`refuse_suspended`) ;
   une fonction qui a déjà ses propres contrôles appelle `private.is_suspended()`.
+  Une fonction que l'app appelle toute seule ne refuse pas, elle n'écrit rien :
+  `publish_my_badge_moments()` rend 0 (#2674), et le badge gagné n'est pas publié après coup. Pas de
+  déclencheur sur `league_moments` : le départ d'une ligue, qui reste ouvert, y écrit aussi.
 - **Refusé** : pronos et leur comptage en ligue, jokers, ligue créée, rejointe ou retrouvée ;
   Manager (ligue, enchère, brouillon, fin de tour, composition, joker, transfert express,
   invitation, équipe reprise) ; Manager express, pentathlon, Ma sélection ; réactions, idées,
