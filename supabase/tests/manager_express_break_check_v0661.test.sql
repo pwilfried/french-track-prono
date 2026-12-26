@@ -253,7 +253,7 @@ select is((select count(*)::int from express_ranking((select id from evening whe
 
 -- 9. Blocked.
 select pg_temp.as_user('e2412000-0000-0000-0000-000000000004');
-select admin_set_player_blocked('e2412000-0000-0000-0000-000000000001', true);
+select admin_suspend_player('e2412000-0000-0000-0000-000000000001', 'for_good', 'Spam');
 select pg_temp.as_user('e2412000-0000-0000-0000-000000000002');
 select is((select count(*)::int from express_picks
            where user_id = 'e2412000-0000-0000-0000-000000000001'
@@ -268,7 +268,7 @@ select is((select count(*)::int from express_ranking((select id from evening whe
 
 -- 10. Unblocked.
 select pg_temp.as_user('e2412000-0000-0000-0000-000000000004');
-select admin_set_player_blocked('e2412000-0000-0000-0000-000000000001', false);
+select admin_lift_suspension('e2412000-0000-0000-0000-000000000001');
 select pg_temp.as_user('e2412000-0000-0000-0000-000000000002');
 select is((select count(*)::int from express_picks
            where user_id = 'e2412000-0000-0000-0000-000000000001'

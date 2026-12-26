@@ -8,6 +8,7 @@ import { MANAGER_JOKER_EXAMPLE } from "@/domain/manager-jokers";
 import { seasonRounds } from "@/domain/manager-schedule";
 import type { ManagerFamily } from "@/domain/manager-rules";
 import type { PlayerFilter } from "@/domain/player-search";
+import type { SuspensionLength } from "@/domain/player-suspension";
 
 /** « 1er », « 2e »… */
 const ordinal = (rank: number) => (rank === 1 ? "1er" : `${rank}e`);
@@ -9109,7 +9110,7 @@ export const messages = {
   adminPlayers: {
     title: "Joueurs",
     subtitle:
-      "Suspendu, un joueur ne pronostique plus, ne rejoint plus de ligue et sort des classements. Chaque action est notée dans l'Historique.",
+      "Ouvre la fiche d'un joueur pour l'aider ou le modérer. Chaque action est notée dans l'Historique.",
     summary: (total: number, active: number) =>
       `${total} ${total <= 1 ? "inscrit" : "inscrits"}, ${active} ${active <= 1 ? "actif" : "actifs"} cette semaine`,
     toHandle: "Signalements à traiter",
@@ -9159,52 +9160,147 @@ export const messages = {
     admin: "Admin",
     noClub: "Sans club",
     since: (date: string) => `Inscrit le ${date}`,
-    stat: { rank: "général", predictions: "pronos", leagues: "ligues" },
-    notRanked: "—",
-    leaguesTitle: "Ses ligues",
-    leagueRank: (name: string, rank: number, size: number) =>
-      `${name}, ${ordinal(rank)} sur ${size}`,
-    noLeague: "Aucune ligue.",
-    leaguesLoading: "Chargement des ligues…",
-    reportsTitle: "Signalements",
-    reports: (n: number) =>
-      n === 0 ? "Aucun" : `${n} ${n <= 1 ? "signalement reçu" : "signalements reçus"}`,
-    block: "Suspendre",
-    unblock: "Lever la suspension",
-    blockedCount: (n: number) => (n <= 1 ? "Joueur suspendu." : `${n} joueurs suspendus.`),
-    unblockedCount: (n: number) => (n <= 1 ? "Suspension levée." : `${n} suspensions levées.`),
-    remove: "Supprimer…",
-    removeMany: "Supprimer",
-    removeTitle: (count: number, pseudo?: string) =>
-      pseudo
-        ? `Supprimer le compte de ${pseudo} ?`
-        : `Supprimer ${count <= 1 ? "ce compte" : `ces ${count} comptes`} ?`,
-    removeBody: "Pronos, points et ligues créées partent avec le compte. C'est définitif.",
-    removeSubmit: "Supprimer",
-    removedCount: (n: number) => (n <= 1 ? "Compte supprimé." : `${n} comptes supprimés.`),
-    adminNote: "Un admin ne se suspend, ne se renomme, ne se déconnecte ni ne se supprime.",
-    renameTitle: "Pseudo",
-    renameLabel: "Nouveau pseudo",
-    renameHint: "Mêmes règles qu'à l'inscription. Le joueur en est prévenu dans l'appli.",
-    rename: "Renommer…",
-    renameConfirmTitle: (from: string, to: string) => `Renommer ${from} en ${to} ?`,
-    renameConfirmBody:
-      "Le nouveau pseudo s'affiche partout, classements compris. Le joueur voit un message à sa prochaine visite.",
-    renameSubmit: "Renommer",
-    renamed: "Pseudo changé.",
     /** A stolen account (#2381). The access token already issued lives an hour at most. */
     stolenTitle: "Compte volé ?",
     stolenHelp:
       "Déconnecte-le de tous ses appareils et coupe ses notifications. Il se reconnecte avec un nouveau lien envoyé à son adresse.",
-    signOut: "Déconnecter partout…",
     signOutConfirmTitle: (pseudo: string) => `Déconnecter ${pseudo} partout ?`,
     signOutConfirmBody:
       "L'appli se ferme tout de suite sur tous ses appareils. Un pirate qui a copié sa connexion peut encore lire et jouer à sa place hors de l'appli pendant une heure au plus, sans pouvoir changer l'adresse ni supprimer le compte. Ça ne s'annule pas.",
     signOutSubmit: "Déconnecter partout",
     signedOut: "Joueur déconnecté de tous ses appareils.",
+    /** On the list, once the account of the file is deleted. */
+    deleted: "Compte supprimé. Le motif est dans l'Historique.",
     today: "Aujourd'hui",
     yesterday: "Hier",
     daysAgo: (n: number) => `Il y a ${n} j`,
+    /** The file of a player (#1324, mock-up boards/1323). */
+    file: {
+      back: "Joueurs",
+      /** From « Exclure d'un classement », opened from the file. */
+      backTo: "Fiche du joueur",
+      /** « Inscrit le 2 nov. 2026, AC Rivemont, actif hier ». */
+      kicker: (joined: string, club: string | null, active: string) =>
+        `Inscrit le ${joined}, ${club ?? "sans club"}, actif ${active.toLowerCase()}`,
+      points: ptsUnit,
+      rank: ordinal,
+      noRank: "Pas classé",
+      rankLabel: "général",
+      predictions: (n: number) => (n <= 1 ? "prono" : "pronos"),
+      suspendedUntil: (day: string) => `Suspendu jusqu'au ${day}`,
+      suspendedForGood: "Suspendu sans date de fin",
+      tabs: "Parties de la fiche",
+      tab: { activite: "Activité", support: "Support", moderation: "Modération" },
+      reportsBadge: (n: number) => `${n} ${n <= 1 ? "signalement" : "signalements"}`,
+      more: (n: number) => `Voir ${n} de plus`,
+      leagues: "Ses ligues",
+      noLeague: "Dans aucune ligue de pronos.",
+      place: (rank: number, size: number) => `${ordinal(rank)} sur ${size}`,
+      owner: "admin de la ligue",
+      manager: "Ses équipes Manager",
+      noManager: "Dans aucune ligue Manager.",
+      players: playersCount,
+      athletes: athletesCount,
+      latest: "Derniers pronos",
+      noPrediction: "Aucun prono pour le moment.",
+      gain: (n: number) => (n > 0 ? `+${n}` : `${n}`),
+      waiting: "en attente",
+      trophies: "Ses trophées",
+      noTrophy: "Aucun trophée pour le moment.",
+      season: (season: string) => `Saison ${season}`,
+      support: {
+        lastSignIn: "Dernière connexion",
+        never: "jamais connecté",
+        /** « hier à 21:40 ». */
+        at: (day: string, time: string) => `${day} à ${time}`,
+        signIn: "Connexion",
+        byEmail: (confirmed: boolean) =>
+          `code par e-mail, adresse ${confirmed ? "confirmée" : "pas encore confirmée"}`,
+        notifications: "Notifications",
+        notificationsOff: "activées sur aucun appareil",
+        on: (families: string[]) => `activées (${families.join(", ")})`,
+        off: (families: string[]) => `coupées (${families.join(", ")})`,
+        account: "Compte",
+        real: "réel",
+        demo: "de démonstration",
+      },
+      moderation: {
+        title: "Signalements et sanctions",
+        none: "Aucun signalement en attente, aucune sanction.",
+        handle: "Traiter les signalements",
+        /** « Ligue « Team » signalée par 2 joueurs ». */
+        league: (name: string, by: number) => `Ligue « ${name} » signalée par ${playersCount(by)}`,
+        reaction: (what: string, by: number) => `${what} signalé par ${playersCount(by)}`,
+        inLeague: (league: string, day: string) => `Fil de ${league}, ${day}`,
+        warning: "Averti",
+        suspension: (days: number | null) =>
+          days === null ? "Suspendu sans date de fin" : `Suspendu ${days} jours`,
+        state: { running: "en cours", lifted: "levée", over: "terminée" },
+        detail: (day: string, state: string | null, reason: string) =>
+          `${day}${state ? `, ${state}` : ""}, motif : ${reason}`,
+        actions: "Actions",
+        rename: "Renommer",
+        suspend: "Suspendre",
+        lift: "Lever la suspension",
+        exclude: "Exclure d'un classement",
+        remove: "Supprimer le compte",
+        pending: "En cours…",
+        /** The banner in place of a confirmation, with « Annuler ». */
+        suspended: {
+          "7_days": "Suspendu 7 jours.",
+          "30_days": "Suspendu 30 jours.",
+          for_good: "Suspendu sans date de fin.",
+        } satisfies Record<SuspensionLength, string>,
+        lifted: "Suspension levée.",
+        undo: "Annuler",
+        undone: "Action annulée.",
+        renamed: "Pseudo changé.",
+        adminNote: "Un admin ne se suspend, ne se renomme, ne se déconnecte ni ne se supprime.",
+      },
+      rename: {
+        title: (pseudo: string) => `Renommer ${pseudo}`,
+        label: "Nouveau pseudo",
+        hint: "Mêmes règles qu'à l'inscription. Le nouveau pseudo s'affiche partout, et le joueur en est prévenu dans l'appli.",
+        submit: "Renommer",
+      },
+    },
+    /** The sheet of a suspension or of a deletion: its reason in one tap or typed (#1324). */
+    sanction: {
+      suspendTitle: (pseudo: string) => `Suspendre ${pseudo}`,
+      removeTitle: (pseudo: string) => `Supprimer le compte de ${pseudo}`,
+      removeBody:
+        "Pronos, points et ligues créées partent avec le compte. C'est définitif, sans « Annuler ».",
+      length: "Durée",
+      lengths: {
+        "7_days": "7 jours",
+        "30_days": "30 jours",
+        for_good: "Définitif",
+      } satisfies Record<SuspensionLength, string>,
+      reasons: "Motifs tout prêts",
+      readyReasons: [
+        "Propos insultants",
+        "Triche ou multi-compte",
+        "Pseudo inapproprié",
+        "Spam",
+      ] as const,
+      reason: "Motif",
+      suspendHint: "Le joueur le voit, l'Historique le garde. Pas de donnée personnelle.",
+      removeHint: "L'Historique le garde. Pas de donnée personnelle.",
+      previewTitle: "Ce qu'il verra en se connectant",
+      preview: (until: string | null, reason: string) =>
+        until
+          ? `Ton compte est suspendu jusqu'au ${until}. Motif : ${reason}. Tu ne peux plus jouer ni rejoindre de ligue ; tes points et ta place restent.`
+          : `Ton compte est suspendu sans date de fin. Motif : ${reason}. Tu ne peux plus jouer et tu sors des classements en cours ; tes points restent dans les saisons terminées.`,
+      noReason: "Choisis ou écris un motif.",
+      cancel: "Annuler",
+      suspend: {
+        "7_days": "Suspendre 7 jours",
+        "30_days": "Suspendre 30 jours",
+        for_good: "Suspendre",
+      } satisfies Record<SuspensionLength, string>,
+      remove: "Supprimer",
+      pending: "En cours…",
+    },
   },
   errors: {
     EVENTS_UNAVAILABLE: "Impossible de charger les épreuves pour le moment.",
@@ -9319,8 +9415,12 @@ export const messages = {
     PLAYER_UNKNOWN: "Ce joueur n'existe plus (ou c'est un admin).",
     EMAIL_SEARCH_LIMIT:
       "Tu as fait 10 recherches par e-mail en une minute. Attends un peu, puis réessaie.",
+    PLAYER_ALREADY_SUSPENDED:
+      "Ce joueur est déjà suspendu. Pour changer la durée, lève d'abord la suspension.",
+    PLAYER_NOT_SUSPENDED: "La suspension est déjà terminée ou levée.",
+    SANCTION_REASON_INVALID: "Donne un motif de 200 caractères au plus.",
     PLAYERS_UNAVAILABLE:
-      "La liste des joueurs est indisponible pour le moment. Réessaie dans un instant.",
+      "Impossible de joindre les données des joueurs pour le moment. Réessaie dans un instant.",
     EMAIL_UNCHANGED: "C'est déjà ton adresse de connexion.",
     EMAIL_TAKEN: "Cette adresse est déjà utilisée par un autre compte.",
     AGE_NOT_CONFIRMED: "Tu dois avoir 15 ans ou plus pour jouer.",

@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { Trophy } from "@/domain/trophies";
 import { cn } from "@/lib/utils";
 
+import { trophyReason } from "./trophy-reason";
 import { statuetteOf } from "./trophy-showcase";
 
 const text = messages.trophies;
@@ -19,30 +20,6 @@ const CONFETTI = Array.from({ length: 18 }, (_, i) => ({
   delay: `${((i * 53) % 40) / 10}s`,
   color: ["#F5C542", "#E5484D", "#FFFFFF"][i % 3]!,
 }));
-
-/** What the trophy was won for: « 1er de Ma Ligue », « Meilleure soirée de… ». */
-function reason(trophy: Trophy): string {
-  const league = trophy.leagueName ?? "";
-  const place = trophy.metal ? (words.place[trophy.metal] ?? "") : "";
-  switch (trophy.kind) {
-    case "league":
-      return words.reason.league(place, league);
-    case "manager":
-      return words.reason.manager(place, league);
-    case "pentathlon":
-      return words.reason.pentathlon(place, league);
-    case "national_team":
-      return words.reason.national_team(place, league);
-    case "general":
-      return words.reason.general(trophy.metal ? text.laurelPlace[trophy.metal] : "");
-    case "chrono":
-      return words.reason.chrono(league);
-    case "record":
-      return words.reason.record(league);
-    case "witness":
-      return words.reason.witness;
-  }
-}
 
 /**
  * The celebration of the new trophies (#1135), full screen at the first visit of the profile after
@@ -124,7 +101,7 @@ export function TrophyCelebration({
           <div className="w-24 [zoom:1.7] motion-safe:animate-trophy-pop">
             <Statuette {...statuetteOf(trophy)} />
           </div>
-          <p className="mt-10 font-game text-lg font-black break-words">{reason(trophy)}</p>
+          <p className="mt-10 font-game text-lg font-black break-words">{trophyReason(trophy)}</p>
           <p className="font-semibold break-words text-game-gold">{words.tease[trophy.kind]}</p>
         </div>
         {trophies.length > 1 && (

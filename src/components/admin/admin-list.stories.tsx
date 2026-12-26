@@ -182,6 +182,16 @@ export const Remote: Story = {
 };
 
 /** Many rows are cut into pages. */
+/** Each line leads to a page of its own (#1324), on the table as on the cards. */
+export const WithPages: Story = {
+  args: { bulkActions: [], renderDetail: undefined, hrefOf: (c) => `/admin/clubs/${c.id}` },
+  play: async ({ canvasElement }) => {
+    const links = within(canvasElement).getAllByRole("link", { name: "Ouvrir Étoile de Sceaux" });
+    await expect(links[0]).toHaveAttribute("href", "/admin/clubs/1");
+    await expect(within(canvasElement).queryByRole("checkbox")).toBeNull();
+  },
+};
+
 export const Pages: Story = {
   args: {
     pageSize: 2,

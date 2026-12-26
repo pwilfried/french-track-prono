@@ -58,11 +58,28 @@ dans le code (`src/domain`) et en base.
 ## Ce que fait l'admin
 
 - **Chercher** un joueur par pseudo (back-office « Joueurs »).
-- **Avertir et suspendre** un joueur : voir la section suivante. Le bouton « Bloquer » actuel vaut
-  une suspension sans fin, au motif « Compte bloqué par l'équipe », en attendant la fiche (#1324).
-- **Supprimer** un compte, comme si le joueur le faisait lui-même.
+- **Avertir et suspendre** un joueur : voir « Avertir et suspendre ». La suspension se donne depuis
+  sa fiche, un joueur à la fois : la liste n'a plus d'action groupée, chaque sanction a son motif.
+- **Supprimer** un compte, comme si le joueur le faisait lui-même, avec un motif gardé dans
+  l'Historique (`admin_delete_player(joueur, motif)`).
 - L'admin ne renomme pas les pseudos. Chaque action est notée dans l'Historique.
 - Un admin ne peut être ni averti, ni suspendu, ni supprimé depuis le back-office.
+
+### Fiche joueur (#1324)
+
+- `/admin/joueurs/[id]`, trois onglets : Activité, Support, Modération. `admin_player_file()` donne
+  ce que la liste n'a pas ; réservée à l'admin, elle ne rend jamais l'adresse e-mail, une adresse IP,
+  un appareil, le contenu d'un podium, ni qui a signalé (seulement combien de joueurs).
+- **Sans confirmation** pour ce qui s'annule (suspendre, lever) : un bandeau « Annuler » défait la
+  ligne de l'Historique. Une fenêtre d'abord pour « Déconnecter partout » ; un motif à choisir, sans
+  motif déjà prêt, pour supprimer.
+- La recherche de la liste vit dans l'adresse (`?pseudo=`, `?filtre=`) pour la retrouver au retour ;
+  une adresse e-mail n'y entre jamais.
+- **Type d'appareil** de la dernière connexion : pas affiché (#2661). La connexion se fait côté serveur, donc
+  `auth.sessions.user_agent` est celui du serveur, pas celui du joueur ; le garder serait une donnée
+  de plus, à écrire dans la politique de confidentialité.
+- Dans la liste, « Suspendu » vaut pour toute suspension en cours (`suspended`) ; `blocked` reste la
+  suspension sans fin, qui sort des classements.
 
 ### Avertir et suspendre (#2380)
 

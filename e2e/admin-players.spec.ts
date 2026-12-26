@@ -1,8 +1,23 @@
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
 import { newPlayer, signIn, signUp } from "./players";
+
+/** Finds a player by pseudo in the back-office list, then opens their file on one of its tabs. */
+async function openFile(page: Page, pseudo: string, tab: "Support" | "Modération") {
+  await page.goto("/admin/joueurs");
+  await page.getByLabel("Chercher un joueur").fill(pseudo);
+  await page
+    .getByRole("list", { name: "Joueurs" })
+    .getByRole("link", { name: `Ouvrir ${pseudo}` })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: pseudo })).toBeVisible();
+  await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).click();
+  await expect(page.getByRole("tabpanel", { name: new RegExp(`^${tab}`) })).toBeVisible();
+}
 
 test("the admin suspends a player, who leaves the general ranking, then lifts the suspension", async ({
   page,
@@ -54,31 +69,78 @@ test("the admin suspends a player, who leaves the general ranking, then lifts th
   const list = page.getByRole("list", { name: "Joueurs" });
   const row = list.getByRole("listitem").filter({ hasText: target });
   await expect(row).toContainText("12 pts");
-  // The sheet: rank, predictions, leagues and reports, never the e-mail.
-  await row.getByRole("button", { name: `Ouvrir ${target}` }).click();
-  const sheet = page.getByRole("complementary", { name: target });
-  await expect(sheet).toContainText("Aucune ligue.");
-  await expect(sheet).toContainText("Signalements");
-  await expect(sheet).not.toContainText("@example.test");
-  await sheet.getByRole("button", { name: "Suspendre" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Joueur suspendu." })).toBeVisible();
-  await expect(row.getByText("Suspendu", { exact: true })).toBeVisible();
+  await row.getByRole("link", { name: `Ouvrir ${target}` }).click();
+  // The file: figures, leagues, latest predictions, never the e-mail.
+  await expect(page.getByRole("heading", { level: 1, name: target })).toBeVisible();
+  const panel = page.getByRole("tabpanel");
+  await expect(panel).toContainText("Dans aucune ligue de pronos.");
+  await page.getByRole("tab", { name: "Support" }).click();
+  await expect(panel).toContainText("de démonstration");
+  await expect(page.locator("main")).not.toContainText("@example.test");
+  await page.getByRole("tab", { name: "Modération" }).click();
+  await expect(panel).toContainText("Aucun signalement en attente, aucune sanction.");
 
+  // Suspended for 7 days in two taps, then undone in one.
+  const banner = (text: string) => page.getByRole("status").filter({ hasText: text });
+  const sheet = page.getByRole("dialog", { name: `Suspendre ${target}` });
+  await panel.getByRole("button", { name: "Suspendre", exact: true }).click();
+  await expect(sheet).toContainText("Motif : Propos insultants.");
+  await sheet.getByRole("button", { name: "Suspendre 7 jours" }).click();
+  await expect(banner("Suspendu 7 jours.")).toBeVisible();
+  await expect(page.getByText(/^Suspendu jusqu'au /)).toBeVisible();
+  await panel.getByRole("button", { name: "Annuler" }).click();
+  await expect(banner("Action annulée.")).toBeVisible();
+  await expect(panel).toContainText("Aucun signalement en attente, aucune sanction.");
+
+  // For good, with a reason of one's own: out of the ranking.
+  await panel.getByRole("button", { name: "Suspendre", exact: true }).click();
+  await sheet.getByText("Définitif", { exact: true }).click();
+  await sheet.getByLabel("Motif", { exact: true }).fill("Nom de ligue déplacé");
+  await expect(sheet).toContainText("sans date de fin. Motif : Nom de ligue déplacé.");
+  await sheet.getByRole("button", { name: "Suspendre", exact: true }).click();
+  await expect(banner("Suspendu sans date de fin.")).toBeVisible();
+  await expect(panel.getByRole("list", { name: "Signalements et sanctions" })).toContainText(
+    "motif : Nom de ligue déplacé",
+  );
   await viewerPage.reload();
   await expect(viewerPage.getByText(`Tous les joueurs, Test modération ${tag}`)).toBeVisible();
   await expect(viewerPage.getByText(target)).toHaveCount(0);
 
-  await sheet.getByRole("button", { name: "Lever la suspension" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Suspension levée." })).toBeVisible();
-  await expect(row.getByText("Suspendu", { exact: true })).toHaveCount(0);
+  // « Joueurs » finds the search again; the line says it.
+  await page.getByRole("link", { name: "‹ Joueurs" }).click();
+  await expect(page.getByLabel("Chercher un joueur")).toHaveValue(`cible e2e ${tag}`);
+  await expect(row.getByText("Suspendu", { exact: true })).toBeVisible();
+
+  await row.getByRole("link", { name: `Ouvrir ${target}` }).click();
+  await page.getByRole("tab", { name: "Modération" }).click();
+  await panel.getByRole("button", { name: "Lever la suspension" }).click();
+  await expect(banner("Suspension levée.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Suspendre", exact: true })).toBeVisible();
   await viewerPage.reload();
   await expect(ranking.getByText(target)).toBeVisible();
+
+  // « Exclure d'un classement » comes back to the file.
+  await panel.getByRole("link", { name: "Exclure d'un classement" }).click();
+  await page.getByRole("link", { name: "‹ Fiche du joueur" }).click();
+  await expect(panel.getByRole("button", { name: "Lever" })).toHaveCount(0);
 
   expect(
     sql(`select count(*) from admin_actions where action = 'moderate_player'
               and payload->>'pseudo' = '${target}'`),
-  ).toBe("2");
-  sql(`delete from auth.users where email = 'e2e-mod-${tag}@example.test'`);
+  ).toBe("4");
+
+  // Deleted with a reason: nothing is sent without one, and the list says it is done.
+  await panel.getByRole("button", { name: "Supprimer le compte" }).click();
+  const removal = page.getByRole("dialog", { name: `Supprimer le compte de ${target}` });
+  await expect(removal.getByRole("button", { name: "Supprimer", exact: true })).toBeDisabled();
+  await removal.getByRole("button", { name: "Spam" }).click();
+  await removal.getByRole("button", { name: "Supprimer", exact: true }).click();
+  await expect(banner("Compte supprimé.")).toBeVisible();
+  expect(
+    sql(`select reason from admin_actions where payload->>'action' = 'delete'
+              and payload->>'pseudo' = '${target}'`),
+  ).toBe("Spam");
+  expect(sql(`select count(*) from profiles where pseudo = '${target}'`)).toBe("0");
   sql(`delete from competitions where slug = 'e2e-mod-${tag}'`);
 });
 
@@ -97,21 +159,15 @@ test("the admin renames an offensive pseudo and the player is told on the home p
   await signUp(targetPage, target);
   const clean = `Propre ${Date.now().toString(36)}`;
 
-  await page.goto("/admin/joueurs");
-  await page.getByLabel("Chercher un joueur").fill(target.pseudo);
-  const list = page.getByRole("list", { name: "Joueurs" });
-  const row = list.getByRole("listitem").filter({ hasText: target.pseudo });
-  await row.getByRole("button", { name: `Ouvrir ${target.pseudo}` }).click();
-  const sheet = page.getByRole("complementary", { name: target.pseudo });
-  // A pseudo is offered; the admin types another one, then confirms.
+  await openFile(page, target.pseudo, "Modération");
+  await page.getByRole("button", { name: "Renommer" }).click();
+  // A pseudo is offered; the admin types another one.
+  const sheet = page.getByRole("dialog", { name: `Renommer ${target.pseudo}` });
   await expect(sheet.getByLabel("Nouveau pseudo")).toHaveValue(/^Joueur\d{4}$/);
   await sheet.getByLabel("Nouveau pseudo").fill(clean);
-  await sheet.getByRole("button", { name: "Renommer…" }).click();
-  await page
-    .getByRole("dialog", { name: `Renommer ${target.pseudo} en ${clean} ?` })
-    .getByRole("button", { name: "Renommer" })
-    .click();
+  await sheet.getByRole("button", { name: "Renommer" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Pseudo changé." })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: clean })).toBeVisible();
 
   await targetPage.goto("/");
   await expect(targetPage.getByText(`tu t'appelles maintenant « ${clean} »`)).toBeVisible();
@@ -119,6 +175,44 @@ test("the admin renames an offensive pseudo and the player is told on the home p
     sql(`select payload->>'renamed_to' from admin_actions
          where action = 'moderate_player' and payload->>'pseudo' = '${target.pseudo}'`),
   ).toBe(clean);
+});
+
+test("the admin opens a file while the search is still waiting, and « back » finds the search again", async ({
+  page,
+}) => {
+  const admin = newPlayer("fast");
+  await page.goto("/connexion?next=/admin/joueurs");
+  await signUp(page, admin);
+  sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
+  // The newest player is listed before any search: their line can be tapped while typing.
+  const target = `Rapide ${Date.now().toString(36)}`;
+  const id = sql(`with u as (
+      insert into auth.users (id, email)
+      values (gen_random_uuid(), 'e2e-${target.replace(" ", "-")}@example.test') returning id
+    )
+    insert into profiles (id, pseudo, age_confirmed_at) select id, '${target}', now() from u
+    returning id`);
+  // A slow file: longer to come than the pause in the typing that starts the search.
+  await page.route(
+    (url) => url.pathname === `/admin/joueurs/${id}`,
+    async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.continue();
+    },
+  );
+
+  await page.goto("/admin/joueurs");
+  const field = page.getByLabel("Chercher un joueur");
+  await field.fill(target);
+  await page
+    .getByRole("list", { name: "Joueurs" })
+    .getByRole("link", { name: `Ouvrir ${target}` })
+    .click();
+  await expect(page.getByRole("heading", { level: 1, name: target })).toBeVisible();
+  await page.goBack();
+  await expect(field).toHaveValue(target);
+  sql(`delete from auth.users where id = '${id}'`);
 });
 
 test("the admin finds a player by their whole e-mail address, and the search is logged without it", async ({
@@ -192,16 +286,10 @@ test("the admin signs a player whose account is stolen out of every device, and 
   await signUp(targetPage, target);
   await targetPage.waitForURL(/\/profil\/reglages$/);
 
-  await page.goto("/admin/joueurs");
-  await page.getByLabel("Chercher un joueur").fill(target.pseudo);
-  const row = page
-    .getByRole("list", { name: "Joueurs" })
-    .getByRole("listitem")
-    .filter({ hasText: target.pseudo });
-  await row.getByRole("button", { name: `Ouvrir ${target.pseudo}` }).click();
+  await openFile(page, target.pseudo, "Support");
   await page
-    .getByRole("complementary", { name: target.pseudo })
-    .getByRole("button", { name: "Déconnecter partout…" })
+    .getByRole("region", { name: "Compte volé ?" })
+    .getByRole("button", { name: "Déconnecter partout" })
     .click();
   const dialog = page.getByRole("dialog", { name: `Déconnecter ${target.pseudo} partout ?` });
   await expect(dialog).toContainText("une heure au plus");

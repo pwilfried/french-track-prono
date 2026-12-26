@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
+import type { PlayerFileData } from "@/application/player-file";
 import type { AdminPlayer, PlayerModerationRepository } from "@/application/player-moderation";
 import { bibOf } from "@/domain/bib";
 
@@ -10,19 +11,21 @@ const fail = (): never => {
   throw new UseCaseError("PLAYERS_UNAVAILABLE");
 };
 
-const outcomeOf = (error: { code?: string } | null) => {
-  if (!error) return "done" as const;
+const refusalOf = (error: { code?: string }) => {
   if (error.code === "42501") return "not_admin" as const;
   if (error.code === "P0002" || error.code === "22P02") return "unknown" as const;
   return fail();
 };
+const outcomeOf = (error: { code?: string } | null) => (error ? refusalOf(error) : "done");
 
 type PlayerRow = {
   user_id: string;
   pseudo: string;
   bib_number: number;
   bib_color: string;
+  /** Suspended for good. */
   blocked: boolean;
+  suspended: boolean;
   is_admin: boolean;
   joined_at: string;
   club: string | null;
@@ -40,7 +43,7 @@ const playerOf = (row: PlayerRow): AdminPlayer => ({
   id: row.user_id,
   pseudo: row.pseudo,
   bib: bibOf(row.bib_number, row.bib_color),
-  blocked: row.blocked,
+  suspended: row.suspended,
   isAdmin: row.is_admin,
   joinedAt: new Date(row.joined_at).toISOString(),
   club: row.club,
@@ -50,6 +53,70 @@ const playerOf = (row: PlayerRow): AdminPlayer => ({
   lastActiveAt: new Date(row.last_active_at).toISOString(),
   reports: Number(row.reports),
   rank: row.rank === null ? null : Number(row.rank),
+});
+
+/** What admin_player_file gives. */
+type FileRow = {
+  owned_leagues: string[];
+  predictions: {
+    event_id: string;
+    discipline: string;
+    gender: "F" | "M" | "X";
+    competition: string;
+    points: number | null;
+  }[];
+  manager_teams: (Omit<PlayerFileData["managerTeams"][number], "id" | "isOwner"> & {
+    league_id: string;
+    is_owner: boolean;
+  })[];
+  trophies: PlayerFileData["trophies"];
+  reports: (Omit<PlayerFileData["reports"][number], "lastAt"> & { last_at: string })[];
+  sanctions: {
+    id: string;
+    kind: "warning" | "suspension";
+    reason: string;
+    starts_at: string;
+    ends_at: string | null;
+    lifted: boolean;
+    running: boolean;
+  }[];
+  support: {
+    last_sign_in_at: string | null;
+    email_confirmed: boolean;
+    demo: boolean;
+    notified: boolean;
+    reminders: PlayerFileData["support"]["reminders"];
+  };
+};
+
+const fileOf = (row: FileRow): PlayerFileData => ({
+  ownedLeagues: row.owned_leagues,
+  predictions: row.predictions.map(({ event_id, discipline, gender, competition, points }) => ({
+    eventId: event_id,
+    discipline,
+    gender,
+    competition,
+    points,
+  })),
+  managerTeams: row.manager_teams.map(({ league_id, is_owner, ...team }) => ({
+    ...team,
+    id: league_id,
+    isOwner: is_owner,
+  })),
+  trophies: row.trophies,
+  reports: row.reports.map(({ last_at, ...report }) => ({ ...report, lastAt: last_at })),
+  sanctions: row.sanctions.map(({ starts_at, ends_at, ...sanction }) => ({
+    ...sanction,
+    startsAt: starts_at,
+    endsAt: ends_at,
+  })),
+  support: {
+    lastSignInAt: row.support.last_sign_in_at,
+    emailConfirmed: row.support.email_confirmed,
+    demo: row.support.demo,
+    notified: row.support.notified,
+    reminders: row.support.reminders,
+  },
 });
 
 /** The client must carry the admin's session: the database functions check the admin. */
@@ -100,11 +167,11 @@ export function createSupabasePlayerModerationRepository(
     },
 
     async blockedIds() {
-      const { data, error } = await readAll<{ user_id: string }>((from, to) =>
+      const { data, error } = await readAll<PlayerRow>((from, to) =>
         client.rpc("admin_list_players", { p_filter: "blocked" }).range(from, to),
       );
       if (error) return error.code === "42501" ? "not_admin" : fail();
-      return data.map((row) => row.user_id);
+      return data.filter((row) => row.blocked).map((row) => row.user_id);
     },
 
     async leaguesOf(playerId) {
@@ -120,16 +187,33 @@ export function createSupabasePlayerModerationRepository(
       }));
     },
 
-    async setBlocked(playerId, blocked) {
-      const { error } = await client.rpc("admin_set_player_blocked", {
-        p_user: playerId,
-        p_blocked: blocked,
-      });
-      return outcomeOf(error);
+    async file(playerId) {
+      const { data, error } = await client.rpc("admin_player_file", { p_user: playerId });
+      if (error) return error.code === "42501" ? "not_admin" : fail();
+      return data ? fileOf(data as FileRow) : null;
     },
 
-    async remove(playerId) {
-      const { error } = await client.rpc("admin_delete_player", { p_user: playerId });
+    async suspend(playerId, length, reason) {
+      const { data, error } = await client.rpc("admin_suspend_player", {
+        p_user: playerId,
+        p_length: length,
+        p_reason: reason,
+      });
+      if (error?.code === "FT130") return "already_suspended";
+      return error ? refusalOf(error) : { line: data as string };
+    },
+
+    async liftSuspension(playerId) {
+      const { data, error } = await client.rpc("admin_lift_suspension", { p_user: playerId });
+      if (error?.code === "FT131") return "not_suspended";
+      return error ? refusalOf(error) : { line: data as string };
+    },
+
+    async remove(playerId, reason) {
+      const { error } = await client.rpc("admin_delete_player", {
+        p_user: playerId,
+        p_reason: reason,
+      });
       return outcomeOf(error);
     },
 

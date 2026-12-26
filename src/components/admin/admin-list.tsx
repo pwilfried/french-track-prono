@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
@@ -80,6 +81,10 @@ export type AdminListProps<T> = {
   selects?: ListSelect<T>[];
   bulkActions?: BulkAction[];
   renderDetail?: (item: T, context: DetailContext) => ReactNode;
+  /** The page of a row, instead of a detail panel (#1324). */
+  hrefOf?: (item: T) => string;
+  /** The page of a row is about to open, in this tab. */
+  onOpen?: () => void;
   pageSize?: number;
   status?: "ready" | "loading" | "error";
   errorText?: string;
@@ -197,6 +202,31 @@ export function AdminList<T>(props: AdminListProps<T>) {
       setDescending(false);
     }
     setPage(1);
+  };
+
+  /** The first cell of a row: it opens the panel or the page of the row, when there is one. */
+  const opener = (item: T, content: ReactNode, className = "") => {
+    const shared = {
+      "aria-label": text.open(getLabel(item)),
+      className: cn("min-h-11 text-left font-bold", className),
+    };
+    if (props.hrefOf)
+      return (
+        <Link
+          {...shared}
+          href={props.hrefOf(item)}
+          onNavigate={props.onOpen}
+          className={cn(shared.className, "flex items-center")}
+        >
+          {content}
+        </Link>
+      );
+    if (!props.renderDetail) return <span className="font-bold">{content}</span>;
+    return (
+      <button type="button" onClick={() => setOpenId(getId(item))} {...shared}>
+        {content}
+      </button>
+    );
   };
 
   const context: DetailContext = { close: () => setOpenId(null), notify, confirm: ask };
@@ -411,18 +441,9 @@ export function AdminList<T>(props: AdminListProps<T>) {
                                 c.numeric && "whitespace-nowrap text-right font-game tabular-nums",
                               )}
                             >
-                              {index === 0 && props.renderDetail ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setOpenId(id)}
-                                  aria-label={text.open(getLabel(item))}
-                                  className="min-h-11 text-left font-bold hover:underline"
-                                >
-                                  {c.cell(item)}
-                                </button>
-                              ) : (
-                                c.cell(item)
-                              )}
+                              {index === 0
+                                ? opener(item, c.cell(item), "hover:underline")
+                                : c.cell(item)}
                             </td>
                           ))}
                         </tr>
@@ -439,7 +460,7 @@ export function AdminList<T>(props: AdminListProps<T>) {
                   return (
                     <li
                       key={id}
-                      className="flex items-start gap-3 rounded-2xl border border-border bg-card p-3"
+                      className="relative flex items-start gap-3 rounded-2xl border border-border bg-card p-3"
                     >
                       {bulkActions.length > 0 && (
                         <input
@@ -447,21 +468,15 @@ export function AdminList<T>(props: AdminListProps<T>) {
                           checked={selected.has(id)}
                           onChange={() => toggle(id)}
                           aria-label={text.select(getLabel(item))}
-                          className="mt-3 size-5 shrink-0 accent-brand"
+                          className="relative z-1 mt-3 size-5 shrink-0 accent-brand"
                         />
                       )}
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
-                        {props.renderDetail ? (
-                          <button
-                            type="button"
-                            onClick={() => setOpenId(id)}
-                            aria-label={text.open(getLabel(item))}
-                            className="min-h-11 text-left font-bold"
-                          >
-                            {first.cell(item)}
-                          </button>
-                        ) : (
-                          <span className="font-bold">{first.cell(item)}</span>
+                        {/* A row with a page of its own opens wherever it is touched. */}
+                        {opener(
+                          item,
+                          first.cell(item),
+                          props.hrefOf && "after:absolute after:inset-0",
                         )}
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                           {rest

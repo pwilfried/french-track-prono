@@ -151,6 +151,11 @@ function segmentValue(
       return league()[0];
     case "invite":
       return league()[1];
+    // The player of the seeded data with the most to show in their file.
+    case "player":
+      return sql(`select p.id from profiles p where not p.is_admin
+                  order by (select count(*) from predictions r where r.user_id = p.id) desc, p.id
+                  limit 1`);
     case "evening":
       deleteEvening();
       return createEvening(!isAdminRoute(route));

@@ -53,6 +53,10 @@ describe("ui-shots routes (#2305)", () => {
     expect(segmentKind("express", "[id]")).toBe("evening");
   });
 
+  it("gives the file of a player in the back-office a player (#1324)", () => {
+    expect(segmentKind("joueurs", "[id]")).toBe("player");
+  });
+
   it("flags a page that answers not found, by its status or by its title (#2429)", () => {
     expect(landedOnNotFound(404, "French Track")).toBe(true);
     expect(landedOnNotFound(200, "Page introuvable")).toBe(true);

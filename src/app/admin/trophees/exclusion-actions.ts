@@ -47,7 +47,7 @@ export async function undoFlagAction(line: string): Promise<FlagState> {
 /** The page of the exclusion, with its choices. */
 const pageOf = (data: FormData, extra: Record<string, string> = {}) => {
   const query = new URLSearchParams();
-  for (const name of ["joueur", "ligue", "lies"]) {
+  for (const name of ["joueur", "ligue", "lies", "retour"]) {
     const value = formText(data, name);
     if (value) query.set(name, value);
   }

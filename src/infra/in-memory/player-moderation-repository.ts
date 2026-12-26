@@ -1,3 +1,4 @@
+import type { PlayerSanction } from "@/application/player-file";
 import type {
   AdminPlayer,
   PlayerLeague,
@@ -5,6 +6,7 @@ import type {
 } from "@/application/player-moderation";
 import { matchesWords, normalizeSearch } from "@/domain/list-view";
 import type { PlayerFilter } from "@/domain/player-search";
+import { suspensionEnd } from "@/domain/player-suspension";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** As in the database: searches by e-mail an admin may make in a minute. */
@@ -14,7 +16,7 @@ const within = (iso: string, days: number) => Date.now() - Date.parse(iso) <= da
 const FILTER: Record<PlayerFilter, (player: AdminPlayer) => boolean> = {
   all: () => true,
   reported: (p) => p.reports > 0,
-  blocked: (p) => p.blocked,
+  blocked: (p) => p.suspended,
   fresh: (p) => within(p.joinedAt, 7),
   idle: (p) => !within(p.lastActiveAt, 30),
   no_prediction: (p) => p.predictions === 0,
@@ -29,11 +31,14 @@ export function createInMemoryPlayerStore(players: NewPlayer[] = []) {
   const leagues = new Map<string, PlayerLeague[]>();
   const emails = new Map<string, string>();
   const sessions = new Map<string, number>();
+  const sanctions = new Map<string, PlayerSanction[]>();
+  const running = (id: string) => sanctions.get(id)?.find((s) => s.running);
+  const outOfRankings = (id: string) => running(id)?.endsAt === null;
   const add = (player: NewPlayer, email?: string) => {
     if (email) emails.set(email.toLowerCase(), player.id);
     sessions.set(player.id, 1);
     all.set(player.id, {
-      blocked: false,
+      suspended: false,
       club: null,
       points: 0,
       predictions: 0,
@@ -46,7 +51,7 @@ export function createInMemoryPlayerStore(players: NewPlayer[] = []) {
   };
   players.forEach((player) => add(player));
   const ranked = () => {
-    const inRanking = (p: AdminPlayer) => !p.blocked && p.points > 0;
+    const inRanking = (p: AdminPlayer) => !outOfRankings(p.id) && p.points > 0;
     const players = [...all.values()];
     return players.map((player) => ({
       ...player,
@@ -107,18 +112,59 @@ export function createInMemoryPlayerStore(players: NewPlayer[] = []) {
         },
         async blockedIds() {
           if (!isAdmin) return "not_admin";
-          return [...all.values()].filter((p) => p.blocked).map((p) => p.id);
+          return [...all.values()].filter((p) => outOfRankings(p.id)).map((p) => p.id);
         },
         async leaguesOf(id) {
           if (!isAdmin) return "not_admin";
           return (leagues.get(id) ?? []).map((l) => ({ ...l }));
         },
-        async setBlocked(id, blocked) {
+        async file(id) {
+          if (!isAdmin) return "not_admin";
+          if (!all.has(id)) return null;
+          return {
+            ownedLeagues: (leagues.get(id) ?? []).map((l) => l.id),
+            predictions: [],
+            managerTeams: [],
+            trophies: [],
+            reports: [],
+            sanctions: (sanctions.get(id) ?? []).map((s) => ({ ...s })),
+            support: {
+              lastSignInAt: all.get(id)!.joinedAt,
+              emailConfirmed: true,
+              demo: true,
+              notified: false,
+              reminders: null,
+            },
+          };
+        },
+        async suspend(id, length, reason) {
           if (!isAdmin) return "not_admin";
           const player = target(id);
           if (!player) return "unknown";
-          player.blocked = blocked;
-          return "done";
+          if (running(id)) return "already_suspended";
+          const now = new Date();
+          const sanction: PlayerSanction = {
+            id: crypto.randomUUID(),
+            kind: "suspension",
+            reason,
+            startsAt: now.toISOString(),
+            endsAt: suspensionEnd(length, now)?.toISOString() ?? null,
+            lifted: false,
+            running: true,
+          };
+          sanctions.set(id, [sanction, ...(sanctions.get(id) ?? [])]);
+          player.suspended = true;
+          return { line: crypto.randomUUID() };
+        },
+        async liftSuspension(id) {
+          if (!isAdmin) return "not_admin";
+          const player = all.get(id);
+          if (!player) return "unknown";
+          const sanction = running(id);
+          if (!sanction) return "not_suspended";
+          Object.assign(sanction, { running: false, lifted: true });
+          player.suspended = false;
+          return { line: crypto.randomUUID() };
         },
         async remove(id) {
           if (!isAdmin) return "not_admin";

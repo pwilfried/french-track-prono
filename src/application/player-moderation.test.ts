@@ -6,11 +6,11 @@ import {
   deletePlayer,
   findPlayerByEmail,
   getAdminPlayer,
-  getPlayerLeagues,
+  liftPlayerSuspension,
   listAdminPlayers,
   renamePlayer,
-  setPlayerBlocked,
   signPlayerOut,
+  suspendPlayer,
   type AdminPlayer,
   type PlayerModerationRepository,
   type PlayerPageQuery,
@@ -25,12 +25,14 @@ function fakePlayers(isAdmin = true): PlayerModerationRepository & {
   searched: string[];
   /** The players signed out of every device. */
   signedOut: string[];
+  /** The reasons given to a suspension or a deletion. */
+  given: string[];
 } {
   const player = (id: string, pseudo: string, points: number): AdminPlayer => ({
     id,
     pseudo,
     bib: { number: 7, color: "blue" },
-    blocked: false,
+    suspended: false,
     isAdmin: false,
     joinedAt: "2026-11-01T00:00:00.000Z",
     club: null,
@@ -51,11 +53,13 @@ function fakePlayers(isAdmin = true): PlayerModerationRepository & {
   const asked: PlayerPageQuery[] = [];
   const searched: string[] = [];
   const signedOut: string[] = [];
+  const given: string[] = [];
   return {
     all,
     asked,
     searched,
     signedOut,
+    given,
     async list(query) {
       if (!isAdmin) return "not_admin";
       asked.push(query);
@@ -78,24 +82,38 @@ function fakePlayers(isAdmin = true): PlayerModerationRepository & {
       };
     },
     async blockedIds() {
-      return isAdmin ? all.filter((p) => p.blocked).map((p) => p.id) : "not_admin";
+      return isAdmin ? all.filter((p) => p.suspended).map((p) => p.id) : "not_admin";
     },
     async leaguesOf(id) {
       if (!isAdmin) return "not_admin";
       return id === "p1" ? [{ id: "l1", name: "Team", memberCount: 8, rank: 1 }] : [];
     },
-    async setBlocked(id, blocked) {
+    async file() {
+      throw new Error("not read here: see player-file.test.ts");
+    },
+    async suspend(id, length, reason) {
       if (!isAdmin) return "not_admin";
       const player = find(id);
       if (!player) return "unknown";
-      player.blocked = blocked;
-      return "done";
+      if (player.suspended) return "already_suspended";
+      player.suspended = true;
+      given.push(`${length}: ${reason}`);
+      return { line: "line-1" };
     },
-    async remove(id) {
+    async liftSuspension(id) {
+      if (!isAdmin) return "not_admin";
+      const player = find(id);
+      if (!player) return "unknown";
+      if (!player.suspended) return "not_suspended";
+      player.suspended = false;
+      return { line: "line-2" };
+    },
+    async remove(id, reason) {
       if (!isAdmin) return "not_admin";
       const index = all.findIndex((p) => p.id === id);
       if (index < 0) return "unknown";
       all.splice(index, 1);
+      given.push(`deleted: ${reason}`);
       return "done";
     },
     async signOutEverywhere(id) {
@@ -153,24 +171,42 @@ describe("the admin moderates players", () => {
     await expect(search()).rejects.toEqual(new UseCaseError("EMAIL_SEARCH_LIMIT"));
   });
 
-  it("gives the leagues of a player with their rank", async () => {
-    const leagues = await getPlayerLeagues({ players: fakePlayers() }).execute({ playerId: "p1" });
-    expect(leagues).toEqual([{ id: "l1", name: "Team", memberCount: 8, rank: 1 }]);
+  it("suspends a player with a reason, then lifts the suspension", async () => {
+    const players = fakePlayers();
+    const suspend = () =>
+      suspendPlayer({ players }).execute({ playerId: "p1", length: "7_days", reason: " Spam " });
+    // when the admin suspends Gazelle, the line of the log comes back to undo it
+    expect(await suspend()).toEqual({ line: "line-1" });
+    expect(players.given).toEqual(["7_days: Spam"]);
+    await expect(suspend()).rejects.toEqual(new UseCaseError("PLAYER_ALREADY_SUSPENDED"));
+    // then lifts it, once
+    const lift = () => liftPlayerSuspension({ players }).execute({ playerId: "p1" });
+    expect(await lift()).toEqual({ line: "line-2" });
+    await expect(lift()).rejects.toEqual(new UseCaseError("PLAYER_NOT_SUSPENDED"));
   });
 
-  it("blocks a player, then deletes them", async () => {
+  it("deletes a player with a reason", async () => {
     const players = fakePlayers();
-    // when the admin blocks then deletes Gazelle
-    await setPlayerBlocked({ players }).execute({ playerId: "p1", blocked: true });
-    expect(players.all[0]!.blocked).toBe(true);
-    await deletePlayer({ players }).execute({ playerId: "p1" });
-    // then she is gone
+    await deletePlayer({ players }).execute({ playerId: "p1", reason: "Spam" });
     expect(players.all.map((p) => p.pseudo)).toEqual(["Guépard", "Haie", "Novice"]);
+    expect(players.given).toEqual(["deleted: Spam"]);
+  });
+
+  it.each(["  ", "a".repeat(201)])("does nothing with the reason %j", async (reason) => {
+    const players = fakePlayers();
+    const invalid = new UseCaseError("SANCTION_REASON_INVALID");
+    await expect(
+      suspendPlayer({ players }).execute({ playerId: "p1", length: "for_good", reason }),
+    ).rejects.toEqual(invalid);
+    await expect(deletePlayer({ players }).execute({ playerId: "p1", reason })).rejects.toEqual(
+      invalid,
+    );
+    expect(players.given).toEqual([]);
   });
 
   it("says when the player is gone", async () => {
     await expect(
-      deletePlayer({ players: fakePlayers() }).execute({ playerId: "x" }),
+      deletePlayer({ players: fakePlayers() }).execute({ playerId: "x", reason: "Spam" }),
     ).rejects.toEqual(new UseCaseError("PLAYER_UNKNOWN"));
   });
 
@@ -225,7 +261,7 @@ describe("the admin moderates players", () => {
       findPlayerByEmail({ players }).execute({ email: "gazelle@example.test" }),
     ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
     await expect(
-      setPlayerBlocked({ players }).execute({ playerId: "p1", blocked: true }),
+      suspendPlayer({ players }).execute({ playerId: "p1", length: "7_days", reason: "Spam" }),
     ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
     await expect(
       renamePlayer({ players }).execute({ playerId: "p1", pseudo: "Joueur1234" }),

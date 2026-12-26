@@ -1273,13 +1273,14 @@ programme, puis les scores Manager et les moments une fois ; relancer ne change 
 résultats de chaque sondage (`listPollResults`, ouverts puis les 10 derniers terminés). Il voit la liste des joueurs (v0.11, #382 ;
 lue en base par pages de 30 depuis #1323 : `admin_list_players()` cherche dans le pseudo, filtre et donne points,
 rang, pronos, ligues, dernière activité, signalements en attente, jamais l'e-mail ; `admin_player_counts()` compte
-chaque filtre avec la même vue `private.player_filters` ; `admin_player_leagues()` donne le rang dans chaque ligue),
+chaque filtre avec la même vue `private.player_filters` ; `admin_player_leagues()` donne le rang dans chaque ligue), ouvre la fiche de chacun
+(`/admin/joueurs/[id]`, #1324, `admin_player_file()`, `docs/decisions/profils.md`, « Fiche joueur »),
 retrouve un joueur par son adresse e-mail complète (`admin_find_player_by_email()` : correspondance exacte sans tenir
 compte de la casse, 10 recherches par minute et par admin, FT129 ; la fonction écrit elle-même la ligne `search_email`
 de l'Historique, avec le joueur trouvé et jamais l'adresse, et `admin_log_security_event()` refuse cette action),
 avertit ou suspend (7 jours, 30 jours ou sans fin, avec un motif : `docs/decisions/profils.md`,
 « Avertir et suspendre », #2380), déconnecte de partout un joueur dont le compte est volé
-(`admin_sign_out_player()`, #2381, `docs/decisions/profils.md`, « Compte volé ») ou supprime un joueur
+(`admin_sign_out_player()`, #2381, `docs/decisions/profils.md`, « Compte volé ») ou supprime un joueur, avec un motif
 (`private.delete_account()`, partagé avec « Supprimer mon compte »), et crée une discipline
 (`create_discipline()`). Un compte sans activité depuis 24 mois est supprimé après un e-mail de
 prévenance (workflow « Inactive accounts »). Épreuves et accueil suivent d'abord les compétitions
