@@ -1188,11 +1188,13 @@ n'a plus de fuseau (colonne `competitions.time_zone` retirée).
 Cotes (v0.9, issues #259 et #260) : sur une compétition créée dans le back-office
 (`competitions.odds_enabled`), l'admin propose des athlètes de la liste de départ (au moins un, autant qu'il veut ; décision du 08/11/2026) avec une cote positive
 chacun, plus une cote « Autre athlète » (`event_odds`, `athlete_id` nul). La finale n'ouvre aux
-pronos qu'une fois les cotes saisies (`is_predictable()`). Cotes suggérées (#1212,
-`src/domain/odds-suggestion.ts`) : SB de chaque engagé (à défaut PB dégradé de 5 %), points World
-Athletics, chance de podium par une logistique sur l'écart au meilleur (moitié à 60 points, échelle
-25), cote = 1,3 × chance du favori ÷ chance de l'athlète, arrondie au dixième, bornée entre 1,3 et
-8 (décision du 24 nov. 2026) ; « Autre athlète » = la plus grosse cote + 2. Elles préremplissent la
+pronos qu'une fois les cotes saisies (`is_predictable()`). Cotes suggérées (#1212, #2545,
+`src/domain/odds-suggestion.ts`) : SB de chaque engagé (à défaut PB dégradé de 2 %), points World
+Athletics, chance de podium par une logistique (échelle 25) dont le seuil est réglé pour chaque
+finale afin que les chances fassent trois places au total (trois engagés cotés ou moins : tous à
+1,3), cote = 1,3 ÷ chance, arrondie au dixième, bornée entre 1,3 et 8 (décision du 25 déc. 2026,
+après comparaison sur 237 finales passées ; elle remplace celle du 24 nov. 2026, qui mettait toujours
+le favori à 1,3) ; « Autre athlète » = la plus grosse cote + 2. Elles préremplissent la
 page Cotes vide (jamais une cote enregistrée) ; « Appliquer les cotes suggérées » sur la page d'une
 compétition cote les finales ouvertes avec liste de départ et sans cotes, chaque enregistrement
 journalisé (`set_odds`). L'admin garde le dernier mot. Le joueur choisit parmi les athlètes
