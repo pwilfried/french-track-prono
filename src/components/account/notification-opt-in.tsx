@@ -21,7 +21,9 @@ function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
 }
 
 /** What this device does now: no push support, blocked by the player, or subscribed or not. */
-async function currentState(): Promise<NotificationState> {
+async function currentState(
+  isSaved: (endpoint: string) => Promise<boolean>,
+): Promise<NotificationState> {
   if (
     !("serviceWorker" in navigator) ||
     !("PushManager" in window) ||
@@ -30,11 +32,19 @@ async function currentState(): Promise<NotificationState> {
     return "unsupported";
   }
   if (Notification.permission === "denied") return "denied";
+  let subscription: PushSubscription | null;
   try {
     const registration = await navigator.serviceWorker.ready;
-    return (await registration.pushManager.getSubscription()) ? "on" : "off";
+    subscription = await registration.pushManager.getSubscription();
   } catch {
     return "unsupported";
+  }
+  if (!subscription) return "off";
+  try {
+    return (await isSaved(subscription.endpoint)) ? "on" : "off";
+  } catch (error) {
+    reportError(error, "notifications-state");
+    return "on";
   }
 }
 
@@ -141,17 +151,20 @@ export function NotificationSwitchRow({
 export function NotificationOptIn({
   turnOn,
   turnOff,
+  isSaved,
   layout = "card",
 }: {
   layout?: "card" | "row";
   turnOn: (device: PushDevice) => Promise<boolean>;
   turnOff: (endpoint: string) => Promise<void>;
+  /** This device still gets the player's notifications. */
+  isSaved: (endpoint: string) => Promise<boolean>;
 }) {
   const [state, setState] = useState<NotificationState>("busy");
 
   useEffect(() => {
-    void currentState().then(setState);
-  }, []);
+    void currentState(isSaved).then(setState);
+  }, [isSaved]);
 
   if (!PUBLIC_KEY) return null;
   const key = PUBLIC_KEY;

@@ -4377,6 +4377,7 @@ export const messages = {
       remove_admin: "Admin retiré",
       search_email: "Recherche par e-mail",
       export_personal_data: "Export des données (RGPD)",
+      sign_out_player: "Joueur déconnecté partout",
     } satisfies Record<AdminActionKind, string>,
     /** The detail of a line without values before and after; null: nothing more to say. */
     size: (kind: AdminActionKind, n: number): string | null => {
@@ -9113,7 +9114,7 @@ export const messages = {
     removeBody: "Pronos, points et ligues créées partent avec le compte. C'est définitif.",
     removeSubmit: "Supprimer",
     removedCount: (n: number) => (n <= 1 ? "Compte supprimé." : `${n} comptes supprimés.`),
-    adminNote: "Un admin ne se suspend, ne se renomme ni ne se supprime.",
+    adminNote: "Un admin ne se suspend, ne se renomme, ne se déconnecte ni ne se supprime.",
     renameTitle: "Pseudo",
     renameLabel: "Nouveau pseudo",
     renameHint: "Mêmes règles qu'à l'inscription. Le joueur en est prévenu dans l'appli.",
@@ -9123,6 +9124,16 @@ export const messages = {
       "Le nouveau pseudo s'affiche partout, classements compris. Le joueur voit un message à sa prochaine visite.",
     renameSubmit: "Renommer",
     renamed: "Pseudo changé.",
+    /** A stolen account (#2381). The access token already issued lives an hour at most. */
+    stolenTitle: "Compte volé ?",
+    stolenHelp:
+      "Déconnecte-le de tous ses appareils et coupe ses notifications. Il se reconnecte avec un nouveau lien envoyé à son adresse.",
+    signOut: "Déconnecter partout…",
+    signOutConfirmTitle: (pseudo: string) => `Déconnecter ${pseudo} partout ?`,
+    signOutConfirmBody:
+      "L'appli se ferme tout de suite sur tous ses appareils. Un pirate qui a copié sa connexion peut encore lire et jouer à sa place hors de l'appli pendant une heure au plus, sans pouvoir changer l'adresse ni supprimer le compte. Ça ne s'annule pas.",
+    signOutSubmit: "Déconnecter partout",
+    signedOut: "Joueur déconnecté de tous ses appareils.",
     today: "Aujourd'hui",
     yesterday: "Hier",
     daysAgo: (n: number) => `Il y a ${n} j`,

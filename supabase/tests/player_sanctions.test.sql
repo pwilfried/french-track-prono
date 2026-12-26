@@ -13,6 +13,7 @@ create function pg_temp.id(p_name text) returns uuid language sql immutable as $
 $$;
 create function pg_temp.act_as(p_n int) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', pg_temp.p(p_n),
+    'session_id', pg_temp.p(p_n),
     'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 grant execute on function pg_temp.p(int), pg_temp.id(text), pg_temp.act_as(int)
@@ -20,6 +21,8 @@ grant execute on function pg_temp.p(int), pg_temp.id(text), pg_temp.act_as(int)
 
 insert into auth.users (id, email)
 select pg_temp.p(n), 'sanction' || n || '@example.test' from generate_series(1, 5) n;
+-- A live session, asked by delete_my_account() (#2381).
+insert into auth.sessions (id, user_id) values (pg_temp.p(2), pg_temp.p(2));
 insert into profiles (id, pseudo, age_confirmed_at, is_admin)
 select pg_temp.p(n), (array['Admin2380', 'Sasha2380', 'Gina2380', 'Milo2380', 'Ex2380'])[n], now(),
        n in (1, 5)

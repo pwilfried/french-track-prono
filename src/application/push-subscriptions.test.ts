@@ -10,6 +10,7 @@ function devicesOf(endpoints: string[]): PushSubscriptionRepository {
   return {
     save: async (device) => void endpoints.push(device.endpoint),
     remove: async (endpoint) => void endpoints.splice(endpoints.indexOf(endpoint), 1),
+    has: async (endpoint) => endpoints.includes(endpoint),
   };
 }
 

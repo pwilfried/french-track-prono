@@ -11,6 +11,7 @@ import {
   listAdminPlayers,
   renamePlayer,
   setPlayerBlocked,
+  signPlayerOut,
   type AdminPlayer,
   type PlayerLeague,
   type PlayerPageQuery,
@@ -31,17 +32,24 @@ async function players() {
   return createSupabasePlayerModerationRepository(client);
 }
 
-async function run(work: () => Promise<number>): Promise<PlayerListResult> {
+/** What the work gives, or its known error code; anything else is a bug and stays visible. */
+async function orError<T>(work: () => Promise<T>): Promise<T | { error: ErrorCode }> {
   try {
+    return await work();
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
+}
+
+async function run(work: () => Promise<number>): Promise<PlayerListResult> {
+  return orError(async () => {
     const count = await work();
     revalidatePath("/admin/joueurs");
     // A blocked or deleted player leaves the cached rankings (#824).
     publicDataChanged("player");
     return { count };
-  } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
-  }
+  });
 }
 
 async function search(
@@ -51,13 +59,10 @@ async function search(
   }>,
 ): Promise<PlayerSearchResult> {
   const ports = { players: await players() };
-  try {
+  return orError(async () => {
     const page = await read(ports);
     return { players: page.players.map(playerRow), total: page.total };
-  } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
-  }
+  });
 }
 
 const alone = (player: AdminPlayer | null) => ({
@@ -98,6 +103,15 @@ export async function deletePlayersAction(ids: string[]): Promise<PlayerListResu
   });
 }
 
+/** Signs a player out of every device (#2381), confirmed in the page's window before this runs. */
+export async function signPlayerOutAction(playerId: string): Promise<PlayerListResult> {
+  const repository = await players();
+  return orError(async () => {
+    await signPlayerOut({ players: repository }).execute({ playerId });
+    return { count: 1 };
+  });
+}
+
 /** Replaces an offensive pseudo (#1213), confirmed in the page's window before this runs. */
 export async function renamePlayerAction(
   playerId: string,
@@ -114,10 +128,8 @@ export async function renamePlayerAction(
 export async function playerLeaguesAction(
   playerId: string,
 ): Promise<{ leagues?: PlayerLeague[]; error?: ErrorCode }> {
-  try {
-    return { leagues: await getPlayerLeagues({ players: await players() }).execute({ playerId }) };
-  } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
-  }
+  const repository = await players();
+  return orError(async () => ({
+    leagues: await getPlayerLeagues({ players: repository }).execute({ playerId }),
+  }));
 }

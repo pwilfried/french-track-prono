@@ -13,6 +13,7 @@ const CATEGORY = {
   remove_admin: "security",
   search_email: "security",
   export_personal_data: "security",
+  sign_out_player: "security",
   set_start_list: "results",
   set_results: "results",
   run_scoring: "results",

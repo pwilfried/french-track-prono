@@ -28,8 +28,10 @@ export function createInMemoryPlayerStore(players: NewPlayer[] = []) {
   const all = new Map<string, AdminPlayer>();
   const leagues = new Map<string, PlayerLeague[]>();
   const emails = new Map<string, string>();
+  const sessions = new Map<string, number>();
   const add = (player: NewPlayer, email?: string) => {
     if (email) emails.set(email.toLowerCase(), player.id);
+    sessions.set(player.id, 1);
     all.set(player.id, {
       blocked: false,
       club: null,
@@ -55,6 +57,8 @@ export function createInMemoryPlayerStore(players: NewPlayer[] = []) {
   };
   return {
     add,
+    /** A new player is signed in on one device. */
+    sessionsOf: (playerId: string) => sessions.get(playerId) ?? 0,
     /** The player is alone in a new league. */
     joinLeague(playerId: string, name: string) {
       const list = leagues.get(playerId) ?? [];
@@ -120,6 +124,12 @@ export function createInMemoryPlayerStore(players: NewPlayer[] = []) {
           if (!isAdmin) return "not_admin";
           if (!target(id)) return "unknown";
           all.delete(id);
+          return "done";
+        },
+        async signOutEverywhere(id) {
+          if (!isAdmin) return "not_admin";
+          if (!target(id)) return "unknown";
+          sessions.delete(id);
           return "done";
         },
         async rename(id, pseudo) {

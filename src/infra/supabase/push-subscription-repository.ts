@@ -21,5 +21,16 @@ export function createSupabasePushSubscriptionRepository(
       const { error } = await client.rpc("delete_push_subscription", { p_endpoint: endpoint });
       if (error) throw new UseCaseError("NOTIFICATIONS_UNAVAILABLE");
     },
+
+    // Row level security: a player reads their own devices only.
+    async has(endpoint) {
+      const { data, error } = await client
+        .from("push_subscriptions")
+        .select("endpoint")
+        .eq("endpoint", endpoint)
+        .maybeSingle();
+      if (error) throw new UseCaseError("NOTIFICATIONS_UNAVAILABLE");
+      return data !== null;
+    },
   };
 }

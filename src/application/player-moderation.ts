@@ -71,6 +71,8 @@ export interface PlayerModerationRepository {
   setBlocked(playerId: string, blocked: boolean): Promise<"done" | "not_admin" | "unknown">;
   /** Deletes the account as if the player did it. */
   remove(playerId: string): Promise<"done" | "not_admin" | "unknown">;
+  /** Closes every session of the player and removes their notification devices (#2381). */
+  signOutEverywhere(playerId: string): Promise<"done" | "not_admin" | "unknown">;
   /** Gives the player a new pseudo; they are told once in the app (#1213). */
   rename(
     playerId: string,
@@ -162,6 +164,15 @@ export function deletePlayer(ports: Ports) {
   return {
     async execute(input: { playerId: string }): Promise<void> {
       check(await ports.players.remove(input.playerId));
+    },
+  };
+}
+
+/** The account is stolen (#2381): the player signs in again with a new link sent to their address. */
+export function signPlayerOut(ports: Ports) {
+  return {
+    async execute(input: { playerId: string }): Promise<void> {
+      check(await ports.players.signOutEverywhere(input.playerId));
     },
   };
 }
