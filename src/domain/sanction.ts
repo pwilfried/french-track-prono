@@ -13,6 +13,8 @@ export type Sanction = {
   running: boolean;
   /** The player closed its message. */
   read: boolean;
+  /** The provisional pseudo the team gave with this warning (#2388), while the player has it. */
+  newPseudo: string | null;
 };
 
 /** What the player is told now: one thing at a time. */

@@ -50,6 +50,19 @@ export const OwnReason: Story = {
   },
 };
 
+/** Replacing a pseudo (#2388): no length, the reason is ready, the player reads the warning. */
+export const Rename: Story = {
+  args: { kind: "rename" },
+  play: async ({ canvasElement, args }) => {
+    const sheet = within(canvasElement).getByRole("dialog", { name: "Renommer Tom_chrono9" });
+    const ui = within(sheet);
+    await expect(ui.queryByRole("radio")).toBeNull();
+    await expect(ui.getByText(/un avertissement\. Motif : Pseudo inapproprié\./)).toBeVisible();
+    await userEvent.click(ui.getByRole("button", { name: "Renommer et avertir" }));
+    await expect(args.onSubmit).toHaveBeenCalledWith("Pseudo inapproprié", "7_days");
+  },
+};
+
 /** Deleting cannot be undone: no reason is ready, so no account goes in one tap. */
 export const Remove: Story = {
   args: { kind: "remove" },

@@ -7,16 +7,16 @@ export function createInMemorySanctionStore() {
   const running = (s: Omit<Sanction, "running">) =>
     s.kind === "suspension" && (s.endsAt === null || s.endsAt.getTime() > Date.now());
   return {
-    add(playerId: string, sanction: Omit<Sanction, "id" | "running" | "read">) {
-      all.push({ ...sanction, id: crypto.randomUUID(), read: false, playerId });
+    add(playerId: string, sanction: Omit<Sanction, "id" | "running" | "read" | "newPseudo">) {
+      all.push({ ...sanction, newPseudo: null, id: crypto.randomUUID(), read: false, playerId });
     },
     session(playerId: string): SanctionRepository {
       return {
         async listMine() {
           return all
             .filter((s) => s.playerId === playerId)
-            .map(({ id, kind, reason, startsAt, endsAt, read }) => {
-              const sanction = { id, kind, reason, startsAt, endsAt, read };
+            .map(({ id, kind, reason, startsAt, endsAt, read, newPseudo }) => {
+              const sanction = { id, kind, reason, startsAt, endsAt, read, newPseudo };
               return { ...sanction, running: running(sanction) };
             });
         },

@@ -4,11 +4,12 @@ import { UseCaseError } from "./errors";
 import {
   countAdminPlayers,
   deletePlayer,
+  dismissPseudoReports,
   findPlayerByEmail,
   getAdminPlayer,
   liftPlayerSuspension,
   listAdminPlayers,
-  renamePlayer,
+  replacePlayerPseudo,
   signPlayerOut,
   suspendPlayer,
   type AdminPlayer,
@@ -122,13 +123,20 @@ function fakePlayers(isAdmin = true): PlayerModerationRepository & {
       signedOut.push(id);
       return "done";
     },
-    async rename(id, pseudo) {
+    async replacePseudo(id, reason) {
       if (!isAdmin) return "not_admin";
       const player = find(id);
       if (!player) return "unknown";
-      if (all.some((p) => p.id !== id && p.pseudo.toLowerCase() === pseudo.toLowerCase()))
-        return "pseudo_taken";
-      player.pseudo = pseudo;
+      if (player.pseudo === "Joueur_4821") return "already_replaced";
+      player.pseudo = "Joueur_4821";
+      given.push(`renamed: ${reason}`);
+      return { line: "line-3" };
+    },
+    async dismissPseudoReports(id) {
+      if (!isAdmin) return "not_admin";
+      const player = find(id);
+      if (!player) return "unknown";
+      player.reports = 0;
       return "done";
     },
   };
@@ -219,31 +227,43 @@ describe("the admin moderates players", () => {
     );
   });
 
-  it("renames an offensive pseudo, cleaned as at the sign-up", async () => {
+  it("replaces an offensive pseudo once, with a reason the player reads", async () => {
     // given Gazelle's pseudo shocks the other players
     const players = fakePlayers();
-    // when the admin gives her the suggested pseudo, with stray spaces
-    await renamePlayer({ players }).execute({ playerId: "p1", pseudo: "  Joueur1234 " });
-    // then she shows under it
-    expect(players.all[0]!.pseudo).toBe("Joueur1234");
+    const replace = () =>
+      replacePlayerPseudo({ players }).execute({ playerId: "p1", reason: " Pseudo inapproprié " });
+    // when the admin replaces it, then taps again
+    expect(await replace()).toEqual({ line: "line-3" });
+    // then she shows under the provisional one, warned once
+    expect(players.all[0]!.pseudo).toBe("Joueur_4821");
+    expect(players.given).toEqual(["renamed: Pseudo inapproprié"]);
+    await expect(replace()).rejects.toEqual(new UseCaseError("PSEUDO_ALREADY_REPLACED"));
   });
 
-  it.each([
-    ["x", "PSEUDO_INVALID"],
-    ["Pas de <balise>", "PSEUDO_INVALID"],
-    ["guépard", "PSEUDO_TAKEN"],
-  ])("refuses to rename a player to %j with %s", async (pseudo, code) => {
+  it.each(["  ", "a".repeat(201)])("replaces no pseudo with the reason %j", async (reason) => {
     const players = fakePlayers();
-    await expect(renamePlayer({ players }).execute({ playerId: "p1", pseudo })).rejects.toEqual(
-      new UseCaseError(code as "PSEUDO_INVALID"),
-    );
+    await expect(
+      replacePlayerPseudo({ players }).execute({ playerId: "p1", reason }),
+    ).rejects.toEqual(new UseCaseError("SANCTION_REASON_INVALID"));
     expect(players.all[0]!.pseudo).toBe("Gazelle");
   });
 
-  it("says when the player to rename is gone", async () => {
+  it("dismisses the reports on a pseudo", async () => {
+    const players = fakePlayers();
+    players.all[0]!.reports = 2;
+    await dismissPseudoReports({ players }).execute({ playerId: "p1" });
+    expect(players.all[0]).toMatchObject({ pseudo: "Gazelle", reports: 0 });
+  });
+
+  it("says when the player whose pseudo is reported is gone", async () => {
+    const players = fakePlayers();
+    const gone = new UseCaseError("PLAYER_UNKNOWN");
     await expect(
-      renamePlayer({ players: fakePlayers() }).execute({ playerId: "x", pseudo: "Joueur1234" }),
-    ).rejects.toEqual(new UseCaseError("PLAYER_UNKNOWN"));
+      replacePlayerPseudo({ players }).execute({ playerId: "x", reason: "Spam" }),
+    ).rejects.toEqual(gone);
+    await expect(dismissPseudoReports({ players }).execute({ playerId: "x" })).rejects.toEqual(
+      gone,
+    );
   });
 
   it("refuses a player who is not admin", async () => {
@@ -264,8 +284,11 @@ describe("the admin moderates players", () => {
       suspendPlayer({ players }).execute({ playerId: "p1", length: "7_days", reason: "Spam" }),
     ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
     await expect(
-      renamePlayer({ players }).execute({ playerId: "p1", pseudo: "Joueur1234" }),
+      replacePlayerPseudo({ players }).execute({ playerId: "p1", reason: "Spam" }),
     ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
+    await expect(dismissPseudoReports({ players }).execute({ playerId: "p1" })).rejects.toEqual(
+      new UseCaseError("NOT_ADMIN"),
+    );
     await expect(signPlayerOut({ players }).execute({ playerId: "p1" })).rejects.toEqual(
       new UseCaseError("NOT_ADMIN"),
     );

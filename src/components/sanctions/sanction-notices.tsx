@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef } from "react";
 
 import { messages } from "@/app/messages.fr";
@@ -18,31 +19,40 @@ export type CloseNotice = () => Promise<void>;
  * Closes the message even when it could not be saved: it then comes back at the next visit, the
  * player is never stuck behind it.
  */
-function useClose(close: CloseNotice) {
+function useClose(close: CloseNotice, then?: () => void) {
   return useActionState(async () => {
     try {
       await close();
     } catch (error) {
       reportError(error, "sanction-notice");
     }
+    then?.();
     return true;
   }, false);
 }
 
 /**
  * « Carton jaune » (#2387, boards/2380 screen 1): a sheet over the home page of a warned player,
- * with the reason, until « J'ai compris »; neither Escape nor a touch outside closes it.
+ * with the reason, until « J'ai compris »; neither Escape nor a touch outside closes it. When the
+ * team replaced the pseudo (#2388, screen 9), it gives the provisional one and leads to another.
  */
 export function YellowCardSheet({
   reason,
   bib,
+  newPseudo = null,
   close,
 }: {
   reason: string;
   bib: Bib;
+  /** The provisional pseudo, while the player has it. */
+  newPseudo?: string | null;
   close: CloseNotice;
 }) {
-  const [closed, action, pending] = useClose(close);
+  const router = useRouter();
+  const [closed, action, pending] = useClose(
+    close,
+    newPseudo === null ? undefined : () => router.push("/profil/modifier"),
+  );
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current;
@@ -73,11 +83,17 @@ export function YellowCardSheet({
             <p className="mt-2 font-semibold">{text.yellowIntro}</p>
           </div>
         </div>
-        <SanctionReason reason={reason} />
+        <SanctionReason reason={reason}>
+          {newPseudo !== null && (
+            <p className="mt-2">
+              {text.meanwhile} <strong>{newPseudo}</strong>.
+            </p>
+          )}
+        </SanctionReason>
         <p>{text.yellowText}</p>
         <form action={action} className="flex flex-col gap-2.5">
           <button type="submit" disabled={pending} className={GAME_ACTION_BUTTON}>
-            {pending ? text.closing : text.understood}
+            {pending ? text.closing : newPseudo === null ? text.understood : text.choosePseudo}
           </button>
           <a
             href={text.contactHref}

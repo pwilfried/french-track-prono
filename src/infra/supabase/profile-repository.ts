@@ -86,6 +86,8 @@ export function createSupabaseProfileRepository(client: SupabaseClient): Profile
         })
         .eq("id", userId);
       if (!error) return "updated";
+      // The pseudo the team replaced (#2388).
+      if (error.code === "FT132") throw new UseCaseError("PSEUDO_REPLACED");
       if (error.code === "FT013") throw new UseCaseError("PSEUDO_BANNED");
       if (error.code === "23505") return "pseudo_taken";
       throw new UseCaseError("PROFILE_UNAVAILABLE");

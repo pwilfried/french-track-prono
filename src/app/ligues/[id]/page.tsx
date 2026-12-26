@@ -87,6 +87,7 @@ import {
   sendMomentMessageAction,
 } from "./reaction-actions";
 import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withPseudoReports } from "../../pseudo-reports";
 import { withSuspension } from "../../suspension";
 
 /** Views reached from « Plus sur la ligue » under the ranking (#1447): no longer in the bar. */
@@ -948,4 +949,4 @@ async function LeaguePage({
   );
 }
 
-export default withSuspension(LeaguePage);
+export default withSuspension(withPseudoReports(LeaguePage));

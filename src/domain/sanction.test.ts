@@ -10,6 +10,7 @@ const sanction = (over: Partial<Sanction>): Sanction => ({
   endsAt: null,
   running: false,
   read: false,
+  newPseudo: null,
   ...over,
 });
 const before = new Date("2026-12-10T10:00:00Z");

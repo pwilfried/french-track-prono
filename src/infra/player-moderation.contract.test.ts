@@ -35,6 +35,7 @@ playerModerationContract("in-memory fake", async () => {
       return id;
     },
     sessionsOf: async (playerId) => store.sessionsOf(playerId),
+    reportPseudo: async (playerId) => store.reportPseudo(playerId),
     async joinLeague(playerId, name) {
       store.joinLeague(playerId, name);
     },
@@ -63,6 +64,10 @@ if (url && key) {
       },
       sessionsOf: async (playerId) =>
         Number(sql(`select count(*) from auth.sessions where user_id = '${playerId}'`)),
+      async reportPseudo(playerId) {
+        sql(`insert into pseudo_reports (player_id, pseudo, user_id, reason)
+          select id, pseudo, '${player.userId}', 'offensive' from profiles where id = '${playerId}'`);
+      },
       async joinLeague(playerId, name) {
         const league = sql(`insert into leagues (name, owner_id)
           values ('${name.replaceAll("'", "''")}', '${playerId}') returning id`);

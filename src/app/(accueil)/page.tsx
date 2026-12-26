@@ -157,6 +157,7 @@ export default async function Home() {
             key={sanctionNotice.sanction.id}
             reason={sanctionNotice.sanction.reason}
             bib={bib}
+            newPseudo={sanctionNotice.sanction.newPseudo}
             close={closeSanction}
           />
         )}

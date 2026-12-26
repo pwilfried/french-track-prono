@@ -8,6 +8,7 @@ import { MANAGER_JOKER_EXAMPLE } from "@/domain/manager-jokers";
 import { seasonRounds } from "@/domain/manager-schedule";
 import type { ManagerFamily } from "@/domain/manager-rules";
 import type { PlayerFilter } from "@/domain/player-search";
+import type { PseudoReportReason } from "@/domain/pseudo-report";
 import type { SuspensionLength } from "@/domain/player-suspension";
 
 /** « 1er », « 2e »… */
@@ -423,6 +424,9 @@ export const messages = {
     yellowText:
       "Rien ne change pour tes pronos, tes points et tes ligues. La prochaine fois, ton compte peut être suspendu.",
     understood: "J'ai compris",
+    /** The team replaced the pseudo (#2388): « En attendant, tu t'appelles Joueur_4821. » */
+    meanwhile: "En attendant, tu t'appelles",
+    choosePseudo: "Choisir un autre pseudo",
     closing: "En cours…",
     unfair: "Ce n'est pas juste ? Écris-nous",
     suspendedFor: (days: number) => `Suspendu ${days}\u00a0${days <= 1 ? "jour" : "jours"}`,
@@ -1223,6 +1227,23 @@ export const messages = {
     noClub: "Club non renseigné",
     rank: "Rang",
     rankOf: (rank: number, total: number) => `${ordinal(rank)} sur ${playersCount(total)}`,
+    /** Reporting a pseudo from the card (#2388, boards/2380). */
+    report: {
+      open: "Signaler ce pseudo",
+      already: "Tu as déjà signalé ce pseudo.",
+      question: "Qu'est-ce qui ne va pas ?",
+      reasons: {
+        offensive: "Insultant ou choquant",
+        impersonation: "Se fait passer pour quelqu'un",
+        advertising: "Publicité",
+      } satisfies Record<PseudoReportReason, string>,
+      anonymous: "Ton nom n'est jamais montré à ce joueur.",
+      send: "Envoyer le signalement",
+      sending: "Envoi en cours…",
+      sentTitle: "Signalement envoyé",
+      sent: "Merci, c'est envoyé.",
+      sentText: "L'équipe regarde ce pseudo et décide.",
+    },
   },
   points: {
     line: (points: number) => gain(points),
@@ -4513,6 +4534,7 @@ export const messages = {
       next_on: "prochaine annonce",
       suspension: "suspension",
       warnings: "avertissements",
+      pseudo: "pseudo",
     } as Record<string, string>,
     /** How long the suspension of a player lasts (#2380), by its code in the log. */
     suspension: {
@@ -9114,7 +9136,7 @@ export const messages = {
     summary: (total: number, active: number) =>
       `${total} ${total <= 1 ? "inscrit" : "inscrits"}, ${active} ${active <= 1 ? "actif" : "actifs"} cette semaine`,
     toHandle: "Signalements à traiter",
-    toHandleHelp: "Ligues et réactions signalées par les joueurs.",
+    toHandleHelp: "Ligues, réactions et pseudos signalés par les joueurs.",
     listLabel: "Joueurs",
     searchLabel: "Chercher un joueur",
     searchPlaceholder: "Pseudo, ou e-mail complet",
@@ -9231,6 +9253,9 @@ export const messages = {
         /** « Ligue « Team » signalée par 2 joueurs ». */
         league: (name: string, by: number) => `Ligue « ${name} » signalée par ${playersCount(by)}`,
         reaction: (what: string, by: number) => `${what} signalé par ${playersCount(by)}`,
+        pseudo: (by: number) => `Pseudo signalé par ${playersCount(by)}`,
+        pseudoReason: (reason: PseudoReportReason, day: string) =>
+          `${messages.playerCard.report.reasons[reason]}, ${day}`,
         inLeague: (league: string, day: string) => `Fil de ${league}, ${day}`,
         warning: "Averti",
         suspension: (days: number | null) =>
@@ -9239,7 +9264,10 @@ export const messages = {
         detail: (day: string, state: string | null, reason: string) =>
           `${day}${state ? `, ${state}` : ""}, motif : ${reason}`,
         actions: "Actions",
-        rename: "Renommer",
+        rename: "Renommer et avertir",
+        /** The reports on the pseudo were unfounded (#2388). */
+        dismissPseudo: "Rien à reprocher au pseudo",
+        dismissed: "Signalement du pseudo classé.",
         suspend: "Suspendre",
         lift: "Lever la suspension",
         exclude: "Exclure d'un classement",
@@ -9254,19 +9282,16 @@ export const messages = {
         lifted: "Suspension levée.",
         undo: "Annuler",
         undone: "Action annulée.",
-        renamed: "Pseudo changé.",
+        renamed: "Pseudo changé, joueur averti.",
         adminNote: "Un admin ne se suspend, ne se renomme, ne se déconnecte ni ne se supprime.",
       },
-      rename: {
-        title: (pseudo: string) => `Renommer ${pseudo}`,
-        label: "Nouveau pseudo",
-        hint: "Mêmes règles qu'à l'inscription. Le nouveau pseudo s'affiche partout, et le joueur en est prévenu dans l'appli.",
-        submit: "Renommer",
-      },
     },
-    /** The sheet of a suspension or of a deletion: its reason in one tap or typed (#1324). */
+    /** The sheet of a suspension, of a pseudo replaced or of a deletion: its reason in one tap or typed (#1324). */
     sanction: {
       suspendTitle: (pseudo: string) => `Suspendre ${pseudo}`,
+      renameTitle: (pseudo: string) => `Renommer ${pseudo}`,
+      renameBody:
+        "Son pseudo devient « Joueur_ » suivi de chiffres, partout. Il en choisit ensuite un autre, jamais le même.",
       removeTitle: (pseudo: string) => `Supprimer le compte de ${pseudo}`,
       removeBody:
         "Pronos, points et ligues créées partent avec le compte. C'est définitif, sans « Annuler ».",
@@ -9291,6 +9316,8 @@ export const messages = {
         until
           ? `Ton compte est suspendu jusqu'au ${until}. Motif : ${reason}. Tu ne peux plus jouer ni rejoindre de ligue ; tes points et ta place restent.`
           : `Ton compte est suspendu sans date de fin. Motif : ${reason}. Tu ne peux plus jouer et tu sors des classements en cours ; tes points restent dans les saisons terminées.`,
+      renamePreview: (reason: string) =>
+        `L'équipe te donne un avertissement. Motif : ${reason}. En attendant de choisir un autre pseudo, tu t'appelles Joueur_ suivi de chiffres.`,
       noReason: "Choisis ou écris un motif.",
       cancel: "Annuler",
       suspend: {
@@ -9298,6 +9325,7 @@ export const messages = {
         "30_days": "Suspendre 30 jours",
         for_good: "Suspendre",
       } satisfies Record<SuspensionLength, string>,
+      rename: "Renommer et avertir",
       remove: "Supprimer",
       pending: "En cours…",
     },
@@ -9450,6 +9478,9 @@ export const messages = {
     PSEUDO_TAKEN: "Ce pseudo est déjà pris, essaie-en un autre.",
     PSEUDO_BANNED:
       "Ce pseudo n'est pas possible (insulte, nom officiel ou lien). Choisis-en un autre.",
+    PSEUDO_REPLACED: "L'équipe a remplacé ce pseudo : choisis-en un autre.",
+    PSEUDO_ALREADY_REPLACED: "Ce pseudo est déjà celui que l'équipe a donné au joueur.",
+    PSEUDO_UNKNOWN: "Ce joueur vient de changer de pseudo. Recharge la page.",
     BIB_NUMBER_INVALID: "Ton numéro de dossard : de 0 à 999, sans zéro devant.",
     BIB_COLOR_INVALID: "Choisis une des six couleurs de dossard.",
     PROFILE_EXISTS: "Tu as déjà un profil.",
@@ -9521,6 +9552,8 @@ export const messages = {
     MOMENT_REACTION_REFUSED: "Seuls les membres de la ligue réagissent à ses moments.",
     REACTION_UNKNOWN: "Cette réaction n’est plus là.",
     REACTION_UNAVAILABLE: "Ta réaction n’a pas pu être envoyée. Réessaie.",
+    REPORT_REASON_INVALID: "Choisis un des trois motifs.",
+    REPORT_UNAVAILABLE: "Le signalement n'est pas parti. Réessaie dans un instant.",
     REPORT_LIMIT:
       "Tu as déjà envoyé 20 signalements en 24 heures : l’équipe les examine. Réessaie demain.",
     REVEAL_UNAVAILABLE:

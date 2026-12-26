@@ -5,6 +5,7 @@ import {
   type SeasonMatchday,
   type SeasonScore,
 } from "@/domain/manager-championship";
+import type { PseudoReportReason } from "@/domain/pseudo-report";
 import { DEFAULT_REMINDER_SETTINGS, type ReminderSettings } from "@/domain/reminders";
 import type { Metal, TrophyKind } from "@/domain/trophies";
 
@@ -35,13 +36,15 @@ export type FileTrophy = {
   leagueName: string | null;
 };
 
-/** What is reported and still waits: a league they created, or a reaction in a league's feed. */
-export type PlayerReport = {
+/** What is reported and still waits: a league they created, a reaction in its feed, their pseudo. */
+export type PlayerReport = (
+  | { kind: "league"; code: null; league: string }
+  /** `code`: the reaction or the preset message. */
+  | { kind: "emoji" | "message"; code: string; league: string }
+  /** `code`: the reason given most often (#2388). */
+  | { kind: "pseudo"; code: PseudoReportReason; league: null }
+) & {
   id: string;
-  kind: "league" | "emoji" | "message";
-  /** The reaction or the preset message; null for a league. */
-  code: string | null;
-  league: string;
   /** How many players reported it: never which ones. */
   players: number;
   /** ISO 8601. */

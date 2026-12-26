@@ -12,6 +12,8 @@ export type PlayerModerationWorld = {
   adminId: string;
   /** On how many devices the player is signed in. */
   sessionsOf(playerId: string): Promise<number>;
+  /** Another player reports the pseudo of this one. */
+  reportPseudo(playerId: string): Promise<void>;
   /** The player is alone in a new league with this name. */
   joinLeague(playerId: string, name: string): Promise<void>;
 };
@@ -182,15 +184,36 @@ export function playerModerationContract(
       expect(await w.admin.remove(id, "Spam")).toBe("unknown");
     });
 
-    it("renames a player, never to a pseudo already taken whatever the case", async () => {
+    it("replaces a reported pseudo once, with a warning, and its reports wait no more", async () => {
       const w = await world();
-      const t = tag();
-      const id = await w.newPlayer(`Choquant ${t}`);
-      await w.newPlayer(`Pris ${t}`);
+      const id = await w.newPlayer(`Choquant ${tag()}`);
+      await w.reportPseudo(id);
+      expect(await byId(w.admin, id)).toMatchObject({ reports: 1 });
 
-      expect(await w.admin.rename(id, `pris ${t}`)).toBe("pseudo_taken");
-      expect(await w.admin.rename(id, `Propre ${t}`)).toBe("done");
-      expect(await byId(w.admin, id)).toMatchObject({ id, pseudo: `Propre ${t}` });
+      expect(await w.admin.replacePseudo(id, "Pseudo inapproprié")).toEqual({
+        line: expect.any(String),
+      });
+      expect(await w.admin.replacePseudo(id, "Pseudo inapproprié")).toBe("already_replaced");
+      expect(await byId(w.admin, id)).toMatchObject({
+        id,
+        pseudo: expect.stringMatching(/^Joueur_\d{4,6}$/),
+        reports: 0,
+      });
+      expect(await w.admin.file(id)).toMatchObject({
+        sanctions: [{ kind: "warning", reason: "Pseudo inapproprié" }],
+      });
+    });
+
+    it("dismisses the reports on a pseudo, which stays", async () => {
+      const w = await world();
+      const pseudo = `Correct ${tag()}`;
+      const id = await w.newPlayer(pseudo);
+      await w.reportPseudo(id);
+
+      expect(await w.admin.dismissPseudoReports(id)).toBe("done");
+      expect(await byId(w.admin, id)).toMatchObject({ pseudo, reports: 0 });
+      expect(await w.admin.dismissPseudoReports(id)).toBe("done");
+      expect(await w.admin.dismissPseudoReports(crypto.randomUUID())).toBe("unknown");
     });
 
     it("signs a player out of every device, and nobody else", async () => {
@@ -210,7 +233,7 @@ export function playerModerationContract(
       const w = await world();
       expect(await w.admin.suspend(w.adminId, "7_days", "Spam")).toBe("unknown");
       expect(await w.admin.remove(w.adminId, "Spam")).toBe("unknown");
-      expect(await w.admin.rename(w.adminId, `Admin ${tag()}`)).toBe("unknown");
+      expect(await w.admin.replacePseudo(w.adminId, "Spam")).toBe("unknown");
       expect(await w.admin.signOutEverywhere(w.adminId)).toBe("unknown");
     });
 
@@ -229,7 +252,8 @@ export function playerModerationContract(
       expect(await w.notAdmin.suspend(id, "7_days", "Spam")).toBe("not_admin");
       expect(await w.notAdmin.liftSuspension(id)).toBe("not_admin");
       expect(await w.notAdmin.remove(id, "Spam")).toBe("not_admin");
-      expect(await w.notAdmin.rename(id, `Pirate ${tag()}`)).toBe("not_admin");
+      expect(await w.notAdmin.replacePseudo(id, "Spam")).toBe("not_admin");
+      expect(await w.notAdmin.dismissPseudoReports(id)).toBe("not_admin");
       expect(await w.notAdmin.signOutEverywhere(id)).toBe("not_admin");
     });
   });

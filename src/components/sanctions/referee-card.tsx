@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { messages } from "@/app/messages.fr";
 import { Bib } from "@/components/game/bib";
 import type { Bib as BibValue } from "@/domain/bib";
@@ -27,12 +29,13 @@ export function RefereeCard({ color, bib }: { color: "yellow" | "red"; bib: BibV
   );
 }
 
-/** « Motif donné par l'équipe »: the words of the admin, always plain text. */
-export function SanctionReason({ reason }: { reason: string }) {
+/** « Motif donné par l'équipe »: the words of the admin, always plain text; `children` under it. */
+export function SanctionReason({ reason, children }: { reason: string; children?: ReactNode }) {
   return (
     <div className="rounded-xl bg-game-tile px-3.5 py-3">
       <p className="text-sm text-game-ink-soft">{text.reasonLabel}</p>
       <p className="mt-0.5 font-bold [overflow-wrap:anywhere]">{reason}</p>
+      {children}
     </div>
   );
 }

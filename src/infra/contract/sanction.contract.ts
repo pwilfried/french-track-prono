@@ -29,6 +29,7 @@ export function sanctionContract(name: string, world: () => Promise<SanctionWorl
         endsAt: null,
         running: false,
         read: false,
+        newPseudo: null,
       });
       expect(await w.other.listMine()).toEqual([]);
 

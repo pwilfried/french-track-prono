@@ -62,7 +62,8 @@ dans le code (`src/domain`) et en base.
   sa fiche, un joueur à la fois : la liste n'a plus d'action groupée, chaque sanction a son motif.
 - **Supprimer** un compte, comme si le joueur le faisait lui-même, avec un motif gardé dans
   l'Historique (`admin_delete_player(joueur, motif)`).
-- L'admin ne renomme pas les pseudos. Chaque action est notée dans l'Historique.
+- **Remplacer un pseudo** choquant ou trompeur, avec un avertissement : voir « Signaler un pseudo ».
+- Chaque action est notée dans l'Historique.
 - Un admin ne peut être ni averti, ni suspendu, ni supprimé depuis le back-office.
 
 ### Fiche joueur (#1324)
@@ -115,6 +116,23 @@ dans le code (`src/domain`) et en base.
 - **Annuler** depuis l'Historique : un avertissement ou une suspension annulé est effacé de la
   table, une levée annulée remet la suspension jusqu'à sa fin. L'Historique, lui, ne s'efface pas :
   pas de donnée personnelle dans le motif.
+
+### Signaler un pseudo (#2388)
+
+- Depuis la carte d'un joueur ouverte dans un classement (`withPseudoReports`,
+  `src/app/pseudo-reports.tsx`), jamais sur la sienne ni pour un visiteur. Trois motifs, pas de
+  texte libre. Le signalement désigne le **pseudo**, pas un identifiant : les classements n'en
+  donnent aucun au navigateur (#1544).
+- `report_pseudo()` : un signalement par joueur et par pseudo (`pseudo_reports`) ; un pseudo changé
+  peut être signalé de nouveau, et les signalements de l'ancien n'attendent plus. Personne ne lit la
+  table : l'admin voit combien de joueurs ont signalé et le motif le plus donné, jamais qui.
+- **Aucune sanction automatique**, quel que soit le nombre : des amis pourraient s'unir contre un
+  joueur. En attendant la file de #1925, les signalements se traitent dans la fiche du joueur :
+  « Rien à reprocher au pseudo » (`admin_dismiss_pseudo_reports()`) les classe.
+- « Renommer et avertir » (`admin_replace_pseudo()`) donne « Joueur_ » suivi de chiffres et un
+  avertissement avec son motif. L'ancien pseudo reste refusé à ce joueur (FT132), même avec d'autres
+  majuscules, accents ou séparateurs ; un autre joueur peut le prendre. « Annuler » rend le pseudo et
+  efface l'avertissement, sauf si le joueur en a choisi un autre depuis.
 
 ### Compte volé : déconnecter partout (#2381)
 

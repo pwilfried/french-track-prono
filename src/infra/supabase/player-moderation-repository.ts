@@ -70,7 +70,8 @@ type FileRow = {
     is_owner: boolean;
   })[];
   trophies: PlayerFileData["trophies"];
-  reports: (Omit<PlayerFileData["reports"][number], "lastAt"> & { last_at: string })[];
+  /** As PlayerReport, but `last_at`. */
+  reports: (Record<string, unknown> & { last_at: string })[];
   sanctions: {
     id: string;
     kind: "warning" | "suspension";
@@ -104,7 +105,9 @@ const fileOf = (row: FileRow): PlayerFileData => ({
     isOwner: is_owner,
   })),
   trophies: row.trophies,
-  reports: row.reports.map(({ last_at, ...report }) => ({ ...report, lastAt: last_at })),
+  reports: row.reports.map(
+    ({ last_at, ...report }) => ({ ...report, lastAt: last_at }) as PlayerFileData["reports"][number],
+  ),
   sanctions: row.sanctions.map(({ starts_at, ends_at, ...sanction }) => ({
     ...sanction,
     startsAt: starts_at,
@@ -222,14 +225,17 @@ export function createSupabasePlayerModerationRepository(
       return outcomeOf(error);
     },
 
-    async rename(playerId, pseudo) {
-      const { error } = await client.rpc("admin_rename_player", {
+    async replacePseudo(playerId, reason) {
+      const { data, error } = await client.rpc("admin_replace_pseudo", {
         p_user: playerId,
-        p_pseudo: pseudo,
+        p_reason: reason,
       });
-      if (error?.code === "23505") return "pseudo_taken";
-      if (error?.code === "FT013") throw new UseCaseError("PSEUDO_BANNED");
-      if (error?.code === "22023") throw new UseCaseError("PSEUDO_INVALID");
+      if (error?.code === "FT133") return "already_replaced";
+      return error ? refusalOf(error) : { line: data as string };
+    },
+
+    async dismissPseudoReports(playerId) {
+      const { error } = await client.rpc("admin_dismiss_pseudo_reports", { p_user: playerId });
       return outcomeOf(error);
     },
   };
