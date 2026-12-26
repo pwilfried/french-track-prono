@@ -827,7 +827,11 @@ Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (
   « Appliquer les prix suggérés » (`admin_apply_manager_prices`), ni par « Appliquer les prix
   proposés » de la liste des athlètes (`admin_apply_proposed_prices`). Une seule règle en base,
   `private.manager_price_eligible_athletes` : meetings passés, compétitions publiées du jeu où il
-  est engagé et corrections de l'admin. Sa première Ligue de diamant le rend éligible sans autre
+  est engagé et corrections de l'admin. Un compte remis à 0 sur la fiche l'emporte sur la compétition
+  du jeu de la même saison et du même niveau ; une correction faite pendant la saison donne le même
+  résultat une fois la saison finie (`athlete_race_adjustments.with_game` retient si la fiche
+  comptait les compétitions du jeu à la saisie) ; une saison à venir ne compte pas (#2628).
+  Sa première Ligue de diamant le rend éligible sans autre
   action. L'écran Cotes le range à part (« Filtres » › Sans grande course). L'admin peut toujours
   lui donner un prix à la main sur sa fiche ; ce prix reste. Le Manager express n'est pas concerné.
 - **Courses par athlète** (#1264, décisions de Prince du 29 nov. 2026) : un athlète rapporte à
