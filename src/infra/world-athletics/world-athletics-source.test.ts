@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { updateFromWorldAthletics } from "@/application/world-athletics-update";
 import { WORLD_ATHLETICS_PAGE } from "@/domain/world-athletics-page.fixture";
 
+import { createInMemoryWorldAthleticsAthleteStore } from "../in-memory/world-athletics";
 import { robotsAllows } from "./robots";
 import {
   createWorldAthleticsSource,
@@ -192,6 +194,78 @@ describe("createWorldAthleticsSource, when the network fails", () => {
     for (let i = 1; i < sent.length; i++) {
       expect(sent[i] - sent[i - 1]).toBeGreaterThanOrEqual(WORLD_ATHLETICS_INTERVAL_MS);
     }
+  });
+});
+
+// Break check of v0.70 (#2512): the whole run, not only the page refused.
+describe("a run refused by World Athletics", () => {
+  const linked = ["14000001", "14000002", "14000003"].map((worldAthleticsId) => ({
+    athleteId: worldAthleticsId,
+    name: `Inventée ${worldAthleticsId}`,
+    countryCode: "FRA",
+    status: "linked" as const,
+    worldAthleticsId,
+  }));
+  const unlinked = { athleteId: "other", name: "Autre", countryCode: "FRA", wikidataId: "Q102" };
+
+  function run(source: ReturnType<typeof createWorldAthleticsSource>) {
+    let wikidataReads = 0;
+    const athletes = createInMemoryWorldAthleticsAthleteStore({ athletes: [...linked, unlinked] });
+    const update = updateFromWorldAthletics({
+      worldAthletics: source,
+      wikidata: {
+        search: async () => [],
+        getEntities: async () => {
+          wikidataReads++;
+          return [];
+        },
+      },
+      athletes,
+    });
+    return {
+      athletes,
+      wikidataReads: () => wikidataReads,
+      execute: () => update.execute({ season: 2026 }),
+    };
+  }
+
+  it.each([403, 429])(
+    "asks for nothing more after an HTTP %i on the second page",
+    async (status) => {
+      const { source, sent } = site({
+        "/robots.txt": { status: 200, body: ROBOTS },
+        "/en/athletes/_-14000001/bests": { status: 200, body: WORLD_ATHLETICS_PAGE },
+        "/en/athletes/_-14000002/bests": { status },
+      });
+      const given = run(source);
+
+      await expect(given.execute()).rejects.toMatchObject({
+        code: "WORLD_ATHLETICS_UNAVAILABLE",
+        cause: `HTTP ${status}`,
+      });
+
+      expect(sent.map((s) => s.url).filter((url) => url.includes("_-14000003"))).toEqual([]);
+      expect(sent).toHaveLength(3);
+      expect(given.wikidataReads()).toBe(0);
+      // What the first page gave stays.
+      expect(given.athletes.records().length).toBeGreaterThan(0);
+    },
+  );
+
+  it.each([403, 429])("asks for no page after an HTTP %i on robots.txt", async (status) => {
+    const { source, sent } = site({ "/robots.txt": { status } });
+
+    await expect(run(source).execute()).rejects.toMatchObject({ cause: `HTTP ${status}` });
+
+    expect(sent).toHaveLength(1);
+  });
+
+  it.each([403, 429])("stops on an HTTP %i that comes at the last new try", async (status) => {
+    const { source, sent } = flakySite("network", "body", status);
+
+    await expect(run(source).execute()).rejects.toMatchObject({ cause: `HTTP ${status}` });
+
+    expect(sent).toHaveLength(3);
   });
 });
 
