@@ -199,4 +199,10 @@ describe("the durations of the mercato rounds (#2509)", () => {
     );
     expect(messages.managerRules.blockSummary.mercato(48, 24)).toBe("1er tour 48 h, puis 24 h");
   });
+
+  it("tells how many first rounds a league created before #2509 kept (#2627)", () => {
+    expect(messages.manager.roundsAuto(48, 24, 2)).toBe(
+      "Automatique, règles French Track (2 premiers tours 48 h, puis 24 h)",
+    );
+  });
 });

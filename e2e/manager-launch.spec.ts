@@ -39,6 +39,21 @@ test("the creator of a league of 6 competitions launches the mercato once 3 frie
     creatorPage.getByRole("button", { name: "Encore 3 joueurs attendus" }),
   ).toBeDisabled();
 
+  // An automatic league tells the durations it holds, not the rules in force, and a save keeps
+  // them (#2627).
+  sql(`update manager_leagues set rules = jsonb_set(rules, '{rounds}',
+         '{"firstHours": 72, "longRounds": 1, "nextHours": 6}') where name = '${league}'`);
+  await creatorPage.reload();
+  const held = creatorPage.getByText("Automatique, règles French Track (1er tour 72 h, puis 6 h)");
+  await expect(held).toBeVisible();
+  await creatorPage.getByRole("button", { name: "Enregistrer les réglages" }).click();
+  await expect(creatorPage.getByText("Réglages enregistrés.")).toBeVisible();
+  await creatorPage.reload();
+  await expect(held).toBeVisible();
+  await expect(creatorPage.getByRole("list", { name: "Calendrier des tours" })).toContainText(
+    "Tour 1, 72 h",
+  );
+
   // Custom rounds: the calendar shows the first one; no number of rounds, but the deadline of
   // the mercato, the start of the season (#1166).
   await creatorPage.getByText("Personnalisé").click();

@@ -109,15 +109,15 @@ export function MercatoSettingsForm({
   leagueId,
   startsAt,
   rounds,
-  frenchTrack,
+  automatic,
   competitions,
 }: {
   leagueId: string;
   /** Paris time, "YYYY-MM-DDTHH:mm", or "". */
   startsAt: string;
   rounds: RoundMode;
-  /** The rounds of French Track rules in force, what « Automatique » sets (#2509). */
-  frenchTrack: RoundRules;
+  /** The rounds « Automatique » gives this league (`automaticRounds`, #2627). */
+  automatic: RoundRules;
   /** The competitions of the league, first one first. */
   competitions: SeasonCompetition[];
 }) {
@@ -130,7 +130,7 @@ export function MercatoSettingsForm({
   );
   const local = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start) ? start : null;
   const opensAt = local ? parisToUtc(local) : now;
-  const chosen = mercatoRounds(mode === "custom" ? { ...custom, mode } : { mode }, frenchTrack);
+  const chosen = mercatoRounds(mode === "custom" ? { ...custom, mode } : { mode }, automatic);
   const season =
     mode === "custom" ? seasonStart(competitions, firstRoundEnd(opensAt, chosen)) : null;
   const deadline = mercatoDeadline(competitions, opensAt, chosen);
@@ -167,7 +167,7 @@ export function MercatoSettingsForm({
               />
               <span className={chip}>
                 {m === "auto"
-                  ? text.roundsAuto(frenchTrack.firstHours, frenchTrack.nextHours)
+                  ? text.roundsAuto(automatic.firstHours, automatic.nextHours, automatic.longRounds)
                   : text.roundsCustom}
               </span>
             </label>

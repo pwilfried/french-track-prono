@@ -192,11 +192,22 @@ export const canLaunchMercato = (league: MercatoLaunch, isOwner: boolean) =>
 export type RoundMode =
   { mode: "auto" } | { mode: "custom"; firstHours: number; nextHours: number };
 
-/** The rounds of a league: the French Track ones, or the first one then the next ones as chosen. */
-export function mercatoRounds(mode: RoundMode, frenchTrack: RoundRules): RoundRules {
-  if (mode.mode === "auto") return { ...frenchTrack };
+/** The rounds of a league: the automatic ones, or the first one then the next ones as chosen. */
+export function mercatoRounds(mode: RoundMode, automatic: RoundRules): RoundRules {
+  if (mode.mode === "auto") return { ...automatic };
   return { firstHours: mode.firstHours, longRounds: 1, nextHours: mode.nextHours };
 }
+
+/**
+ * The rounds « Automatique » gives a league (#2627): a league already automatic keeps those it
+ * was created with, one with custom rounds would take the French Track ones in force. Same rule
+ * as set_manager_mercato().
+ */
+export const automaticRounds = (
+  mode: RoundMode["mode"],
+  league: RoundRules,
+  frenchTrack: RoundRules,
+): RoundRules => (mode === "auto" ? league : frenchTrack);
 
 /**
  * The participant who joined last, first joined first in the list: the catalogue before the
