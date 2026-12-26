@@ -25,6 +25,8 @@ export type RaceHistoryFixture = {
     /** The competitionId when left out. */
     slug?: string;
     level: RaceLevel;
+    /** The last day when left out. */
+    startsOn?: string;
     endsOn: string;
     athleteIds: string[];
   }[];
@@ -39,7 +41,8 @@ export type RaceHistoryFixture = {
  * (20261218190000_athlete_race_counts.sql, 20261223030000_admin_import_race_meeting.sql: a save
  * creates its athletes and variants with the meeting, or nothing): only an admin writes, results replace a start list of
  * the same meeting (same name, any case, same day) but not the other way round, a meeting counts
- * once per athlete, unknown athletes are skipped, a correction is kept apart.
+ * once per athlete, a competition of the game imported as a meeting too (same level, held on one of
+ * its days) is that one race (20261226122640), unknown athletes are skipped, a correction is kept apart.
  */
 export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {}) {
   const athletes = [...(fixture.athletes ?? [])];
@@ -72,6 +75,14 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
     for (const c of competitions) {
       const season = seasonOf(c.endsOn, DEFAULT_CUTOVER);
       if (c.level === "other" || season !== current || !c.athleteIds.includes(athleteId)) continue;
+      const imported = [...meetings.values()].some(
+        (m) =>
+          m.level === c.level &&
+          m.heldOn >= (c.startsOn ?? c.endsOn) &&
+          m.heldOn <= c.endsOn &&
+          m.entries.some((e) => e.athleteId === athleteId),
+      );
+      if (imported) continue;
       row(season, c.level).game += 1;
     }
     for (const [key, delta] of adjustments) {
