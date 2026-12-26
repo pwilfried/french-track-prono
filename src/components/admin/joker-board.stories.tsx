@@ -141,7 +141,8 @@ export const TurnOnThenUndo: Story = {
       canvas.getByText("Attends les chiffres de Chrono avant le prochain."),
     ).toBeVisible();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Annuler l'activation" }));
+    // The notice shows just before the change ends: the button first reads « Annulation en cours… ».
+    await userEvent.click(await canvas.findByRole("button", { name: "Annuler l'activation" }));
     await expect(args.setActive).toHaveBeenLastCalledWith("chrono", false);
     await expect(await canvas.findByText("Chrono n'est plus au choix.")).toBeVisible();
     await expect(canvas.getByRole("heading", { name: "2 à activer" })).toBeVisible();
