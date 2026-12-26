@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { messages } from "@/app/messages.fr";
+
 import { LeagueHandover } from "./league-handover";
 
 const heir = (pseudo: string, activity: string) => ({ id: pseudo, pseudo, activity });
@@ -14,7 +16,7 @@ const meta = {
       days: 52,
       since: "28 oct. 2026",
       heirs: [
-        heir("Léo_podium", "41 pronos en 30 jours"),
+        heir("Léo_podium", messages.adminLeagues.file.handover.predictions(41)),
         heir("Sam_relais", "30 pronos en 30 jours"),
         heir("Hugo_starter", "actif hier"),
       ],
@@ -33,7 +35,7 @@ export const Proposed: Story = {
     const ui = within(canvasElement);
     await expect(ui.getByRole("heading")).toHaveTextContent("Admin inactif depuis 52 jours");
     await userEvent.click(
-      ui.getByRole("button", { name: "Désigner Léo_podium (41 pronos en 30 jours)" }),
+      ui.getByRole("button", { name: "Désigner Léo_podium (41 pronos en 30\u00a0jours)" }),
     );
     await expect(args.onName).toHaveBeenLastCalledWith(args.handover.heirs[0]);
     await expect(ui.queryByRole("list")).toBeNull();

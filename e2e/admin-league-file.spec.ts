@@ -10,11 +10,8 @@ test("the admin gives the league of an inactive admin to its most active member,
   // A league of its own: its admin gone for 52 days, Léa seen after Sam.
   const tag = Date.now().toString(36);
   const name = `Foulées ${tag}`;
-  const [nina, lea, sam] = ["Nina", "Lea", "Sam"].map((who) => `${who} ${tag}`) as [
-    string,
-    string,
-    string,
-  ];
+  // 24 and 11 letters: the longest pseudo and an ordinary one, for the narrowest phone (#2671).
+  const [nina, lea, sam] = [`Nina_du_steeple_${tag}`, `Mum${tag}`, `Sam ${tag}`] as const;
   const addMember = (pseudo: string, seen: string) =>
     sql(`with u as (
         insert into auth.users (id, email, last_sign_in_at)
@@ -60,6 +57,30 @@ test("the admin gives the league of an inactive admin to its most active member,
   await expect(members.getByRole("listitem").filter({ hasText: nina })).toContainText(
     /admin de la ligue, inactif depuis 5[123] j/,
   );
+  // At 320 px the points go under the pseudo, which keeps the width (#2671); at 390 px, beside it.
+  const lines = (pseudo: string) =>
+    members
+      .getByText(pseudo, { exact: true })
+      .evaluate((el) =>
+        Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+      );
+  const line = members.getByRole("listitem").filter({ hasText: lea });
+  const gapToPoints = async () => {
+    const pseudo = (await line.getByText(lea, { exact: true }).boundingBox())!;
+    const points = (await line.getByText(/^\d+\s+pts?$/).boundingBox())!;
+    return points.y - (pseudo.y + pseudo.height);
+  };
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await lines(lea)).toBe(1);
+  expect(await lines(nina)).toBeLessThanOrEqual(2);
+  expect(await gapToPoints()).toBeGreaterThanOrEqual(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await gapToPoints()).toBeLessThan(0);
+  const cross = await line.getByRole("button", { name: `Retirer ${lea}` }).boundingBox();
+  expect(cross?.width).toBe(44);
+  await page.setViewportSize(viewport);
+
   await card.getByRole("button", { name: `Désigner ${lea}` }).click();
   const banner = (text: string) => page.getByRole("status").filter({ hasText: text });
   await expect(banner(`${lea} est admin de la ligue.`)).toBeVisible();
