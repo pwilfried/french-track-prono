@@ -5,6 +5,7 @@ import { startTransition, useActionState, useState } from "react";
 import type { ExpressCandidateEvent, ExpressEvening } from "@/application/manager-express-admin";
 import { messages } from "@/app/messages.fr";
 import { buttonVariants } from "@/components/ui/button";
+import { suggestExpressPrices } from "@/domain/express-price-suggestion";
 import {
   EXPRESS_BOUNDS,
   expressLock,
@@ -30,6 +31,9 @@ const box =
 
 /** One event of the evening as the admin edits it: the athletes kept and their typed prices. */
 type Slot = { eventId: string; kept: string[]; prices: Record<string, string> };
+
+/** What the last « Proposer les prix » did, said under its button. */
+type Suggested = { filled: number; typedKept: number; withoutMark: string[] };
 
 const familyOf = (c: ExpressCandidateEvent) => (c.family ? managerFamilyOf(c.family, THREE) : null);
 
@@ -59,12 +63,18 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
   const [intent, setIntent] = useState<"save" | "publish">("save");
   const [budget, setBudget] = useState(String(evening.budget));
   const [slots, setSlots] = useState<Slot[]>(() => initialSlots(evening));
+  const [suggested, setSuggested] = useState<Suggested | null>(null);
   const frozen = evening.publishedAt !== null || state.lockAt !== undefined;
   const candidates = evening.candidates.filter((c) => familyOf(c) !== null);
   const byId = new Map(candidates.map((c) => [c.eventId, c]));
 
   const update = (index: number, change: (slot: Slot) => Slot) =>
     setSlots((all) => all.map((slot, i) => (i === index ? change(slot) : slot)));
+  // Another field or other credits: what was said of the last suggestion no longer holds.
+  const reshape = (index: number, change: (slot: Slot) => Slot) => {
+    setSuggested(null);
+    update(index, change);
+  };
 
   const chosen = slots.filter((s) => byId.has(s.eventId));
   const events = chosen.map((s) => ({
@@ -88,6 +98,36 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
   const lock = expressLock(draft.events);
   const { min: minEvents, max: maxEvents } = EXPRESS_BOUNDS.events;
   const { min: minKept, max: maxKept } = EXPRESS_BOUNDS.athletesPerEvent;
+  const budgetReadable =
+    draft.budget >= EXPRESS_BOUNDS.budget.min && draft.budget <= EXPRESS_BOUNDS.budget.max;
+
+  /** Fills the empty prices of the kept athletes; `replace`: the typed ones too. */
+  const suggestPrices = (replace: boolean) => {
+    const done: Suggested = { filled: 0, typedKept: 0, withoutMark: [] };
+    const next = slots.map((slot) => {
+      const event = byId.get(slot.eventId);
+      if (!event) return slot;
+      const { prices, withoutMark } = suggestExpressPrices(
+        { ...event, venue: evening.venue },
+        event.entrants.filter((a) => slot.kept.includes(a.athleteId)),
+        { budget: draft.budget, eventCount: slots.length },
+      );
+      // Only those still to be priced by hand.
+      done.withoutMark.push(...withoutMark.filter((id) => !slot.prices[id]));
+      const filled = { ...slot.prices };
+      for (const [athleteId, price] of Object.entries(prices)) {
+        const typed = filled[athleteId] ?? "";
+        if (!replace && typed !== "" && Number(typed) !== price) done.typedKept += 1;
+        else {
+          filled[athleteId] = String(price);
+          done.filled += 1;
+        }
+      }
+      return { ...slot, prices: filled };
+    });
+    setSlots(next);
+    setSuggested(done);
+  };
 
   return (
     // Sent by hand, not through `action`: React would reset the form after the action, and the
@@ -125,7 +165,10 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
             max={EXPRESS_BOUNDS.budget.max}
             step={1}
             value={budget}
-            onChange={(e) => setBudget(e.target.value)}
+            onChange={(e) => {
+              setSuggested(null);
+              setBudget(e.target.value);
+            }}
             className={box}
           />
         </label>
@@ -141,7 +184,10 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
               <button
                 type="button"
                 aria-label={t.removeEventLabel}
-                onClick={() => setSlots((all) => all.slice(0, -1))}
+                onClick={() => {
+                  setSuggested(null);
+                  setSlots((all) => all.slice(0, -1));
+                }}
                 className="min-h-11 px-2 font-semibold underline underline-offset-4"
               >
                 {t.removeEvent}
@@ -151,7 +197,10 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
               <button
                 type="button"
                 aria-label={t.addEventLabel}
-                onClick={() => setSlots((all) => [...all, { eventId: "", kept: [], prices: {} }])}
+                onClick={() => {
+                  setSuggested(null);
+                  setSlots((all) => [...all, { eventId: "", kept: [], prices: {} }]);
+                }}
                 className="min-h-11 px-2 font-semibold underline underline-offset-4"
               >
                 {t.addEvent}
@@ -193,7 +242,7 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
               <select
                 value={slot.eventId}
                 onChange={(e) =>
-                  update(index, () => ({ eventId: e.target.value, kept: [], prices: {} }))
+                  reshape(index, () => ({ eventId: e.target.value, kept: [], prices: {} }))
                 }
                 className="min-h-11 rounded-xl border-2 border-border bg-card px-2 text-base"
               >
@@ -231,7 +280,7 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
                               checked={kept}
                               disabled={!kept && slot.kept.length >= maxKept}
                               onChange={() =>
-                                update(index, (s) => ({
+                                reshape(index, (s) => ({
                                   ...s,
                                   kept: kept
                                     ? s.kept.filter((id) => id !== a.athleteId)
@@ -247,6 +296,13 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
                                   {t.seasonBest(a.seasonBest)}
                                 </span>
                               )}
+                              {kept &&
+                                suggested?.withoutMark.includes(a.athleteId) &&
+                                !slot.prices[a.athleteId] && (
+                                  <span className="block text-sm font-semibold text-accent-text">
+                                    {t.noMark}
+                                  </span>
+                                )}
                             </span>
                           </label>
                           {kept && (
@@ -277,6 +333,40 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
           </fieldset>
         );
       })}
+
+      {!frozen && chosen.some((s) => s.kept.length > 0) && (
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            disabled={pending || !budgetReadable}
+            onClick={() => suggestPrices(false)}
+            className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+          >
+            {t.suggest}
+          </button>
+          <p className="text-sm text-muted-foreground">{t.suggestHint}</p>
+          {suggested && (
+            <p role="status" className="text-sm font-semibold">
+              {[
+                suggested.filled > 0 && t.suggested(suggested.filled),
+                suggested.typedKept > 0 && t.typedKept(suggested.typedKept),
+                suggested.withoutMark.length > 0 && t.withoutMark(suggested.withoutMark.length),
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            </p>
+          )}
+          {suggested && suggested.typedKept > 0 && (
+            <button
+              type="button"
+              onClick={() => suggestPrices(true)}
+              className="min-h-11 self-start font-semibold underline underline-offset-4"
+            >
+              {t.replaceTyped(suggested.typedKept)}
+            </button>
+          )}
+        </div>
+      )}
 
       <section aria-labelledby="express-check" className="flex flex-col gap-2">
         <h2 id="express-check" className="font-display text-xl font-bold uppercase">

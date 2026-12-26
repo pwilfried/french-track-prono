@@ -1,4 +1,6 @@
+import type { CompetitionVenue } from "@/domain/competition";
 import type { DisciplineFamily } from "@/domain/discipline";
+import type { ExpressPricingEvent, ExpressStrength } from "@/domain/express-price-suggestion";
 import {
   EXPRESS_BOUNDS,
   type ExpressDraft,
@@ -17,11 +19,15 @@ type ExpressEveningSummary = {
   lockAt: string | null;
 };
 
-/** An entrant of an event the admin may keep for the evening. */
-type ExpressEntrant = { athleteId: string; name: string; seasonBest: string | null };
+/** An entrant of an event the admin may keep for the evening, with what prices them (#2513). */
+type ExpressEntrant = ExpressStrength & {
+  athleteId: string;
+  name: string;
+  seasonBest: string | null;
+};
 
 /** An event of the competition, with its entrants. */
-export type ExpressCandidateEvent = {
+export type ExpressCandidateEvent = Omit<ExpressPricingEvent, "venue"> & {
   eventId: string;
   discipline: string;
   gender: "F" | "M" | "X";
@@ -39,6 +45,7 @@ type ExpressEveningEvents = { eventId: string; prices: ExpressPrice[] }[];
 export type ExpressEvening = {
   id: string;
   competitionName: string;
+  venue: CompetitionVenue;
   budget: number;
   eventCount: number;
   publishedAt: string | null;
