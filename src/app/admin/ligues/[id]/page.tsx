@@ -19,14 +19,20 @@ import { adminOnly } from "../../guard";
 import { dayLabel, sinceLabel } from "../../joueurs/rows";
 import { ReportsCard } from "../../signalements/reports-card";
 import { fileHref, listHref, listStateOf } from "../list-state";
-import { LeagueActions, LeagueHandoverPanel, LeagueMembers } from "./league-actions";
+import {
+  LeagueActions,
+  LeagueHandoverPanel,
+  LeagueMembers,
+  OfficialLeaguePanel,
+} from "./league-actions";
 
 const text = messages.adminLeagues.file;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The file of a prediction league (#1326, mock-up boards/1323): its figures, a new admin ready to
- * be named when the one in place does not come any more, its members, then what the admin can do.
+ * be named when the one in place does not come any more, the official league's switch for a public
+ * one (#1327), its members, then what the admin can do.
  */
 export default async function AdminLeaguePage({
   params,
@@ -35,7 +41,7 @@ export default async function AdminLeaguePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { client } = await adminOnly();
+  const { client, userId } = await adminOnly();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const state = listStateOf(await searchParams);
@@ -106,6 +112,13 @@ export default async function AdminLeaguePage({
           }
         }
       />
+      {(file.isOfficial || (file.isPublic && !file.closed)) && (
+        <OfficialLeaguePanel
+          leagueId={id}
+          official={file.isOfficial}
+          asPlayer={file.isOfficial && !file.members.some((m) => m.userId === userId)}
+        />
+      )}
       <ReportsCard count={file.reports} playerId={file.members.find((m) => m.isOwner)?.userId} />
       <LeagueMembers
         leagueId={id}

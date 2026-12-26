@@ -26,7 +26,7 @@ export type League = {
   competitionAddedAt?: Record<string, string>;
   /** Joined in one tap without a code, up to 200 players (#277). */
   isPublic: boolean;
-  /** The one official league, « Ligue FrenchTrack », without a member limit (#553). */
+  /** The one official league, chosen by the admin (#1327), without a member limit (#553). */
   isOfficial?: boolean;
   /** The families it is limited to (#613); absent or empty: every event counts. */
   families?: LeagueFamilyRule[];

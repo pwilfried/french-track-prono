@@ -2856,8 +2856,12 @@ export const messages = {
     welcomeTextNoEvent: (rank: number) => `Tu es ${ordinal(rank)} avec 0 pt pour l'instant.`,
     welcomePredict: "Faire mon prono",
     officialBadge: "Officielle",
-    officialPitch: "Mesure-toi à toute la communauté FrenchTrack. Ouverte à tous, toute la saison.",
-    officialJoin: (name: string) => `Rejoindre la ${name}`,
+    /** Beside it, on the card at the top of « Découvrir » (#1327). */
+    pinnedBadge: "Épinglée",
+    officialPitch:
+      "Animée par l'équipe du podcast. Ouverte à tous, même en cours de saison : tes points comptent dès ton arrivée.",
+    officialMembers: (n: number) => (n <= 1 ? "membre" : "membres"),
+    officialJoin: (name: string) => `Rejoindre la ligue officielle : ${name}`,
     report: "Signaler",
     reportLabel: (name: string) => `Signaler la ligue ${name} à l'admin`,
     reporting: "…",
@@ -4538,6 +4542,7 @@ export const messages = {
       pseudo: "pseudo",
       league: "ligue",
       league_admin: "admin de la ligue",
+      official_league: "ligue officielle",
       reports: "signalements",
       hidden: "message du fil",
     } as Record<string, string>,
@@ -8900,6 +8905,9 @@ export const messages = {
       `${isPublic ? "Publique" : "Privée"}, ${n} ${n <= 1 ? "membre" : "membres"}`,
     idle: "Admin inactif",
     reported: "Signalée",
+    official: "Officielle",
+    /** The official league has no limit. */
+    officialMembers: (n: number) => `${n} ${n <= 1 ? "membre" : "membres"}`,
     removeMany: "Supprimer",
     removeTitle: (count: number, name?: string) =>
       name
@@ -8976,6 +8984,18 @@ export const messages = {
         none: "Personne à proposer : aucun autre membre n'est venu depuis 30 jours, ou il est suspendu. Tu peux clôturer la saison ou supprimer la ligue ci-dessous.",
         done: (pseudo: string) => `${pseudo} est admin de la ligue.`,
         undone: "Désignation annulée.",
+      },
+      /** The switch of a public league (#1327): one official league at a time. */
+      official: {
+        title: "Ligue officielle",
+        help: "Épinglée en tête de Découvrir avec un badge, sans limite de membres, ouverte même entamée (les points comptent dès l'arrivée). Une seule à la fois.",
+        asPlayer: "Voir comme un joueur dans Découvrir",
+        on: (former: string | null) =>
+          former
+            ? `C'est la ligue officielle. « ${former} » perd ce statut et garde ses membres.`
+            : "C'est la ligue officielle.",
+        off: "Ce n'est plus la ligue officielle. Ses membres restent.",
+        undone: "Changement annulé.",
       },
     },
     /** The two games, in the URL (#1213). */
@@ -9679,6 +9699,8 @@ export const messages = {
     LEAGUE_ADMIN_ACTIVE: "Rien à faire : l'admin de cette ligue est actif.",
     LEAGUE_HEIR_REFUSED:
       "Ce membre est suspendu ou ne vient plus depuis 30 jours. Choisis-en un autre.",
+    LEAGUE_OFFICIAL_REFUSED:
+      "Seule une ligue publique et non clôturée peut devenir la ligue officielle.",
     LEAGUE_OWNER_STAYS:
       "Le créateur ne se retire pas : il passe la main, ou supprime la ligue entière.",
     RANKING_UNAVAILABLE:

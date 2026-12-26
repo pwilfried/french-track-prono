@@ -151,6 +151,43 @@ export function leagueModerationContract(name: string, world: () => Promise<Mode
       expect(await w.admin.setAdmin(league.id, heir.userId)).toBe("has_admin");
     });
 
+    it("makes one public league official at a time, then none", async () => {
+      const w = await world();
+      const make = (isPublic: boolean) =>
+        w.creator.create(
+          `Podcast ${crypto.randomUUID().slice(0, 6)}`,
+          [w.competitionSlug],
+          isPublic,
+        );
+      const [first, second, hidden] = [await make(true), await make(true), await make(false)];
+      const officials = async () => {
+        const all = await w.admin.list();
+        return all === "not_admin" ? all : all.filter((l) => l.isOfficial).map((l) => l.id);
+      };
+
+      expect(await w.admin.setOfficial(first.id, true)).toMatchObject({ line: expect.any(String) });
+      expect(await w.admin.setOfficial(first.id, true)).toBe("unchanged");
+      expect(await officials()).toEqual([first.id]);
+      expect(await w.admin.setOfficial(hidden.id, true)).toBe("refused");
+      expect(await w.admin.setOfficial(crypto.randomUUID(), true)).toBe("unknown");
+
+      expect(await w.admin.setOfficial(second.id, true)).toEqual({
+        line: expect.any(String),
+        former: first.name,
+      });
+      expect(await officials()).toEqual([second.id]);
+      expect((await profileOf(w, second.id)).isOfficial).toBe(true);
+      expect((await profileOf(w, first.id)).isOfficial).toBe(false);
+      const discover = await w.reporter.listPublic();
+      expect(discover.filter((l) => l.isOfficial).map((l) => l.id)).toEqual([second.id]);
+
+      expect(await w.admin.setOfficial(second.id, false)).toEqual({
+        line: expect.any(String),
+        former: null,
+      });
+      expect(await officials()).toEqual([]);
+    });
+
     it("deletes a league", async () => {
       const w = await world();
       const league = await w.creator.create("À supprimer", [w.competitionSlug], true);
@@ -177,6 +214,7 @@ export function leagueModerationContract(name: string, world: () => Promise<Mode
       expect(await w.notAdmin.counting(league.id)).toBe("not_admin");
       expect(await w.notAdmin.profile(league.id)).toBe("not_admin");
       expect(await w.notAdmin.setAdmin(league.id, crypto.randomUUID())).toBe("not_admin");
+      expect(await w.notAdmin.setOfficial(league.id, true)).toBe("not_admin");
       expect(await w.notAdmin.dismissReports(league.id)).toBe("not_admin");
       expect(await w.notAdmin.rename(league.id, "Autre")).toBe("not_admin");
       expect(await w.notAdmin.remove(league.id)).toBe("not_admin");

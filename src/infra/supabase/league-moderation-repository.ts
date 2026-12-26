@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
-import type { LeagueModerationRepository } from "@/application/league-moderation";
+import type { LeagueModerationRepository, OfficialChange } from "@/application/league-moderation";
 import { bibOf } from "@/domain/bib";
 
 import { leagueOf, type LeagueRow } from "./league-moment-repository";
@@ -63,6 +63,7 @@ export function createSupabaseLeagueModerationRepository(
           report_count: number;
           competitions: string[] | null;
           owner_idle: boolean;
+          is_official: boolean;
         }[]
       ).map((row) => ({
         id: row.league_id,
@@ -74,6 +75,7 @@ export function createSupabaseLeagueModerationRepository(
         reportCount: Number(row.report_count),
         competitions: row.competitions ?? [],
         ownerIdle: row.owner_idle,
+        isOfficial: row.is_official,
       }));
     },
 
@@ -138,6 +140,18 @@ export function createSupabaseLeagueModerationRepository(
       if (error.code === "42501") return "not_admin";
       if (error.code === "FT135") return "has_admin";
       if (error.code === "FT136") return "refused";
+      if (error.code === "P0002" || error.code === "22P02") return "unknown";
+      return fail();
+    },
+
+    async setOfficial(leagueId, official) {
+      const { data, error } = await client.rpc("admin_set_official_league", {
+        p_league: leagueId,
+        p_official: official,
+      });
+      if (!error) return (data as OfficialChange | null) ?? "unchanged";
+      if (error.code === "42501") return "not_admin";
+      if (error.code === "FT137") return "refused";
       if (error.code === "P0002" || error.code === "22P02") return "unknown";
       return fail();
     },

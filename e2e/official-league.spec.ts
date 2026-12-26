@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
+import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
 test("a player joins the Ligue FrenchTrack from my leagues and finds it among them", async ({
@@ -27,6 +28,75 @@ test("a player joins the Ligue FrenchTrack from my leagues and finds it among th
   }
 });
 
+test("the admin moves the status of official league from one public league to another, and back", async ({
+  page,
+}) => {
+  // Two public leagues of its own, the first one official; the one in place gets it back at the end.
+  const inPlace = sql(`select id from leagues where is_official`);
+  const tag = Date.now().toString(36);
+  const [former, name] = [`Auditeurs ${tag}`, `Podcast ${tag}`];
+  const owner = sql(`with u as (
+      insert into auth.users (id, email)
+      values (gen_random_uuid(), 'e2e-switch-${tag}@example.test') returning id
+    )
+    insert into profiles (id, pseudo, age_confirmed_at)
+    select id, 'Nina ${tag}', now() from u returning id`);
+  const make = (league: string) => {
+    const id = sql(`insert into leagues (name, owner_id, is_public)
+      values ('${league}', '${owner}', true) returning id`);
+    sql(`insert into league_members (league_id, user_id, role)
+      values ('${id}', '${owner}', 'owner')`);
+    return id;
+  };
+  const [formerId, id] = [make(former), make(name)];
+  const official = () => sql(`select id from leagues where is_official`);
+  const moveTo = (league: string) => {
+    sql(`update leagues set is_official = false where is_official`);
+    if (league) sql(`update leagues set is_official = true where id = '${league}'`);
+  };
+  try {
+    moveTo(formerId);
+    const admin = newPlayer("switch");
+    await page.goto("/connexion?next=/classement");
+    await signUp(page, admin);
+    await page.waitForURL(/\/classement$/);
+    sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+    await passSecondFactor(page);
+
+    // One tap, and the former league loses the status.
+    await page.goto(`/admin/ligues/${id}`);
+    const control = page.getByRole("switch", { name: "Ligue officielle" });
+    const banner = (text: string) => page.getByRole("status").filter({ hasText: text });
+    await expect(control).not.toBeChecked();
+    await control.click();
+    await expect(banner(`« ${former} » perd ce statut`)).toBeVisible();
+    await expect(control).toBeChecked();
+    expect(official()).toBe(id);
+
+    // « Annuler » gives it back, another tap takes it again.
+    await page.getByRole("button", { name: "Annuler", exact: true }).click();
+    await expect(banner("Changement annulé.")).toBeVisible();
+    await expect(control).not.toBeChecked();
+    expect(official()).toBe(formerId);
+    await control.click();
+    await expect(control).toBeChecked();
+
+    // Pinned at the top of « Découvrir », and named in the list of the back-office.
+    await page.getByRole("link", { name: "Voir comme un joueur dans Découvrir" }).click();
+    await expect(page.getByRole("region", { name })).toContainText("Épinglée");
+    const row = page
+      .getByRole("list", { name: "Ligues" })
+      .getByRole("listitem")
+      .filter({ hasText: name });
+    await page.goto(`/admin/ligues?nom=${encodeURIComponent(name)}`);
+    await expect(row).toContainText("Officielle");
+  } finally {
+    sql(`delete from leagues where id in ('${formerId}', '${id}')`);
+    moveTo(inPlace);
+    sql(`delete from auth.users where id = '${owner}'`);
+  }
+});
+
 async function joinTheOfficialLeague(page: Page): Promise<void> {
   const player = newPlayer("official");
   await page.goto("/connexion?next=/ligues");
@@ -38,8 +108,11 @@ async function joinTheOfficialLeague(page: Page): Promise<void> {
 
   const block = page.getByRole("region", { name: "Ligue FrenchTrack" });
   await expect(block).toContainText("Officielle");
+  await expect(block).toContainText("Épinglée");
   await expect(block).toContainText("Ouverte à tous");
-  await block.getByRole("button", { name: "Rejoindre la Ligue FrenchTrack" }).click();
+  await block
+    .getByRole("button", { name: "Rejoindre la ligue officielle : Ligue FrenchTrack" })
+    .click();
   await page.waitForURL(/\/ligues\/[0-9a-f-]+(\?bienvenue=1)?$/);
 
   // Once in, it is one of my leagues, with its badge, and the block is gone.

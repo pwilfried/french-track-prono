@@ -12,6 +12,7 @@ import {
   removeLeagueMember,
   renameReportedLeague,
   setLeagueAdmin,
+  setOfficialLeague,
   type AdminLeague,
   type AdminLeagueProfile,
   type LeagueModerationRepository,
@@ -57,6 +58,7 @@ function repository(
     counting: async () => "unknown",
     profile: async () => profile(),
     setAdmin: async () => ({ line: "a1" }),
+    setOfficial: async () => "unchanged",
     dismissReports: async () => "done",
     removeMember: async () => "done",
     rename: async () => "done",
@@ -78,6 +80,7 @@ describe("league moderation", () => {
         reportCount: 3,
         competitions: ["Championnats d'Europe"],
         ownerIdle: false,
+        isOfficial: false,
       },
     ];
 
@@ -201,6 +204,20 @@ describe("league moderation", () => {
     expect(await codeOf(named("unknown"))).toBe("LEAGUE_MEMBER_UNKNOWN");
     expect(await codeOf(named("has_admin"))).toBe("LEAGUE_ADMIN_ACTIVE");
     expect(await codeOf(named("refused"))).toBe("LEAGUE_HEIR_REFUSED");
+  });
+
+  it("makes a league official and names the one that lost the status, or says why not", async () => {
+    const switched = (outcome: Awaited<ReturnType<LeagueModerationRepository["setOfficial"]>>) =>
+      setOfficialLeague({ moderation: repository({ setOfficial: async () => outcome }) }).execute({
+        leagueId: "l1",
+        official: true,
+      });
+    const change = { line: "a1", former: "Les Lièvres" };
+    expect(await switched(change)).toEqual(change);
+    expect(await switched("unchanged")).toBeNull();
+    expect(await codeOf(switched("not_admin"))).toBe("NOT_ADMIN");
+    expect(await codeOf(switched("unknown"))).toBe("LEAGUE_NOT_FOUND");
+    expect(await codeOf(switched("refused"))).toBe("LEAGUE_OFFICIAL_REFUSED");
   });
 
   it("dismisses the reports of a league", async () => {

@@ -25,6 +25,8 @@ export type AdminLeague = {
   competitions: string[];
   /** Its admin did nothing for 30 days (#1326); never for the official league. */
   ownerIdle: boolean;
+  /** The one official league (#553, #1327). */
+  isOfficial: boolean;
 };
 
 /** A member in the league's file: their points in that league, their rank, what they did lately. */
@@ -39,8 +41,10 @@ export type AdminLeagueMember = LeagueActivity & {
 };
 
 /** The league itself, at the top of its file (#1326). */
-type LeagueAbout = Pick<AdminLeague, "name" | "isPublic" | "createdAt" | "competitions"> & {
-  isOfficial: boolean;
+type LeagueAbout = Pick<
+  AdminLeague,
+  "name" | "isPublic" | "isOfficial" | "createdAt" | "competitions"
+> & {
   closed: boolean;
   /** How many players reported it and still wait. */
   reports: number;
@@ -68,6 +72,9 @@ export type AdminLeagueCounting = Omit<LeagueScope, "leagueId"> & {
   plays: LeagueJokerPlay[];
 };
 
+/** The change of the official league: `former`, the league that lost the status to this one. */
+export type OfficialChange = { line: string; former: string | null };
+
 /**
  * Port: the moderation of public leagues, by the admin. Real adapter = Supabase (the database
  * checks the admin and logs each action), fake = in memory.
@@ -84,6 +91,12 @@ export interface LeagueModerationRepository {
     leagueId: string,
     userId: string,
   ): Promise<{ line: string } | "not_admin" | "unknown" | "has_admin" | "refused">;
+  /** Makes it the only official league, or takes the status away. "unchanged": already so;
+   * "refused": a private or closed league. */
+  setOfficial(
+    leagueId: string,
+    official: boolean,
+  ): Promise<OfficialChange | "unchanged" | "not_admin" | "unknown" | "refused">;
   /** The reports were unfounded: clears them. */
   dismissReports(leagueId: string): Promise<"done" | "not_admin" | "unknown">;
   /** The owner is never removed: they hand over, or the admin deletes the league. */
@@ -182,6 +195,20 @@ export function setLeagueAdmin(ports: Ports) {
       if (outcome === "has_admin") throw new UseCaseError("LEAGUE_ADMIN_ACTIVE");
       if (outcome === "refused") throw new UseCaseError("LEAGUE_HEIR_REFUSED");
       return outcome;
+    },
+  };
+}
+
+/** Makes a public league the official one, the former one losing the status, or stops it (#1327). */
+export function setOfficialLeague(ports: Ports) {
+  return {
+    /** The change, for « Annuler »; null when the league was already so (a second tap). */
+    async execute(input: { leagueId: string; official: boolean }): Promise<OfficialChange | null> {
+      const outcome = await ports.moderation.setOfficial(input.leagueId, input.official);
+      if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (outcome === "unknown") throw new UseCaseError("LEAGUE_NOT_FOUND");
+      if (outcome === "refused") throw new UseCaseError("LEAGUE_OFFICIAL_REFUSED");
+      return outcome === "unchanged" ? null : outcome;
     },
   };
 }

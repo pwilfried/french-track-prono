@@ -30,7 +30,10 @@ function PlayerStatus({ player }: { player: PlayerRow }) {
       </span>
     );
   return (
-    <StatusDot label={player.suspended ? text.blocked : text.reported} urgent={!player.suspended} />
+    <StatusDot
+      label={player.suspended ? text.blocked : text.reported}
+      tone={player.suspended ? "neutral" : "urgent"}
+    />
   );
 }
 
