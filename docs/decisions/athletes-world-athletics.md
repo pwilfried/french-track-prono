@@ -79,7 +79,12 @@ Rien d'autre ne lit le site (pas de Firecrawl, pas de lecture ailleurs dans l'ap
 - Une requête toutes les 2 s au plus (`robots.txt` compris), en série ; `User-Agent` :
   `french-track-prono/1.0 (+https://github.com/pwilfried/french-track-prono; <adresse de contact>)`.
 - `robots.txt` lu en premier : une page qu'il interdit n'est jamais demandée.
-- 429 ou 403 : arrêt immédiat, sans nouvel essai ; toute autre erreur aussi. Un identifiant
+- Coupure réseau ou délai dépassé (30 s, lecture de la réponse comprise) : 2 nouveaux essais au
+  plus, après 10 s puis 30 s, toujours un à la fois ; ensuite le passage s'arrête (#2503 : une
+  seule coupure avait arrêté le passage du 25 déc. 2026 après 410 athlètes).
+- 429 ou 403 : arrêt immédiat, sans nouvel essai (World Athletics dit stop) ; toute autre erreur
+  HTTP aussi.
+- Un passage arrêté en erreur affiche le nombre de fiches lues avant l'arrêt. Un identifiant
   inconnu répond 200 sans athlète : « pas de fiche ». 10 pages de suite sans athlète arrêtent le
   passage (`WORLD_ATHLETICS_UNREADABLE` : le site a sans doute changé). Rien n'est jamais effacé.
 - Les athlètes déjà reliés passent en premier : une panne de Wikidata, lue ensuite pour relier les
