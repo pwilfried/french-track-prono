@@ -263,11 +263,13 @@ Quand tu pilotes la chaîne (session locale ou coordinateur, REX v0.43) :
 Quand tu tournes là-bas :
 
 - Travaille sur la branche donnée, dans le périmètre de l'issue. Avant de pousser :
-  `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Issue `zone:db` ou
-  `break-check`, ou PR qui touche `supabase/migrations/` ou `supabase/tests/` : une base Supabase locale, vide et
-  jetable, tourne sur le runner (#2221). Lance `npm run test:db` (pgTAP, contrôle SQL, adaptateurs ;
-  environ 4 min, donc avec un délai de 10 min) avant de pousser, et donne son résultat dans ton
-  résumé. Pendant que tu corriges, un seul fichier : `npm run test:db -- supabase/tests/x.test.sql`.
+  `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Une base Supabase
+  locale, vide et jetable, tourne sur le runner pour une issue ou une PR `zone:db`, `break-check`,
+  `feature` ou `zone:app`, et pour une PR qui touche `supabase/migrations/`, `supabase/tests/` ou
+  `e2e/` (`ci/agents/route.sh`, #2221, #2635) ; les autres runs n'en ont pas. Issue `zone:db` ou
+  `break-check`, ou PR qui touche `supabase/migrations/` ou `supabase/tests/` : lance
+  `npm run test:db` (pgTAP, contrôle SQL, adaptateurs ; environ 4 min, donc avec un délai de
+  10 min) avant de pousser, et donne son résultat dans ton résumé. Pendant que tu corriges, un seul fichier : `npm run test:db -- supabase/tests/x.test.sql`.
   Si la commande dit qu'il n'y a pas de base ici, la CI de la PR s'en charge ; écris ces tests
   quand même.
 - Tu ajoutes ou modifies un fichier e2e : lance-le avant de pousser,
