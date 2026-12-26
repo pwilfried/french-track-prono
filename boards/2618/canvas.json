@@ -1,0 +1,193 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-26T09:00:00Z"
+ },
+ "title": "Stories du back-office au style Jeu",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 1950,
+   "w": 390,
+   "h": 1130,
+   "title": "Les visuels de la soirée (sombre)",
+   "is_interactive": true
+  },
+  "MainClair.dc.html": {
+   "x": 0,
+   "y": 3210,
+   "w": 390,
+   "h": 1130,
+   "title": "Les visuels de la soirée (clair)",
+   "is_interactive": true
+  },
+  "Detail.dc.html": {
+   "x": 470,
+   "y": 1950,
+   "w": 390,
+   "h": 910,
+   "title": "Un visuel ouvert (sombre)",
+   "is_interactive": true
+  },
+  "DetailClair.dc.html": {
+   "x": 470,
+   "y": 3210,
+   "w": 390,
+   "h": 910,
+   "title": "Un visuel ouvert (clair)",
+   "is_interactive": true
+  },
+  "Attente.dc.html": {
+   "x": 940,
+   "y": 1950,
+   "w": 390,
+   "h": 1130,
+   "title": "Pendant la soirée, un seul prêt (sombre)",
+   "is_interactive": true
+  },
+  "AttenteClair.dc.html": {
+   "x": 940,
+   "y": 3210,
+   "w": 390,
+   "h": 1130,
+   "title": "Pendant la soirée, un seul prêt (clair)",
+   "is_interactive": true
+  },
+  "Verrou.dc.html": {
+   "x": 1410,
+   "y": 1950,
+   "w": 390,
+   "h": 1130,
+   "title": "Avant le verrou, rien à publier (sombre)",
+   "is_interactive": true
+  },
+  "VerrouClair.dc.html": {
+   "x": 1410,
+   "y": 3210,
+   "w": 390,
+   "h": 1130,
+   "title": "Avant le verrou, rien à publier (clair)",
+   "is_interactive": true
+  },
+  "Etroit.dc.html": {
+   "x": 1880,
+   "y": 1950,
+   "w": 320,
+   "h": 1050,
+   "title": "Écran étroit, 320 px",
+   "is_interactive": true
+  },
+  "Pronos.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 360,
+   "h": 640,
+   "title": "1. Après le verrou, avant la finale"
+  },
+  "PronosLong.dc.html": {
+   "x": 0,
+   "y": 960,
+   "w": 360,
+   "h": 640,
+   "title": "1. Noms longs, cas extrêmes"
+  },
+  "Resultat.dc.html": {
+   "x": 440,
+   "y": 0,
+   "w": 360,
+   "h": 640,
+   "title": "2. Après la finale"
+  },
+  "ResultatLong.dc.html": {
+   "x": 440,
+   "y": 960,
+   "w": 360,
+   "h": 640,
+   "title": "2. Noms longs, cas extrêmes"
+  },
+  "Defi.dc.html": {
+   "x": 880,
+   "y": 0,
+   "w": 360,
+   "h": 640,
+   "title": "3. Battez FrenchTrack"
+  },
+  "DefiLong.dc.html": {
+   "x": 880,
+   "y": 960,
+   "w": 360,
+   "h": 640,
+   "title": "3. Noms longs, cas extrêmes"
+  },
+  "Bilan.dc.html": {
+   "x": 1320,
+   "y": 0,
+   "w": 360,
+   "h": 640,
+   "title": "4. Fin de soirée"
+  },
+  "BilanLong.dc.html": {
+   "x": 1320,
+   "y": 960,
+   "w": 360,
+   "h": 640,
+   "title": "4. Noms longs, cas extrêmes"
+  },
+  "PronosSoir.dc.html": {
+   "x": 1760,
+   "y": 0,
+   "w": 360,
+   "h": 640,
+   "title": "1. Autre soirée, concours"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "MainClair.dc.html",
+  "Detail.dc.html",
+  "DetailClair.dc.html",
+  "Attente.dc.html",
+  "AttenteClair.dc.html",
+  "Verrou.dc.html",
+  "VerrouClair.dc.html",
+  "Etroit.dc.html",
+  "Pronos.dc.html",
+  "PronosLong.dc.html",
+  "Resultat.dc.html",
+  "ResultatLong.dc.html",
+  "Defi.dc.html",
+  "DefiLong.dc.html",
+  "Bilan.dc.html",
+  "BilanLong.dc.html",
+  "PronosSoir.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": -240,
+   "text": "Les quatre visuels à publier",
+   "kind": "title1",
+   "maxW": 1680
+  },
+  "t2": {
+   "x": 0,
+   "y": 720,
+   "text": "Les mêmes, avec des données extrêmes",
+   "kind": "title1",
+   "maxW": 1680
+  },
+  "t3": {
+   "x": 0,
+   "y": 1710,
+   "text": "La page Stories du back-office",
+   "kind": "title1",
+   "maxW": 1680
+  }
+ },
+ "designSystems": []
+}
