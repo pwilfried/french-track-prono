@@ -85,7 +85,9 @@ select set_eq(
     'athlete_participation(uuid)',
     'athlete_game_season()',
     -- The general Manager rules of the public « Comment jouer » page (#2105): no league, no player.
-    'public_manager_rules()'
+    'public_manager_rules()',
+    -- A device reports that a notification was opened (#2106): a single-use token, no identity.
+    'record_push_open(text)'
   ],
   'anon executes only the functions of the list');
 

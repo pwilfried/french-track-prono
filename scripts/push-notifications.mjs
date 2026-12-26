@@ -93,6 +93,8 @@ async function main() {
       markSent: (sent) => query(`select private.reminder_mark_sent(${literal(sent)}::jsonb)`),
       programDue: () => query("select * from private.program_due()"),
       markProgramSent: (sent) => query(`select private.program_mark_sent(${literal(sent)}::jsonb)`),
+      saveOpenTokens: (tokens) =>
+        query(`select private.admin_push_save_tokens(${literal(tokens)}::jsonb)`),
       markAdminPushFailed: (failed) =>
         query(`select private.admin_push_failed(${literal(failed)}::jsonb)`),
       forget: (endpoints) =>

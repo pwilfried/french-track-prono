@@ -841,7 +841,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 | Référentiel | `competitions`, `events` (dont `kind` et `sub_disciplines` des épreuves combinées), `athletes`, `entries` (liste de départ), `results`, `athlete_records` (PR, SB, WR, WB), `race_history_meetings` et `race_history_entries` (présences des meetings passés, sans marques), `athlete_race_adjustments`, `athlete_record_proposals` (RP/SB lus dans un PDF, à valider), `athlete_race_counts()` (fonction : courses par saison et niveau) ; niveau d'une compétition : `competitions.race_level` (v0.55, #1264 ; prix et règles : `docs/decisions/french-track-manager.md`) ; fiche d'une discipline pour un néophyte : `disciplines.description` et `disciplines.tip` (texte brut, 400 et 300 caractères au plus), `discipline_records` (records du monde et de France par sexe, avec leur date de mise à jour), écrits par un admin seulement (`admin_set_discipline_sheet`, `admin_set_discipline_record`) ; le schéma de l'épreuve est dessiné dans le code (`diagramOf`, `src/domain/discipline-sheet.ts`, v0.64, #1352) |
 | Jeu | `predictions`, `score_events`, `scoring_rules`, `scale_versions` (chaque valeur du barème enregistrée, #1309), `joker_cuts` (jokers coupés, #2378), `ranking_exclusions` et `podium_flag_dismissals` (#1316), `reactions`, `badges`, `user_badges` (niveau de badge gagné, #821), `trophies` et `trophy_settings` (trophées de saison et compte FrenchTrack du Témoin d'or, #822), `season_settings` (bascule de la saison d'athlé, lue par `season_of()`, #1225), `fun_facts` et `fun_fact_settings` (« Le saviez-vous ? », #766) |
 | Communauté (v0.19) | `league_moments`, `game_moments` (#1992), `manager_moments`, `moment_reactions`, `moment_reaction_reports`, `frenchtrack_picks`, `announcements`, `polls`, `poll_votes` |
-| Notifications | `push_subscriptions`, `reminder_settings`, `reminder_log`, `program_alerts` |
+| Notifications | `push_subscriptions`, `reminder_settings`, `reminder_log`, `program_alerts`, `admin_pushes`, `admin_push_tokens` et `push_open_misses` (#2106) |
 | Manager (v0.12 à v0.16) | `manager_rules`, `manager_leagues`, `manager_members`, `manager_competitions`, `manager_bids`, `manager_drafts`, `manager_rounds`, `manager_round_done`, `manager_awards`, `manager_round_bids`, `manager_lineups`, `manager_lineup_entries`, `manager_lineup_carry_overs`, `event_performances`, `manager_scores`, `manager_matchdays`, `manager_fixtures`, `manager_honours` (détail : `docs/decisions/french-track-manager.md`) |
 | Fonctions | `create_league()`, `add_league_family()`, `join_league()`, `leave_league()`, `remove_league_member()`, `rejoin_league()`, `regenerate_league_code()`, `transfer_league()`, `close_league()`, `reopen_league()`, `league_season_ranking()` (#1200, `docs/decisions/saison-athle.md`), `enforce_prediction_lock()` (trigger), `can_react()`, `delete_my_account()`, `raise_my_badge_levels()`, `event_consensus()`, `save_reminder_settings()`, `admin_replace_trophies()`, `set_prediction_leagues()`, `play_league_joker()`, `remove_league_joker()`, `league_spy_trend()`, `set_joker_active()`, `admin_cut_joker()`, `admin_cancel_joker_cut()`, `admin_finish_joker_cut()`, `admin_restore_joker()`, `admin_joker_cuts()`, `play_manager_joker()`, `remove_manager_joker()`, `coach_manager_lineup()`, `manager_joker_duel()` |
 | Pentathlon du championnat (v0.68) | `pentathlons` (ouverture, publication, verrou passé, classement calculé), `bonus_questions` (`correct_answers` : les bonnes réponses, plusieurs à égalité), `bonus_answers` (`points_awarded`) |
@@ -1408,6 +1408,16 @@ Paris, hors tests et envois annulés), contrôlée en base (`53400`, verrou cons
 demandes simultanées). L'envoi passe par la fonction Edge `push-notifications` (cron chaque minute) ;
 le workflow `push-notifications.yml` ne sert plus qu'à l'envoi à la main et au test vers les
 appareils du propriétaire : il reste, car la fonction Edge porte aussi les rappels et les points.
+
+Ouvertures d'un envoi libre (v0.71, #2106, `push_opens.sql`) : « Derniers envois » montre combien
+d'appareils ont ouvert la notification, un total par envoi, jamais qui. Chaque appareil reçoit un
+jeton tiré au hasard ; la base n'en garde que l'empreinte et le numéro de l'envoi
+(`admin_push_tokens`, sans joueur, appareil ni date), effacée dès qu'elle a servi ou 7 jours après
+l'envoi (tâche `cron-history-purge`). Au toucher, le service worker envoie le jeton à
+`/api/push-open`, dans le corps et sans le cookie de session, sans retarder l'ouverture de la page.
+`record_push_open()` est la seule fonction d'écriture ouverte à `anon` ; elle ne dit jamais si le
+jeton valait quelque chose. Limite de débit : après 300 appels refusés dans la minute, tous
+appelants confondus (aucune adresse gardée), plus rien n'est lu ni compté jusqu'à la suivante.
 
 Accueil en quatre blocs (v0.43, #1451) : après « Salut », « À jouer » (`NextActionCard`),
 « Toi et tes potes » (ma place dans une de mes ligues, la meilleure d'abord : `mainLeague` ; les

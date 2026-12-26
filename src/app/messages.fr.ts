@@ -3646,6 +3646,7 @@ export const messages = {
     historyTarget: { all: "Tous les joueurs", league: "Une ligue", competition: "Une compétition" },
     received: (n: number) => (n > 1 ? `${n} reçues` : `${n} reçue`),
     failed: (n: number) => (n > 1 ? `${n} ratées` : `${n} ratée`),
+    opened: (n: number) => (n > 1 ? `${n} ouvertes` : `${n} ouverte`),
   },
   adminCommunity: {
     tabsLabel: "Annonces, sondages et notifications",
@@ -8355,6 +8356,7 @@ export const messages = {
       "2026-12-26": [
         "Suspension : l'équipe peut t'avertir, ou suspendre ton compte 7 jours, 30 jours ou sans date de fin.",
         "Pendant une suspension, tu ne peux plus jouer ni rejoindre de ligue. Tu vois toujours le motif.",
+        "Notifications de l'équipe : on compte combien sont ouvertes, sans garder qui les a ouvertes.",
       ],
       "2026-12-06": [
         "Nouvelles conditions d'utilisation : les règles du jeu, des fils et du chambrage, noir sur blanc.",
@@ -10150,6 +10152,7 @@ export const messages = {
             "La date à laquelle tu as confirmé avoir 15 ans ou plus.",
             "La version des conditions d'utilisation et de cette politique que tu as acceptée, et quand : c'est la preuve de ton accord. Tu la vois dans Réglages › Compte › Mes consentements ; elle est effacée avec ton compte.",
             "Si tu actives les notifications : l'adresse d'envoi que ton navigateur nous donne pour cet appareil, supprimée dès que tu les désactives. Les notifications passent par le service de ton navigateur (Google, Apple ou Mozilla), qui les transmet chiffrées sans pouvoir les lire.",
+            "Quand tu ouvres une notification envoyée par l'équipe, on ajoute 1 au total des ouvertures de cet envoi. On ne garde pas qui l'a ouverte.",
           ],
         },
         {

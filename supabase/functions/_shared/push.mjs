@@ -1102,6 +1102,45 @@ async function sendOne(push, device, payload, ttl) {
   }
 }
 
+/** @param {Uint8Array} bytes */
+const hexOf = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+
+/**
+ * #2106: one random token per device of each free send of the admin, reported by the device when
+ * the notification is opened. The database only keeps its hash and the send, in the order of the
+ * hashes: nothing leads back to a player or a device. Kept before sending, as a notification can
+ * be opened at once. The count is a bonus: when the tokens cannot be kept, the sends leave without.
+ * @param {any[]} due
+ * @param {((tokens: { ref: string, hash: string }[]) => Promise<void>) | undefined} save
+ * @returns {Promise<Map<any, string[]>>} for each free send of `due`, the token of each device
+ */
+async function openTokensOf(due, save) {
+  /** @type {Map<any, string[]>} */
+  const tokens = new Map();
+  if (!save) return tokens;
+  const kept = [];
+  for (const notification of due) {
+    if (notification.kind !== "admin_push") continue;
+    /** @type {string[]} */
+    const own = [];
+    tokens.set(notification, own);
+    for (let i = 0; i < notification.devices.length; i += 1) {
+      const token = hexOf(crypto.getRandomValues(new Uint8Array(32)));
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+      own.push(token);
+      kept.push({ ref: notification.ref, hash: hexOf(new Uint8Array(digest)) });
+    }
+  }
+  if (!kept.length) return tokens;
+  try {
+    await save(kept.sort((a, b) => (a.hash < b.hash ? -1 : 1)));
+    return tokens;
+  } catch (error) {
+    console.error(`open tokens not kept: ${/** @type {{ code?: string }} */ (error)?.code ?? "error"}`);
+    return new Map();
+  }
+}
+
 /**
  * Sends what is due to every device of each player, then records it.
  * `push(device, payload, options)` sends one notification (web-push's sendNotification); it throws
@@ -1110,12 +1149,14 @@ async function sendOne(push, device, payload, ttl) {
  * @param {{ due: () => Promise<any[]>, markSent: (sent: any[]) => Promise<void>,
  *           programDue: () => Promise<any[]>, markProgramSent: (sent: any[]) => Promise<void>,
  *           forget: (endpoints: string[]) => Promise<void>,
+ *           saveOpenTokens?: (tokens: { ref: string, hash: string }[]) => Promise<void>,
  *           markAdminPushFailed?: (failed: { ref: string, failed: number }[]) => Promise<void> }} database
  * @param {(device: any, payload: string, options: any) => Promise<unknown>} push
  */
 export async function sendDue(database, push) {
   const due = await database.due();
   const programs = await database.programDue();
+  const openTokens = await openTokensOf(due, database.saveOpenTokens);
   /** @type {string[]} */
   const forgotten = [];
   /** Failed sends by kind and HTTP status (#527), in the order first met. */
@@ -1126,13 +1167,16 @@ export async function sendDue(database, push) {
   /**
    * @param {string} kind
    * @param {any[]} devices
-   * @param {string} payload
+   * @param {{ title: string, body: string, url: string, tag: string }} notification
    * @param {number} ttl in seconds
+   * @param {string[]} [tokens] the open token of each device, for a free send
    * @returns {Promise<number>} the devices that failed
    */
-  async function sendToDevices(kind, devices, payload, ttl) {
+  async function sendToDevices(kind, devices, notification, ttl, tokens = []) {
     let failedHere = 0;
-    for (const device of devices) {
+    for (const [i, device] of devices.entries()) {
+      // Without a token, `open` is undefined and left out of the JSON.
+      const payload = JSON.stringify({ ...notification, open: tokens[i] });
       const status = await sendOne(push, device, payload, ttl);
       if (status === "sent") continue;
       if (status === "gone") {
@@ -1156,8 +1200,9 @@ export async function sendDue(database, push) {
     const failedHere = await sendToDevices(
       notification.kind,
       notification.devices,
-      JSON.stringify(notificationOf(notification)),
+      notificationOf(notification),
       SHORT_LIVED.includes(notification.kind) ? 15 * 60 : 24 * 3600,
+      openTokens.get(notification),
     );
     if (notification.kind === "admin_push" && failedHere)
       adminFailures.push({ ref: notification.ref, failed: failedHere });
@@ -1166,7 +1211,7 @@ export async function sendDue(database, push) {
     await sendToDevices(
       "program",
       program.devices,
-      JSON.stringify(programNotificationOf(program)),
+      programNotificationOf(program),
       24 * 3600,
     );
   }

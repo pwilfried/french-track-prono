@@ -33,7 +33,8 @@ Deno.serve(async (request) => {
     env("VAPID_PRIVATE_KEY"),
   );
 
-  const sql = postgres(env("SUPABASE_DB_URL"), { max: 1, prepare: false });
+  // Two connections: the run's transaction, and the open tokens saved outside it.
+  const sql = postgres(env("SUPABASE_DB_URL"), { max: 2, prepare: false });
   const startedAt = new Date();
   /** A failed write of the run is logged, never fatal: the sends are done. */
   const record = async (result: "ok" | "failed", done: number, failed: number, summary: string | null) => {
@@ -60,6 +61,11 @@ Deno.serve(async (request) => {
           programDue: () => tx`select * from private.program_due()`,
           markProgramSent: async (sent) => {
             await tx`select private.program_mark_sent(${tx.json(sent)}::jsonb)`;
+          },
+          // Outside the run's transaction (`sql`, not `tx`): a device can report an opening while
+          // the run is still sending, so its token must already be committed (#2106).
+          saveOpenTokens: async (tokens) => {
+            await sql`select private.admin_push_save_tokens(${sql.json(tokens)}::jsonb)`;
           },
           markAdminPushFailed: async (failed) => {
             await tx`select private.admin_push_failed(${tx.json(failed)}::jsonb)`;
