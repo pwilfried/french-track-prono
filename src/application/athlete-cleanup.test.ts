@@ -72,6 +72,7 @@ function fakeAthletes(
     participation: no,
     pricingSeason: no,
     frozen: no,
+    priceEligible: no,
     applyPrices: no,
     applyProposedPrices: no,
     undoProposedPrices: no,

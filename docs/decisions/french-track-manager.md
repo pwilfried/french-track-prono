@@ -807,12 +807,21 @@ Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (
   calcul (niveau sur la courbe, participation et coefficient). Courbe et coefficients :
   règles Manager du back-office (`pricing.curve`, `pricing.participation`), validés (a > 0, b > 0,
   plafond entier > 0). L'écran Manager › Cotes du back-office (admins seulement) montre la courbe, puis chaque
-  athlète : cote actuelle, suggérée, écart et détail (Niveau, Participation), avec les puces
-  Toutes, Qui changent, Achetées figées et Sans marque (fiche à compléter). Son bouton
+  athlète : cote actuelle, suggérée, écart et détail (Niveau, Participation), avec un bouton « Filtres » :
+  Toutes, Qui changent, Achetées figées, Sans marque (fiche à compléter) et Sans grande course. Son bouton
   « Appliquer les n prix suggérés » (confirmation, `admin_apply_manager_prices`) écrit tous les
   prix en une fois, sauf ceux des athlètes achetés dans une ligue en cours (une de ses compétitions
   n'est pas finie, ou elle n'en a pas encore : `private.frozen_manager_athletes`, lue aussi par
   `admin_frozen_manager_athletes`), et laisse une ligne `apply_manager_prices` dans l'Historique.
+- **Athlètes sans grande course** (#2520, décision de Prince, déc. 2026) : un athlète qui n'a
+  couru ni `diamond_league`, ni `championship`, ni `tour_gold` (`france_elite` et `other` ne
+  suffisent pas), dans une saison passée ou en cours, ne reçoit aucun prix en lot : ni par
+  « Appliquer les prix suggérés » (`admin_apply_manager_prices`), ni par « Appliquer les prix
+  proposés » de la liste des athlètes (`admin_apply_proposed_prices`). Une seule règle en base,
+  `private.manager_price_eligible_athletes` : meetings passés, compétitions publiées du jeu où il
+  est engagé et corrections de l'admin. Sa première Ligue de diamant le rend éligible sans autre
+  action. L'écran Cotes le range à part (« Filtres » › Sans grande course). L'admin peut toujours
+  lui donner un prix à la main sur sa fiche ; ce prix reste. Le Manager express n'est pas concerné.
 - **Courses par athlète** (#1264, décisions de Prince du 29 nov. 2026) : un athlète rapporte à
   chaque compétition où il court, donc la fréquence compte. Chaque compétition a un niveau de
   course (`competitions.race_level` : `diamond_league`, `championship` — JO, Mondiaux, Europe,

@@ -25,6 +25,7 @@ import {
   listAthletes,
   changedPrices,
   listManagerPrices,
+  pricesInView,
   type ManagerPriceRow,
 } from "./list-athletes";
 import { setAthleteRecord } from "./set-athlete-record";
@@ -112,6 +113,10 @@ function repository(isAdmin = true) {
     frozen: async () => {
       if (!isAdmin) throw new UseCaseError("NOT_ADMIN");
       return [];
+    },
+    priceEligible: async () => {
+      if (!isAdmin) throw new UseCaseError("NOT_ADMIN");
+      return ["1", "2"];
     },
     applyProposedPrices: async () => "not_admin",
     undoProposedPrices: async () => "not_admin",
@@ -509,6 +514,20 @@ describe("applySuggestedPrices", () => {
     expect(priceOf("2")).toBeLessThan(priceOf("1"));
   });
 
+  it("sends no price for an athlete without a race that makes them eligible (#2520)", async () => {
+    const { athletes, calls } = catalogue();
+    athletes.priceEligible = async () => ["2"];
+
+    const result = await applySuggestedPrices({ athletes }).execute({
+      disciplines: [hundred],
+      pricing,
+      today: "2026-11-16",
+    });
+
+    expect(result.updated).toBe(0);
+    expect(calls).toEqual([["applyPrices", []]]);
+  });
+
   it("refuses a non-admin", async () => {
     const { athletes } = catalogue(false);
 
@@ -585,6 +604,22 @@ describe("listManagerPrices", () => {
     expect(calls).toEqual([]);
   });
 
+  it("suggests no price to an athlete who is not eligible, and keeps the one typed by hand (#2520)", async () => {
+    const { athletes } = catalogue();
+    athletes.priceEligible = async () => ["2"];
+
+    const rows = await listManagerPrices({ athletes }).execute({
+      disciplines: [hundred],
+      pricing,
+      today: "2026-11-16",
+    });
+
+    expect(rows.map((r) => [r.athleteId, r.eligible, r.suggestion, r.current])).toEqual([
+      ["1", false, null, 3],
+      ["2", true, null, 7],
+    ]);
+  });
+
   it("prices the list as the bulk apply does", async () => {
     const { athletes, calls } = catalogue();
     const input = { disciplines: [hundred], pricing, today: "2026-11-16" };
@@ -619,6 +654,7 @@ describe("changedPrices", () => {
     current: 10,
     suggestion: null,
     frozen: false,
+    eligible: true,
     ...over,
   });
   const suggestion = (price: number) =>
@@ -634,6 +670,25 @@ describe("changedPrices", () => {
     ];
 
     expect(changedPrices(rows).map((r) => r.athleteId)).toEqual(["up", "new"]);
+  });
+
+  it("shows the athletes who are not eligible in their own view only (#2520)", () => {
+    const rows = [
+      row({ athleteId: "same", suggestion: suggestion(10) }),
+      row({ athleteId: "up", suggestion: suggestion(12) }),
+      row({ athleteId: "kept", suggestion: suggestion(30), frozen: true }),
+      row({ athleteId: "no-mark" }),
+      row({ athleteId: "no-race", eligible: false }),
+      row({ athleteId: "no-race-bought", eligible: false, frozen: true }),
+    ];
+    const ids = (view: Parameters<typeof pricesInView>[1]) =>
+      pricesInView(rows, view).map((r) => r.athleteId);
+
+    expect(ids("all")).toEqual(["same", "up", "kept", "no-mark"]);
+    expect(ids("changing")).toEqual(["up"]);
+    expect(ids("frozen")).toEqual(["kept"]);
+    expect(ids("missing")).toEqual(["no-mark"]);
+    expect(ids("ineligible")).toEqual(["no-race", "no-race-bought"]);
   });
 });
 

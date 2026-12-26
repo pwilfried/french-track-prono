@@ -40,6 +40,7 @@ athleteAdminRepositoryContract("in-memory fake", async () => {
         readAt: "2026-12-14T03:00:00.000Z",
         settled: null,
       }),
+    addRace: async (level) => store.addRace("a1", level),
     proposeWorldAthleticsPage: async (page) =>
       store.proposeWorldAthleticsPage("a1", { ...page, countryCode: "USA" }),
   };
@@ -65,6 +66,13 @@ if (url && key) {
         sql(`insert into athlete_record_gaps
           (athlete_id, discipline, kind, source, mark, mark_value, record_date)
           values ('${athleteId}', '${gap.discipline}', 'pr', 'wikidata', '${gap.mark}', ${gap.value}, '${gap.date}')`);
+      },
+      addRace: async (level) => {
+        sql(`with meeting as (
+            insert into race_history_meetings (name, held_on, race_level, source_kind)
+            values ('Meeting ${slug} ${level}', '2025-06-01', '${level}', 'results') returning id)
+          insert into race_history_entries (meeting_id, athlete_id, event)
+          select id, '${athleteId}', '100m Women' from meeting`);
       },
       proposeWorldAthleticsPage: async (page) => {
         sql(`update athletes set world_athletics_status = 'to_review' where id = '${athleteId}'`);
