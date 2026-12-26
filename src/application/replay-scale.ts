@@ -46,7 +46,7 @@ export type ScaleReplay = {
 export function replayScale(ports: {
   competitions: Pick<CompetitionAdminRepository, "list">;
   points: Pick<PointsRepository, "competitionEvents" | "loadEvent">;
-  players: Pick<PlayerModerationRepository, "list">;
+  players: Pick<PlayerModerationRepository, "blockedIds">;
   trophies: Pick<TrophyRepository, "seasonFacts">;
   seasons: Pick<SeasonRepository, "cutover">;
 }) {
@@ -78,8 +78,8 @@ export function replayScale(ports: {
 
   return {
     async execute(input: { rules: ScoringRule[]; today: string }): Promise<ScaleReplay | null> {
-      const players = await ports.players.list();
-      if (players === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      const blocked = await ports.players.blockedIds();
+      if (blocked === "not_admin") throw new UseCaseError("NOT_ADMIN");
       // The league jokers are not replayed: « nothing changed » would be wrong for their values.
       if (!input.rules.every((r) => isScoringRule(r.key))) {
         throw new UseCaseError("SCORING_RULE_UNKNOWN");
@@ -101,7 +101,7 @@ export function replayScale(ports: {
       const season = competitionSeason(competition, await getSeasonCutover(ports).execute());
       const { exclusions = [] } = await ports.trophies.seasonFacts(season);
       const out = new Set([
-        ...players.filter((p) => p.blocked).map((p) => p.id),
+        ...blocked,
         ...exclusions.filter((x) => x.leagueId === null).map((x) => x.userId),
       ]);
       const ranking = (lines: ScoreLine[]) =>

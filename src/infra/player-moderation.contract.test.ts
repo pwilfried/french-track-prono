@@ -19,15 +19,18 @@ playerModerationContract("in-memory fake", async () => {
     admin: store.session({ isAdmin: true }),
     notAdmin: store.session({ isAdmin: false }),
     adminId: "admin",
-    async newPlayer(pseudo) {
+    async newPlayer(pseudo, email) {
       const id = crypto.randomUUID();
-      store.add({
-        id,
-        pseudo,
-        bib: { number: 8, color: "red" },
-        isAdmin: false,
-        joinedAt: new Date().toISOString(),
-      });
+      store.add(
+        {
+          id,
+          pseudo,
+          bib: { number: 8, color: "red" },
+          isAdmin: false,
+          joinedAt: new Date().toISOString(),
+        },
+        email,
+      );
       return id;
     },
     async joinLeague(playerId, name) {
@@ -48,11 +51,12 @@ if (url && key) {
       admin: createSupabasePlayerModerationRepository(admin.client),
       notAdmin: createSupabasePlayerModerationRepository(player.client),
       adminId: admin.userId,
-      async newPlayer(pseudo) {
+      async newPlayer(pseudo, email) {
         const other = await signedInPlayer(url, key);
         sql(
           `update profiles set pseudo = '${pseudo.replaceAll("'", "''")}' where id = '${other.userId}'`,
         );
+        if (email) sql(`update auth.users set email = '${email}' where id = '${other.userId}'`);
         return other.userId;
       },
       async joinLeague(playerId, name) {

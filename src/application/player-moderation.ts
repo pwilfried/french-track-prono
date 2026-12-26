@@ -1,10 +1,12 @@
+import { validateEmail } from "@/domain/auth";
 import type { Bib } from "@/domain/bib";
+import { PLAYERS_PAGE, type PlayerFilter } from "@/domain/player-search";
 import { validatePseudo } from "@/domain/profile";
 
 import { UseCaseError } from "./errors";
 
 /** A player as the admin sees them in the back-office « Joueurs » (#343). */
-export type ModeratedPlayer = {
+export type AdminPlayer = {
   id: string;
   pseudo: string;
   bib: Bib;
@@ -19,14 +21,29 @@ export type ModeratedPlayer = {
   leagues: number;
   /** ISO 8601: the latest sign-in, prediction or reaction. */
   lastActiveAt: string;
-  /** Reports received by the public leagues this player created. */
+  /** Reports that wait on the leagues this player created and on their reactions. */
   reports: number;
+  /** In the general ranking (#382); null for a blocked player or one without points. */
+  rank: number | null;
 };
 
-/** A player of the back-office list (#382), with their place in the general ranking. */
-export type AdminPlayer = ModeratedPlayer & {
-  /** Null for a blocked player or one without points: they are not in the ranking. */
-  rank: number | null;
+/** One page of the list (#1323) and how many players the search and filter find in all. */
+export type PlayerPage = { players: AdminPlayer[]; total: number };
+
+export type PlayerPageQuery = {
+  /** Words of the pseudo, in any order, without accents or case; empty: everyone. */
+  query: string;
+  filter: PlayerFilter;
+  offset: number;
+  limit: number;
+};
+
+/** How many players each filter keeps, and the figures at the top of the page (#1323). */
+export type PlayerCounts = Record<PlayerFilter, number> & {
+  /** Players active in the last 7 days. */
+  activeWeek: number;
+  /** Reported leagues and reactions that wait for the admin. */
+  toHandle: number;
 };
 
 /** One league of a player, with their rank in it (#382). */
@@ -37,8 +54,18 @@ export type PlayerLeague = { id: string; name: string; memberCount: number; rank
  * admin and logs each action), fake = in memory. An admin cannot be blocked or deleted.
  */
 export interface PlayerModerationRepository {
-  /** Every player, the newest first. Never the e-mail address. */
-  list(): Promise<ModeratedPlayer[] | "not_admin">;
+  /** One page of the players, the newest first. Never the e-mail address. */
+  list(query: PlayerPageQuery): Promise<PlayerPage | "not_admin">;
+  /** One player, as in the list; null when there is none. */
+  find(playerId: string): Promise<AdminPlayer | null | "not_admin">;
+  /**
+   * The id of the player with this exact address, whatever its case; null when there is none. The
+   * log keeps each search, never the address. A few searches a minute at most.
+   */
+  findIdByEmail(email: string): Promise<string | null | "not_admin" | "too_many">;
+  counts(): Promise<PlayerCounts | "not_admin">;
+  /** Every blocked player. */
+  blockedIds(): Promise<string[] | "not_admin">;
   /** The leagues of a player and their rank in each. */
   leaguesOf(playerId: string): Promise<PlayerLeague[] | "not_admin">;
   setBlocked(playerId: string, blocked: boolean): Promise<"done" | "not_admin" | "unknown">;
@@ -58,20 +85,57 @@ const check = (outcome: "done" | "not_admin" | "unknown") => {
   if (outcome === "unknown") throw new UseCaseError("PLAYER_UNKNOWN");
 };
 
-/** The back-office list: every player, with their rank among the players who have points. */
+/** One page of the back-office list (#1323): the search, the filter and the page run in the database. */
 export function listAdminPlayers(ports: Ports) {
   return {
-    async execute(): Promise<AdminPlayer[]> {
-      const players = await ports.players.list();
-      if (players === "not_admin") throw new UseCaseError("NOT_ADMIN");
-      const ranked = players.filter((p) => !p.blocked && p.points > 0).map((p) => p.points);
-      return players.map((player) => ({
-        ...player,
-        rank:
-          player.blocked || player.points <= 0
-            ? null
-            : 1 + ranked.filter((points) => points > player.points).length,
-      }));
+    async execute(input: Partial<PlayerPageQuery> = {}): Promise<PlayerPage> {
+      const page = await ports.players.list({
+        query: "",
+        filter: "all",
+        offset: 0,
+        limit: PLAYERS_PAGE,
+        ...input,
+      });
+      if (page === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      return page;
+    },
+  };
+}
+
+export function countAdminPlayers(ports: Ports) {
+  return {
+    async execute(): Promise<PlayerCounts> {
+      const counts = await ports.players.counts();
+      if (counts === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      return counts;
+    },
+  };
+}
+
+/** One player as in the list, read again after an action on them; null when they are gone. */
+export function getAdminPlayer(ports: Ports) {
+  return {
+    async execute(input: { playerId: string }): Promise<AdminPlayer | null> {
+      const player = await ports.players.find(input.playerId);
+      if (player === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      return player;
+    },
+  };
+}
+
+/**
+ * Finds the player who cannot sign in any more by their whole e-mail address (#1323). An address
+ * that cannot be one is refused before it is searched.
+ */
+export function findPlayerByEmail(ports: Ports) {
+  return {
+    async execute(input: { email: string }): Promise<AdminPlayer | null> {
+      const email = validateEmail(input.email);
+      if (!email.ok) throw new UseCaseError(email.code);
+      const playerId = await ports.players.findIdByEmail(email.email);
+      if (playerId === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      if (playerId === "too_many") throw new UseCaseError("EMAIL_SEARCH_LIMIT");
+      return playerId === null ? null : getAdminPlayer(ports).execute({ playerId });
     },
   };
 }

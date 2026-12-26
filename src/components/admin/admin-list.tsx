@@ -20,6 +20,10 @@ export type ListColumn<T> = {
   numeric?: boolean;
   /** Left out of the mobile cards (the first column is the card title). */
   hideOnCard?: boolean;
+  /** What the mobile card says when it is not the cell of the table. */
+  card?: (item: T) => ReactNode;
+  /** On the right of the mobile card (the points, a status). */
+  cardSide?: boolean;
 };
 
 export type ListFilter<T> = { key: string; label: string; test: (item: T) => boolean };
@@ -61,9 +65,14 @@ export type AdminListProps<T> = {
   /** The name read by screen readers on the checkbox and the open button. */
   getLabel: (item: T) => string;
   columns: ListColumn<T>[];
+  /**
+   * A list searched, filtered and paged by the server (#1323): `items` are shown as they come, all
+   * of them, below the page's own search bar and above its « Voir plus » (`footer`).
+   */
+  remote?: { footer: ReactNode };
   /** Searched text of a row; compared without accents or case. */
-  searchText: (item: T) => string;
-  searchLabel: string;
+  searchText?: (item: T) => string;
+  searchLabel?: string;
   searchPlaceholder?: string;
   filters?: ListFilter<T>[];
   /** The chip active on opening; none (every row) when left out. */
@@ -92,9 +101,10 @@ export function AdminList<T>(props: AdminListProps<T>) {
     filters = [],
     selects = [],
     bulkActions = [],
-    pageSize = 25,
+    remote,
     status = "ready",
   } = props;
+  const pageSize = remote ? Math.max(items.length, 1) : (props.pageSize ?? 25);
   const [query, setQuery] = useState("");
   // Without a default filter the list opens on every row, never on the first chip (#508).
   const [filterKey, setFilterKey] = useState<string | null>(props.defaultFilter ?? null);
@@ -116,7 +126,7 @@ export function AdminList<T>(props: AdminListProps<T>) {
     () =>
       viewList(items, {
         query,
-        matches: (item, q) => matchesWords(props.searchText(item), q),
+        matches: (item, q) => matchesWords(props.searchText?.(item) ?? "", q),
         filter: (item) =>
           (!filter || filter.test(item)) &&
           selects.every((s) => !choices[s.key] || s.test(item, choices[s.key]!)),
@@ -193,75 +203,77 @@ export function AdminList<T>(props: AdminListProps<T>) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-3">
-        <label className="flex min-h-11 items-center gap-2 rounded-2xl border-2 border-border bg-card px-3.5 focus-within:border-brand">
-          <svg
-            aria-hidden="true"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            className="shrink-0 text-muted-foreground"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-3.5-3.5" />
-          </svg>
-          <span className="sr-only">{props.searchLabel}</span>
-          <input
-            type="search"
-            value={query}
-            placeholder={props.searchPlaceholder}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setPage(1);
-            }}
-            className="min-w-0 flex-1 bg-transparent outline-none"
-          />
-        </label>
-        {filters.length + selects.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <FilterChips
-              label={text.filters}
-              selected={filterKey ?? ""}
-              chips={filters.map((f) => ({
-                id: f.key,
-                label: f.label,
-                count: items.filter(f.test).length,
-              }))}
-              onSelect={(id) => {
-                setFilterKey(id === filterKey && filters.length > 1 ? null : id);
+      {!remote && (
+        <div className="flex flex-col gap-3">
+          <label className="flex min-h-11 items-center gap-2 rounded-2xl border-2 border-border bg-card px-3.5 focus-within:border-brand">
+            <svg
+              aria-hidden="true"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              className="shrink-0 text-muted-foreground"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <span className="sr-only">{props.searchLabel}</span>
+            <input
+              type="search"
+              value={query}
+              placeholder={props.searchPlaceholder}
+              onChange={(event) => {
+                setQuery(event.target.value);
                 setPage(1);
               }}
+              className="min-w-0 flex-1 bg-transparent outline-none"
             />
-            {selects.map((s) => (
-              <label key={s.key} className="inline-flex">
-                <span className="sr-only">{s.label}</span>
-                <select
-                  value={choices[s.key] ?? ""}
-                  onChange={(event) => {
-                    setChoices((current) => ({ ...current, [s.key]: event.target.value }));
-                    setPage(1);
-                  }}
-                  className={cn(
-                    "min-h-11 rounded-full border-2 bg-card px-3.5 text-sm font-semibold text-foreground",
-                    choices[s.key] ? "border-brand" : "border-border",
-                  )}
-                >
-                  <option value="">{s.all}</option>
-                  {s.options.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
-        )}
-      </div>
+          </label>
+          {filters.length + selects.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <FilterChips
+                label={text.filters}
+                selected={filterKey ?? ""}
+                chips={filters.map((f) => ({
+                  id: f.key,
+                  label: f.label,
+                  count: items.filter(f.test).length,
+                }))}
+                onSelect={(id) => {
+                  setFilterKey(id === filterKey && filters.length > 1 ? null : id);
+                  setPage(1);
+                }}
+              />
+              {selects.map((s) => (
+                <label key={s.key} className="inline-flex">
+                  <span className="sr-only">{s.label}</span>
+                  <select
+                    value={choices[s.key] ?? ""}
+                    onChange={(event) => {
+                      setChoices((current) => ({ ...current, [s.key]: event.target.value }));
+                      setPage(1);
+                    }}
+                    className={cn(
+                      "min-h-11 rounded-full border-2 bg-card px-3.5 text-sm font-semibold text-foreground",
+                      choices[s.key] ? "border-brand" : "border-border",
+                    )}
+                  >
+                    <option value="">{s.all}</option>
+                    {s.options.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {chosen.length > 0 && (
         <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-2xl bg-brand-ink px-4 py-2 text-brand-foreground dark:bg-brand">
@@ -453,43 +465,54 @@ export function AdminList<T>(props: AdminListProps<T>) {
                         )}
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                           {rest
-                            .filter((c) => !c.hideOnCard)
+                            .filter((c) => !c.hideOnCard && !c.cardSide)
                             .map((c) => (
-                              <span key={c.key}>{c.cell(item)}</span>
+                              <span key={c.key}>{(c.card ?? c.cell)(item)}</span>
                             ))}
                         </div>
                       </div>
+                      {rest
+                        .filter((c) => c.cardSide)
+                        .map((c) => (
+                          <span key={c.key} className="shrink-0 self-center text-sm">
+                            {(c.card ?? c.cell)(item)}
+                          </span>
+                        ))}
                     </li>
                   );
                 })}
               </ul>
 
-              <div className="mt-3 flex items-center justify-between gap-3 text-sm text-muted-foreground">
-                <span>{text.range(view.first, view.last, view.total)}</span>
-                {view.pageCount > 1 && (
-                  <span className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={view.page === 1}
-                      onClick={() => setPage(view.page - 1)}
-                      aria-label={text.previous}
-                      className="inline-flex size-11 items-center justify-center rounded-full font-bold disabled:opacity-40"
-                    >
-                      ‹
-                    </button>
-                    <span>{text.page(view.page, view.pageCount)}</span>
-                    <button
-                      type="button"
-                      disabled={view.page === view.pageCount}
-                      onClick={() => setPage(view.page + 1)}
-                      aria-label={text.next}
-                      className="inline-flex size-11 items-center justify-center rounded-full font-bold disabled:opacity-40"
-                    >
-                      ›
-                    </button>
-                  </span>
-                )}
-              </div>
+              {remote ? (
+                remote.footer
+              ) : (
+                <div className="mt-3 flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                  <span>{text.range(view.first, view.last, view.total)}</span>
+                  {view.pageCount > 1 && (
+                    <span className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={view.page === 1}
+                        onClick={() => setPage(view.page - 1)}
+                        aria-label={text.previous}
+                        className="inline-flex size-11 items-center justify-center rounded-full font-bold disabled:opacity-40"
+                      >
+                        ‹
+                      </button>
+                      <span>{text.page(view.page, view.pageCount)}</span>
+                      <button
+                        type="button"
+                        disabled={view.page === view.pageCount}
+                        onClick={() => setPage(view.page + 1)}
+                        aria-label={text.next}
+                        className="inline-flex size-11 items-center justify-center rounded-full font-bold disabled:opacity-40"
+                      >
+                        ›
+                      </button>
+                    </span>
+                  )}
+                </div>
+              )}
             </>
           )}
         </div>

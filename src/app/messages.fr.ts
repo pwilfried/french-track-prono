@@ -7,6 +7,7 @@ import type { ThresholdSense } from "@/domain/manager-bench";
 import { MANAGER_JOKER_EXAMPLE } from "@/domain/manager-jokers";
 import { seasonRounds } from "@/domain/manager-schedule";
 import type { ManagerFamily } from "@/domain/manager-rules";
+import type { PlayerFilter } from "@/domain/player-search";
 
 /** « 1er », « 2e »… */
 const ordinal = (rank: number) => (rank === 1 ? "1er" : `${rank}e`);
@@ -9031,21 +9032,40 @@ export const messages = {
   adminPlayers: {
     title: "Joueurs",
     subtitle:
-      "Bloqué, un joueur ne pronostique plus, ne rejoint plus de ligue et sort des classements. Chaque action est notée dans l'historique.",
-    summary: (total: number, active: number, blocked: number) =>
-      `${total} inscrits, ${active} actifs cette semaine, ${blocked} ${blocked <= 1 ? "bloqué" : "bloqués"}`,
+      "Suspendu, un joueur ne pronostique plus, ne rejoint plus de ligue et sort des classements. Chaque action est notée dans l'Historique.",
+    summary: (total: number, active: number) =>
+      `${total} ${total <= 1 ? "inscrit" : "inscrits"}, ${active} ${active <= 1 ? "actif" : "actifs"} cette semaine`,
+    toHandle: "Signalements à traiter",
+    toHandleHelp: "Ligues et réactions signalées par les joueurs.",
     listLabel: "Joueurs",
     searchLabel: "Chercher un joueur",
-    searchPlaceholder: "Pseudo",
+    searchPlaceholder: "Pseudo, ou e-mail complet",
+    /** Under the field as soon as an « @ » is typed (#1323). */
+    emailNote:
+      "Recherche par e-mail exact : seule une adresse complète trouve un compte. L'adresse ne s'affiche jamais, et la recherche est notée dans l'Historique.",
+    search: "Chercher cet e-mail",
+    searching: "Recherche en cours…",
     filter: {
       all: "Tous",
-      fresh: "Nouveaux",
+      reported: "Signalés",
+      blocked: "Suspendus",
+      fresh: "Nouveaux (7 jours)",
       idle: "Inactifs 30 j",
-      noPrediction: "Sans prono",
-      blocked: "Bloqués",
-    },
-    club: "Club",
-    clubAll: "Club : tous",
+      no_prediction: "Sans prono",
+    } satisfies Record<PlayerFilter, string>,
+    filters: "Filtres",
+    filtersActive: (filter: string) => `Filtres : ${filter}`,
+    /** What the list shows, above it. */
+    shown: (filter: string, query: string) =>
+      query ? `${filter}, pseudo avec « ${query} »` : `${filter}, du plus récent au plus ancien`,
+    foundByEmail: "Compte trouvé par e-mail exact",
+    noEmail:
+      "Aucun compte avec cette adresse exacte. Une adresse incomplète ne trouve rien, exprès.",
+    noPseudo: (query: string) => `Aucun pseudo ne contient « ${query} » avec ce filtre.`,
+    noPlayer: "Aucun joueur avec ce filtre.",
+    range: (shown: number, total: number) => `${shown} sur ${total}`,
+    more: (n: number) => `Voir ${n} de plus`,
+    loadingMore: "Chargement en cours…",
     column: {
       player: "Joueur",
       club: "Club",
@@ -9057,7 +9077,8 @@ export const messages = {
     },
     points: pts,
     predictions: (n: number) => `${n} ${n <= 1 ? "prono" : "pronos"}`,
-    blocked: "Bloqué",
+    blocked: "Suspendu",
+    reported: "Signalé",
     admin: "Admin",
     noClub: "Sans club",
     since: (date: string) => `Inscrit le ${date}`,
@@ -9070,13 +9091,11 @@ export const messages = {
     leaguesLoading: "Chargement des ligues…",
     reportsTitle: "Signalements",
     reports: (n: number) =>
-      n === 0
-        ? "Aucun"
-        : `${n} ${n <= 1 ? "signalement reçu" : "signalements reçus"} par ses ligues publiques`,
-    block: "Bloquer",
-    unblock: "Débloquer",
-    blockedCount: (n: number) => (n <= 1 ? "Joueur bloqué." : `${n} joueurs bloqués.`),
-    unblockedCount: (n: number) => (n <= 1 ? "Joueur débloqué." : `${n} joueurs débloqués.`),
+      n === 0 ? "Aucun" : `${n} ${n <= 1 ? "signalement reçu" : "signalements reçus"}`,
+    block: "Suspendre",
+    unblock: "Lever la suspension",
+    blockedCount: (n: number) => (n <= 1 ? "Joueur suspendu." : `${n} joueurs suspendus.`),
+    unblockedCount: (n: number) => (n <= 1 ? "Suspension levée." : `${n} suspensions levées.`),
     remove: "Supprimer…",
     removeMany: "Supprimer",
     removeTitle: (count: number, pseudo?: string) =>
@@ -9086,7 +9105,7 @@ export const messages = {
     removeBody: "Pronos, points et ligues créées partent avec le compte. C'est définitif.",
     removeSubmit: "Supprimer",
     removedCount: (n: number) => (n <= 1 ? "Compte supprimé." : `${n} comptes supprimés.`),
-    adminNote: "Un admin ne se bloque, ne se renomme ni ne se supprime.",
+    adminNote: "Un admin ne se suspend, ne se renomme ni ne se supprime.",
     renameTitle: "Pseudo",
     renameLabel: "Nouveau pseudo",
     renameHint: "Mêmes règles qu'à l'inscription. Le joueur en est prévenu dans l'appli.",
@@ -9211,6 +9230,8 @@ export const messages = {
     ACCOUNT_BLOCKED:
       "Ton compte est bloqué par l'équipe : tu ne peux plus pronostiquer ni rejoindre de ligue. Écris-nous pour en savoir plus.",
     PLAYER_UNKNOWN: "Ce joueur n'existe plus (ou c'est un admin).",
+    EMAIL_SEARCH_LIMIT:
+      "Tu as fait 10 recherches par e-mail en une minute. Attends un peu, puis réessaie.",
     PLAYERS_UNAVAILABLE:
       "La liste des joueurs est indisponible pour le moment. Réessaie dans un instant.",
     EMAIL_UNCHANGED: "C'est déjà ton adresse de connexion.",

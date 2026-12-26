@@ -5,17 +5,26 @@ import { revalidatePath } from "next/cache";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import {
   deletePlayer,
+  findPlayerByEmail,
+  getAdminPlayer,
   getPlayerLeagues,
+  listAdminPlayers,
   renamePlayer,
   setPlayerBlocked,
+  type AdminPlayer,
   type PlayerLeague,
+  type PlayerPageQuery,
 } from "@/application/player-moderation";
 import { createSupabasePlayerModerationRepository } from "@/infra";
 
 import { publicDataChanged } from "../../public-data";
 import { adminOnly } from "../guard";
+import { playerRow, type PlayerRow } from "./rows";
 
 export type PlayerListResult = { error?: ErrorCode; count?: number };
+
+/** The players to show, or why there are none to show. */
+export type PlayerSearchResult = { players: PlayerRow[]; total: number } | { error: ErrorCode };
 
 async function players() {
   const { client } = await adminOnly();
@@ -33,6 +42,42 @@ async function run(work: () => Promise<number>): Promise<PlayerListResult> {
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;
   }
+}
+
+async function search(
+  read: (ports: { players: Awaited<ReturnType<typeof players>> }) => Promise<{
+    players: AdminPlayer[];
+    total: number;
+  }>,
+): Promise<PlayerSearchResult> {
+  const ports = { players: await players() };
+  try {
+    const page = await read(ports);
+    return { players: page.players.map(playerRow), total: page.total };
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
+}
+
+const alone = (player: AdminPlayer | null) => ({
+  players: player ? [player] : [],
+  total: player ? 1 : 0,
+});
+
+/** A page of the list, searched and filtered in the database (#1323). */
+export async function searchPlayersAction(query: PlayerPageQuery): Promise<PlayerSearchResult> {
+  return search((ports) => listAdminPlayers(ports).execute(query));
+}
+
+/** A search by exact e-mail: an action, so that the address never shows in a URL. */
+export async function findPlayerByEmailAction(email: string): Promise<PlayerSearchResult> {
+  return search(async (ports) => alone(await findPlayerByEmail(ports).execute({ email })));
+}
+
+/** The player found by e-mail, read again after an action on them: not a new search. */
+export async function readPlayerAction(playerId: string): Promise<PlayerSearchResult> {
+  return search(async (ports) => alone(await getAdminPlayer(ports).execute({ playerId })));
 }
 
 export async function setBlockedAction(ids: string[], blocked: boolean): Promise<PlayerListResult> {

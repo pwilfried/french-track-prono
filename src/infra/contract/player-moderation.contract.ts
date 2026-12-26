@@ -1,22 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import type { PlayerModerationRepository } from "@/application/player-moderation";
+import type { PlayerFilter } from "@/domain/player-search";
 
 export type PlayerModerationWorld = {
   admin: PlayerModerationRepository;
   notAdmin: PlayerModerationRepository;
-  /** A new player with this pseudo; returns their id. */
-  newPlayer(pseudo: string): Promise<string>;
+  /** A new player with this pseudo, and this address if given; returns their id. */
+  newPlayer(pseudo: string, email?: string): Promise<string>;
   /** The id of an admin. */
   adminId: string;
   /** The player is alone in a new league with this name. */
   joinLeague(playerId: string, name: string): Promise<void>;
 };
 
-const byId = async (repository: PlayerModerationRepository, id: string) => {
-  const list = await repository.list();
-  return list === "not_admin" ? "not_admin" : (list.find((p) => p.id === id) ?? null);
-};
+const byId = (repository: PlayerModerationRepository, id: string) => repository.find(id);
 
 // Letters only, 16 per character: a digit becomes g to p (the old "x" for every digit made
 // "Zmxxxxxx" common enough for two tests of one run to collide).
@@ -50,6 +48,61 @@ export function playerModerationContract(
       });
       expect(found && found !== "not_admin" && Date.parse(found.lastActiveAt) > 0).toBe(true);
       expect(JSON.stringify(found)).not.toContain("@");
+    });
+
+    it("searches the pseudos a page at a time, the newest first", async () => {
+      const w = await world();
+      const t = tag();
+      const ids = [await w.newPlayer(`Éloïse ${t}`), await w.newPlayer(`Zoé ${t}`)];
+      const search = (query: string, offset = 0, limit = 30) =>
+        w.admin.list({ query, filter: "all", offset, limit });
+
+      const found = await search(t.toLowerCase());
+      expect(found).toMatchObject({ total: 2 });
+      expect(found !== "not_admin" && found.players.map((p) => p.id).sort()).toEqual(
+        [...ids].sort(),
+      );
+      expect(await search(`${t} eloise`)).toMatchObject({ players: [{ id: ids[0] }], total: 1 });
+      const second = await search(t, 1, 1);
+      expect(second).toMatchObject({ total: 2 });
+      expect(second !== "not_admin" && second.players).toEqual(
+        found !== "not_admin" && found.players.slice(1),
+      );
+      expect(await search(`${t} personne`)).toEqual({ players: [], total: 0 });
+    });
+
+    it("filters the players, and counts them", async () => {
+      const w = await world();
+      const t = tag();
+      const id = await w.newPlayer(`Filtre ${t}`);
+      const kept = async (filter: PlayerFilter) => {
+        const page = await w.admin.list({ query: t, filter, offset: 0, limit: 30 });
+        return page !== "not_admin" && page.players.some((p) => p.id === id);
+      };
+      expect(await kept("blocked")).toBe(false);
+      expect(await kept("idle")).toBe(false);
+      expect(await kept("reported")).toBe(false);
+      expect(await kept("fresh")).toBe(true);
+      expect(await kept("no_prediction")).toBe(true);
+
+      await w.admin.setBlocked(id, true);
+      expect(await kept("blocked")).toBe(true);
+      expect(await w.admin.blockedIds()).toContain(id);
+      const counts = await w.admin.counts();
+      if (counts === "not_admin") throw new Error("the admin is refused");
+      expect(counts.blocked).toBeGreaterThanOrEqual(1);
+      expect(counts.all).toBeGreaterThan(counts.blocked);
+    });
+
+    it("finds a player by their exact address only, ten times a minute", async () => {
+      const w = await world();
+      const t = tag().toLowerCase();
+      const id = await w.newPlayer(`Perdu ${t}`, `perdu.${t}@example.test`);
+
+      expect(await w.admin.findIdByEmail(`Perdu.${t}@EXAMPLE.test`)).toBe(id);
+      expect(await w.admin.findIdByEmail(`perdu.${t}@example`)).toBeNull();
+      for (let i = 2; i < 10; i++) await w.admin.findIdByEmail(`perdu.${t}@example.test`);
+      expect(await w.admin.findIdByEmail(`perdu.${t}@example.test`)).toBe("too_many");
     });
 
     it("gives the leagues of a player with their rank", async () => {
@@ -110,7 +163,13 @@ export function playerModerationContract(
     it("refuses a player who is not admin", async () => {
       const w = await world();
       const id = await w.newPlayer(`Cible ${tag()}`);
-      expect(await w.notAdmin.list()).toBe("not_admin");
+      expect(await w.notAdmin.list({ query: "", filter: "all", offset: 0, limit: 30 })).toBe(
+        "not_admin",
+      );
+      expect(await w.notAdmin.find(id)).toBe("not_admin");
+      expect(await w.notAdmin.findIdByEmail("cible@example.test")).toBe("not_admin");
+      expect(await w.notAdmin.counts()).toBe("not_admin");
+      expect(await w.notAdmin.blockedIds()).toBe("not_admin");
       expect(await w.notAdmin.leaguesOf(id)).toBe("not_admin");
       expect(await w.notAdmin.setBlocked(id, true)).toBe("not_admin");
       expect(await w.notAdmin.remove(id)).toBe("not_admin");

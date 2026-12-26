@@ -2,18 +2,28 @@ import { describe, expect, it } from "vitest";
 
 import { UseCaseError } from "./errors";
 import {
+  countAdminPlayers,
   deletePlayer,
+  findPlayerByEmail,
+  getAdminPlayer,
   getPlayerLeagues,
   listAdminPlayers,
   renamePlayer,
   setPlayerBlocked,
-  type ModeratedPlayer,
+  type AdminPlayer,
   type PlayerModerationRepository,
+  type PlayerPageQuery,
 } from "./player-moderation";
 
 // Application tests do not import the infra layer: a few lines of fake are enough here.
-function fakePlayers(isAdmin = true): PlayerModerationRepository & { all: ModeratedPlayer[] } {
-  const player = (id: string, pseudo: string, points: number): ModeratedPlayer => ({
+function fakePlayers(isAdmin = true): PlayerModerationRepository & {
+  all: AdminPlayer[];
+  /** What the list was asked. */
+  asked: PlayerPageQuery[];
+  /** The addresses searched. */
+  searched: string[];
+} {
+  const player = (id: string, pseudo: string, points: number): AdminPlayer => ({
     id,
     pseudo,
     bib: { number: 7, color: "blue" },
@@ -26,18 +36,44 @@ function fakePlayers(isAdmin = true): PlayerModerationRepository & { all: Modera
     leagues: 1,
     lastActiveAt: "2026-11-09T00:00:00.000Z",
     reports: 0,
+    rank: null,
   });
-  const all: ModeratedPlayer[] = [
+  const all: AdminPlayer[] = [
     player("p1", "Gazelle", 20),
     player("p2", "Guépard", 30),
     player("p3", "Haie", 20),
     player("p4", "Novice", 0),
   ];
   const find = (id: string) => all.find((p) => p.id === id);
+  const asked: PlayerPageQuery[] = [];
+  const searched: string[] = [];
   return {
     all,
-    async list() {
-      return isAdmin ? all.map((p) => ({ ...p })) : "not_admin";
+    asked,
+    searched,
+    async list(query) {
+      if (!isAdmin) return "not_admin";
+      asked.push(query);
+      return { players: all.slice(query.offset, query.offset + query.limit), total: all.length };
+    },
+    async find(id) {
+      return isAdmin ? (find(id) ?? null) : "not_admin";
+    },
+    async findIdByEmail(email) {
+      if (!isAdmin) return "not_admin";
+      if (searched.length >= 2) return "too_many";
+      searched.push(email);
+      return email === "gazelle@example.test" ? "p1" : null;
+    },
+    async counts() {
+      if (!isAdmin) return "not_admin";
+      return {
+        ...{ all: 4, reported: 0, blocked: 0, fresh: 0, idle: 0, no_prediction: 0 },
+        ...{ activeWeek: 4, toHandle: 0 },
+      };
+    },
+    async blockedIds() {
+      return isAdmin ? all.filter((p) => p.blocked).map((p) => p.id) : "not_admin";
     },
     async leaguesOf(id) {
       if (!isAdmin) return "not_admin";
@@ -70,25 +106,40 @@ function fakePlayers(isAdmin = true): PlayerModerationRepository & { all: Modera
 }
 
 describe("the admin moderates players", () => {
-  it("lists the players with their rank, ties sharing it, none without points", async () => {
-    // given four players, two of them level
+  it("opens the list on the first 30 players, then asks for what the admin searches", async () => {
     const players = fakePlayers();
-    // when the admin opens the list
-    const list = await listAdminPlayers({ players }).execute();
-    // then each has their place in the general ranking
-    expect(list.map((p) => [p.pseudo, p.rank])).toEqual([
-      ["Gazelle", 2],
-      ["Guépard", 1],
-      ["Haie", 2],
-      ["Novice", null],
+    // when the admin opens the list, then looks for a suspended « gaz » and asks for more
+    const first = await listAdminPlayers({ players }).execute();
+    await listAdminPlayers({ players }).execute({ query: "gaz", filter: "blocked", offset: 30 });
+    // then the repository is asked for that page only
+    expect(first.total).toBe(4);
+    expect(players.asked).toEqual([
+      { query: "", filter: "all", offset: 0, limit: 30 },
+      { query: "gaz", filter: "blocked", offset: 30, limit: 30 },
     ]);
   });
 
-  it("leaves a blocked player out of the ranking", async () => {
+  it("finds a player by their whole e-mail address, whatever its case", async () => {
     const players = fakePlayers();
-    await setPlayerBlocked({ players }).execute({ playerId: "p2", blocked: true });
-    const list = await listAdminPlayers({ players }).execute();
-    expect(list.map((p) => p.rank)).toEqual([1, null, 1, null]);
+    const found = await findPlayerByEmail({ players }).execute({ email: " Gazelle@Example.test " });
+    expect(found?.pseudo).toBe("Gazelle");
+    expect(await findPlayerByEmail({ players }).execute({ email: "a@example.test" })).toBeNull();
+  });
+
+  it("never searches an address that cannot be one", async () => {
+    const players = fakePlayers();
+    await expect(findPlayerByEmail({ players }).execute({ email: "gazelle@" })).rejects.toEqual(
+      new UseCaseError("EMAIL_INVALID"),
+    );
+    expect(players.searched).toEqual([]);
+  });
+
+  it("says when the admin searched too many addresses", async () => {
+    const players = fakePlayers();
+    const search = () => findPlayerByEmail({ players }).execute({ email: "a@example.test" });
+    await search();
+    await search();
+    await expect(search()).rejects.toEqual(new UseCaseError("EMAIL_SEARCH_LIMIT"));
   });
 
   it("gives the leagues of a player with their rank", async () => {
@@ -144,6 +195,15 @@ describe("the admin moderates players", () => {
     await expect(listAdminPlayers({ players }).execute()).rejects.toEqual(
       new UseCaseError("NOT_ADMIN"),
     );
+    await expect(countAdminPlayers({ players }).execute()).rejects.toEqual(
+      new UseCaseError("NOT_ADMIN"),
+    );
+    await expect(getAdminPlayer({ players }).execute({ playerId: "p1" })).rejects.toEqual(
+      new UseCaseError("NOT_ADMIN"),
+    );
+    await expect(
+      findPlayerByEmail({ players }).execute({ email: "gazelle@example.test" }),
+    ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
     await expect(
       setPlayerBlocked({ players }).execute({ playerId: "p1", blocked: true }),
     ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
