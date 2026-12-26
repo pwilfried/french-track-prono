@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { UseCaseError } from "@/application/errors";
 import type { BidOutcome, ManagerBidRepository } from "@/application/manager-bids";
 
+import { throwIfSuspended } from "./suspended-player";
+
 /**
  * The answers of place_manager_bid, withdraw_manager_bid, finish_manager_round and
  * close_my_manager_mercato (supabase/migrations, #422, #423, #1084, #1166; FT053 is the close's
@@ -125,6 +127,7 @@ export function createSupabaseManagerBids(client: SupabaseClient): ManagerBidRep
         p_amount: amount,
       });
       if (!error) return "placed";
+      throwIfSuspended(error);
       const refusal = refusals[error.code];
       if (refusal) return refusal;
       throw new UseCaseError("MANAGER_BIDS_UNAVAILABLE");
@@ -135,6 +138,7 @@ export function createSupabaseManagerBids(client: SupabaseClient): ManagerBidRep
         p_athlete: athleteId,
       });
       if (!error) return "withdrawn";
+      throwIfSuspended(error);
       const refusal = refusals[error.code];
       if (
         refusal === "not_member" ||
@@ -150,6 +154,7 @@ export function createSupabaseManagerBids(client: SupabaseClient): ManagerBidRep
     async finishRound(leagueId) {
       const { error } = await client.rpc("finish_manager_round", { p_league: leagueId });
       if (!error) return "finished";
+      throwIfSuspended(error);
       const refusal = refusals[error.code];
       if (
         refusal === "not_member" ||
@@ -164,6 +169,7 @@ export function createSupabaseManagerBids(client: SupabaseClient): ManagerBidRep
     async closeMine(leagueId) {
       const { error } = await client.rpc("close_my_manager_mercato", { p_league: leagueId });
       if (!error) return "closed";
+      throwIfSuspended(error);
       if (error.code === "FT053") return "team_not_compliant";
       const refusal = refusals[error.code];
       if (

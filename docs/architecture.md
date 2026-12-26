@@ -279,7 +279,7 @@ Conséquences :
   `club_ranking(compétitions, minimum)` rend une ligne par club. Avant, l'app additionnait une ligne
   par joueur et par finale, coupée sans rien dire à 20 000 lignes (visiteur) ou 1 000 (`max_rows`).
   Ces deux fonctions (`security definer`) ne rendent jamais d'identifiant de joueur ni de joueur
-  bloqué (#1357) ; un visiteur (`anon`, #573) n'a qu'elles : il ne lit ni `score_events` ni
+  suspendu sans fin, sauf dans une saison finie avant sa suspension (#1357, #2380) ; un visiteur (`anon`, #573) n'a qu'elles : il ne lit ni `score_events` ni
   `profiles`, qui portent les identifiants des comptes, et n'écrit rien. Dans les lignes rendues,
   `userId` vaut le pseudo (unique, casse comprise), et l'identifiant du lecteur sur sa propre ligne.
   Les ligues lisent encore les lignes de score avec la session du joueur
@@ -1277,8 +1277,8 @@ chaque filtre avec la même vue `private.player_filters` ; `admin_player_leagues
 retrouve un joueur par son adresse e-mail complète (`admin_find_player_by_email()` : correspondance exacte sans tenir
 compte de la casse, 10 recherches par minute et par admin, FT129 ; la fonction écrit elle-même la ligne `search_email`
 de l'Historique, avec le joueur trouvé et jamais l'adresse, et `admin_log_security_event()` refuse cette action),
-suspend (« Suspendre » à l'écran, `profiles.blocked_at` : plus de prono ni de ligue,
-FT014, et ses lignes ne sont plus lues par les autres joueurs) ou supprime un joueur
+avertit ou suspend (7 jours, 30 jours ou sans fin, avec un motif : `docs/decisions/profils.md`,
+« Avertir et suspendre », #2380) ou supprime un joueur
 (`private.delete_account()`, partagé avec « Supprimer mon compte »), et crée une discipline
 (`create_discipline()`). Un compte sans activité depuis 24 mois est supprimé après un e-mail de
 prévenance (workflow « Inactive accounts »). Épreuves et accueil suivent d'abord les compétitions
@@ -1872,6 +1872,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R26 | Vraie sélection (#2343) : un visiteur, un joueur, ou un admin sans second facteur, ouvre la page, publie ou crée un athlète ; l'admin publie avant le verrou, une liste vide, un athlète deux fois, un étranger, un relais, des points qui ne suivent pas les règles, un grand absent sélectionné ou que personne n'a choisi, une date avant le verrou ou à venir ; un joueur lit les tables ou un pourcentage avant le verrou ; des faux comptes gonflent les choix | refusés (42501, FT123, FT125, 22023, FT124) ; avant le verrou, même l'admin ne lit aucun pourcentage ; après, un joueur ne lit que les points de ses athlètes et le grand absent ; un joueur bloqué ne compte pas ; une vague ou une correction laisse une ligne d'Historique, la même publication ne change rien |
 | R27 | Classement de Ma sélection (#2344) : un visiteur lit le classement ; un joueur lit, par appel direct, le classement d'une ligue où il n'est pas (ou n'est plus), ou les choix d'un de ses membres ; il lit les choix d'un ami avant le verrou, ou d'un joueur hors de la ligue ; un joueur bloqué ou supprimé y figure ; un relais ou une série donne des points ; les points changent le général ou une ligue | refusés (42501) ou rien n'est donné ; le classement de tous ne donne ni compte ni athlète ; un bloqué, ou un exclu du général de la saison (#2504), n'y est pas, même pour lui-même, ni parmi les gagnants du trophée ; un exclu d'une ligue ne sort que du classement de cette ligue ; le général et les ligues ne bougent pas ; un résultat corrigé déplace le classement et le gagnant |
 | R28 | Carte des jeux du championnat sur l'accueil (#2345) : un visiteur ou un joueur bloqué la lit ; un joueur en tire les choix, les réponses ou la place d'un autre | rien pour le visiteur ni le bloqué ; `home_championship_games` ne donne que les données du joueur connecté |
+| R29 | Joueur suspendu (#2380) : il pronostique, joue un joker, crée ou rejoint une ligue, enchérit, aligne, invite, réagit, envoie une idée, signale, par l'écran ou par appel direct ; un joueur ou un visiteur suspend, lève, lit le motif d'un autre ou demande qui est suspendu ; l'admin suspend deux fois, sans motif, sans durée, ou suspend un admin | FT014 pour tout ce qui se joue (`private.refuse_suspended_player`), même juste avant la fin ; 42501 pour les droits ; FT130, 22023, P0002 pour l'admin ; à l'heure de fin, tout rouvre sans tâche |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { UseCaseError } from "@/application/errors";
 import type { ReactionRepository } from "@/application/react";
 
+import { throwIfSuspended } from "./suspended-player";
+
 // Row level security refuses the row (own prediction, not locked yet); an unknown prediction
 // breaks the foreign key.
 const REFUSED = new Set(["42501", "23503"]);
@@ -27,6 +29,7 @@ export function createSupabaseReactionRepository(client: SupabaseClient): Reacti
           { onConflict: "prediction_id,user_id" },
         );
       if (!error) return "done";
+      throwIfSuspended(error);
       if (REFUSED.has(error.code)) return "refused";
       return fail();
     },

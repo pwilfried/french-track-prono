@@ -51,6 +51,9 @@ begin
         age_confirmed_at = coalesce(profiles.age_confirmed_at, now()),
         blocked_at = null,
         inactivity_warned_at = null;
+  -- As blocked_at: an admin is never suspended (#2380).
+  update player_sanctions set lifted_at = now()
+  where user_id = v_id and kind = 'suspension' and lifted_at is null;
   -- The owner of the admin team (#1297): this account, and no other.
   update profiles set is_owner = false where is_owner and id <> v_id;
   update profiles set is_owner = true where id = v_id and not is_owner;

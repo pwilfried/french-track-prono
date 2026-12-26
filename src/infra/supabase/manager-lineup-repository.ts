@@ -5,6 +5,7 @@ import type { LineupSaveOutcome, ManagerLineupRepository } from "@/application/m
 import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
 
 import { toMarkRange, type MarkRangeRow } from "./mark-range-row";
+import { throwIfSuspended } from "./suspended-player";
 
 /** The answers of save_manager_lineup (supabase/migrations, #427, #1032). */
 const refusals: Record<string, Exclude<LineupSaveOutcome, "saved">> = {
@@ -120,6 +121,7 @@ export function createSupabaseManagerLineups(client: SupabaseClient): ManagerLin
         },
       });
       if (!error) return "saved";
+      throwIfSuspended(error);
       const refusal = refusals[error.code];
       if (refusal) return refusal;
       throw new UseCaseError("LINEUPS_UNAVAILABLE");

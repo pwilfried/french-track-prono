@@ -18,9 +18,10 @@ select is_empty(
 insert into auth.users (id, email) values
   ('b1b10000-0000-0000-0000-000000000001', 'player@example.test'),
   ('b1b10000-0000-0000-0000-000000000002', 'blocked@example.test');
+-- Blocked before the season of the points: a finished season keeps a player blocked later (#2380).
 insert into profiles (id, pseudo, age_confirmed_at, blocked_at) values
   ('b1b10000-0000-0000-0000-000000000001', 'Joueur', now(), null),
-  ('b1b10000-0000-0000-0000-000000000002', 'Bloqué', now(), now());
+  ('b1b10000-0000-0000-0000-000000000002', 'Bloqué', now(), '2026-01-01');
 insert into score_events (user_id, competition_id, event_id, source, points, reason)
 select u.id, e.competition_id, e.id, 'prediction', 12, 'prediction'
 from (values ('b1b10000-0000-0000-0000-000000000001'::uuid),
@@ -54,8 +55,8 @@ select is(
   (select count(*) from score_events where user_id = 'b1b10000-0000-0000-0000-000000000001'),
   1::bigint, 'a player still reads the score lines of a player who is not blocked');
 
--- The trigger refusing a blocked player, and the league rankings, keep their tests in
--- player_moderation.test.sql: they now run through private.is_blocked.
+-- What a blocked player is refused is in player_sanctions.test.sql (#2380), the league rankings
+-- in player_moderation.test.sql.
 reset role;
 
 select * from finish();

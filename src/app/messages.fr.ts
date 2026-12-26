@@ -4445,6 +4445,14 @@ export const messages = {
       program_events: "épreuves créées depuis le PDF",
       announced_on: "date de l'annonce",
       next_on: "prochaine annonce",
+      suspension: "suspension",
+      warnings: "avertissements",
+    } as Record<string, string>,
+    /** How long the suspension of a player lasts (#2380), by its code in the log. */
+    suspension: {
+      "7_days": "7 jours",
+      "30_days": "30 jours",
+      for_good: "sans fin",
     } as Record<string, string>,
     /** Who a publication of the real selection brought in or took out (#2343). */
     selected: (names: string[], more: number) =>

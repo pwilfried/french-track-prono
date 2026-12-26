@@ -83,6 +83,7 @@ function valueOf(action: AdminAction, field: string, value: unknown): string {
     return messages.scale.value(field, value);
   }
   if (action.kind === "set_tolerance") return String(value).replace(".", ",");
+  if (field === "suspension") return text.suspension[String(value)] ?? String(value);
   if (typeof value === "number" || typeof value === "string") return String(value);
   return "";
 }

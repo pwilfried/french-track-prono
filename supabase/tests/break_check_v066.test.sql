@@ -151,7 +151,7 @@ select pg_temp.as_user('e2298000-0000-0000-0000-000000000002');
 select throws_ok(
   $$select save_express_team((select published from evening), jsonb_build_array(
       pg_temp.pick('z-100m', 4), pg_temp.pick('z-1500m', 4), pg_temp.pick('z-longueur', 4)))$$,
-  '42501', null, 'a blocked player cannot save a team');
+  'FT014', null, 'a blocked player cannot save a team');
 
 -- At the very second of the lock, the team no longer changes.
 reset role;

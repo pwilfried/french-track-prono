@@ -58,12 +58,39 @@ dans le code (`src/domain`) et en base.
 ## Ce que fait l'admin
 
 - **Chercher** un joueur par pseudo (back-office « Joueurs »).
-- **Bloquer** un compte : il ne pronostique plus, ne crée ni ne rejoint de ligue, et disparaît
-  du classement général et des classements de ligue tant qu'il est bloqué (l'admin, lui, voit
-  toujours ses lignes). Débloquer le rétablit.
+- **Avertir et suspendre** un joueur : voir la section suivante. Le bouton « Bloquer » actuel vaut
+  une suspension sans fin, au motif « Compte bloqué par l'équipe », en attendant la fiche (#1324).
 - **Supprimer** un compte, comme si le joueur le faisait lui-même.
 - L'admin ne renomme pas les pseudos. Chaque action est notée dans l'Historique.
-- Un admin ne peut être ni bloqué ni supprimé depuis le back-office.
+- Un admin ne peut être ni averti, ni suspendu, ni supprimé depuis le back-office.
+
+### Avertir et suspendre (#2380)
+
+- `admin_warn_player` (motif seul), `admin_suspend_player` (`7_days`, `30_days`, `for_good`) et
+  `admin_lift_suspension` ; motif de 1 à 200 caractères. Une seule suspension à la fois (FT130) :
+  pour l'allonger, on la lève d'abord.
+- **Un seul contrôle**, `private.is_suspended()`, qui compare la fin à l'heure de la base à chaque
+  écriture : aucune tâche planifiée. Il refuse avec FT014 (`ACCOUNT_BLOCKED` dans l'app), par le
+  déclencheur `private.refuse_suspended_player()` posé sur les tables où le joueur écrit. Une
+  nouvelle table où un joueur joue, réagit ou signale reçoit ce déclencheur (`refuse_suspended`) ;
+  une fonction qui a déjà ses propres contrôles appelle `private.is_suspended()`.
+- **Refusé** : pronos et leur comptage en ligue, jokers, ligue créée, rejointe ou retrouvée ;
+  Manager (ligue, enchère, brouillon, fin de tour, composition, joker, transfert express,
+  invitation, équipe reprise) ; Manager express, pentathlon, Ma sélection ; réactions, idées,
+  signalements.
+- **Reste ouvert** : lire, se déconnecter, supprimer son compte, son profil et ses rappels, quitter
+  une ligue, retirer une réaction, refuser une invitation, gérer une ligue qu'on a créée (les
+  autres attendent son mercato), répondre à un sondage, proposer un club.
+- **7 ou 30 jours** : points et places restent, les podiums posés avant comptent. **Sans fin** :
+  `profiles.blocked_at` suit la suspension, et `private.hidden_from_ranking()` sort le joueur des
+  classements de la saison en cours et des suivantes ; les saisons finies avant le gardent. Une
+  page de ligue ne montre plus du tout ce joueur, comme avant, saisons finies comprises.
+- **Motif** : dans `player_sanctions`, lue par le joueur et l'admin seulement (RLS), jamais dans
+  `profiles`. Le joueur lit ses sanctions par `my_sanctions()` et ferme le message par
+  `mark_my_sanction_read()` ; une suspension en cours reste « non lue », sa fin est à annoncer.
+- **Annuler** depuis l'Historique : un avertissement ou une suspension annulé est effacé de la
+  table, une levée annulée remet la suspension jusqu'à sa fin. L'Historique, lui, ne s'efface pas :
+  pas de donnée personnelle dans le motif.
 
 ## Livraison
 

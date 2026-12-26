@@ -11,6 +11,8 @@ import {
 } from "@/domain/league-families";
 import { isPredictionJoker } from "@/domain/league-jokers";
 
+import { throwIfSuspended } from "./suspended-player";
+
 type LeagueRow = {
   id: string;
   name: string;
@@ -62,7 +64,7 @@ const joinFailure = (code: string): JoinOutcome => {
   if (code === "54000") return { outcome: "full" };
   if (code === "FT032") return { outcome: "nothing_left" };
   if (code === "FT012") return { outcome: "too_many" };
-  if (code === "FT014") throw new UseCaseError("ACCOUNT_BLOCKED");
+  throwIfSuspended({ code });
   return fail();
 };
 
@@ -108,7 +110,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
       if (error?.code === "FT087") throw new UseCaseError("LEAGUE_JOKERS_INVALID");
       if (error?.code === "FT010") throw new UseCaseError("LEAGUE_NAME_BANNED");
       if (error?.code === "FT076") throw new UseCaseError("LEAGUE_NAME_INVALID");
-      if (error?.code === "FT014") throw new UseCaseError("ACCOUNT_BLOCKED");
+      throwIfSuspended(error);
       if (error?.code === "FT009") throw new UseCaseError("COMPETITION_FINISHED");
       if (error?.code === "FT030") throw new UseCaseError("LEAGUE_COMPETITION_REQUIRED");
       const row = (data as { league_id: string; invite_code: string }[] | null)?.[0];
@@ -333,6 +335,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
     async report(leagueId) {
       const { error } = await client.rpc("report_league", { p_league: leagueId });
       if (!error) return "reported";
+      throwIfSuspended(error);
       if (error.code === "P0002" || error.code === "22P02") return "unknown";
       if (error.code === "FT035") return "too_many";
       return fail();
