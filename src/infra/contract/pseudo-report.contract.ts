@@ -8,8 +8,8 @@ export type PseudoReportWorld = {
   playerPseudo: string;
   /** The pseudo of a third player, who reports nobody. */
   targetPseudo: string;
-  /** The third player takes another pseudo; returns it. */
-  renameTarget(): Promise<string>;
+  /** The third player takes another pseudo (a new one by default); returns it. */
+  renameTarget(pseudo?: string): Promise<string>;
   /** Many other players; returns their pseudos. */
   addPlayers(count: number): Promise<string[]>;
 };
@@ -34,6 +34,15 @@ export function pseudoReportContract(name: string, world: () => Promise<PseudoRe
       expect(await w.player.report(former, "offensive")).toBe("unknown");
       expect(await w.player.report(pseudo, "impersonation")).toBe("done");
       expect(await w.player.listMine()).toEqual([pseudo]);
+    });
+
+    it("keeps the report of a pseudo written otherwise since", async () => {
+      const w = await world();
+      await w.player.report(w.targetPseudo, "offensive");
+      const variant = await w.renameTarget(`${w.targetPseudo.toUpperCase()}.`);
+      expect(await w.player.listMine()).toEqual([variant]);
+      expect(await w.player.report(variant, "offensive")).toBe("done");
+      expect(await w.player.listMine()).toEqual([variant]);
     });
 
     it("refuses one's own pseudo and a pseudo nobody has", async () => {

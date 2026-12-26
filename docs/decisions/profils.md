@@ -132,6 +132,11 @@ dans le code (`src/domain`) et en base.
 - `report_pseudo()` : un signalement par joueur et par pseudo (`pseudo_reports`) ; un pseudo changé
   peut être signalé de nouveau, et les signalements de l'ancien n'attendent plus. Personne ne lit la
   table : l'admin voit combien de joueurs ont signalé et le motif le plus donné, jamais qui.
+- **Le même pseudo écrit autrement reste le même** (#2672) : majuscules, accents, espaces et
+  séparateurs ne comptent pas (`private.pseudo_key()`). Changer une majuscule ne vide donc pas la
+  file ; « Rien à reprocher », « Renommer et avertir » et « Annuler » valent pour toutes ces
+  variantes, et un joueur qui en a signalé deux compte une fois. Un pseudo sans lettre ni chiffre
+  n'est comparé qu'à lui-même, sans ses espaces.
 - **Aucune sanction automatique**, quel que soit le nombre : des amis pourraient s'unir contre un
   joueur. L'admin les traite dans la file des signalements (ci-dessous).
 - « Renommer et avertir » (`admin_replace_pseudo()`) donne « Joueur_ » suivi de chiffres et un

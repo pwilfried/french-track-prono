@@ -18,8 +18,7 @@ pseudoReportContract("in-memory fake", async () => {
     other: store.session("other"),
     playerPseudo: "Moi",
     targetPseudo,
-    async renameTarget() {
-      const pseudo = newPseudo();
+    async renameTarget(pseudo = newPseudo()) {
       store.setPseudo("target", pseudo);
       return pseudo;
     },
@@ -48,8 +47,7 @@ if (url && key) {
       other: createSupabasePseudoReportRepository(other.client),
       playerPseudo: pseudoOf(player.userId),
       targetPseudo: pseudoOf(target.userId),
-      async renameTarget() {
-        const pseudo = newPseudo();
+      async renameTarget(pseudo = newPseudo()) {
         sql(`update profiles set pseudo = '${pseudo}' where id = '${target.userId}'`);
         return pseudo;
       },
