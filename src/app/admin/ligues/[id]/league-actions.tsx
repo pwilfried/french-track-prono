@@ -142,23 +142,26 @@ export function LeagueMembers({ leagueId, members }: { leagueId: string; members
         {member.rank !== null && text.rank(member.rank)}
       </span>
       <Bib number={String(member.bib.number)} band={member.bib.color} size="sm" />
-      <Link
-        href={`/admin/joueurs/${member.id}`}
-        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center [overflow-wrap:anywhere]"
-      >
-        <span className="font-semibold">{member.pseudo}</span>
-        <span className="text-sm text-muted-foreground">{member.detail}</span>
-      </Link>
-      <span
-        className={cn(
-          "shrink-0",
-          member.rank === null
-            ? "max-w-20 text-right text-sm"
-            : "font-game text-lg font-bold tabular-nums text-gold-ink",
-        )}
-      >
-        {member.rank === null ? text.excluded : text.points(member.points)}
-      </span>
+      {/* Under 390 px the points go under the pseudo: beside it, they leave it 7 letters. */}
+      <div className="flex min-w-0 flex-1 flex-col min-[390px]:flex-row min-[390px]:items-center min-[390px]:gap-2">
+        <Link
+          href={`/admin/joueurs/${member.id}`}
+          className="flex min-h-11 min-w-0 flex-col justify-center [overflow-wrap:anywhere] min-[390px]:flex-1"
+        >
+          <span className="font-semibold">{member.pseudo}</span>
+          <span className="text-sm text-muted-foreground">{member.detail}</span>
+        </Link>
+        <span
+          className={cn(
+            "shrink-0",
+            member.rank === null
+              ? "text-sm min-[390px]:max-w-20 min-[390px]:text-right"
+              : "font-game text-lg font-bold tabular-nums text-gold-ink",
+          )}
+        >
+          {member.rank === null ? text.excluded : text.points(member.points)}
+        </span>
+      </div>
       {member.isAdmin ? (
         <span aria-hidden="true" className="w-11 shrink-0" />
       ) : (
