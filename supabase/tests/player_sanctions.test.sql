@@ -28,9 +28,11 @@ select pg_temp.p(n), (array['Admin2380', 'Sasha2380', 'Gina2380', 'Milo2380', 'E
        n in (1, 5)
 from generate_series(1, 5) n;
 
--- One competition of the season under way, one of the season before.
+-- One competition of the season under way, one of the season before. Today is the Paris date, as in
+-- private.is_open_to_leagues: late in the evening, the UTC date is already over there (#2689).
 insert into competitions (id, slug, name, starts_on, ends_on) values
-  (pg_temp.id('c1'), 'sanctions-now', 'Meeting du jour', current_date, current_date),
+  (pg_temp.id('c1'), 'sanctions-now', 'Meeting du jour',
+   (now() at time zone 'Europe/Paris')::date, (now() at time zone 'Europe/Paris')::date),
   (pg_temp.id('c2'), 'sanctions-before', 'Meeting passé', current_date - 370, current_date - 370);
 -- e1 and e3 are open, e2 has started.
 insert into events (id, competition_id, slug, discipline, gender, round, starts_at, lock_at)
