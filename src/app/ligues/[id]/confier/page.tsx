@@ -6,7 +6,7 @@ import { HandOverForm } from "@/components/leagues/league-forms";
 import { LeagueHero } from "@/components/leagues/league-hero";
 
 import { messages } from "../../../messages.fr";
-import { leaguePorts } from "../../data";
+import { leaguePorts, runsLeague } from "../../data";
 
 export default async function HandOverPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -19,8 +19,8 @@ export default async function HandOverPage({ params }: { params: Promise<{ id: s
     if (error instanceof UseCaseError) notFound();
     throw error;
   }
-  // Only the owner hands the league over.
-  if (found.league.ownerId !== ports.userId) redirect(`/ligues/${id}`);
+  // Only the owner hands the league over, the official one only as an admin (#2673).
+  if (!(await runsLeague(found.league, ports.userId))) redirect(`/ligues/${id}?onglet=membres`);
   // Only a member present can take the league over (#1202).
   const others = found.members.filter((m) => m.userId !== ports.userId && !m.leftAt);
 

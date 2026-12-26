@@ -302,6 +302,14 @@ describe("leaveLeague and handOverLeague", () => {
     );
   });
 
+  it("keeps the creator of the official league in it", async () => {
+    const leagues = repository({ leave: async () => "official" });
+
+    expect(await codeOf(leaveLeague({ leagues }).execute({ leagueId: "l1" }))).toBe(
+      "LEAGUE_OFFICIAL",
+    );
+  });
+
   it.each([
     ["not_owner", "NOT_LEAGUE_OWNER"],
     ["unknown_member", "LEAGUE_MEMBER_UNKNOWN"],
