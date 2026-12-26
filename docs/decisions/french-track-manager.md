@@ -176,8 +176,9 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   (`/manager/<id>/mercato?tour=<n>`, #1089) : un sélecteur des tours clos avec des offres, et
   pour le tour choisi (le premier par défaut) chaque athlète disputé avec toutes ses offres et le
   gagnant ; les athlètes sans offre n'y sont pas. Rien de plus n'est lisible pendant le mercato.
-- **Tours** : en durée « automatique », celle des règles French Track (au départ 48 h pour les
-  tours 1 et 2, 24 h ensuite) ; en durée « personnalisée », celle choisie par le créateur (#619).
+- **Tours** : en durée « automatique », celle des règles French Track (au départ 48 h pour le
+  1er tour, 24 h ensuite ; les ligues créées avant #2509 gardent leurs deux tours de 48 h) ; en
+  durée « personnalisée », celle choisie par le créateur (#619).
 - Clôture des tours (#423) : les tours s'enchaînent depuis `mercato_opened_at`, durées prises dans
   les règles de la ligue (`rounds`). Le job pg_cron `manager-rounds` lance
   `private.close_manager_rounds()` chaque minute (comme les notifications push, #1158) : pour

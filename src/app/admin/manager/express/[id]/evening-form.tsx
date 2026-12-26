@@ -70,11 +70,13 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
 
   const update = (index: number, change: (slot: Slot) => Slot) =>
     setSlots((all) => all.map((slot, i) => (i === index ? change(slot) : slot)));
-  // Another field or other credits: what was said of the last suggestion no longer holds.
-  const reshape = (index: number, change: (slot: Slot) => Slot) => {
+  // Other fields, events or athletes: what was said of the last suggestion no longer holds.
+  const reshape = (change: (all: Slot[]) => Slot[]) => {
     setSuggested(null);
-    update(index, change);
+    setSlots(change);
   };
+  const reshapeSlot = (index: number, change: (slot: Slot) => Slot) =>
+    reshape((all) => all.map((slot, i) => (i === index ? change(slot) : slot)));
 
   const chosen = slots.filter((s) => byId.has(s.eventId));
   const events = chosen.map((s) => ({
@@ -184,10 +186,7 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
               <button
                 type="button"
                 aria-label={t.removeEventLabel}
-                onClick={() => {
-                  setSuggested(null);
-                  setSlots((all) => all.slice(0, -1));
-                }}
+                onClick={() => reshape((all) => all.slice(0, -1))}
                 className="min-h-11 px-2 font-semibold underline underline-offset-4"
               >
                 {t.removeEvent}
@@ -197,10 +196,7 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
               <button
                 type="button"
                 aria-label={t.addEventLabel}
-                onClick={() => {
-                  setSuggested(null);
-                  setSlots((all) => [...all, { eventId: "", kept: [], prices: {} }]);
-                }}
+                onClick={() => reshape((all) => [...all, { eventId: "", kept: [], prices: {} }])}
                 className="min-h-11 px-2 font-semibold underline underline-offset-4"
               >
                 {t.addEvent}
@@ -242,7 +238,7 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
               <select
                 value={slot.eventId}
                 onChange={(e) =>
-                  reshape(index, () => ({ eventId: e.target.value, kept: [], prices: {} }))
+                  reshapeSlot(index, () => ({ eventId: e.target.value, kept: [], prices: {} }))
                 }
                 className="min-h-11 rounded-xl border-2 border-border bg-card px-2 text-base"
               >
@@ -280,7 +276,7 @@ export function EveningForm({ evening }: { evening: ExpressEvening }) {
                               checked={kept}
                               disabled={!kept && slot.kept.length >= maxKept}
                               onChange={() =>
-                                reshape(index, (s) => ({
+                                reshapeSlot(index, (s) => ({
                                   ...s,
                                   kept: kept
                                     ? s.kept.filter((id) => id !== a.athleteId)

@@ -17,6 +17,15 @@ propriétaire le 21 déc. 2026). Maquette validée par Prince le 22 déc. 2026 :
   au-delà, l'admin choisit librement. Les relais ne sont pas proposés.
 - Par épreuve, l'admin retient 5 ou 6 engagés (liste de départ de l'épreuve) et fixe chaque prix.
   Un brouillon peut rester incomplet ; on l'enregistre d'un bloc (`admin_save_express_evening`).
+- **Prix proposés** (#2513) : « Proposer les prix » remplit les prix des athlètes retenus, que
+  l'admin corrige avant d'enregistrer ; un prix déjà saisi est gardé, sauf « Le remplacer aussi ».
+  La force d'un athlète vient des cotes de l'épreuve quand elle en a (sans cote : celle d'« un
+  autre athlète »), sinon de sa SB, sinon de sa PB dégradée, sur la surface de la compétition puis
+  sur l'autre ; à défaut de SB sur ses records, celle de la liste de départ. Le prix moyen est
+  crédits ÷ nombre d'épreuves : le plus fort coûte 1,5 fois ce prix (arrondi au-dessus), le plus
+  faible la moitié (arrondi au-dessous), les autres sont répartis entre les deux, à égalité même
+  prix, dans les bornes d'un prix. Sans cote ni marque : prix à saisir. Règle pure :
+  `suggestExpressPrices` (`src/domain/express-price-suggestion.ts`).
 - **Publication** (`admin_publish_express_evening`) refusée, avec le premier motif trouvé : épreuves
   en nombre différent de celui de la soirée ou familles manquantes avec 3 épreuves (FT091), épreuve
   sans 5 à 6 athlètes avec un prix (FT092), première épreuve commencée (FT094), pas de vrai choix
