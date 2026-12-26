@@ -128,8 +128,11 @@ export interface LeagueRepository {
    * listed too, with `leftAt` (#1202): they keep their place in the ranking.
    */
   members(leagueId: string): Promise<LeagueMember[] | null>;
-  /** The member leaves; their row stays, with their points (#1202). */
-  leave(leagueId: string): Promise<"left" | "must_hand_over">;
+  /**
+   * The member leaves; their row stays, with their points (#1202). "official": the player who
+   * created the official league stays, since leaving it alone would delete it (#2673).
+   */
+  leave(leagueId: string): Promise<"left" | "must_hand_over" | "official">;
   /** The creator removes a member present, never themself (#1202): the points stay. */
   removeMember(
     leagueId: string,
@@ -349,6 +352,7 @@ export function leaveLeague(ports: Ports) {
     async execute(input: { leagueId: string }): Promise<void> {
       const outcome = await ports.leagues.leave(input.leagueId);
       if (outcome === "must_hand_over") throw new UseCaseError("LEAGUE_OWNER_MUST_HAND_OVER");
+      if (outcome === "official") throw new UseCaseError("LEAGUE_OFFICIAL");
     },
   };
 }

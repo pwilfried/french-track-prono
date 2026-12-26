@@ -103,6 +103,8 @@ export function createInMemoryLeagueStore(
     enter(league, me);
     return { outcome: "joined" as const, leagueId: league.id };
   };
+  /** The creator runs their league, except the official one (#2673). */
+  const runs = (league: Stored, me: string) => league.ownerId === me && league.id !== officialId;
   const newCode = () => {
     let code = "";
     for (let i = 0; i < INVITE_LENGTH; i += 1) {
@@ -318,6 +320,7 @@ export function createInMemoryLeagueStore(
           const league = leagues.get(leagueId);
           if (!league) return "left";
           if (league.ownerId === me) {
+            if (!runs(league, me)) return "official";
             if (league.members.length > 1) return "must_hand_over";
             leagues.delete(leagueId);
             return "left";
@@ -327,7 +330,7 @@ export function createInMemoryLeagueStore(
         },
         async removeMember(leagueId, userId) {
           const league = leagues.get(leagueId);
-          if (!league || league.ownerId !== me) return "not_owner";
+          if (!league || !runs(league, me)) return "not_owner";
           if (userId === me) return "owner";
           if (!league.members.includes(userId)) return "unknown_member";
           depart(league, userId, true);
@@ -335,13 +338,13 @@ export function createInMemoryLeagueStore(
         },
         async changeCode(leagueId) {
           const league = leagues.get(leagueId);
-          if (!league || league.ownerId !== me) return { outcome: "not_owner" };
+          if (!league || !runs(league, me)) return { outcome: "not_owner" };
           league.inviteCode = newCode();
           return { outcome: "changed", code: league.inviteCode };
         },
         async closeLeague(leagueId) {
           const league = leagues.get(leagueId);
-          if (!league || league.ownerId !== me) return "not_owner";
+          if (!league || !runs(league, me)) return "not_owner";
           if (competitions && league.competitionSlugs.some((s) => stateOf(s) === "locked")) {
             return "in_progress";
           }
@@ -350,7 +353,7 @@ export function createInMemoryLeagueStore(
         },
         async reopenLeague(leagueId) {
           const league = leagues.get(leagueId);
-          if (!league || league.ownerId !== me) return "not_owner";
+          if (!league || !runs(league, me)) return "not_owner";
           delete league.closedAt;
           return "reopened";
         },
@@ -373,7 +376,7 @@ export function createInMemoryLeagueStore(
         },
         async handOver(leagueId, newOwnerId) {
           const league = leagues.get(leagueId);
-          if (!league || league.ownerId !== me) return "not_owner";
+          if (!league || !runs(league, me)) return "not_owner";
           if (newOwnerId === me || !league.members.includes(newOwnerId)) return "unknown_member";
           league.ownerId = newOwnerId;
           return "done";

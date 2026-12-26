@@ -188,6 +188,32 @@ export function leagueModerationContract(name: string, world: () => Promise<Mode
       expect(await officials()).toEqual([]);
     });
 
+    it("lets a player run the league they created, except while it is official", async () => {
+      const w = await world();
+      const league = await w.creator.create(
+        `Auditeurs ${crypto.randomUUID().slice(0, 6)}`,
+        [w.competitionSlug],
+        true,
+      );
+      await w.reporter.joinPublic(league.id);
+      const ownerId = await ownerOf(w, league.id);
+      const member = (await profileOf(w, league.id)).activity.find((m) => m.userId !== ownerId)!;
+
+      await w.admin.setOfficial(league.id, true);
+      expect(await w.creator.removeMember(league.id, member.userId)).toBe("not_owner");
+      expect(await w.creator.handOver(league.id, member.userId)).toBe("not_owner");
+      expect(await w.creator.leave(league.id)).toBe("official");
+      expect(await w.creator.changeCode(league.id)).toEqual({ outcome: "not_owner" });
+      expect(await w.creator.closeLeague(league.id)).toBe("not_owner");
+      expect(await w.creator.reopenLeague(league.id)).toBe("not_owner");
+      expect(await w.reporter.leave(league.id)).toBe("left");
+      expect(await w.creator.leave(league.id)).toBe("official");
+
+      await w.admin.setOfficial(league.id, false);
+      expect(await w.creator.leave(league.id)).toBe("left");
+      expect(await w.admin.profile(league.id)).toBe("unknown");
+    });
+
     it("deletes a league", async () => {
       const w = await world();
       const league = await w.creator.create("À supprimer", [w.competitionSlug], true);
