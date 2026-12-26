@@ -17,12 +17,18 @@ const athletes = (event: string) =>
     athleteId: `${event}-${i}`,
     name: `${event} ${i}`,
     seasonBest: null,
+    odds: null,
+    outdoor: { sb: null, pb: null },
+    indoor: { sb: null, pb: null },
   }));
 const event = (eventId: string, discipline: string, family: DisciplineFamily, hour: number) => ({
   eventId,
   discipline,
   gender: "F" as const,
   family,
+  unit: "time" as const,
+  lowerIsBetter: true,
+  otherOdds: null,
   startsAt: `2030-08-13T${hour}:00:00.000Z`,
   entrants: athletes(eventId),
 });

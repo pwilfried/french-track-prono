@@ -32,9 +32,13 @@ test("the admin prepares a Manager express evening and publishes it", async ({ p
         insert into athletes (slug, name, country_code, gender)
         select 'express-e2e-${tag}-${e.key}-' || n, 'Express ${tag} ${e.key} ' || n, 'FRA', '${e.gender}'
         from generate_series(1, ${PRICES.length}) n
-        returning id
+        returning id, slug
       )
-      insert into entries (event_id, athlete_id) select '${eventId}', id from a`);
+      insert into entries (event_id, athlete_id, season_best)
+      select '${eventId}', id,
+             case when '${e.key}' = 'longueur' then
+               (array['6.80', '6.60', '6.40', '6.20'])[right(slug, 1)::int] end
+      from a`);
     return { eventId, names };
   });
   const admin = newPlayer("express");
@@ -75,6 +79,23 @@ test("the admin prepares a Manager express evening and publishes it", async ({ p
     await expect(page.locator("main").getByRole("status")).toHaveText("Enregistré.");
 
     await fill(2);
+    // The suggested prices (#2513): the season bests of the third event, its favourite first.
+    const jumpers = events[2]!.names;
+    for (const name of jumpers.slice(1))
+      await page.getByLabel(`Prix de ${name} (crédits)`).fill("");
+    await page.getByLabel(`Prix de ${jumpers[0]} (crédits)`).fill("16");
+    await page.getByRole("button", { name: "Proposer les prix" }).click();
+    const note = page.getByRole("status").filter({ hasText: "sans marque" });
+    await expect(note).toContainText("1 athlète sans marque");
+    // Typed prices are kept and said so; the empty ones are filled.
+    await expect(note).toContainText("1 prix déjà saisi, gardé");
+    await expect(page.getByLabel(`Prix de ${jumpers[0]} (crédits)`)).toHaveValue("16");
+    await page.getByRole("button", { name: "Le remplacer aussi" }).click();
+    for (const [n, price] of [15, 12, 8, 5].entries())
+      await expect(page.getByLabel(`Prix de ${jumpers[n]} (crédits)`)).toHaveValue(String(price));
+    await expect(page.getByLabel(`Prix de ${jumpers[4]} (crédits)`)).toHaveValue("");
+    await expect(page.getByText("Sans marque : prix à saisir")).toBeVisible();
+    await page.getByLabel(`Prix de ${jumpers[4]} (crédits)`).fill("4");
     await expect(page.getByText(/tiennent dans 30 crédits/)).toBeVisible();
     await expect(page.getByText("Le choix est ouvert, tu peux publier.")).toBeVisible();
     await page.getByRole("button", { name: "Publier la soirée" }).click();
