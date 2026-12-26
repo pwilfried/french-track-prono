@@ -6,7 +6,6 @@ import { DEFAULT_RULES } from "@/domain/scoring";
 import type { EventToScore } from "./compute-event-points";
 import type { CompetitionSummary } from "./create-competition";
 import { UseCaseError } from "./errors";
-import type { ModeratedPlayer } from "./player-moderation";
 import { replayScale } from "./replay-scale";
 import type { RankingExclusion } from "./trophies";
 
@@ -66,10 +65,7 @@ function world(
       },
     },
     players: {
-      list: async () =>
-        isAdmin
-          ? (options.blocked ?? []).map((id) => ({ id, blocked: true }) as ModeratedPlayer)
-          : "not_admin",
+      blockedIds: async () => (isAdmin ? (options.blocked ?? []) : "not_admin"),
     },
     trophies: {
       seasonFacts: async (season) => {

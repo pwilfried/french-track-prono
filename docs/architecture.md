@@ -1270,9 +1270,14 @@ recalcule rien ; les compétitions en cours gardent le leur (#1309), et
 programme, puis les scores Manager et les moments une fois ; relancer ne change rien. Annonces et sondages (v0.36,
 #1216) : « Prévenir les joueurs » (décoché par défaut) envoie une seule notification push, famille « FrenchTrack »
 (`reminder_settings.frenchtrack`, active par défaut), par annonce ou sondage, via le cron ; l'admin lit les
-résultats de chaque sondage (`listPollResults`, ouverts puis les 10 derniers terminés). Il voit la liste de tous les joueurs (v0.11, #382 :
-`admin_list_players()`, points, pronos, ligues, dernière activité, signalements reçus, jamais
-l'e-mail ; `admin_player_leagues()` donne le rang dans chaque ligue), bloque (`profiles.blocked_at` : plus de prono ni de ligue,
+résultats de chaque sondage (`listPollResults`, ouverts puis les 10 derniers terminés). Il voit la liste des joueurs (v0.11, #382 ;
+lue en base par pages de 30 depuis #1323 : `admin_list_players()` cherche dans le pseudo, filtre et donne points,
+rang, pronos, ligues, dernière activité, signalements en attente, jamais l'e-mail ; `admin_player_counts()` compte
+chaque filtre avec la même vue `private.player_filters` ; `admin_player_leagues()` donne le rang dans chaque ligue),
+retrouve un joueur par son adresse e-mail complète (`admin_find_player_by_email()` : correspondance exacte sans tenir
+compte de la casse, 10 recherches par minute et par admin, FT129 ; la fonction écrit elle-même la ligne `search_email`
+de l'Historique, avec le joueur trouvé et jamais l'adresse, et `admin_log_security_event()` refuse cette action),
+suspend (« Suspendre » à l'écran, `profiles.blocked_at` : plus de prono ni de ligue,
 FT014, et ses lignes ne sont plus lues par les autres joueurs) ou supprime un joueur
 (`private.delete_account()`, partagé avec « Supprimer mon compte »), et crée une discipline
 (`create_discipline()`). Un compte sans activité depuis 24 mois est supprimé après un e-mail de

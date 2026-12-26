@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import type { AdminPlayer, PlayerLeague } from "@/application/player-moderation";
+import type { PlayerCounts, PlayerLeague } from "@/application/player-moderation";
 import { messages } from "@/app/messages.fr";
 import { Bib } from "@/components/game/bib";
 import {
@@ -11,54 +11,62 @@ import {
   type ListColumn,
   type ListFeedback,
 } from "@/components/admin/admin-list";
+import { PlayerSearch } from "@/components/admin/player-search";
+import { isEmailSearch, PLAYERS_PAGE, type PlayerFilter } from "@/domain/player-search";
 import { PSEUDO_MAX_LENGTH, suggestedPseudo } from "@/domain/profile";
+import { reportError } from "@/lib/report-error";
 
 import {
   deletePlayersAction,
+  findPlayerByEmailAction,
   playerLeaguesAction,
+  readPlayerAction,
   renamePlayerAction,
+  searchPlayersAction,
   setBlockedAction,
   type PlayerListResult,
+  type PlayerSearchResult,
 } from "./actions";
+import type { PlayerRow } from "./rows";
 
 const text = messages.adminPlayers;
 
-export type PlayerRow = AdminPlayer & {
-  joinedLabel: string;
-  activityLabel: string;
-  isNew: boolean;
-  isIdle: boolean;
-};
-
-const feedback = (
-  result: PlayerListResult,
-  message: (count: number) => string,
-  undo?: () => Promise<unknown>,
-): ListFeedback =>
-  result.error
-    ? { error: messages.errors[result.error] }
-    : {
-        message: message(result.count ?? 0),
-        undo: undo ? async () => void (await undo()) : undefined,
-      };
+/** The pause in the typing after which a pseudo is searched. */
+const TYPING_MS = 250;
 
 const field =
   "min-h-11 min-w-0 rounded-xl border-2 border-border bg-background px-2.5 text-base focus-visible:border-primary focus-visible:outline-none";
+
+/** The points of a player or, in their place, what the admin should see first. */
+function PlayerStatus({ player }: { player: PlayerRow }) {
+  if (!player.blocked && player.reports === 0)
+    return (
+      <span className="font-game font-bold tabular-nums text-foreground">
+        {text.points(player.points)}
+      </span>
+    );
+  return (
+    <span
+      className={
+        player.blocked
+          ? "inline-flex items-center gap-1.5 font-semibold text-muted-foreground"
+          : "inline-flex items-center gap-1.5 font-semibold text-accent-text"
+      }
+    >
+      <span aria-hidden="true" className="size-2 rounded-full bg-current" />
+      {player.blocked ? text.blocked : text.reported}
+    </span>
+  );
+}
 
 const columns: ListColumn<PlayerRow>[] = [
   {
     key: "player",
     label: text.column.player,
-    sort: (a, b) => a.pseudo.localeCompare(b.pseudo, "fr"),
     cell: (p) => (
       <span className="inline-flex items-center gap-2">
         <Bib number={String(p.bib.number)} band={p.bib.color} size="sm" />
-        <span className="break-words">{p.pseudo}</span>
-        {p.blocked && (
-          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-bold text-accent-text">
-            {text.blocked}
-          </span>
-        )}
+        <span className="break-words [overflow-wrap:anywhere]">{p.pseudo}</span>
         {p.isAdmin && (
           <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand-ink">
             {text.admin}
@@ -72,14 +80,15 @@ const columns: ListColumn<PlayerRow>[] = [
     key: "points",
     label: text.column.points,
     numeric: true,
-    sort: (a, b) => a.points - b.points,
-    cell: (p) => text.points(p.points),
+    cell: (p) => <PlayerStatus player={p} />,
+    cardSide: true,
   },
   {
     key: "predictions",
     label: text.column.predictions,
     numeric: true,
     cell: (p) => text.predictions(p.predictions),
+    hideOnCard: true,
   },
   {
     key: "leagues",
@@ -91,87 +100,248 @@ const columns: ListColumn<PlayerRow>[] = [
   {
     key: "activity",
     label: text.column.activity,
-    sort: (a, b) => a.lastActiveAt.localeCompare(b.lastActiveAt),
     cell: (p) => p.activityLabel,
+    hideOnCard: true,
   },
   {
     key: "joined",
     label: text.column.joined,
-    sort: (a, b) => a.joinedAt.localeCompare(b.joinedAt),
     cell: (p) => p.joinedLabel,
-    hideOnCard: true,
+    card: (p) => text.since(p.joinedLabel),
   },
 ];
 
+type Page = { players: PlayerRow[]; total: number };
+
 /**
- * The back-office list of players (#382): filters, the player's sheet, block, rename (#1213) and
- * delete.
+ * What the list shows (#1323): each search, filter and page is read in the database. `page` is null
+ * while an e-mail address is typed: nothing is searched before it is sent.
  */
-export function PlayersAdmin({ players }: { players: PlayerRow[] }) {
-  const clubs = [...new Set(players.map((p) => p.club).filter((c): c is string => !!c))].sort(
-    (a, b) => a.localeCompare(b, "fr"),
-  );
+function usePlayerPages(initial: Page) {
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<PlayerFilter>("all");
+  const [page, setPage] = useState<Page | null>(initial);
+  const [busy, setBusy] = useState<"search" | "more" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const turn = useRef(0);
+  const timer = useRef<number | undefined>(undefined);
+  // An action or its « Annuler » ends later: it reads again what is on screen by then.
+  const latest = useRef({ query, filter, page });
+  useEffect(() => {
+    latest.current = { query, filter, page };
+  }, [query, filter, page]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  /** Shows an answer, unless something else was asked meanwhile. */
+  const show = async (
+    kind: "search" | "more",
+    read: () => Promise<PlayerSearchResult>,
+    merge: (next: Page) => Page = (next) => next,
+  ) => {
+    window.clearTimeout(timer.current);
+    const mine = ++turn.current;
+    setBusy(kind);
+    setError(null);
+    let result: PlayerSearchResult;
+    try {
+      result = await read();
+    } catch (failure) {
+      reportError(failure, "admin-players");
+      result = { error: "PLAYERS_UNAVAILABLE" };
+    }
+    if (mine !== turn.current) return;
+    setBusy(null);
+    if ("error" in result) setError(messages.errors[result.error]);
+    else setPage(merge(result));
+  };
+  const read = (wanted: string, by: PlayerFilter, limit = PLAYERS_PAGE) =>
+    show("search", () => searchPlayersAction({ query: wanted, filter: by, offset: 0, limit }));
+
+  return {
+    query,
+    filter,
+    page,
+    busy,
+    error,
+    type(next: string) {
+      setQuery(next);
+      window.clearTimeout(timer.current);
+      if (isEmailSearch(next)) {
+        turn.current++;
+        setBusy(null);
+        setError(null);
+        setPage(null);
+      } else {
+        timer.current = window.setTimeout(() => void read(next, filter), TYPING_MS);
+      }
+    },
+    submit() {
+      if (isEmailSearch(query)) void show("search", () => findPlayerByEmailAction(query));
+      else void read(query, filter);
+    },
+    pick(next: PlayerFilter) {
+      setFilter(next);
+      void read(query, next);
+    },
+    more() {
+      const seen = page?.players ?? [];
+      void show(
+        "more",
+        () => searchPlayersAction({ query, filter, offset: seen.length, limit: PLAYERS_PAGE }),
+        // A sign-up since the last page shifts the list: a player already shown is not repeated.
+        (next) => ({
+          players: [
+            ...seen,
+            ...next.players.filter((p) => !seen.some((already) => already.id === p.id)),
+          ],
+          total: next.total,
+        }),
+      );
+    },
+    /** After an action: the same lines again. A player found by e-mail is not searched again. */
+    async refresh() {
+      const now = latest.current;
+      if (!isEmailSearch(now.query)) {
+        await read(now.query, now.filter, Math.max(PLAYERS_PAGE, now.page?.players.length ?? 0));
+        return;
+      }
+      const found = now.page?.players[0];
+      if (found) await show("search", () => readPlayerAction(found.id));
+    },
+  };
+}
+
+function shownLabel(query: string, filter: PlayerFilter, page: Page | null): string | null {
+  if (isEmailSearch(query)) return page && page.total > 0 ? text.foundByEmail : null;
+  return text.shown(text.filter[filter], query.trim());
+}
+
+function emptyLabel(query: string): string {
+  if (isEmailSearch(query)) return text.noEmail;
+  return query.trim() ? text.noPseudo(query.trim()) : text.noPlayer;
+}
+
+/**
+ * The back-office list of players (#382, #1323): search, filters, the player's sheet, suspend,
+ * rename (#1213) and delete.
+ */
+export function PlayersAdmin({ initial, counts }: { initial: Page; counts: PlayerCounts }) {
+  const list = usePlayerPages(initial);
+  const players = list.page?.players ?? [];
+  const left = (list.page?.total ?? 0) - players.length;
   const notAdmin = (ids: string[]) =>
     ids.filter((id) => !players.find((p) => p.id === id)?.isAdmin);
+
+  /** Reads the list again, then says what the action did, with « Annuler » when it can be undone. */
+  const done = async (
+    result: PlayerListResult,
+    message: (count: number) => string,
+    undo?: () => Promise<PlayerListResult>,
+  ): Promise<ListFeedback> => {
+    await list.refresh();
+    if (result.error) return { error: messages.errors[result.error] };
+    return {
+      message: message(result.count ?? 0),
+      undo: undo
+        ? async () => {
+            const undone = await undo();
+            await list.refresh();
+            // The list says that the action failed.
+            if (undone.error) throw new Error(undone.error);
+          }
+        : undefined,
+    };
+  };
+
   return (
-    <AdminList
-      label={text.listLabel}
-      items={players}
-      getId={(p) => p.id}
-      getLabel={(p) => p.pseudo}
-      columns={columns}
-      searchText={(p) => p.pseudo}
-      searchLabel={text.searchLabel}
-      searchPlaceholder={text.searchPlaceholder}
-      filters={[
-        { key: "all", label: text.filter.all, test: () => true },
-        { key: "new", label: text.filter.fresh, test: (p) => p.isNew },
-        { key: "idle", label: text.filter.idle, test: (p) => p.isIdle },
-        { key: "none", label: text.filter.noPrediction, test: (p) => p.predictions === 0 },
-        { key: "blocked", label: text.filter.blocked, test: (p) => p.blocked },
-      ]}
-      defaultFilter="all"
-      selects={[
-        {
-          key: "club",
-          label: text.club,
-          all: text.clubAll,
-          options: clubs.map((c) => ({ value: c, label: c })),
-          test: (p, club) => p.club === club,
-        },
-      ]}
-      bulkActions={[
-        {
-          key: "block",
-          label: text.block,
-          run: async (ids) => {
-            const targets = notAdmin(ids);
-            return feedback(await setBlockedAction(targets, true), text.blockedCount, () =>
-              setBlockedAction(targets, false),
-            );
-          },
-        },
-        {
-          key: "delete",
-          label: text.removeMany,
-          danger: true,
-          confirm: (count) => ({
-            title: text.removeTitle(count),
-            body: text.removeBody,
-            submit: text.removeSubmit,
-          }),
-          run: async (ids) => feedback(await deletePlayersAction(notAdmin(ids)), text.removedCount),
-        },
-      ]}
-      renderDetail={(player, context) => (
-        <PlayerSheet key={player.id} player={player} context={context} />
+    <div className="flex flex-col gap-3">
+      <PlayerSearch
+        query={list.query}
+        filter={list.filter}
+        counts={counts}
+        busy={list.busy === "search"}
+        shown={shownLabel(list.query, list.filter, list.page)}
+        onQuery={list.type}
+        onSubmit={list.submit}
+        onFilter={list.pick}
+      />
+      {/* An address being typed: nothing to show yet. */}
+      {(list.page || list.error) && (
+        <AdminList
+          label={text.listLabel}
+          items={players}
+          getId={(p) => p.id}
+          getLabel={(p) => p.pseudo}
+          columns={columns}
+          remote={{
+            footer: (
+              <div className="mt-3 flex flex-col gap-2 text-sm text-muted-foreground">
+                {left > 0 && (
+                  <button
+                    type="button"
+                    disabled={list.busy !== null}
+                    onClick={list.more}
+                    className="min-h-12 rounded-xl border-2 border-border font-bold text-foreground disabled:opacity-60"
+                  >
+                    {list.busy === "more"
+                      ? text.loadingMore
+                      : text.more(Math.min(left, PLAYERS_PAGE))}
+                  </button>
+                )}
+                <p>{text.range(players.length, players.length + Math.max(left, 0))}</p>
+              </div>
+            ),
+          }}
+          status={list.error ? "error" : "ready"}
+          errorText={list.error ?? undefined}
+          emptyText={emptyLabel(list.query)}
+          bulkActions={[
+            {
+              key: "block",
+              label: text.block,
+              run: async (ids) => {
+                const targets = notAdmin(ids);
+                return done(await setBlockedAction(targets, true), text.blockedCount, () =>
+                  setBlockedAction(targets, false),
+                );
+              },
+            },
+            {
+              key: "delete",
+              label: text.removeMany,
+              danger: true,
+              confirm: (count) => ({
+                title: text.removeTitle(count),
+                body: text.removeBody,
+                submit: text.removeSubmit,
+              }),
+              run: async (ids) => done(await deletePlayersAction(notAdmin(ids)), text.removedCount),
+            },
+          ]}
+          renderDetail={(player, context) => (
+            <PlayerSheet key={player.id} player={player} context={context} done={done} />
+          )}
+        />
       )}
-      pageSize={25}
-    />
+    </div>
   );
 }
 
-function PlayerSheet({ player, context }: { player: PlayerRow; context: DetailContext }) {
+type Done = (
+  result: PlayerListResult,
+  message: (count: number) => string,
+  undo?: () => Promise<PlayerListResult>,
+) => Promise<ListFeedback>;
+
+function PlayerSheet({
+  player,
+  context,
+  done,
+}: {
+  player: PlayerRow;
+  context: DetailContext;
+  done: Done;
+}) {
   const [leagues, setLeagues] = useState<PlayerLeague[] | "loading" | "error">("loading");
   // Opened on a click: the random suggestion never meets a server render.
   const [pseudo, setPseudo] = useState(suggestedPseudo);
@@ -193,7 +363,7 @@ function PlayerSheet({ player, context }: { player: PlayerRow; context: DetailCo
   const toggle = async () => {
     const result = await setBlockedAction([player.id], !player.blocked);
     context.notify(
-      feedback(result, player.blocked ? text.unblockedCount : text.blockedCount, () =>
+      await done(result, player.blocked ? text.unblockedCount : text.blockedCount, () =>
         setBlockedAction([player.id], player.blocked),
       ),
     );
@@ -253,7 +423,7 @@ function PlayerSheet({ player, context }: { player: PlayerRow; context: DetailCo
                 body: text.renameConfirmBody,
                 submit: text.renameSubmit,
               },
-              async () => feedback(await renamePlayerAction(player.id, pseudo), () => text.renamed),
+              async () => done(await renamePlayerAction(player.id, pseudo), () => text.renamed),
             );
           }}
         >
@@ -302,7 +472,7 @@ function PlayerSheet({ player, context }: { player: PlayerRow; context: DetailCo
                 async () => {
                   const result = await deletePlayersAction([player.id]);
                   if (!result.error) context.close();
-                  return feedback(result, text.removedCount);
+                  return done(result, text.removedCount);
                 },
               )
             }

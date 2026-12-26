@@ -1,65 +1,75 @@
+import Link from "next/link";
+
 import { UseCaseError } from "@/application/errors";
-import { listAdminPlayers, type AdminPlayer } from "@/application/player-moderation";
+import {
+  countAdminPlayers,
+  listAdminPlayers,
+  type PlayerCounts,
+  type PlayerPage,
+} from "@/application/player-moderation";
 import { ErrorNotice } from "@/components/error-notice";
-import { TIME_ZONE } from "@/domain/competition";
+import { ChevronRight } from "@/components/game/icons";
 import { createSupabasePlayerModerationRepository } from "@/infra";
 
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
-import { PlayersAdmin, type PlayerRow } from "./players-admin";
+import { PlayersAdmin } from "./players-admin";
+import { playerRow } from "./rows";
 
 const text = messages.adminPlayers;
-const DAY = 24 * 60 * 60 * 1000;
-const day = new Intl.DateTimeFormat("fr-FR", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: TIME_ZONE,
-});
 
-function activityLabel(now: number, iso: string): string {
-  const days = Math.floor((now - Date.parse(iso)) / DAY);
-  return days <= 0 ? text.today : days === 1 ? text.yesterday : text.daysAgo(days);
-}
-
-/** Back-office « Joueurs » (#343, #382): every player, what they do, block or delete. */
+/** Back-office « Joueurs » (#343, #382, #1323): its first page and its counters, from the database. */
 export default async function AdminPlayersPage() {
   const { client } = await adminOnly();
-  let players: AdminPlayer[] | "error";
+  const players = createSupabasePlayerModerationRepository(client);
+  let read: [PlayerPage, PlayerCounts] | null;
   try {
-    players = await listAdminPlayers({
-      players: createSupabasePlayerModerationRepository(client),
-    }).execute();
+    read = await Promise.all([
+      listAdminPlayers({ players }).execute(),
+      countAdminPlayers({ players }).execute(),
+    ]);
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
-    players = "error";
+    read = null;
   }
-  const now = new Date().getTime();
-  const rows: PlayerRow[] =
-    players === "error"
-      ? []
-      : players.map((player) => ({
-          ...player,
-          joinedLabel: day.format(new Date(player.joinedAt)),
-          activityLabel: activityLabel(now, player.lastActiveAt),
-          isNew: now - Date.parse(player.joinedAt) < 7 * DAY,
-          isIdle: now - Date.parse(player.lastActiveAt) > 30 * DAY,
-        }));
-  const active = rows.filter((p) => now - Date.parse(p.lastActiveAt) < 7 * DAY).length;
 
+  if (!read) {
+    return (
+      <AdminShell title={text.title} section="players" wide>
+        <p className="text-sm text-muted-foreground">{text.subtitle}</p>
+        <ErrorNotice retryHref="/admin/joueurs" message={messages.errors.PLAYERS_UNAVAILABLE} />
+      </AdminShell>
+    );
+  }
+  const [page, counts] = read;
   return (
     <AdminShell title={text.title} section="players" wide>
-      <p className="text-sm text-muted-foreground">
-        {players === "error"
-          ? text.subtitle
-          : text.summary(rows.length, active, rows.filter((p) => p.blocked).length)}
-      </p>
-      {players === "error" ? (
-        <ErrorNotice retryHref="/admin/joueurs" message={messages.errors.PLAYERS_UNAVAILABLE} />
-      ) : (
-        <PlayersAdmin players={rows} />
-      )}
+      <p className="text-sm text-muted-foreground">{text.summary(counts.all, counts.activeWeek)}</p>
+      {counts.toHandle > 0 && <ReportsCard count={counts.toHandle} />}
+      <PlayersAdmin
+        initial={{ players: page.players.map(playerRow), total: page.total }}
+        counts={counts}
+      />
     </AdminShell>
+  );
+}
+
+/** What the players reported and nobody handled yet; handled in « Ligues » until #1925. */
+function ReportsCard({ count }: { count: number }) {
+  return (
+    <Link
+      href="/admin/ligues"
+      className="flex min-h-11 items-center gap-3 rounded-2xl border border-border bg-card p-3.5"
+    >
+      <span className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-primary px-2 font-game text-lg font-bold tabular-nums text-primary-foreground">
+        {count}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="font-bold">{text.toHandle}</span>
+        <span className="text-sm text-muted-foreground">{text.toHandleHelp}</span>
+      </span>
+      <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+    </Link>
   );
 }

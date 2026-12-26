@@ -4,7 +4,7 @@ import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
 import { newPlayer, signUp } from "./players";
 
-test("the admin blocks a player, who leaves the general ranking, then unblocks them", async ({
+test("the admin suspends a player, who leaves the general ranking, then lifts the suspension", async ({
   page,
   browser,
 }) => {
@@ -60,17 +60,17 @@ test("the admin blocks a player, who leaves the general ranking, then unblocks t
   await expect(sheet).toContainText("Aucune ligue.");
   await expect(sheet).toContainText("Signalements");
   await expect(sheet).not.toContainText("@example.test");
-  await sheet.getByRole("button", { name: "Bloquer" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Joueur bloqué." })).toBeVisible();
-  await expect(row.getByText("Bloqué", { exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: "Suspendre" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Joueur suspendu." })).toBeVisible();
+  await expect(row.getByText("Suspendu", { exact: true })).toBeVisible();
 
   await viewerPage.reload();
   await expect(viewerPage.getByText(`Tous les joueurs, Test modération ${tag}`)).toBeVisible();
   await expect(viewerPage.getByText(target)).toHaveCount(0);
 
-  await sheet.getByRole("button", { name: "Débloquer" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Joueur débloqué." })).toBeVisible();
-  await expect(row.getByText("Bloqué", { exact: true })).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Lever la suspension" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Suspension levée." })).toBeVisible();
+  await expect(row.getByText("Suspendu", { exact: true })).toHaveCount(0);
   await viewerPage.reload();
   await expect(ranking.getByText(target)).toBeVisible();
 
@@ -119,4 +119,60 @@ test("the admin renames an offensive pseudo and the player is told on the home p
     sql(`select payload->>'renamed_to' from admin_actions
          where action = 'moderate_player' and payload->>'pseudo' = '${target.pseudo}'`),
   ).toBe(clean);
+});
+
+test("the admin finds a player by their whole e-mail address, and the search is logged without it", async ({
+  page,
+}) => {
+  const admin = newPlayer("mail");
+  await page.goto("/connexion?next=/classement");
+  await signUp(page, admin);
+  await page.waitForURL(/\/classement$/);
+  sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
+  const tag = Date.now().toString(36);
+  const target = `Perdu ${tag}`;
+  const email = `perdu-${tag}@example.test`;
+  sql(`with u as (
+      insert into auth.users (id, email) values (gen_random_uuid(), '${email}') returning id
+    )
+    insert into profiles (id, pseudo, age_confirmed_at) select id, '${target}', now() from u`);
+
+  await page.goto("/admin/joueurs");
+  const field = page.getByLabel("Chercher un joueur");
+  const search = page.getByRole("button", { name: "Chercher cet e-mail" });
+  const list = page.getByRole("list", { name: "Joueurs" });
+  // Part of the address finds nobody, on purpose.
+  await field.fill(email.slice(0, -1));
+  await expect(page.getByText("Recherche par e-mail exact")).toBeVisible();
+  await search.click();
+  await expect(page.getByText("Aucun compte avec cette adresse exacte.")).toBeVisible();
+  // The whole address finds the player, whatever its case; the page never shows it.
+  await field.fill(email.toUpperCase());
+  await search.click();
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list.getByRole("listitem")).toContainText(target);
+  await expect(page.locator("main")).not.toContainText(/@example\.test/i);
+  expect(page.url()).not.toContain("perdu");
+
+  const logged = (condition: string) =>
+    sql(`select count(*) from admin_actions a join profiles p on p.id = a.admin_id
+         where p.pseudo = '${admin.pseudo}' and a.action = 'search_email' and ${condition}`);
+  expect(logged("true")).toBe("2");
+  expect(logged(`a.payload->>'pseudo' = '${target}'`)).toBe("1");
+  expect(logged("a.payload::text like '%@%'")).toBe("0");
+
+  // Back to a pseudo: a filter kept in « Filtres », then the chip « Tous ».
+  await field.fill(target);
+  await page.getByRole("button", { name: "Filtres", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Filtres" })
+    .getByRole("button", { name: /^Inactifs 30 j/ })
+    .click();
+  await expect(
+    page.getByText(`Aucun pseudo ne contient « ${target} » avec ce filtre.`),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /^Tous/ }).click();
+  await expect(list.getByRole("listitem")).toContainText(target);
+  sql(`delete from auth.users where email = '${email}'`);
 });

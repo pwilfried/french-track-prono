@@ -164,6 +164,23 @@ export const NoDefaultFilter: Story = {
   },
 };
 
+/** Searched and paged by the server: every row given is shown, above the page's own footer. */
+export const Remote: Story = {
+  args: {
+    pageSize: 2,
+    remote: { footer: <p>4 sur 40</p> },
+    columns: props.columns.map((column) =>
+      column.key === "players" ? { ...column, cardSide: true } : column,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("searchbox")).not.toBeInTheDocument();
+    await expect(canvas.getAllByText("Running Club Songeville").length).toBeGreaterThan(0);
+    await expect(canvas.getByText("4 sur 40")).toBeInTheDocument();
+  },
+};
+
 /** Many rows are cut into pages. */
 export const Pages: Story = {
   args: {

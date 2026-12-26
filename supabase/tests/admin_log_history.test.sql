@@ -65,7 +65,7 @@ select is(
   1, 'an admin sign-in is a line of the log');
 select throws_ok($$select admin_log_security_event('set_results')$$, '22023', null,
   'only a security kind is a security event');
-select throws_ok($$select admin_log_security_event('search_email', '[]')$$, '22023', null,
+select throws_ok($$select admin_log_security_event('export_personal_data', '[]')$$, '22023', null,
   'the detail of a security event is an object');
 select ok(
   (select bool_and(pg_get_constraintdef(oid) like '%''' || k || '''%')
