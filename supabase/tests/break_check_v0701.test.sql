@@ -14,7 +14,8 @@ insert into profiles (id, pseudo, age_confirmed_at, is_admin) values
 create temp table yr as select season_of(private.paris_today()) as now;
 grant select on yr to authenticated, anon;
 -- One athlete per story, each with their own Diamond League: `s` is its season, 0 for the current
--- one. The same race is a competition of the game (game) and an imported meeting (import).
+-- one. The same race is a competition of the game (game) and an imported meeting (import): it counts
+-- once (#2640).
 create temp table story (slug text primary key, s int, id uuid default gen_random_uuid());
 insert into story (slug, s) values
   ('both', 0), ('withdrawn', 0), ('raised', 0), ('retyped', 0), ('deleted', 0), ('past-game-late', -1),
@@ -74,12 +75,12 @@ select pg_temp.act_as(1);
 select pg_temp.game(v), pg_temp.import(v), pg_temp.set_count(v, 0)
 from unnest(array['both', 'withdrawn', 'raised', 'retyped', 'deleted']) v;
 select is(pg_temp.seen('both'), '0/no', 'zero typed on a race both in the game and imported excludes');
-select pg_temp.set_count('withdrawn', 2);
-select is(pg_temp.seen('withdrawn'), '2/yes', 'the correction taken back makes eligible again');
+select pg_temp.set_count('withdrawn', 1);
+select is(pg_temp.seen('withdrawn'), '1/yes', 'the correction taken back makes eligible again');
 select is((select count(*)::int from athlete_race_adjustments j join story on id = athlete_id
            where slug = 'withdrawn'), 0, 'and leaves nothing behind');
-select pg_temp.set_count('raised', 1);
-select is(pg_temp.seen('raised'), '1/yes', 'so does a count raised to one');
+select pg_temp.set_count('raised', 2);
+select is(pg_temp.seen('raised'), '2/yes', 'so does a count raised above the race known');
 select admin_delete_race_meeting(m.id) from race_history_meetings m where name = 'Casse701 deleted';
 select is(pg_temp.seen('deleted'), '0/no', 'the imported meeting deleted after the zero changes nothing');
 select pg_temp.import('deleted');
@@ -97,7 +98,7 @@ set local role authenticated;
 select is(pg_temp.seen('both'), '0/no', 'once the season is over, the zero holds');
 select is(pg_temp.seen('deleted'), '0/no', 'so does the one of the meeting imported again');
 select ok(pg_temp.seen('withdrawn') like '%/yes', 'the correction taken back stays taken back');
-select ok(pg_temp.seen('raised') like '%/yes', 'the count raised to one still makes eligible');
+select ok(pg_temp.seen('raised') like '%/yes', 'the count raised still makes eligible');
 select pg_temp.set_count('retyped', 0);
 select is(pg_temp.seen('retyped'), '0/no', 'zero typed again after the season excludes');
 select pg_temp.set_count('retyped', 1);
