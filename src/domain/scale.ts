@@ -17,7 +17,8 @@ export type ScaleVersion = ScaleValue & {
  * first lock (`firstLockAt`; null without an event: the last one saved), unless a correction was
  * made for it. The first lock follows the events until it has passed, then stays (#2548): moving,
  * deleting or adding an event no longer changes the scale. A lock typed once its time was over is
- * never kept (#2565). A rule created after that lock counts with its first value. `versions` go
+ * never kept (#2565): left as is, it counts all along if it was typed before the first lock typed in
+ * time (#2604); corrected or deleted, it leaves its place to that one. A rule created after that lock counts with its first value. `versions` go
  * from the oldest to the latest. The database applies the same rule (`competition_scale()`).
  */
 export function scaleOfCompetition(

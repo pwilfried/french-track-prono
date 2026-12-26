@@ -33,8 +33,8 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
     else typedLate.delete(eventSlug);
   };
   /**
-   * Before its events change: the first lock of a published competition stays once passed (#2548),
-   * unless it was typed late (#2565).
+   * Before its events change: the first lock typed in time of a published competition stays once
+   * passed (#2548, #2565), even while an older one, typed late, is still in place (#2604).
    */
   const keepFirstLock = (c: CompetitionFile) => {
     const first = c.eventList
