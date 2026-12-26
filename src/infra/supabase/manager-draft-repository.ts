@@ -7,6 +7,8 @@ import type {
   ManagerDraftRepository,
 } from "@/application/manager-drafts";
 
+import { throwIfSuspended } from "./suspended-player";
+
 /**
  * The answers of place_manager_draft, withdraw_manager_draft and validate_manager_draft
  * (supabase/migrations, #1167): those of a bid, and FT054 once round 1 is over.
@@ -63,6 +65,7 @@ export function createSupabaseManagerDrafts(client: SupabaseClient): ManagerDraf
         p_amount: amount,
       });
       if (!error) return "placed";
+      throwIfSuspended(error);
       const refusal = closed[error.code] ?? refusals[error.code];
       if (refusal) return refusal;
       throw new UseCaseError("MANAGER_BIDS_UNAVAILABLE");
@@ -73,12 +76,14 @@ export function createSupabaseManagerDrafts(client: SupabaseClient): ManagerDraf
         p_athlete: athleteId,
       });
       if (!error) return "withdrawn";
+      throwIfSuspended(error);
       const refusal = closed[error.code];
       if (refusal) return refusal;
       throw new UseCaseError("MANAGER_BIDS_UNAVAILABLE");
     },
     async validate(leagueId) {
       const { data, error } = await client.rpc("validate_manager_draft", { p_league: leagueId });
+      throwIfSuspended(error);
       if (error) {
         const refusal = closed[error.code];
         if (refusal) return refusal;

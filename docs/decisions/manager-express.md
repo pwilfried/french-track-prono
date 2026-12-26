@@ -56,7 +56,7 @@ propriétaire le 21 déc. 2026). Maquette validée par Prince le 22 déc. 2026 :
   (`?equipe=`) et la rend après la connexion.
 - Une équipe par joueur et par soirée (`express_teams`, ses athlètes dans `express_picks`), écrite
   d'un bloc par `save_express_team`, qui la remplace jusqu'au verrou commun. La base refuse : sans
-  compte ou joueur bloqué (42501), soirée non publiée (P0002), verrou passé (FT095), pas un athlète
+  compte (42501), joueur suspendu (FT014, #2380), soirée non publiée (P0002), verrou passé (FT095), pas un athlète
   par épreuve de la soirée (FT096), athlète sans prix pour cette épreuve (FT097), athlète forfait
   (FT098), plus que les crédits de la soirée (FT099). Les crédits dépensés sont gardés (`spent`)
   pour le départage de #2041. Le domaine fait le même contrôle (`expressTeamProblem`,
@@ -92,7 +92,7 @@ propriétaire le 21 déc. 2026). Maquette validée par Prince le 22 déc. 2026 :
   choix partent avec elle (cascade), les crédits restant ceux de l'équipe. Le schéma n'a pas
   d'état « annulée » pour une épreuve : on n'en ajoute pas pour le Manager express.
 - **Droits** : joueurs connectés seulement (42501 sinon), soirée publiée (P0002 sinon). Avant le
-  verrou, aucune ligne : les crédits d'un autre joueur ne se lisent pas. Un joueur bloqué sort du
+  verrou, aucune ligne : les crédits d'un autre joueur ne se lisent pas. Un joueur suspendu sans fin sort du
   classement des autres, garde sa ligne. Rien ne s'écrit par l'API (`express_teams`, résultats).
 - **Écran** (maquette, vues 6 et 7) : après le verrou, `/manager/express/<id>` montre mes points, mon
   rang (« 12e sur 148 ce soir à Lisbonne, il reste une épreuve. »), les points de chaque athlète

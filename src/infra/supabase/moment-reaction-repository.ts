@@ -6,6 +6,8 @@ import { bibOf } from "@/domain/bib";
 import { isMomentKind } from "@/domain/league-moments";
 import type { MomentResponse } from "@/domain/moment-reactions";
 
+import { throwIfSuspended } from "./suspended-player";
+
 type ReactionRow = {
   id: string;
   moment_key: string;
@@ -48,6 +50,7 @@ export function createSupabaseMomentReactionRepository(
   const write = async (fn: string, args: Record<string, unknown>) => {
     const { error } = await client.rpc(fn, args);
     if (!error) return "done" as const;
+    throwIfSuspended(error);
     if (REFUSED.has(error.code)) return "refused" as const;
     return fail();
   };
@@ -90,6 +93,7 @@ export function createSupabaseMomentReactionRepository(
     async report(reactionId) {
       const { error } = await client.rpc("report_moment_reaction", { p_reaction: reactionId });
       if (!error) return "done";
+      throwIfSuspended(error);
       if (error.code === "P0002" || error.code === "22P02") return "unknown";
       if (error.code === "FT035") return "too_many";
       return fail();

@@ -12,6 +12,8 @@ import { isManagerJoker } from "@/domain/manager-jokers";
 import { seasonFormat } from "@/domain/manager-league";
 import type { ManagerRules } from "@/domain/manager-rules";
 
+import { throwIfSuspended } from "./suspended-player";
+
 type LeagueRow = {
   id: string;
   name: string;
@@ -73,6 +75,7 @@ const league = (row: LeagueRow, memberCount: number) => ({
 function outcome(result: { data: unknown; error: { code: string } | null }): JoinOutcome {
   const { data, error } = result;
   if (!error) return typeof data === "string" ? { outcome: "joined", leagueId: data } : { outcome: "unknown" };
+  throwIfSuspended(error);
   if (error.code === "P0002" || error.code === "22P02") return { outcome: "unknown" };
   if (error.code === "54000") return { outcome: "full" };
   if (error.code === "FT012") return { outcome: "too_many" };
@@ -95,6 +98,7 @@ export function createSupabaseManagerLeagueRepository(client: SupabaseClient): M
         p_players: players,
         p_jokers: jokers,
       });
+      throwIfSuspended(error);
       if (error?.code === "FT010") return "banned";
       if (error?.code === "FT087") return "jokers_refused";
       if (error?.code === "FT025") return "players_refused";

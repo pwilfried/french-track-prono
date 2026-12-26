@@ -109,7 +109,7 @@ update profiles set blocked_at = now() where id = pg_temp.player(7);
 set local role authenticated;
 select pg_temp.as_player(7);
 select throws_ok(format('select answer_manager_replacement(%L, true)', pg_temp.pending()),
-  'FT081', null, 'an invitee blocked since the invitation cannot take the team');
+  'FT014', null, 'an invitee blocked since the invitation cannot take the team');
 select is((select count(*)::int from manager_members where league_id = pg_temp.league()
   and user_id = pg_temp.player(7)), 0, 'the blocked invitee did not join');
 select pg_temp.as_player(2);

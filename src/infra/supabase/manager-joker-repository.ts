@@ -6,6 +6,8 @@ import type { MarkUnit } from "@/domain/discipline";
 import { isManagerJoker } from "@/domain/manager-jokers";
 import type { ManagerFamily } from "@/domain/manager-rules";
 
+import { throwIfSuspended } from "./suspended-player";
+
 /** What the RPCs of the Manager jokers raise, as outcomes (#1091). */
 const OUTCOMES: Record<string, ManagerJokerOutcome> = {
   FT023: "locked",
@@ -68,8 +70,10 @@ export function createSupabaseManagerJokerRepository(
       cause: `${error.code} ${error.message ?? ""}`.trim().slice(0, 200),
     });
   };
-  const outcomeOf = (error: { code: string; message?: string } | null): ManagerJokerOutcome =>
-    !error ? "done" : (OUTCOMES[error.code] ?? fail(error));
+  const outcomeOf = (error: { code: string; message?: string } | null): ManagerJokerOutcome => {
+    throwIfSuspended(error);
+    return !error ? "done" : (OUTCOMES[error.code] ?? fail(error));
+  };
 
   return {
     async leagueJokers(leagueId) {

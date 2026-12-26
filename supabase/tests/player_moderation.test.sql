@@ -17,14 +17,18 @@ insert into leagues (id, name, owner_id) values
 insert into league_members (league_id, user_id, role) values
   ('eeeeeeee-1111-0000-0000-000000000001', 'eeeeeeee-0000-0000-0000-000000000003', 'owner'),
   ('eeeeeeee-1111-0000-0000-000000000001', 'eeeeeeee-0000-0000-0000-000000000002', 'member');
+-- In a coming competition: a league is created only on an active one (#614), and a blocked player
+-- leaves the rankings of the season under way, not of the finished ones (#2380).
+insert into competitions (slug, name, starts_on, ends_on)
+values ('test-player-moderation', 'Test', current_date + 10, current_date + 11);
+insert into events (competition_id, slug, discipline, gender, round, starts_at, lock_at)
+select id, 'test-player-moderation', '100 m', 'F', 'final', now() + interval '10 days',
+       now() + interval '10 days'
+from competitions where slug = 'test-player-moderation';
 insert into score_events (user_id, competition_id, event_id, source, points, reason)
 select u, e.competition_id, e.id, 'prediction', 10, 'prediction'
 from (values ('eeeeeeee-0000-0000-0000-000000000002'::uuid), ('eeeeeeee-0000-0000-0000-000000000003'::uuid)) v(u),
-     (select id, competition_id from events order by id limit 1) e;
-
--- A coming competition: a league is created only on an active one (#614).
-insert into competitions (slug, name, starts_on, ends_on)
-values ('test-player-moderation', 'Test', current_date + 10, current_date + 11);
+     (select id, competition_id from events where slug = 'test-player-moderation') e;
 
 set local role authenticated;
 
@@ -45,7 +49,7 @@ select lives_ok($$select admin_set_player_blocked('eeeeeeee-0000-0000-0000-00000
   'the admin blocks a player');
 select is((select blocked from admin_list_players() where pseudo = 'Frédo'), true, 'the player shows as blocked');
 select is((select payload->>'action' from admin_actions where action = 'moderate_player' order by at desc limit 1),
-  'block', 'the block is logged');
+  'suspend', 'the block is logged, as a suspension for good');
 select throws_ok($$select admin_set_player_blocked('eeeeeeee-0000-0000-0000-000000000001', true)$$,
   'P0002', null, 'an admin cannot be blocked');
 
