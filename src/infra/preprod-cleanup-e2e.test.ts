@@ -49,9 +49,9 @@ const setUp = `
   insert into auth.users (id, email) values
     ('00000000-0000-4000-9f00-000000002400', 'demo-cleanup-${tag}@example.test'),
     ('00000000-0000-4000-9f00-000000002401', 'someone-${tag}@example.org');
-  insert into profiles (id, pseudo) values
-    ('00000000-0000-4000-9f00-000000002400', 'Net ${tag} A'),
-    ('00000000-0000-4000-9f00-000000002401', 'Net ${tag} B');
+  insert into profiles (id, pseudo, age_confirmed_at) values
+    ('00000000-0000-4000-9f00-000000002400', 'Net ${tag} A', now()),
+    ('00000000-0000-4000-9f00-000000002401', 'Net ${tag} B', now());
   with c as (
     insert into competitions (slug, name, starts_on, ends_on)
       values ('cleanup-${tag}', 'Meeting Nettoyage ${tag}', current_date, current_date + 2) returning id
