@@ -107,11 +107,16 @@ set local role authenticated;
 select pg_temp.act_as(1);
 select is(pg_temp.attempt($$select admin_every_athlete_participation()$$), '42501',
   'a player does not either');
-select pg_temp.attempt($$update events set status = 'finished', cancelled_at = now(),
-  cancel_reason = 'weather' where slug = 'break073-e1'$$);
+-- Refused or without effect: the state decides. No output, a lone « ok » would count as a test.
+do $do$ begin
+  perform pg_temp.attempt($$update events set status = 'finished', cancelled_at = now(),
+    cancel_reason = 'weather' where slug = 'break073-e1'$$);
+end $do$;
 select is(pg_temp.is_cancelled(1), false, 'a player does not cancel a final by a direct write');
-select pg_temp.attempt($$update league_joker_plays set returned_at = now()
-  where user_id = auth.uid()$$);
+do $do$ begin
+  perform pg_temp.attempt($$update league_joker_plays set returned_at = now()
+    where user_id = auth.uid()$$);
+end $do$;
 select is(pg_temp.cards(1), array['1:double:false'],
   'nor takes their joker back by a direct write');
 select is(pg_temp.attempt($$insert into athlete_records
