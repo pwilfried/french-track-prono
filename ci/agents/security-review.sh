@@ -9,12 +9,13 @@
 
 review_mark() { echo "$security_review_mark$1 -->"; }
 
-# True for a PR that touches data, sign-in or server actions. GitHub lists 100 files at most: a PR
-# that reaches this limit may hide a sensitive one, so it is reviewed too.
+# True for a PR that touches data, sign-in, code a request reaches directly (server actions, route
+# handlers, Edge Functions) or the agent chain, this review included (#2720). GitHub lists 100 files
+# at most: a PR that reaches this limit may hide a sensitive one, so it is reviewed too.
 is_sensitive() { # $1 PR JSON
   jq -e '([.labels[].name] | any(. == "zone:db" or . == "c:auth"))
     or ((.files // []) | length >= 100)
-    or any((.files // [])[].path; test("^(supabase/migrations/|src/infra/supabase|src/proxy\\.ts$|src/app/auth/|src/app/(.*[/-])?actions?\\.ts$)"))' \
+    or any((.files // [])[].path; test("^(supabase/(migrations/|functions/|config\\.toml$)|ci/agents/|src/infra/supabase|src/proxy\\.ts$|src/app/auth/|src/app/(.*[/-])?actions?\\.ts$|src/app/(.*/)?route\\.tsx?$)"))' \
     <<< "$1" >/dev/null
 }
 
