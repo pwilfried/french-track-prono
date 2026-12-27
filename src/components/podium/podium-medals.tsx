@@ -1,6 +1,7 @@
 import { messages } from "@/app/messages.fr";
 import { CountryFlag } from "@/components/athletes/country-flag";
 import type { ResultLine } from "@/domain/event";
+import { emptyPodiumRanks } from "@/domain/official-result";
 import { podiumSteps } from "@/domain/podium";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +45,8 @@ const displayOrder = [2, 1, 3] as const;
 export function PodiumMedals({ results }: { results: ResultLine[] }) {
   const steps = podiumSteps(results);
   const hasResult = steps.some((step) => step.athletes.length > 0);
+  // A place nobody took on a result with one or two ranked athletes (#2382).
+  const empty = hasResult ? emptyPodiumRanks(results) : [];
 
   return (
     <section aria-label={messages.event.podium}>
@@ -53,7 +56,10 @@ export function PodiumMedals({ results }: { results: ResultLine[] }) {
           const style = stepStyle[rank];
           return (
             <li key={rank} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-              <ul className="flex flex-col items-center gap-1 text-center">
+              {empty.includes(rank) && (
+                <p className="text-sm text-muted-foreground">{messages.event.emptyStep}</p>
+              )}
+              <ul className="flex flex-col items-center gap-1 text-center empty:hidden">
                 {step.athletes.map((athlete) => (
                   <li key={athlete.athleteId} className="flex min-w-0 flex-col items-center">
                     <span className="max-w-full break-words font-display text-sm font-bold leading-tight text-card-foreground">

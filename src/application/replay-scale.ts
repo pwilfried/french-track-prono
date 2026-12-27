@@ -1,4 +1,4 @@
-import { missingPodiumRanks } from "@/domain/official-result";
+import { isValidOfficialPodium } from "@/domain/official-result";
 import { placesChanged, rankPlayers, totalsOf } from "@/domain/ranking";
 import { isScoringRule, scoringRulesOf } from "@/domain/scale";
 import { competitionSeason } from "@/domain/season";
@@ -50,7 +50,7 @@ export function replayScale(ports: {
   trophies: Pick<TrophyRepository, "seasonFacts">;
   seasons: Pick<SeasonRepository, "cutover">;
 }) {
-  /** The finals of a competition with a complete podium, as « Recalculer » reads them. */
+  /** The finals of a competition with a podium to score, as « Recalculer » reads them. */
   const finalsOf = async (slug: string): Promise<EventToScore[]> => {
     const ids = (await ports.points.competitionEvents(slug))
       .filter((e) => e.final && e.withResult)
@@ -62,7 +62,7 @@ export function replayScale(ports: {
       );
       finals.push(...read.filter((e) => e !== null));
     }
-    return finals.filter((e) => missingPodiumRanks(e.results).length === 0);
+    return finals.filter((e) => isValidOfficialPodium(e.results));
   };
 
   const lastFinished = async (today: string) => {

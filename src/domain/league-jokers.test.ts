@@ -51,6 +51,34 @@ const withOdds: OfficialLine[] = [
 ];
 
 describe("jokerPoints", () => {
+  it("J23 plays on the places taken only when two athletes are ranked (#2382)", () => {
+    const two = standard.slice(0, 2);
+    const played = (first: string, second: string, third: string) =>
+      jokerPoints(
+        pick(first, second, third),
+        two,
+        DEFAULT_RULES,
+        noCrowd,
+        undefined,
+        new Set(["A", "C"]),
+      );
+    // A and B well placed, C not ranked: 6 points, and no perfect podium for « Tout ou rien ».
+    expect(played("A", "B", "C")).toEqual({
+      double: 12,
+      all_or_nothing: 0,
+      safety_net: 6,
+      spy: 6,
+      outsider: 6,
+      cocorico: 9,
+    });
+    // « Filet »: B put on the empty 3rd place is 2nd, on the podium at the wrong place.
+    expect(played("A", "C", "B").safety_net).toBe(6);
+    // « Outsider »: nobody outside the proposed athletes took a place.
+    const other = pick("A", OTHER_ATHLETE, "B");
+    const { outsider, spy } = jokerPoints(other, two, DEFAULT_RULES, noCrowd, bets);
+    expect(outsider).toBe(spy);
+  });
+
   it("J1 doubles the points of a perfect podium", () => {
     expect(jokers("A", "B", "C").double).toBe(24);
   });

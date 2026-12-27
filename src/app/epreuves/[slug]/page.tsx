@@ -602,7 +602,7 @@ async function EventPage({
             </div>
           </div>
         </header>
-        <OfficialPodium results={event.results} />
+        <OfficialPodium results={event.results} gender={event.gender} />
         <div className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-6">
           <SuspensionBanner />
           {user ? (

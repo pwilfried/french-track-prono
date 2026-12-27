@@ -2,7 +2,7 @@ import { eventPhase } from "@/domain/countdown";
 import { frenchTrackScore } from "@/domain/frenchtrack";
 import type { JokerValues } from "@/domain/joker-values";
 import { jokerPoints, type JokerPoints } from "@/domain/league-jokers";
-import { missingPodiumRanks } from "@/domain/official-result";
+import { isValidOfficialPodium } from "@/domain/official-result";
 import type { Podium } from "@/domain/podium-draft";
 import {
   flairContext,
@@ -121,7 +121,7 @@ export function computeEventPoints(ports: {
       if (!event) throw new UseCaseError("EVENT_NOT_FOUND");
       if (eventPhase(now(), event.lockAt) === "open") throw new UseCaseError("EVENT_NOT_LOCKED");
       if (event.results.length === 0) throw new UseCaseError("RESULT_MISSING");
-      if (missingPodiumRanks(event.results).length > 0) throw new UseCaseError("RESULT_INCOMPLETE");
+      if (!isValidOfficialPodium(event.results)) throw new UseCaseError("RESULT_INCOMPLETE");
 
       const challenge = await ports.frenchTrack?.challenge(input.eventId);
       const { lines, frenchTrack } = scoreEvent(event, challenge?.podium ?? null);

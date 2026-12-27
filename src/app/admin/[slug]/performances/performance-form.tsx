@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
+import { IncompletePodium } from "@/components/admin/incomplete-podium";
 import { buttonVariants } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { MarkUnit } from "@/domain/discipline";
@@ -48,6 +50,7 @@ export function PerformanceForm({
   manager,
   unit,
   range,
+  cancelHref,
   initial,
 }: {
   eventId: string;
@@ -56,6 +59,8 @@ export function PerformanceForm({
   /** How the discipline measures a mark: an implausible one is flagged as soon as it is typed. */
   unit: MarkUnit;
   range?: MarkRange;
+  /** Where the final is cancelled when nobody is ranked (#2382); null once it has a result. */
+  cancelHref: string | null;
   initial: PerformanceRow[];
 }) {
   const [state, action] = useActionState<SheetActionState, FormData>(savePerformancesAction, {});
@@ -304,6 +309,14 @@ export function PerformanceForm({
           {messages.errors[state.error]}
         </p>
       )}
+      {state.error === "RESULT_NOBODY_RANKED" && cancelHref && (
+        <div className="flex flex-col gap-2 text-sm">
+          <p>{messages.incompletePodium.nobodyRanked}</p>
+          <Link href={cancelHref} className={buttonVariants({ variant: "muted" })}>
+            {messages.incompletePodium.cancel}
+          </Link>
+        </div>
+      )}
       {/* #702: a mark out of the usual range is a warning; the admin may confirm it. */}
       {(state.error === "MARK_OUT_OF_RANGE_CONFIRM" || confirmed) && (
         <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
@@ -344,7 +357,7 @@ function Review({
   rows: PerformanceRow[];
   onCorrect: () => void;
 }) {
-  const { podium, summary } = preview;
+  const { podium, emptyRanks, summary } = preview;
   const tiles = summary
     ? [
         { value: summary.scored, label: t.review.scored },
@@ -377,7 +390,26 @@ function Review({
             </li>
           );
         })}
+        {emptyRanks.map((rank) => (
+          <li
+            key={rank}
+            className="flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-border px-3 py-2 text-muted-foreground"
+          >
+            <span
+              aria-hidden="true"
+              className="inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-dashed border-current font-game text-[15px] leading-none font-black"
+            >
+              {rank}
+            </span>
+            {messages.event.emptyStep}
+          </li>
+        ))}
       </ol>
+      <IncompletePodium
+        taken={podium.map((line) => line.rank)}
+        empty={emptyRanks}
+        final={summary !== null}
+      />
       {tiles.length > 0 && (
         <dl className="grid grid-cols-3 gap-2">
           {tiles.map((tile) => (

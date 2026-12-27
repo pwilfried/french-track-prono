@@ -106,12 +106,31 @@ describe("computeEventPoints", () => {
     expect(lines.map((l) => l.jokers?.cocorico)).toEqual([15, 7, 0]);
   });
 
-  it("refuses a podium of two ranks with RESULT_INCOMPLETE, and stores nothing", async () => {
+  it("scores a podium of two ranks, the empty place and the perfect bonus left out (#2382)", async () => {
     const { points, stored } = repository(
       scoredEvent({
         results: [
           { athleteId: "A", rank: 1 },
           { athleteId: "B", rank: 2 },
+        ],
+      }),
+    );
+
+    await computeEventPoints({ points, now: () => NOW }).execute({ eventId: "e1" });
+
+    expect(stored.get("e1")!.map((l) => [l.userId, l.points])).toEqual([
+      ["anna", 6],
+      ["bob", 3],
+      ["cleo", 0],
+    ]);
+  });
+
+  it("refuses a podium with a gap with RESULT_INCOMPLETE, and stores nothing", async () => {
+    const { points, stored } = repository(
+      scoredEvent({
+        results: [
+          { athleteId: "A", rank: 1 },
+          { athleteId: "B", rank: 3 },
         ],
       }),
     );

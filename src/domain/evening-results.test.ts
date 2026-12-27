@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { matchEvening, splitEveningDocument, type EveningEvent } from "./evening-results";
+import {
+  blockingProblems,
+  matchEvening,
+  splitEveningDocument,
+  type EveningEvent,
+} from "./evening-results";
 
 const DOC = `
 Men's 100m Heats
@@ -92,5 +97,46 @@ describe("evening results", () => {
     expect(ambiguous!.proposals.map((e) => e.id)).toEqual(["e1", "e2"]);
     expect(matchEvening(finals, events, { event: { 0: "e2" } })[0]!.event?.id).toBe("e2");
     expect(matchEvening(finals, events, { event: { 0: "e3" } })[0]!.event).toBeNull();
+  });
+
+  describe("a final with one or two ranked athletes (#2382)", () => {
+    const names = ["Alex EXEMPLE", "Ben TEST", "Carl ESSAI", "Dan RESTE"];
+    const problems = (...rows: string[]) =>
+      matchEvening(splitEveningDocument(["Men's 100m Final", ...rows].join("\n")).finals, [
+        ev("e1", "100 m", "M", names),
+      ])[0]!.problems;
+    const first = "1 Alex EXEMPLE FRA 9.85";
+    const second = "2 Ben TEST FRA 9.90";
+    const out = "Carl ESSAI FRA DNF";
+
+    it("asks to confirm the incomplete podium", () => {
+      expect(problems(first, second, out)).toEqual(["PODIUM_INCOMPLETE"]);
+      expect(problems(first)).toEqual(["PODIUM_INCOMPLETE"]);
+    });
+
+    it("refuses a gap, even one left by a name it does not know", () => {
+      expect(problems(first, "3 Ben TEST FRA 9.90")).toEqual(["RESULT_INVALID"]);
+      expect(problems(first, second, "4 Zed INCONNU FRA 9.99")).toEqual(["RESULT_INVALID"]);
+    });
+
+    it("asks for the unknown athlete of the podium first", () => {
+      expect(problems(first, second, "3 Zed INCONNU FRA 9.99")).toEqual(["ATHLETE_UNKNOWN"]);
+    });
+
+    it("says when nobody is ranked", () => {
+      expect(problems("Alex EXEMPLE FRA DNF", out)).toEqual(["NOBODY_RANKED"]);
+    });
+
+    it("lets the admin confirm the incomplete podium and the marks only", () => {
+      expect(blockingProblems(["PODIUM_INCOMPLETE"], {})).toEqual(["PODIUM_INCOMPLETE"]);
+      expect(blockingProblems(["PODIUM_INCOMPLETE"], { incomplete: true })).toEqual([]);
+      expect(blockingProblems(["PODIUM_INCOMPLETE"], { outOfRange: true })).toEqual([
+        "PODIUM_INCOMPLETE",
+      ]);
+      expect(blockingProblems(["MARK_OUT_OF_RANGE"], { outOfRange: true })).toEqual([]);
+      expect(blockingProblems(["RESULT_INVALID"], { incomplete: true, outOfRange: true })).toEqual([
+        "RESULT_INVALID",
+      ]);
+    });
   });
 });

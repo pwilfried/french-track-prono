@@ -100,6 +100,8 @@ export default async function PerformancesPage({ params }: { params: Promise<{ s
             manager={loaded.sheet.manager}
             unit={loaded.event.markUnit ?? "time"}
             range={loaded.event.markRange}
+            // A final with a result is no longer cancelled: it is corrected (#2302).
+            cancelHref={loaded.event.results.length === 0 ? `/admin/${slug}#resultat` : null}
             initial={rows}
           />
         </div>

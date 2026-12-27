@@ -77,6 +77,84 @@ describe("scorePrediction", () => {
     expect(points(pick("A", "X", "Y"), tied, popular)).toBe(3);
   });
 
+  describe("a final with one or two ranked athletes (#2382)", () => {
+    const one = official(["A", 1]);
+    const two = official(["A", 1], ["B", 2]);
+    const tiedFirst = official(["A", 1], ["B", 1]);
+    const popular = crowd(100, { A: 40, B: 40 });
+
+    it("S23 counts the only place taken", () => {
+      expect(points(pick("A", "B", "C"), one)).toBe(3);
+      expect(points(pick("B", "C", "A"), one)).toBe(1);
+      expect(points(pick("B", "C", "D"), one)).toBe(0);
+    });
+
+    it("S24 counts the two places taken, without the perfect podium bonus", () => {
+      expect(points(pick("A", "B", "C"), two)).toBe(6);
+      expect(points(pick("A", "C", "B"), two)).toBe(4);
+      expect(points(pick("B", "A", "C"), two)).toBe(2);
+    });
+
+    it("S25 counts two winners tied: nobody is 2nd or 3rd", () => {
+      expect(points(pick("A", "B", "C"), tiedFirst, popular)).toBe(4);
+      expect(points(pick("B", "C", "A"), tiedFirst, popular)).toBe(4);
+    });
+
+    it("S26 pays the odds, the marks and the flair of the places taken only", () => {
+      const bets = {
+        odds: {
+          proposed: [
+            { athleteId: "A", odds: 2 },
+            { athleteId: "B", odds: 3 },
+            { athleteId: "C", odds: 1.5 },
+          ],
+          other: 8,
+        },
+        tolerance: 0.05,
+      };
+      const ranked: OfficialLine[] = [
+        { athleteId: "A", rank: 1, markValue: 10.79 },
+        { athleteId: "B", rank: 2, markValue: 10.87 },
+      ];
+      const marks = { first: 10.81, second: 10.95, third: 11 };
+      const score = (third: string) =>
+        scorePrediction(
+          { ...pick("A", "B", third), marks },
+          ranked,
+          DEFAULT_RULES,
+          crowd(20, { A: 1 }),
+          bets,
+        );
+      // 3 + 3, odds 2 × 3 + 3 × 3, marks 5 + 2, flair 2.
+      expect(score("C").points).toBe(30);
+      // « Autre athlète » stands for nobody on the empty place.
+      expect(score(OTHER_ATHLETE).points).toBe(30);
+    });
+
+    it("never gives the perfect podium bonus, whatever the picks", () => {
+      const picks = fc.uniqueArray(fc.constantFrom("A", "B", "C", "D", OTHER_ATHLETE), {
+        minLength: 3,
+        maxLength: 3,
+      });
+      fc.assert(
+        fc.property(picks, fc.constantFrom(one, two, tiedFirst), ([a, b, c], result) => {
+          const bets = {
+            odds: { proposed: [{ athleteId: "A", odds: 2 }], other: 5 },
+            tolerance: null,
+          };
+          const { reasons } = scorePrediction(
+            pick(a!, b!, c!),
+            result,
+            DEFAULT_RULES,
+            noCrowd,
+            bets,
+          );
+          expect(reasons).not.toContainEqual({ kind: "perfect_podium" });
+        }),
+      );
+    });
+  });
+
   it("explains the points with reasons", () => {
     const result = scorePrediction(pick("A", "C", "X"), standard, DEFAULT_RULES, noCrowd);
 

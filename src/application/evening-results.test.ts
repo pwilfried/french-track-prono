@@ -70,6 +70,38 @@ describe("evening results use cases", () => {
     ).rejects.toMatchObject({ code: "EVENING_EVENT_OPEN" });
   });
 
+  it("sends an incomplete podium only once confirmed (#2382)", async () => {
+    const saved: unknown[] = [];
+    const base = ports("2026-07-10T18:00:00Z") as Record<string, object>;
+    const closed = {
+      ...base,
+      performances: {
+        ...base.performances,
+        // Stops right after the sheet is written: the points have their own tests.
+        replace: async (_: string, lines: unknown) => {
+          saved.push(lines);
+          return "cancelled";
+        },
+      },
+    } as never;
+    const send = (confirmed: object) =>
+      sendEveningEvent(closed).execute({
+        competitionSlug: "meet",
+        block: 0,
+        text: DOC.replace("3 Carl ESSAI FRA 9.95\n", ""),
+        correct: false,
+        confirmed,
+      });
+
+    await expect(send({})).rejects.toMatchObject({ code: "EVENING_EVENT_NOT_READY" });
+    await expect(send({ outOfRange: true })).rejects.toMatchObject({
+      code: "EVENING_EVENT_NOT_READY",
+    });
+    expect(saved).toEqual([]);
+    await expect(send({ incomplete: true })).rejects.toMatchObject({ code: "EVENT_CANCELLED" });
+    expect(saved).toHaveLength(1);
+  });
+
   it("refuses a document that is too long", async () => {
     await expect(
       previewEvening(ports("2026-07-10T18:00:00Z")).execute({

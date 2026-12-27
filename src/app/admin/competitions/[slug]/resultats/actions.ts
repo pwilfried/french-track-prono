@@ -8,7 +8,8 @@ import {
   sendEveningEvent,
   type EveningPreview,
 } from "@/application/evening-results";
-import type { EveningChoices } from "@/domain/evening-results";
+import type { EveningChoices, EveningProblem } from "@/domain/evening-results";
+import { emptyPodiumRanks } from "@/domain/official-result";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
 import {
   createPdfDocumentReader,
@@ -31,11 +32,13 @@ export type EveningView = {
     block: number;
     slug: string | null;
     title: string;
-    problems: string[];
+    problems: EveningProblem[];
     open: boolean;
     stored: "none" | "same" | "different";
     unmatched: number;
     podium: PodiumView;
+    /** The places nobody took, one or two athletes only being ranked (#2382). */
+    emptyRanks: number[];
     previousPodium: PodiumView;
     /** Every line of the sheet, for the full view of the event. */
     sheet: { name: string; place: number | null; status: string; mark: string | null }[];
@@ -78,6 +81,7 @@ const viewOf = (preview: EveningPreview): EveningView => ({
       stored: i.stored,
       unmatched: i.unmatched.length,
       podium: podiumView(i.podium),
+      emptyRanks: i.problems.includes("PODIUM_INCOMPLETE") ? emptyPodiumRanks(i.podium) : [],
       previousPodium: podiumView(i.previousPodium),
       sheet: i.lines.map((l) => ({
         name: nameOf(l.athleteId),
@@ -167,7 +171,10 @@ export async function sendEveningEventAction(data: FormData): Promise<Outcome<{ 
       choices: choicesOf(data),
       text: formText(data, "text").slice(0, MAX_PASTE_CHARS + 1),
       correct: data.get("correct") === "on",
-      confirmOutOfRange: data.get("confirmOutOfRange") === "on",
+      confirmed: {
+        outOfRange: data.get("confirmOutOfRange") === "on",
+        incomplete: data.get("confirmIncomplete") === "on",
+      },
     });
     return { sent: true } as const;
   });

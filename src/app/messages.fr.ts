@@ -2,6 +2,7 @@
 
 import type { CancelReason, Cancellation } from "@/domain/event-cancellation";
 import type { AdminActionKind } from "@/domain/admin-log";
+import type { EventGender } from "@/domain/event";
 import { eventLabel, keepUnits } from "@/domain/event-label";
 import { valuedJokerOf, type JokerValues, type ValuedJoker } from "@/domain/joker-values";
 import type { ThresholdSense } from "@/domain/manager-bench";
@@ -15,6 +16,8 @@ import type { SuspensionLength } from "@/domain/player-suspension";
 
 /** « 1er », « 2e »… */
 const ordinal = (rank: number) => (rank === 1 ? "1er" : `${rank}e`);
+/** A place, feminine: « 1re », « 2e ». */
+const place = (rank: number) => (rank === 1 ? "1re" : `${rank}e`);
 /** « A », « A et B », « A, B et C ». */
 const namesFr = (names: string[]) =>
   names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
@@ -3485,8 +3488,6 @@ export const messages = {
       averageAndBest: (average: string, best: number) =>
         `Moyenne ${average} pts, meilleur score ${pts(best)}`,
     },
-    missingRanks: (ranks: number[]) =>
-      `Podium incomplet : il manque ${ranks.map((r) => (r === 1 ? "la 1re place" : `la ${r}e place`)).join(" et ")}. Corrige la feuille de résultats.`,
     detail: "Détail",
     noPrediction: "Personne n'a pronostiqué cette épreuve.",
   },
@@ -3518,6 +3519,18 @@ export const messages = {
     saving: "Enregistrement…",
     saved: (n: number) =>
       `✓ Liste de départ enregistrée : ${n} ${n <= 1 ? "athlète" : "athlètes"}.`,
+  },
+  /** One or two athletes ranked only (#2382): what the admin is told before sending. */
+  incompletePodium: {
+    title: "Podium incomplet",
+    /** « Les 1re et 2e places comptent comme d'habitude. La 3e ne rapporte rien, … ». */
+    warning: (taken: number[], empty: number[]) =>
+      `${taken.length === 1 ? `La ${place(taken[0]!)} place compte` : `Les ${namesFr(taken.map(place))} places comptent`} comme d'habitude. ${empty.length === 1 ? `La ${place(empty[0]!)} ne rapporte` : `Les ${namesFr(empty.map(place))} ne rapportent`} rien, et personne n'a le bonus du podium parfait.`,
+    heat: (empty: number[]) =>
+      `Vérifie la feuille : personne ${empty.length === 1 ? `à la ${place(empty[0]!)} place` : `aux ${namesFr(empty.map(place))} places`}.`,
+    nobodyRanked: "Aucun classé ? Annule plutôt l'épreuve.",
+    cancel: "Annuler l'épreuve",
+    confirm: "Je confirme : personne d'autre n'est classé",
   },
   performances: {
     title: "Feuille de résultats",
@@ -5464,6 +5477,10 @@ export const messages = {
         a: "Ils partagent la place : les mettre l'un ou l'autre à cette place compte comme juste.",
       },
       {
+        q: "Un ou deux athlètes classés seulement ?",
+        a: "Les places attribuées comptent comme d'habitude. La place vide ne rapporte rien, et personne n'a le bonus du podium parfait. Si personne n'est classé, l'épreuve est annulée.",
+      },
+      {
         q: "J'ai oublié de pronostiquer ?",
         a: "Pas de pénalité : tu ne marques simplement pas de points sur cette épreuve.",
       },
@@ -6162,6 +6179,7 @@ export const messages = {
       ATHLETE_UNKNOWN: "Un athlète du podium n'est pas reconnu",
       MARK_OUT_OF_RANGE: "Une marque est hors bornes",
       RESULT_INVALID: "Podium impossible : vérifie les places et les marques",
+      NOBODY_RANKED: "Aucun classé ? Annule plutôt l'épreuve.",
       NO_RESULT: "Aucun résultat lu",
     },
     confirmMark: "Je confirme les marques hors bornes",
@@ -7511,6 +7529,15 @@ export const messages = {
     podium: "Podium officiel",
     podiumEmpty: "Le résultat n'est pas encore connu.",
     podiumStep: (rank: number) => `Place ${rank}`,
+    /** On a step nobody took (#2382). */
+    emptyStep: "Personne",
+    /** « Deux athlètes classées seulement : la 3e place ne rapporte rien. ». */
+    incompletePodium: (ranked: number, empty: number[], gender: EventGender) => {
+      const f = gender === "F" ? "e" : "";
+      const who =
+        ranked === 1 ? `Un${f} seul${f} athlète classé${f}` : `Deux athlètes classé${f}s seulement`;
+      return `${who} : ${empty.length === 1 ? `la ${place(empty[0]!)} place ne rapporte rien` : `les ${namesFr(empty.map(place))} places ne rapportent rien`}.`;
+    },
   },
   captcha: {
     label: "Vérification anti-robot",
@@ -9747,7 +9774,9 @@ export const messages = {
     ATHLETE_NOT_PROPOSED: "Choisis parmi les athlètes proposés ou « Autre athlète ».",
     ATHLETE_NOT_IN_EVENT: "Cet athlète ne participe pas à cette épreuve.",
     RESULT_INVALID:
-      "Résultat incomplet : au moins trois athlètes différents, rangs 1 à 3 (les ex æquo partagent un rang).",
+      "Podium impossible : au moins un athlète classé, sans place sautée (les ex æquo partagent un rang), et une place pour chaque athlète arrivé.",
+    RESULT_NOBODY_RANKED:
+      "Personne n'est classé sur cette feuille : il faut au moins un athlète classé.",
     RESULTS_UNAVAILABLE:
       "Les résultats ne sont pas disponibles pour le moment. Réessaie dans un instant.",
     LEAGUE_NAME_INVALID:
@@ -9801,7 +9830,8 @@ export const messages = {
     RANKING_UNAVAILABLE:
       "Le classement n'est pas disponible pour le moment. Réessaie dans un instant.",
     RESULT_MISSING: "Saisis d'abord le résultat officiel de cette épreuve.",
-    RESULT_INCOMPLETE: "Le podium officiel est incomplet : corrige le résultat avant de calculer.",
+    RESULT_INCOMPLETE:
+      "Une place du podium officiel a été sautée : corrige la feuille avant de calculer.",
     EVENT_NOT_LOCKED: "Les pronos de cette épreuve ne sont pas encore fermés.",
     POINTS_UNAVAILABLE:
       "Les points ne sont pas disponibles pour le moment. Réessaie dans un instant.",
