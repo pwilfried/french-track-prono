@@ -35,12 +35,11 @@ fail() {
 if [ -z "${VERCEL_TOKEN:-}" ] || [ -z "${VERCEL_ORG_ID:-}" ]; then
   fail vercel_usage_missing_env "VERCEL_TOKEN and VERCEL_ORG_ID are needed (docs/SETUP.md)."
 fi
-repo=${GITHUB_REPOSITORY:?}
+here=$(dirname "$0")
+# shellcheck source=ci/agents/lib.sh
+. "$here/agents/lib.sh" # repo, run_url, mention_owners
 threshold=${VERCEL_USAGE_THRESHOLD:-60}
 marker="<!-- vercel-usage -->"
-run_url="${GITHUB_SERVER_URL:-https://github.com}/$repo/actions/runs/${GITHUB_RUN_ID:-0}"
-owners=${AGENTS_OWNER:-${repo%%/*}}
-mentions=$(sed -E 's/(^| +)/\1@/g' <<< "$owners")
 
 # Opens the issue, or comments the open one: one issue at a time, whatever the figures.
 tell() {
@@ -68,7 +67,7 @@ $body"
 refused() {
   local code=$1 detail=$2
   echo "::error::$code: $detail"
-  tell "Vercel : consommation illisible" "$mentions le contrôle hebdomadaire de la consommation Vercel n'a pas pu lire les chiffres de l'équipe : code \`$code\` ($detail).
+  tell "Vercel : consommation illisible" "$mention_owners le contrôle hebdomadaire de la consommation Vercel n'a pas pu lire les chiffres de l'équipe : code \`$code\` ($detail).
 
 Journal : $run_url
 
@@ -242,7 +241,7 @@ else
   exit 0
 fi
 echo "::warning::$title: telling the owners."
-tell "$title" "$mentions $lead
+tell "$title" "$mention_owners $lead
 
 Période de facturation en cours (jusqu'au $now) :
 

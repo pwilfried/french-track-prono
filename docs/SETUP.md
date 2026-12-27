@@ -401,8 +401,8 @@ lance le test de fumée. Le code ne tourne donc jamais en prod avant son schéma
   et écrit `fra1` dans `vercel.json` avant `vercel build` : le déploiement prébuilt garde la région
   du build. Vérifier : Vercel → Deployments → le déploiement → champ « Regions ».
 - Aucun push ne déploie (`vercel.json`, `git.deploymentEnabled: false`) : ni `main`, ni les
-  branches de travail (`feat/`, `fix/`, `claude/`…), ni la branche `boards`. Le plan
-  gratuit limite le nombre de déploiements par jour : le 9 novembre 2026, les prévisualisations de
+  branches de travail (`feat/`, `fix/`, `claude/`…), ni la branche `boards`. L'ancien plan
+  gratuit limitait le nombre de déploiements par jour : le 9 novembre 2026, les prévisualisations de
   chaque PR l'ont épuisé et la mise en prod de #373 a été refusée (« Deployment rate limited »).
 - En prod, l'adresse Vercel du projet (`french-track-prono.vercel.app`) redirige (308) vers la même
   page sur `NEXT_PUBLIC_SITE_URL` (`src/app/canonical-host.ts`, #1145) : le widget Turnstile n'y est
@@ -524,9 +524,10 @@ abonnements au-delà de 20 $), y compris pour une période close depuis moins de
 
   Avec un de ces codes, regarder la consommation à la main : Vercel → Usage.
 
-Le workflow « Vercel usage » (`.github/workflows/vercel-usage.yml`, ajouté à la main : l'app
-GitHub des agents ne peut pas pousser de workflow) le lance chaque lundi à 7 h 17 UTC, hors de
-6 h-9 h heure du Pacifique, et à la main (Actions → « Vercel usage » → Run workflow) :
+Le workflow « Vercel usage » (`.github/workflows/vercel-usage.yml`) le lance chaque lundi à
+7 h 17 UTC, hors de 6 h-9 h heure du Pacifique, et à la main (Actions → « Vercel usage » → Run
+workflow). **À ajouter à la main** s'il n'est pas dans `.github/workflows/` (l'app GitHub des agents
+ne peut pas pousser de workflow) : tant qu'il manque, rien ne surveille la consommation. Contenu :
 
 ```yaml
 # #2033: weekly check of the Vercel team's usage and spend against the Pro plan
@@ -625,8 +626,8 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   d'environ 60 % des joueurs et leurs points (même barème que `demo.sql`) ; 30 ligues de 3 à 200
   joueurs dont 6 clôturées sur N-1 (classements gelés). Rien dans la saison en cours ; trophées et
   badges laissés à l'attribution quotidienne. Le test `src/infra/preprod-demo.test.ts` le charge
-  deux fois et mesure durée et taille. La CI e2e le charge aussi avec `ci/e2e-load-history.sh`
-  (ligne à ajouter au job base de données de `ci.yml`, après `supabase start`).
+  deux fois et mesure durée et taille. La CI e2e le charge aussi (`ci.yml`,
+  `ci/e2e-load-history.sh`).
 - **Jeu de démo** (#694) : `supabase/preprod/demo.sql`, versionné dans le dépôt, entièrement
   inventé, sans aucune lecture de la prod. `preprod.yml` le charge juste après
   `seed.sql` (`ci/preprod/load-sql.sh supabase/seed.sql supabase/preprod/demo.sql`, #743), mais seulement
@@ -742,7 +743,8 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   vérification. Le compte du propriétaire (ci-dessous) la configure avec sa propre appli au
   premier passage dans le back-office de préprod. À la fin
   de chaque passage, réussi ou non, `ci/preprod/cleanup-e2e.sql` supprime les comptes
-  `e2e-…@example.test` (avec leurs ligues, pronos et points, donc hors de tout classement), les
+  `e2e-…@example.test` (avec leurs ligues, pronos et points, donc hors de tout classement ; sauf le
+  joueur `e2e-perf-…` d'une mesure de vitesse commencée depuis moins de 5 h, #2528), les
   ligues « E2E … », les compétitions `test-…` / `e2e-…` et celles des tests Manager et feuille de
   résultats (`mduel-…`, `align-…`, `align-bare-…` « Meeting Vide », `feed-…`, `sheet-…`… suivies
   du numéro du passage, #788, #947), les ligues Manager des comptes de test (« Sprinteurs … »), les
@@ -1102,8 +1104,8 @@ Le workflow « World Athletics » (`.github/workflows/world-athletics.yml`, scri
 `scripts/world-athletics/update.mjs`, #1392) remplit le PB et la SB de chaque discipline, en salle
 et en plein air, depuis les pages publiques des athlètes de worldathletics.org (accord écrit de
 World Athletics, gardé par le propriétaire hors du dépôt ; règles :
-`docs/decisions/athletes-world-athletics.md`). **À ajouter à la main** dans `.github/workflows/`
-(l'app GitHub des agents ne peut pas pousser de workflow) : le contenu est donné plus bas. Pas de
+`docs/decisions/athletes-world-athletics.md`). Ajouté à la main dans `.github/workflows/` (l'app
+GitHub des agents ne peut pas pousser de workflow) : le contenu est donné plus bas. Pas de
 planification : un premier remplissage, puis à la main quand on veut.
 
 **Lancement** : Actions → « World Athletics » → Run workflow, `target` = production ou preprod.

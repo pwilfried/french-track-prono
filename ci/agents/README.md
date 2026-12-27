@@ -23,7 +23,9 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    démarre pas, et la chaîne reprend l'issue, commentaire compris, quand la base est libre. Pour
    transmettre une décision sans lancer Claude, écris-la dans le corps de l'issue, sans `@claude`.
 3. `agents.yml` lance Claude Code : il travaille sur une branche `claude/…`, la pousse, et le
-   workflow ouvre la PR (`Closes #n`, labels et milestone de l'issue). Le modèle suit les labels
+   workflow ouvre la PR (`Closes #n`, labels et milestone de l'issue). Si GitHub échoue, `open-pr.sh`
+   réessaie 3 fois ; en dernier recours, les propriétaires reçoivent le lien pour ouvrir la PR à la
+   main, la branche restant poussée (#2261). Le modèle suit les labels
    (`model_for`, `lib.sh`, #1012) : Opus pour `p1`, `p2`, `zone:db`, `c:scoring`,
    `milestone-plan`, `break-check` ou `model:opus`, Sonnet pour le reste. Pour forcer Opus sur une issue `p3`,
    mets-lui le label `model:opus`.
@@ -75,8 +77,8 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    n'est posé tant que l'équipe Vercel est en pause (`release.sh`). Une PR fusionnée
    n'ouvre pas d'issue de vérification : c'est la version qui en ouvre une (étape 6).
 6. Quand le milestone qui suit le dernier tag n'a plus d'issue ouverte et que tous les
-   runs du dernier commit de `main` sont verts (CI et préprod), `release.sh` lance la suite e2e
-   complète contre la préprod sur ce commit (`preprod.yml` avec `e2e=true`, run « Pre-production
+   runs du dernier commit de `main` sont verts (CI et préprod), `release.sh` lance les parcours e2e
+   critiques (`ci/preprod/critical-specs.txt`, #1591) contre la préprod sur ce commit (`preprod.yml` avec `e2e=true`, run « Pre-production
    e2e », une seule fois, #743) ; quand elle est verte, il pose le tag annoté sur le commit de ce
    passage, même si `main` a avancé depuis (#967), une fois que le propriétaire a donné le go :
    `vX.Y.0` pour un milestone `vX.Y …`, `vX.Y.Z` pour un milestone correctif `vX.Y.Z …`. Il le pose
@@ -97,10 +99,10 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    suite rouge n'est pas relancée : le correctif fusionné fait un nouveau commit, donc un nouveau
    passage. Même chose si la CI de `main` est rouge.
 
-### Suite e2e de la préprod avant le tag (#636, #743)
+### Parcours e2e critiques contre la préprod avant le tag (#636, #743, #1591)
 
-Une fois par version, avant le tag, `release.sh` lance la suite `e2e/` contre la préprod
-(`.github/workflows/preprod-e2e.yml`), sans relance d'un test qui échoue. Plus de passage
+Une fois par version, avant le tag, `release.sh` lance les parcours de
+`ci/preprod/critical-specs.txt` contre la préprod (`.github/workflows/preprod-e2e.yml`), sans relance d'un test qui échoue. Plus de passage
 quotidien depuis le 22 nov. 2026 (décision du propriétaire).
 
 - **Rouge** : `ci/preprod/regression-report.sh` ouvre une issue `bug` dans le milestone en cours,
@@ -175,8 +177,8 @@ automatiquement, seules les branches `claude/…` de ce dépôt.
      « Require approval for all external contributors ».
    - Branches : si `main` est protégée, autoriser le squash merge par le login du PAT.
 
-Les labels `agent:claude`, `agent:working-claude`, `agent:needs-answer` et `agent:waiting-quota`
-sont créés avec cette PR.
+La chaîne se sert des labels `agent:claude`, `agent:working-claude`, `agent:needs-answer`,
+`agent:waiting-quota` et `agent:held`.
 
 Une tâche `agent:waiting-quota` est relancée par un passage planifié d'agents-merge, ou par un
 lancement manuel (Actions → agents-merge → Run workflow) : le cron horaire de GitHub saute souvent
@@ -188,8 +190,8 @@ deuxième arrêt de suite prévient le propriétaire (#2497). Un passage annulé
 
 ## Ce qui n'est pas automatique
 
-- Les captures d'écran 390 px (clair et sombre) : Claude ne les produit pas sur le runner ; l'issue
-  « Go prod vX.Y.Z » sert à regarder les écrans en préprod avant de donner le go.
+- La vérification des écrans : `ui-shots` capture les pages touchées par chaque PR (390 px, clair et
+  sombre), mais un humain les regarde en préprod avant de donner le go (issue « Go prod vX.Y.Z »).
 - La suite de bout en bout : la CI de la PR la lance. Claude lance seulement les fichiers e2e
   qu'il ajoute ou modifie (`npm run test:e2e:local -- e2e/x.spec.ts`, #2514), quand la base locale
   est là. `agents.yml` la démarre (Supabase, environ 1 min) pour une issue ou une PR `zone:db`,
