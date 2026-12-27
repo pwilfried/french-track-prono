@@ -8,6 +8,7 @@ import type { ReactState } from "@/app/epreuves/[slug]/react-action";
 import { ReactionPicto } from "@/components/game/reaction-picto";
 import { REACTIONS, isReaction, withTappedReaction, type Reaction } from "@/domain/reveal";
 import { useSuspended } from "@/components/sanctions/suspension";
+import { noticeNewVersion } from "@/lib/new-version";
 
 function ReactionButton({
   reaction,
@@ -90,7 +91,8 @@ export function ReactionBar({
     if (isReaction(tapped)) tap(tapped);
     try {
       return await react(previous, data);
-    } catch {
+    } catch (error) {
+      noticeNewVersion(error);
       return { error: "REACTION_UNAVAILABLE" };
     }
   }, {});

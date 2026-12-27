@@ -5,6 +5,7 @@ import { TrackBackground } from "@/components/home/track-background";
 import { SiteFooter } from "@/components/legal/site-footer";
 import { BottomNav } from "@/components/shell/bottom-nav";
 import { HydrationMarker } from "@/components/shell/hydration-marker";
+import { NewVersionNotice } from "@/components/shell/new-version-notice";
 import { ServiceWorker } from "@/components/shell/service-worker";
 import { PlayerOnly } from "@/components/shell/player-only";
 import { SiteHeader } from "@/components/shell/site-header";
@@ -112,6 +113,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SiteFooter />
           <BottomNav />
         </PlayerOnly>
+        <NewVersionNotice />
         <ServiceWorker />
         <HydrationMarker />
       </body>

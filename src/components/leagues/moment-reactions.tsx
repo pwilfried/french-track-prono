@@ -15,6 +15,7 @@ import {
 } from "@/domain/moment-reactions";
 import type { Reaction } from "@/domain/reveal";
 import { useSuspended } from "@/components/sanctions/suspension";
+import { noticeNewVersion } from "@/lib/new-version";
 
 const text = messages.leagues.feed.reactions;
 const names = messages.reactions;
@@ -70,7 +71,8 @@ export function MomentReactions({
       let result: Result;
       try {
         result = await work();
-      } catch {
+      } catch (error) {
+        noticeNewVersion(error);
         result = { error: "REACTION_UNAVAILABLE" };
       }
       setFeedback(result.error ? { error: result.error } : { sent });
