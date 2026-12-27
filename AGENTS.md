@@ -209,7 +209,10 @@ check s'appelle alors « End-to-end tests (partial) », et `agents-merge` relanc
 fusionner (un deuxième essai repasse toujours toute la suite). Un helper de `e2e/`, `src/`,
 `supabase/` ou tout autre fichier relance tout ; `main` passe toujours toute la suite. Une PR
 n'est mergeable que si tout est vert, tests de bout en bout compris. Un test instable est corrigé
-ou supprimé dans la semaine, jamais relancé automatiquement.
+ou supprimé dans la semaine, jamais relancé automatiquement. Quand les tests du job « Database » (`npm run test:db`)
+échouent, le groupe « Postgres log », à la fin de l'étape, montre les requêtes de 2 s et plus, les
+attentes de verrou, les requêtes coupées et le compte des autres erreurs (`ci/db-log.sh`, #2169) :
+lis-le avant de parler de test instable.
 
 ## Agents on GitHub
 

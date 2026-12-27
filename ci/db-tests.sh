@@ -12,14 +12,27 @@ for arg in "$@"; do
 done
 # shellcheck source=ci/local-supabase.sh
 . ci/local-supabase.sh
+# shellcheck source=ci/db-log.sh
+. ci/db-log.sh
 local_supabase_running || {
   echo "No local Supabase here: the CI of the PR runs these tests." >&2
   exit 1
 }
 
 supabase db reset
-supabase test db "$@"
-[ $# -eq 0 ] || exit 0
+if [ $# -gt 0 ]; then
+  supabase test db "$@"
+  exit 0
+fi
+# On a failure, what Postgres said (#2169), then the exit code of the tests.
+on_exit() {
+  local status=$?
+  [ "$status" -eq 0 ] || report_db_log || true
+  exit "$status"
+}
+watch_db_log
+trap on_exit EXIT
+supabase test db
 # Static checks of the SQL functions (plpgsql_check): fails on errors, not on warnings.
 supabase db lint --level error --fail-on error
 
