@@ -263,7 +263,7 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   correctif) posé avec `AGENTS_PAT` (sinon il ne déclencherait pas le déploiement), après le go
   du propriétaire (issue « Go prod vX.Y.Z » fermée comme terminée, ou ligne « Go prod : donné »
   dans la description du milestone, qui ne vaut que si rien n'a changé dans `src/`, `supabase/`,
-  `public/`, `next.config.ts`, `package.json`, `package-lock.json` ni `vercel.json` depuis le dernier tag (#2721) ; pour une version qui change l'app, le propriétaire, et lui seul,
+  `public/`, `next.config.ts`, `package.json`, `package-lock.json`, `tsconfig.json`, `vercel.json` ni `.nvmrc` depuis le dernier tag (#2721, #2737) ; pour une version qui change l'app, le propriétaire, et lui seul,
   écrit « Go prod : donné par le propriétaire », #2294) ; release GitHub qui liste les PR, milestone fermé (`ci/agents/release.sh`). Un déploiement
   préprod en échec sur ce commit fait attendre le tag jusqu'au passage suivant.
 
@@ -423,7 +423,7 @@ ces issues dormaient), ou du prochain numéro correctif libre ; `release.sh` don
 l'issue REX. L'agent du REX crée ce milestone, sans issues de pilotage (les actions sont petites) ;
 sans action de ce genre, pas de milestone. La chaîne le traite et le tague (`vX.Y.1`) avant la
 version suivante. Il porte la ligne « Go prod : donné » seulement si aucune action ne touche `src/`,
-`supabase/`, `public/`, `next.config.ts`, `package.json`, `package-lock.json` ni `vercel.json` (outillage, tests, docs) ; sinon, l'issue « Go prod » habituelle.
+`supabase/`, `public/`, `next.config.ts`, `package.json`, `package-lock.json`, `tsconfig.json`, `vercel.json` ni `.nvmrc` (outillage, tests, docs) ; sinon, l'issue « Go prod » habituelle.
 
 Le REX d'un jalon « Actions du REX » (issue « REX vX.Y.Z (jalon d'actions) ») est court : pour
 chaque erreur, ce qui s'est passé et la cause vérifiée, sans récit (décision du propriétaire du
