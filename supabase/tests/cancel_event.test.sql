@@ -3,7 +3,7 @@
 -- event 2 (locked, same evening, scored for player 1), event 3 (open), event 4 (open, locks in half
 -- an hour, « prono oublié » of player 1), event 5 (a heat). Rolled back at the end.
 begin;
-select plan(65);
+select plan(67);
 
 create function pg_temp.id(p_kind text, p_n int) returns uuid language sql immutable as $$
   select ('c2302000-0000-0000-000' || p_kind || '-00000000000' || p_n)::uuid
@@ -211,6 +211,13 @@ select is((select count(*)::int from score_events where event_id = pg_temp.id('2
           + (select count(*)::int from admin_actions
              where action = 'run_scoring' and event_id = pg_temp.id('2', 1)), 0,
   '…and nothing is written, the history included');
+-- The points of FrenchTrack come in a second write (#2784).
+select throws_ok($$select admin_set_frenchtrack_points(pg_temp.id('2', 1), 20)$$, 'FT139', null,
+  'nor does FrenchTrack take points on it');
+reset role;
+select is((select row(points, scored_at)::text from frenchtrack_picks
+           where event_id = pg_temp.id('2', 1)), '(,)', '…and nothing is written');
+set local role authenticated;
 select lives_ok($$select admin_cancel_event('cancel2302-e4', 'withdrawn')$$,
   'a final still open is cancelled too');
 select is(pg_temp.due('forgotten'), '{}', 'no « prono oublié » for it');
