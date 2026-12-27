@@ -6,6 +6,9 @@
 # The warnings already told are kept as hashes in a hidden line of these issues, open or closed,
 # found by their label (only a collaborator can set one): closing an issue accepts its warnings.
 # No milestone: they hold back no tag.
+# Not told: a « security definer » function that signed-in players may call. It is how the app writes
+# (325 of the 335 warnings on 27 Dec 2026), so each new one would open an issue; the security review
+# of the PR reads its rights. The same warning for anon, visitors, is told.
 # Env: GITHUB_REPOSITORY, BOT_TOKEN (github.token, issues: write), AGENTS_OWNER,
 # SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, DRY_RUN=1 (writes printed, not done).
 set -euo pipefail
@@ -18,7 +21,7 @@ label=supabase-advisors
 warnings=$(curl -fsS --retry 2 --max-time 60 -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
   "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/advisors/security" |
   jq -r 'if (.lints | type) != "array" then error("no list of warnings in the answer") else .lints end
-    | map(select(.level == "WARN" or .level == "ERROR")) | unique_by(.cache_key) | sort_by(.level) | .[]
+    | map(select((.level == "WARN" or .level == "ERROR") and .name != "authenticated_security_definer_function_executable")) | unique_by(.cache_key) | sort_by(.level) | .[]
     | [.cache_key, "- **\(.level)** \(.title) : \(.detail | gsub("\\s+"; " ")) ([aide](\(.remediation)))"] | join("\t")')
 known=$(as_bot gh api --paginate "repos/$repo/issues?state=all&labels=$label&per_page=100" --jq '.[].body // ""' |
   { grep -oE '<!-- supabase-advisors:[0-9a-f ]+-->' || true; } | { grep -oE '\b[0-9a-f]{12}\b' || true; })

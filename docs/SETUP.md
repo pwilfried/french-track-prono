@@ -587,18 +587,10 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
 - **Advisors de sécurité Supabase** (#1360) : `ci/preprod/advisors.sh` lit, après chaque fusion, les
   avertissements de sécurité de Supabase sur la préprod et ouvre une issue (`supabase-advisors`,
   sans milestone) pour les `WARN` et `ERROR` qu'aucune issue de ce label ne liste déjà ; la première
-  liste donc tous ceux qui existent. Fermer l'issue vaut acceptation. L'étape de `preprod.yml` qui
-  le lance est à ajouter à la main (l'app GitHub des agents ne peut pas pousser de workflow) :
-  permission `issues: write` sur le job `database`, puis, à la fin de ses étapes :
-  ```yaml
-  - name: Report the new security warnings of Supabase
-    continue-on-error: true
-    env:
-      BOT_TOKEN: ${{ github.token }}
-      PAT_TOKEN: ${{ github.token }}
-      AGENTS_OWNER: ${{ vars.AGENTS_OWNER }}
-    run: ci/preprod/advisors.sh
-  ```
+  liste donc tous ceux qui existent. Fermer l'issue vaut acceptation. Les
+  fonctions ouvertes aux joueurs connectés n'y sont pas (325 des 335 avertissements au 27 déc. 2026) :
+  l'app écrit par elles, et la relecture sécurité de chaque PR contrôle leurs droits. C'est la
+  dernière étape du job `database` de `preprod.yml` ; son échec ne retient rien.
 - **Mise en ligne du site** : une fois par version, après sa passe e2e verte, ou à la main (Actions →
   « Pre-production » → Run workflow, sans cocher `e2e`) : build et déploiement Vercel, puis test de
   fumée sur l'adresse de préprod (`ci/preprod/deploy.sh`). Un déploiement par fusion épuisait le plan
