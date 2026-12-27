@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 import { RelayHandover, ReplacementNumbersList } from "./relay-handover";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 const meta = {
   title: "Manager/RelayHandover",
@@ -14,8 +15,8 @@ const meta = {
     ),
   ],
   args: {
-    from: { name: "Toi", bib: { number: 27, color: "gold" } },
-    to: { name: "Kenji du 400", bib: { number: 412, color: "red" } },
+    from: { name: "Toi", outfit: { ...DEFAULT_OUTFIT, number: 27, color: "gold" } },
+    to: { name: "Kenji du 400", outfit: { ...DEFAULT_OUTFIT, number: 412, color: "red" } },
   },
 } satisfies Meta<typeof RelayHandover>;
 export default meta;
@@ -31,8 +32,14 @@ export const Handover: Story = {
 
 export const LongNames: Story = {
   args: {
-    from: { name: "Fusée_du_demi_fond_42", bib: { number: 7, color: "blue" } },
-    to: { name: "Un pseudo bien trop long", bib: { number: 99, color: "green" } },
+    from: {
+      name: "Fusée_du_demi_fond_42",
+      outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" },
+    },
+    to: {
+      name: "Un pseudo bien trop long",
+      outfit: { ...DEFAULT_OUTFIT, number: 99, color: "green" },
+    },
   },
 };
 

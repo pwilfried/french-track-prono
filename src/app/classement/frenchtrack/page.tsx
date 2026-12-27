@@ -4,7 +4,7 @@ import { UseCaseError } from "@/application/errors";
 import { getChallengeSeason } from "@/application/frenchtrack";
 import { BackHeader } from "@/components/game/back-header";
 import { ErrorNotice } from "@/components/error-notice";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
 import { createSupabaseFrenchTrackRepository } from "@/infra";
 import { cn } from "@/lib/utils";
@@ -77,7 +77,7 @@ export default async function FrenchTrackSeasonPage() {
                     <span className="w-7 shrink-0 text-center font-game text-sm font-bold">
                       {row.rank}
                     </span>
-                    <Bib number={String(row.outfit.number)} band={row.outfit.color} size="sm" />
+                    <PlayerHead outfit={row.outfit} mine={me} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="break-words font-bold">{row.pseudo}</span>
                       <span className="text-xs text-game-ink-soft">

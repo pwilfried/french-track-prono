@@ -3,7 +3,7 @@ import Link from "next/link";
 import { listReplacementInvitations } from "@/application/manager-replacement";
 import { BackHeader } from "@/components/game/back-header";
 import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
-import { DEFAULT_BIB } from "@/domain/bib";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import {
   RelayHandover,
   ReplacementNumbersList,
@@ -12,7 +12,7 @@ import {
 
 import { messages } from "../../../messages.fr";
 import { readOr } from "../../../read-or";
-import { getSessionProfiles } from "../../../session";
+import { getSessionOutfit, getSessionProfiles } from "../../../session";
 import { managerPorts, replacementPorts } from "../../data";
 import { AnswerReplacementForm } from "../../replacement-forms";
 import { SuspensionBanner } from "@/components/sanctions/suspension";
@@ -39,8 +39,9 @@ async function ReplacementInvitationPage({ params }: { params: Promise<{ invitat
     invitation?.takesOverAt && new Date(invitation.takesOverAt) > new Date()
       ? invitation.takesOverAt
       : null;
-  // The signed-in player is the invitee: the bib of the right side is theirs.
+  // The signed-in player is the invitee: the right side of the relay is theirs.
   const me = await (await getSessionProfiles()).find(ports.userId).catch(() => null);
+  const myOutfit = me ? await getSessionOutfit(me) : DEFAULT_OUTFIT;
   return (
     <main id="main" className="flex flex-1 flex-col bg-game-page text-game-ink">
       <div className="mx-auto w-full max-w-md px-4 pt-3">
@@ -55,8 +56,8 @@ async function ReplacementInvitationPage({ params }: { params: Promise<{ invitat
         {invitation ? (
           <>
             <RelayHandover
-              from={{ name: invitation.leaving.pseudo, bib: invitation.leaving.outfit }}
-              to={{ name: text.you, bib: me?.bib ?? DEFAULT_BIB }}
+              from={{ name: invitation.leaving.pseudo, outfit: invitation.leaving.outfit }}
+              to={{ name: text.you, outfit: myOutfit }}
             />
             <p className="text-base">{text.invitationIntro(invitation.leagueName)}</p>
             {invitation.leavingIsOwner && (

@@ -15,7 +15,7 @@ export type PodiumStep = {
   mine?: boolean;
   /** Printed on the step instead of the number (« 1er »). */
   rankLabel?: string;
-  /** The player's bib, above the name. */
+  /** The player's head (their bib in the back-office), above the name. */
   bib?: ReactNode;
 };
 

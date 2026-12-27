@@ -2,7 +2,7 @@
 
 import { messages } from "@/app/messages.fr";
 import { useNow } from "@/components/countdown/use-now";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { countdown, splitDuration } from "@/domain/countdown";
 import { newestArrival } from "@/domain/manager-league";
 import type { Outfit } from "@/domain/outfit";
@@ -56,7 +56,7 @@ export function MercatoBanner({
         <ul aria-label={text.participants(participants.length)} className="flex flex-wrap gap-1.5">
           {participants.map((p) => (
             <li key={p.userId} title={p.pseudo}>
-              <Bib number={String(p.outfit.number)} band={p.outfit.color} size="sm" />
+              <PlayerHead outfit={p.outfit} />
               <span className="sr-only">{p.pseudo}</span>
             </li>
           ))}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { messages } from "@/app/messages.fr";
 import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { Check } from "@/components/game/icons";
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import { suspensionProgress, type Sanction, type SuspensionProgress } from "@/domain/sanction";
 import { cn } from "@/lib/utils";
 
@@ -84,11 +84,11 @@ function Effect({ allowed, children }: { allowed: boolean; children: string }) {
  */
 export function SuspensionCard({
   sanction,
-  bib,
+  outfit,
   now,
 }: {
   sanction: Pick<Sanction, "reason" | "startsAt" | "endsAt">;
-  bib: Bib;
+  outfit: Outfit;
   now: Date;
 }) {
   const progress = suspensionProgress(sanction, now);
@@ -99,7 +99,7 @@ export function SuspensionCard({
       className="flex flex-col gap-4 rounded-[18px] bg-game-card p-4 text-[15px] text-game-ink ring-1 ring-game-edge"
     >
       <div className="flex items-center gap-3">
-        <RefereeCard color="red" bib={bib} />
+        <RefereeCard color="red" outfit={outfit} />
         <div className="min-w-0 flex-1">
           <h1
             id="suspension-title"

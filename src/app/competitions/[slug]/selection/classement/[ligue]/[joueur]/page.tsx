@@ -5,7 +5,7 @@ import { getNationalTeamMate } from "@/application/national-team-ranking";
 import { ChampionshipHeader } from "@/components/championship/championship-header";
 import { ChampionshipPage } from "@/components/championship/championship-page";
 import { ErrorNotice } from "@/components/error-notice";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { NationalTeamMate } from "@/components/national-team/national-team-mate";
 import { createSupabaseNationalTeamRepository } from "@/infra";
 
@@ -56,7 +56,7 @@ export default async function NationalTeamMatePage({
           <ChampionshipHeader
             back={back}
             title={mate.pseudo}
-            bib={<Bib number={String(mate.outfit.number)} band={mate.outfit.color} size="lg" />}
+            bib={<PlayerHead outfit={mate.outfit} size={56} />}
           />
           <NationalTeamMate {...mate} />
         </>
