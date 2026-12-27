@@ -91,8 +91,8 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    `AGENTS_OWNER` lui-même (#2722) : fermée par un agent, par la fusion d'une PR (`Closes #n`) ou par
    un commit, l'issue ne vaut pas go, aucun tag n'est posé et un commentaire prévient le propriétaire,
    qui la rouvre puis la ferme. Go donné d'avance : une ligne « Go prod : donné »
-   dans la description du milestone ferme l'issue dès le passage e2e vert, et le tag suit, sauf si un fichier de `src/`, `supabase/` ou
-   `public/` a changé depuis le dernier tag (#2294) : l'issue reste alors ouverte, un commentaire dit
+   dans la description du milestone ferme l'issue dès le passage e2e vert, et le tag suit, sauf si un fichier de `src/`, `supabase/`,
+   `public/`, `next.config.ts`, `package.json`, `package-lock.json` ou `vercel.json` a changé depuis le dernier tag (#2294, #2721) : l'issue reste alors ouverte, un commentaire dit
    pourquoi et liste les PR. Pour donner d'avance le go d'une version qui change l'app, le
    propriétaire écrit « Go prod : donné par le propriétaire » (un agent n'écrit jamais cette forme). Laissée ouverte, la version attend ; fermée comme
    « not planned », elle ne part pas. Après le tag, une release GitHub liste les PR (sa

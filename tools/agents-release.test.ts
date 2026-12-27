@@ -505,6 +505,17 @@ it("takes a go given ahead in the milestone's description and tags at once", () 
   expect(out).toContain("Tagging v0.17.1 on abcdef1 (go in #90)");
 });
 
+it.each([
+  "ci/agents/release.sh",
+  "docs/SETUP.md",
+  "tools/agents-release.test.ts",
+  "e2e/manager.spec.ts",
+  "tools/fixtures/package.json",
+])("keeps the go given ahead when only %s changed (#2721)", (file) => {
+  const out = release({ ...advanceGo, shipped: [file] });
+  expect(out).toContain("Tagging v0.17.1 on abcdef1 (go in #90)");
+});
+
 it("tags at a later sweep on a go given ahead that the chain closed with AGENTS_PAT (#2722)", () => {
   // The PAT's login is one of the owners (lib.sh).
   const out = release({ ...advanceGo, go: { state: "completed" }, closing: { by: "boss" } });
@@ -525,6 +536,10 @@ it("does not use a go given ahead when a PR of the next version is already merge
 it.each([
   ["a migration", ["supabase/migrations/20261223140000_x.sql"]],
   ["a public file", ["public/icon.svg"]],
+  ["the Next.js config (#2721)", ["next.config.ts"]],
+  ["package.json (#2721)", ["package.json"]],
+  ["package-lock.json (#2721)", ["package-lock.json"]],
+  ["the Vercel config (#2721)", ["vercel.json"]],
   ["a file moved out of src/", [{ filename: "docs/a.md", previous_filename: "src/a.md" }]],
   ["a list GitHub cuts at 300 files", Array.from({ length: 300 }, (_, i) => `docs/${i}.md`)],
   ["an unreadable list", null],
@@ -653,7 +668,9 @@ it("asks the REX to put its chain and rule actions in the patch milestone vX.Y.1
 it("gives the go ahead in the REX milestone only when no action touches the app (#1635, #2294)", () => {
   const out = release();
   expect(out).toContain("« Go prod : donné »");
-  expect(out).toMatch(/aucune de ces actions ne touche `src\/`, `supabase\/` ni `public\/`/);
+  expect(out).toMatch(
+    /aucune de ces actions ne touche `src\/`, `supabase\/`, `public\/`, `next\.config\.ts`, `package\.json`, `package-lock\.json` ni `vercel\.json`/,
+  );
   expect(out).toContain("réservée au propriétaire");
 });
 
