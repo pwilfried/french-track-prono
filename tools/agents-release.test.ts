@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -16,6 +16,8 @@ type Pass = {
   id?: number;
   /** It stopped before any test on a starved pre-production database (#2084). */
   slow?: boolean;
+  /** It stopped before any test on a refused access to that database (#2723). */
+  refused?: boolean;
   /** When it ended (updated_at). */
   endedAt?: string;
 };
@@ -24,7 +26,7 @@ type Pass = {
 type Go = { state: "open" | "completed" | "not_planned"; sha?: string } | null;
 
 /** The last closing of the go issue (#2722): by default the owner's own click. */
-type Closing = { by?: string; closer?: "PullRequest" | "Commit"; reason?: string };
+type Closing = { by?: string; closer?: "PullRequest" | "Commit" | "ProjectV2"; reason?: string };
 
 /**
  * Runs ci/agents/release.sh against a fake gh that answers the GitHub API from these fixtures
@@ -172,7 +174,11 @@ function release({
             [`repos/owner/repo/actions/runs/${id}/jobs`, { jobs: [{ id: id * 10 }] }],
             [
               `repos/owner/repo/check-runs/${id * 10}/annotations`,
-              pass.slow ? [{ title: "Process completed" }, { title: "preprod-db-slow" }] : [],
+              pass.slow
+                ? [{ title: "Process completed" }, { title: "preprod-db-slow" }]
+                : pass.refused
+                  ? [{ title: "preprod-db-refused" }]
+                  : [],
             ],
           ];
         }),
@@ -341,6 +347,10 @@ it.each<[string, Closing]>([
   ["an agent closed", { by: "claude" }],
   ["the merge of a PR by the owner closed", { closer: "PullRequest" }],
   ["a commit of the owner closed", { closer: "Commit" }],
+  // Break check of v0.72.1.
+  ["a project board closed", { closer: "ProjectV2" }],
+  ["a deleted account closed", { by: "" }],
+  ["an account named like the owner closed", { by: "bos" }],
   ["the owner refused, then someone marked as completed", { reason: "NOT_PLANNED" }],
 ])("does not take for a go an issue that %s, and tells the owner (#2722)", (_, closing) => {
   const out = release({ closing });
@@ -448,6 +458,29 @@ it("still counts a pass that failed on its tests after a starved one", () => {
   expect(out).not.toContain("dispatches");
 });
 
+// Break check of v0.72.1: started again every 30 min, a pass with a refused token would never end.
+it("starts no other pass on the same commit after a refused access, even hours later", () => {
+  const out = release({
+    go: null,
+    e2e: [{ state: "failure", refused: true, endedAt: "2026-11-15T19:05:00Z" }],
+  });
+  expect(out).toContain("failed on abcdef1: no tag");
+  expect(out).not.toContain("dispatches");
+  expect(out).not.toContain("Go prod v0.17.0");
+});
+
+it("asks for the go once the owner fixed a refused access and started a pass by hand", () => {
+  const out = release({
+    go: null,
+    e2e: [
+      { id: 556, at: "2026-11-15T20:00:00Z" },
+      { id: 555, state: "failure", refused: true },
+    ],
+  });
+  expect(out).toContain("Go prod v0.17.0");
+  expect(out).not.toContain("flaky");
+});
+
 // Break check of v0.72: only a pass stopped by the probe is « slow »; a real error never gets a go.
 it.each(["failure", "cancelled", "timed_out"] as const)(
   "neither asks for a go nor starts again after a pass that ended as %s on main's commit",
@@ -540,13 +573,26 @@ it.each([
   ["package.json (#2721)", ["package.json"]],
   ["package-lock.json (#2721)", ["package-lock.json"]],
   ["the Vercel config (#2721)", ["vercel.json"]],
+  ["the TypeScript config (#2737)", ["tsconfig.json"]],
+  ["the Node version (#2737)", [".nvmrc"]],
   ["a file moved out of src/", [{ filename: "docs/a.md", previous_filename: "src/a.md" }]],
+  ["vercel.json moved away", [{ filename: "docs/v.json", previous_filename: "vercel.json" }]],
   ["a list GitHub cuts at 300 files", Array.from({ length: 300 }, (_, i) => `docs/${i}.md`)],
   ["an unreadable list", null],
 ])("does not use a go given ahead with %s (#2294)", (_, shipped) => {
   const out = release({ ...advanceGo, shipped });
   expect(out).toContain("Go donné d'avance non utilisé");
   expect(out).not.toContain("Tagging");
+});
+
+it("holds a go given ahead on the same app files as a full e2e rerun (#2737)", () => {
+  const regex = (script: string, name: string) =>
+    readFileSync(script, "utf8").match(new RegExp(`^${name}='(.*)'$`, "m"))?.[1];
+  // Changes the tests only: nothing of it goes to production.
+  const testsOnly = "playwright\\.config\\.ts$|";
+  const rerun = regex("ci/agents/e2e-rerun-mode.sh", "APP");
+  expect(rerun).toContain(testsOnly);
+  expect(regex("ci/agents/release.sh", "app_re")).toBe(rerun?.replace(testsOnly, ""));
 });
 
 it("says only once why the go given ahead is not used (#2294)", () => {
@@ -669,7 +715,7 @@ it("gives the go ahead in the REX milestone only when no action touches the app 
   const out = release();
   expect(out).toContain("« Go prod : donné »");
   expect(out).toMatch(
-    /aucune de ces actions ne touche `src\/`, `supabase\/`, `public\/`, `next\.config\.ts`, `package\.json`, `package-lock\.json` ni `vercel\.json`/,
+    /aucune de ces actions ne touche `src\/`, `supabase\/`, `public\/`, `next\.config\.ts`, `package\.json`, `package-lock\.json`, `tsconfig\.json`, `vercel\.json` ni `\.nvmrc`/,
   );
   expect(out).toContain("réservée au propriétaire");
 });

@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { expect, it } from "vitest";
 
-type Call = "compare" | "list" | "create";
+type Call = "compare" | "list" | "create" | "edit";
 
 /**
  * Runs ci/agents/open-pr.sh against a fake gh. `failures` says how many times each call fails with
@@ -54,6 +54,7 @@ case "$*" in
       exit 1
     fi
     echo "https://github.com/owner/repo/pull/42" ;;
+  "pr edit"*) fail edit && exit 1 ;;
   *"issues/7 "*".labels[].name | select"*) printf -- '--label\\nbug\\n--milestone\\nv0.72 Tests\\n' ;;
   *"issues/7 "*) echo bug ;;
 esac
@@ -131,6 +132,13 @@ it.each([
     expect(run.calls).toContain("pr edit 42 -R owner/repo --add-label bug --milestone v0.72 Tests");
   },
 );
+
+// Break check of v0.72.1: reported as missing, the PR would be opened a second time.
+it("still reports a PR it found when its labels cannot be set", () => {
+  const run = openPr({ failures: { create: 1, edit: 99 }, createdAnyway: true });
+  expect(run).toMatchObject({ status: 0, output: "number=42", noPr: "" });
+  expect(count(run.calls, "pr create")).toBe(1);
+});
 
 // Break check of v0.72: a creation without a lookup first could open a second PR.
 it("creates no PR while GitHub cannot say whether the branch has one", () => {

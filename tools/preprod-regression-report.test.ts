@@ -233,3 +233,18 @@ it("leaves the refused access issue open when a pass left no report", () => {
   const out = report(null, [{ number: 12, body: marker(access) }]);
   expect(out).not.toContain("De nouveau vert");
 });
+
+// Break check of v0.72.1.
+it("closes the refused access issue when the next pass runs, even if a test fails", () => {
+  const out = report(results([broken]), [{ number: 12, body: marker(access) }]);
+  expect(out).toContain("Green again: #12");
+  expect(opened(out)).toHaveLength(1);
+});
+
+it("leaves the refused access issue alone when the next pass finds a starved database", () => {
+  const slow = join(mkdtempSync(join(tmpdir(), "preprod-slow-")), "preprod-db-slow");
+  writeFileSync(slow, "");
+  const out = report(null, [{ number: 12, body: marker(access) }], { PREPROD_DB_SLOW_FILE: slow });
+  expect(comments(out)).toBeNull();
+  expect(out).not.toContain("state=closed");
+});
