@@ -8,9 +8,12 @@ import {
 import { type ExpressPerformance, expressPlacePoints } from "@/domain/manager-express-score";
 import { expressSpent, expressTeamProblem } from "@/domain/manager-express-team";
 
-/** A published evening as the test sets it up: the results are entered later (`enterResult`). */
+/**
+ * A published evening as the test sets it up: the results are entered later (`enterResult`), an
+ * event is called off with `cancelEvent`.
+ */
 export type ExpressFakeEvening = Omit<ExpressPlayEvening, "events"> & {
-  events: (Omit<ExpressPlayEvening["events"][number], "athletes"> & {
+  events: (Omit<ExpressPlayEvening["events"][number], "athletes" | "cancelled"> & {
     athletes: Omit<ExpressPlayAthlete, "result">[];
   })[];
 };
@@ -29,6 +32,7 @@ export function createInMemoryExpressTeamStore(
   const leagues = structuredClone(options.leagues ?? []);
   const teams = new Map<string, ExpressTeam>();
   const results = new Map<string, ExpressPerformance>();
+  const cancelled = new Set<string>();
   const key = (a: string, b: string) => `${a}/${b}`;
   const find = (id: string): ExpressPlayEvening | null => {
     const evening = evenings.find((e) => e.id === id);
@@ -37,6 +41,7 @@ export function createInMemoryExpressTeamStore(
       ...structuredClone(evening),
       events: evening.events.map((e) => ({
         ...structuredClone(e),
+        cancelled: cancelled.has(e.eventId),
         athletes: e.athletes.map((a) => ({
           ...a,
           result: structuredClone(results.get(key(e.eventId, a.athleteId)) ?? null),
@@ -56,6 +61,10 @@ export function createInMemoryExpressTeamStore(
     enterResult(eventId: string, athleteId: string, result: ExpressPerformance | null) {
       if (result) results.set(key(eventId, athleteId), result);
       else results.delete(key(eventId, athleteId));
+    },
+    /** The admin calls an event off (#2302). */
+    cancelEvent(eventId: string) {
+      cancelled.add(eventId);
     },
     session(userId: string | null): ExpressTeamRepository {
       return {

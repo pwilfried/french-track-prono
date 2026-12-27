@@ -160,6 +160,17 @@ test("a player sees the points of a locked Manager express evening and its ranki
                           where slug = 'e2e-express-rank-${tag}-100m-1')`);
     await page.reload();
     await expect(page.getByRole("heading", { name: "8 points" })).toBeVisible();
+
+    // The long jump is cancelled (#2763): no longer left to run, and the athlete's line says so.
+    sql(`update events set status = 'finished', cancelled_at = now(), cancel_reason = 'weather'
+      where slug = '${slug}-longueur'`);
+    await page.reload();
+    await expect(
+      page.getByText("2e sur 3 ce soir à Lisbonne, plus aucune épreuve à courir."),
+    ).toBeVisible();
+    await expect(team.getByRole("listitem").filter({ hasText: names[2]![4]! })).toContainText(
+      "annulée",
+    );
   } finally {
     deleteCompetition(slug);
     sql(

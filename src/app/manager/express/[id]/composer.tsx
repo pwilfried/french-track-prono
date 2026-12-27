@@ -91,7 +91,9 @@ export function ExpressComposer({
               <div className="flex items-baseline justify-between gap-2">
                 <h2 className="font-game text-2xl leading-none font-black uppercase">{name}</h2>
                 <span className="text-sm text-game-ink-soft">
-                  {t.eventMeta(hour.format(new Date(event.startsAt)))}
+                  {event.cancelled
+                    ? t.cancelledMeta
+                    : t.eventMeta(hour.format(new Date(event.startsAt)))}
                 </span>
               </div>
               <ul className="divide-y divide-game-line overflow-hidden rounded-2xl bg-game-card">

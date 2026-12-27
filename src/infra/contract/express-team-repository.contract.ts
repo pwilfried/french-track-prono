@@ -7,7 +7,7 @@ import type { ExpressTeamRepository } from "@/application/manager-express-team";
  * athletes at 15, 12, 10, 7 and 4 credits, in that order, and the third of the first event withdrew.
  * Two players, who share no league, and a visitor. `lock` starts the evening; `enterPlaces` enters
  * (or corrects) the places of an event: [athlete number, place]; `shareLeague` puts the two players
- * in one predictions league.
+ * in one predictions league; `cancel` calls an event off, as the admin does.
  */
 type ExpressTeamWorld = {
   player: ExpressTeamRepository;
@@ -19,6 +19,7 @@ type ExpressTeamWorld = {
   lock: () => Promise<void>;
   enterPlaces: (event: number, places: [number, number][]) => Promise<void>;
   shareLeague: () => Promise<void>;
+  cancel: (event: number) => Promise<void>;
   restore: () => Promise<void>;
 };
 
@@ -69,6 +70,21 @@ export function expressTeamRepositoryContract(
         // The same athletes are open to every player; a team is not seen before the lock.
         expect(await w.other.myTeam(w.eveningId)).toBeNull();
         expect(await w.other.save(w.eveningId, changed)).toEqual({ spent: 28 });
+      } finally {
+        await w.restore();
+      }
+    });
+
+    it("says which event of the evening is cancelled, before the lock and after", async () => {
+      const w = await world();
+      const cancelled = async () =>
+        (await w.visitor.evening(w.eveningId))?.events.map((e) => e.cancelled);
+      try {
+        expect(await cancelled()).toEqual([false, false, false]);
+        await w.cancel(1);
+        expect(await cancelled()).toEqual([false, true, false]);
+        await w.lock();
+        expect(await cancelled()).toEqual([false, true, false]);
       } finally {
         await w.restore();
       }

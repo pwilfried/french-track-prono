@@ -61,6 +61,7 @@ async function given(teams: Record<string, [number, number, number]>) {
       store.enterResult(`e${event}`, `e${event}-${n}`, { status: "ok", place }),
     dns: (event: number, n: number) =>
       store.enterResult(`e${event}`, `e${event}-${n}`, { status: "dns", place: null }),
+    cancel: (event: number) => store.cancelEvent(`e${event}`),
     clear: (event: number, n: number) => store.enterResult(`e${event}`, `e${event}-${n}`, null),
     ranking: (player: string, leagues = false) =>
       getExpressRanking({ teams: store.session(player) }).execute({
@@ -125,6 +126,24 @@ describe("Manager express: the points and the ranking of the evening", () => {
     expect(scored.map((s) => s.points)).toEqual([5, 0, 0]);
     expect(expressEventsLeft(seen)).toBe(1);
     expect((await w.ranking("ana")).me?.points).toBe(5);
+  });
+
+  it("no longer counts a cancelled event as left to run", async () => {
+    // Given a locked evening with one event run and two to come
+    const w = await given({ ana: [1, 3, 5] });
+    w.place(0, 1, 1);
+    expect(expressEventsLeft((await w.play("ana")).evening)).toBe(2);
+    // When the last one is cancelled
+    w.cancel(2);
+    // Then one event is left, and the athlete's line knows theirs is cancelled
+    const { evening: seen, team } = await w.play("ana");
+    expect(expressEventsLeft(seen)).toBe(1);
+    const scored = expressScoredTeam(seen, team!);
+    expect(scored.map((s) => [s.event.cancelled, s.points])).toEqual([
+      [false, 10],
+      [false, 0],
+      [true, 0],
+    ]);
   });
 
   it("changes the points when a result is corrected, and counts nothing for an event called off", async () => {
