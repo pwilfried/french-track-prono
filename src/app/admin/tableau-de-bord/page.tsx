@@ -17,6 +17,7 @@ import {
   createSupabaseGamePulseReader,
   createSupabaseJobRunReader,
   createSupabaseProfileRepository,
+  createSupabasePushSubscriptionRepository,
   createSupabaseReadinessReader,
   createSupabaseResultBacklog,
   createSupabaseReportQueueRepository,
@@ -62,7 +63,7 @@ export default async function AdminDashboardPage() {
   const sentryUrl = sentry.org
     ? `https://${encodeURIComponent(sentry.org)}.sentry.io/issues/?environment=production&statsPeriod=24h`
     : "https://sentry.io/";
-  const [profile, agenda, readiness, pulse, health, log] = await Promise.all([
+  const [profile, agenda, readiness, pulse, health, log, hasDevice] = await Promise.all([
     orNull(() => createSupabaseProfileRepository(client).find(userId)),
     orNull<AdminAgenda>(() =>
       getAdminAgenda({
@@ -91,6 +92,7 @@ export default async function AdminDashboardPage() {
     orNull(() =>
       listAdminActions({ log: createSupabaseAdminLogRepository(client) }).execute({ filter: {} }),
     ),
+    orNull(() => createSupabasePushSubscriptionRepository(client).hasAny()),
   ]);
   const daysLeft = Math.ceil(
     (Date.parse(`${competition.startsOn}T00:00:00Z`) - now.getTime()) / DAY,
@@ -121,6 +123,7 @@ export default async function AdminDashboardPage() {
         health={health}
         sentryUrl={sentryUrl}
         recent={recent}
+        hasDevice={hasDevice}
       />
     </AdminShell>
   );

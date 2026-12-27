@@ -9,6 +9,8 @@ export interface PushSubscriptionRepository {
   remove(endpoint: string): Promise<void>;
   /** The device is still the player's: the admin may have removed it (#2381). */
   has(endpoint: string): Promise<boolean>;
+  /** At least one device gets the player's notifications (#2301). */
+  hasAny(): Promise<boolean>;
 }
 
 const isPushEndpoint = (endpoint: string) => {

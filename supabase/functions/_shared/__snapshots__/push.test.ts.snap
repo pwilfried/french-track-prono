@@ -34,6 +34,8 @@ exports[`testNotifications > gives one example of every case, trash talk and mer
   "Soirée record : Chrono figé | 84 pts en une soirée, le chrono de la saison est à toi",
   "Ouverture de la chambre d'appel | Meeting de démo : programme en ligne, pose tes podiums",
   "800 m H : rien n'est prêt | Meeting de démo : ni liste de départ ni cotes, verrouillage dans 20 h",
+  "Le tableau d'affichage est vide | 3 épreuves sans résultat officiel. À saisir au back-office",
+  "Le jury est demandé | 2 signalements à traiter au back-office",
   "Test réussi | Les notifications French Track Prono marchent sur cet appareil",
 ]
 `;

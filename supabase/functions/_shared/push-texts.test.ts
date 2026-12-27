@@ -184,6 +184,15 @@ const WORST: Due[] = [
       event: { ...finalOf, lock_at: at(23 * 60 + 59) },
     },
   })),
+  // #2301: the work waiting in the back-office, one thing or many.
+  ...["results", "reports"].flatMap((what) =>
+    [1, 9999].map((count) => ({
+      kind: "admin_alert",
+      evening: "e",
+      ref: `${what}:2026-11-11`,
+      payload: { what, count },
+    })),
+  ),
   // #1216: an announcement and a poll, with the longest title (60) and question (120).
   {
     kind: "community",
@@ -383,6 +392,27 @@ describe("what each notification says (#1093, #1982)", () => {
       expect(t).not.toMatch(/liste|partants/);
     }
     for (const t of texts(both)) expect(t).toMatch(/100 m F.*20 h|20 h.*100 m F/);
+  });
+
+  it("tells the admins how many results and reports wait, and opens the page that settles them (#2301)", () => {
+    const due = (what: string, count: number) => ({
+      kind: "admin_alert",
+      evening: "2026-11-11",
+      ref: `${what}:2026-11-11`,
+      payload: { what, count },
+    });
+    expect(notificationOf(due("results", 3), now)).toMatchObject({
+      url: "/admin",
+      tag: "admin_alert-results:2026-11-11",
+    });
+    expect(notificationOf(due("reports", 3), now)).toMatchObject({
+      url: "/admin/signalements",
+      tag: "admin_alert-reports:2026-11-11",
+    });
+    for (const t of texts(due("results", 3))) expect(t).toMatch(/3 (résultats|épreuves)/);
+    for (const t of texts(due("results", 1))) expect(t).toMatch(/1 (résultat|épreuve)(?!s)/);
+    for (const t of texts(due("reports", 3))) expect(t).toMatch(/3 signalements/);
+    for (const t of texts(due("reports", 1))) expect(t).toMatch(/1 signalement(?!s)/);
   });
 
   it("tells the target of a sabotage the event and the league, never the saboteur (#1262)", () => {

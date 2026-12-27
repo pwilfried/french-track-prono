@@ -32,5 +32,11 @@ export function createSupabasePushSubscriptionRepository(
       if (error) throw new UseCaseError("NOTIFICATIONS_UNAVAILABLE");
       return data !== null;
     },
+
+    async hasAny() {
+      const { data, error } = await client.from("push_subscriptions").select("endpoint").limit(1);
+      if (error) throw new UseCaseError("NOTIFICATIONS_UNAVAILABLE");
+      return data.length > 0;
+    },
   };
 }
