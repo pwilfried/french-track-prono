@@ -2,6 +2,7 @@ import { expect, test, type Page } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
+import { leaveOpenDuringRelease } from "./old-page";
 import { newPlayer, signUp } from "./players";
 
 /** A league with the player and a friend, and one moment about the friend (#672). */
@@ -77,6 +78,35 @@ test("a member reacts to a moment, sees the count, and sends « Bien joué ! » 
   );
 
   cleanUp();
+});
+
+test("a reaction from a page left open during a release asks to load the new version", async ({
+  page,
+}) => {
+  const tag = `${Date.now() % 1000000}`;
+  const { league, cleanUp } = await leagueWithMoment(page, tag);
+  try {
+    await page.goto(`/ligues/${league}?onglet=fil`);
+    await leaveOpenDuringRelease(page);
+    const record = page
+      .getByRole("article")
+      .filter({ hasText: "Nouveau leader" })
+      .getByRole("group", { name: "Réagir à ce moment" })
+      .getByRole("button", { name: /^Record, / });
+    await record.click();
+
+    // The feed handles its own errors: the message then opens over the page (#2652).
+    const sheet = page.getByRole("dialog", { name: "Une nouvelle version est en ligne" });
+    await expect(sheet).toContainText("Ta dernière action n'a pas été enregistrée.");
+    await page.unrouteAll();
+    const loaded = page.waitForRequest((r) => r.isNavigationRequest());
+    await sheet.getByRole("button", { name: "Recharger la page" }).click();
+    await loaded;
+    await expect(record).toHaveAccessibleName("Record, 0");
+    await expect(sheet).toHaveCount(0);
+  } finally {
+    cleanUp();
+  }
 });
 
 test("a member reports a message, the admin hides it and warns its author, it disappears from the feed", async ({

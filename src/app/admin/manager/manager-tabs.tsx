@@ -32,6 +32,7 @@ export function ManagerShell({ current, children }: { current: ManagerTab; child
         selected={current}
         idPrefix={TAB_PREFIX}
         panelId={PANEL}
+        pendingLabel={messages.loading.page}
         fit
       />
       <div

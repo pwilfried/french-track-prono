@@ -86,11 +86,22 @@ test("the admin reads every Manager price on the Cotes screen, with its detail",
 
   try {
     await page.goto("/admin/manager");
-    await page
+    // The page is held back: the tab tapped says at once that it loads (#2653).
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(/\/admin\/manager\/cotes/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    const tab = page
       .getByRole("tablist", { name: "Sections Manager" })
-      .getByRole("tab", { name: "Cotes" })
-      .click();
+      .getByRole("tab", { name: "Cotes" });
+    await tab.click();
+    await expect(tab).toContainText("Chargement de la page…");
+    release();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cotes");
+    await expect(tab).not.toContainText("Chargement");
+    await page.unroute(/\/admin\/manager\/cotes/);
     await expect(page.getByRole("region", { name: "Courbe de prix" })).toContainText("Plafond");
 
     // Without a price yet, the athlete is among those that change; every one is shown at once.

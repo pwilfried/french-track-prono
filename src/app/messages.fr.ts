@@ -8064,7 +8064,14 @@ export const messages = {
   globalError: {
     title: "Oups, la page est tombée",
     body: "Une erreur nous empêche de l'afficher. On est prévenus ; réessaie dans un instant.",
-    retry: "Réessayer",
+    reload: "Réessayer",
+    reloading: "Chargement en cours…",
+  },
+  newVersion: {
+    title: "Une nouvelle version est en ligne",
+    body: "Ta dernière action n'a pas été enregistrée. Recharge la page, puis refais-la.",
+    reload: "Recharger la page",
+    reloading: "Chargement en cours…",
   },
   notifications: {
     title: "Notifications",
