@@ -26,6 +26,19 @@ as_bot() { if [ -n "${DRY_RUN:-}" ] && is_write "$@"; then echo "DRY bot: $*" >&
 as_owner() { if [ -n "${DRY_RUN:-}" ] && is_write "$@"; then echo "DRY owner: $*" >&2; else env ${PAT_TOKEN:+"GH_TOKEN=$PAT_TOKEN"} "$@"; fi; }
 has_pat() { [ "$PAT_TOKEN" != "$BOT_TOKEN" ]; }
 
+retry_pause=${AGENTS_RETRY_PAUSE:-30} # seconds between two tries
+# Runs "$@" until it succeeds, 4 times at most. set -e does not apply inside "$@": it returns its
+# failures itself.
+retry() {
+  local try
+  for try in 1 2 3 4; do
+    "$@" && return 0
+    [ "$try" -eq 4 ] && return 1
+    echo "GitHub failed (try $try of 4): trying again in ${retry_pause}s." >&2
+    sleep "$retry_pause"
+  done
+}
+
 # Labels and comments through the issues API work for issues and PRs alike.
 labels_of() { as_bot gh api "repos/$repo/issues/$1" --jq '[.labels[].name] | join(",")'; }
 has_label() { [[ ",$(labels_of "$1")," == *",$2,"* ]]; }

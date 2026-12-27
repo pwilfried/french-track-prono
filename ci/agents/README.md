@@ -25,7 +25,10 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
 3. `agents.yml` lance Claude Code : il travaille sur une branche `claude/…`, la pousse, et le
    workflow ouvre la PR (`Closes #n`, labels et milestone de l'issue). Si GitHub échoue, `open-pr.sh`
    réessaie 3 fois, puis cherche la PR une dernière fois (#2724) ; en dernier recours, les propriétaires reçoivent le lien pour ouvrir la PR à la
-   main, la branche restant poussée (#2261). Le modèle suit les labels
+   main, la branche restant poussée (#2261). Le jeton de Claude ne vaut qu'une
+   heure : après chaque run, issue ou PR, `push-left.sh` pousse avec `AGENTS_PAT` les commits restés
+   sur le runner (jamais sur `main`, jamais en force) ; si GitHub refuse, les propriétaires sont
+   prévenus (#2735). Le modèle suit les labels
    (`model_for`, `lib.sh`, #1012) : Opus pour `p1`, `p2`, `zone:db`, `c:scoring`,
    `milestone-plan`, `break-check` ou `model:opus`, Sonnet pour le reste. Pour forcer Opus sur une issue `p3`,
    mets-lui le label `model:opus`.
