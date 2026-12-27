@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { comingCompetition, deleteCompetition, enterResult } from "./competitions";
-import { newPlayer, signUp } from "./players";
+import { newPlayer, signUp, skipAnimalUnlock } from "./players";
 
 /** « 2026-27 » for the season 2027, as the app writes it. */
 const seasonName = (season: number) => `${season - 1}-${String(season % 100).padStart(2, "0")}`;
@@ -156,6 +156,7 @@ test("the total of all seasons adds up the points of every season", async ({ pag
   await page.goto("/profil");
   await signUp(page, player);
   await page.waitForURL(/\/profil$/);
+  skipAnimalUnlock(player.email);
   for (const [slug, points] of [
     [recent, 20],
     [older, 15],

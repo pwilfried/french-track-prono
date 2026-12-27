@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { competitionEndingTheSeason } from "./competitions";
-import { newPlayer, signUp } from "./players";
+import { newPlayer, signUp, skipAnimalUnlock } from "./players";
 
 test("a new player sees one card on the profile, then the full profile after a first computed event", async ({
   page,
@@ -16,6 +16,7 @@ test("a new player sees one card on the profile, then the full profile after a f
   await page.goto("/profil");
   await signUp(page, player);
   await page.waitForURL(/\/profil$/);
+  skipAnimalUnlock(player.email);
 
   // No computed event: the bib, then a single card with the next badge and a way to play (#799).
   const start = page.getByRole("region", {

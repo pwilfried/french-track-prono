@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { competitionEndingTheSeason, enterResult } from "./competitions";
-import { newPlayer, signUp } from "./players";
+import { newPlayer, signUp, skipAnimalUnlock } from "./players";
 
 test("a player shares the season card: native share on mobile, a download otherwise", async ({
   page,
@@ -20,6 +20,7 @@ test("a player shares the season card: native share on mobile, a download otherw
   await page.goto("/profil");
   await signUp(page, player);
   await page.waitForURL(/\/profil$/);
+  skipAnimalUnlock(player.email);
   sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
     select u.id, e.competition_id, e.id, 'prediction', 12, 'prediction',
            jsonb_build_object('reasons', '[{"kind":"perfect_podium"}]'::jsonb)
