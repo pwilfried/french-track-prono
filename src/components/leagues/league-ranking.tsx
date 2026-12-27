@@ -3,7 +3,7 @@ import { Change, type LeaderboardRow } from "@/components/leaderboard/ranking-ro
 import { PlayerCard } from "@/components/leaderboard/player-card";
 import { PlayerName, RankingItem } from "@/components/leaderboard/player-name";
 import { MEDAL } from "@/components/my-predictions/predict-card";
-import { Bib } from "@/components/game/bib";
+import { OutfitFigure } from "@/components/leaderboard/outfit-figure";
 import { LeagueRankingList } from "./league-ranking-list";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +47,7 @@ export function WinnerIcon({ className }: { className?: string }) {
 
 /**
  * The ranking of a league (#1447): thin lines without a frame, rank (gold, silver, bronze for the
- * first three), bib, pseudo with a target for a perfect podium and a medal for a winner found,
+ * first three), head of the figure (#2584), pseudo with a target for a perfect podium and a medal for a winner found,
  * points in big condensed figures. My line is lit in red. The moves show only once there is one.
  */
 export function LeagueRanking({ rows, meId }: { rows: LeaderboardRow[]; meId: string }) {
@@ -81,7 +81,7 @@ export function LeagueRanking({ rows, meId }: { rows: LeaderboardRow[]; meId: st
                 card={
                   <PlayerCard
                     pseudo={row.pseudo}
-                    bib={row.outfit}
+                    outfit={row.outfit}
                     club={row.club ?? null}
                     rank={row.rank}
                     total={rows.length}
@@ -106,7 +106,7 @@ export function LeagueRanking({ rows, meId }: { rows: LeaderboardRow[]; meId: st
                   </span>
                   <span aria-hidden>{row.rank}</span>
                 </span>
-                <Bib number={String(row.outfit.number)} band={row.outfit.color} size="sm" />
+                <OutfitFigure outfit={row.outfit} view="head" size={36} decorative />
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
                   <PlayerName pseudo={row.pseudo}>{row.pseudo}</PlayerName>
                   {row.perfectPodiums > 0 ? (

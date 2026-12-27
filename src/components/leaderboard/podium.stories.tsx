@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import { rankPlayers } from "@/domain/ranking";
@@ -52,6 +52,22 @@ export const Default: Story = {
     await expect(left(1)).toBeLessThan(left(0));
     await expect(left(0)).toBeLessThan(left(2));
     await expect(canvas.queryByText("Démo Relais")).toBeNull();
+    // A bust on every step.
+    await expect(canvasElement.querySelectorAll('[data-view="bust"]')).toHaveLength(3);
+  },
+};
+
+/** Touching a player opens their card, with their figure and number; again closes it. */
+export const OpensCard: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const step = canvas.getByRole("button", { name: "Voir la fiche de Démo Gazelle" });
+    await userEvent.click(step);
+    const card = canvas.getByRole("region", { name: "Fiche de Démo Gazelle" });
+    await expect(within(card).getByRole("img", { name: /7/ })).toBeVisible();
+    await expect(card).toHaveTextContent("sur 4 joueurs");
+    await userEvent.click(step);
+    await expect(canvas.queryByRole("region")).toBeNull();
   },
 };
 
@@ -93,6 +109,13 @@ export const LongText: Story = {
   args: {
     rows: rows.map((r) => ({ ...r, pseudo: `${r.pseudo}_du_Stade_de_France_Saint-Denis` })),
   },
+  decorators: [
+    (Story) => (
+      <div className="max-w-[320px]">
+        <Story />
+      </div>
+    ),
+  ],
   play: async ({ canvasElement }) => {
     const list = within(canvasElement).getByRole("list");
     await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth + 1);

@@ -69,10 +69,10 @@ test("the ranking opens on my league, and the general one adds up every competit
     await page.reload();
 
     // « Ligues »: the league's competition only; the player on the podium, outlined, the friend
-    // without points in the list, last of the league (#1131).
+    // without points in the race below, last of the league (#1131, #2584).
     await expect(page.getByText("Ligue E2E, 2 joueurs")).toBeVisible();
     const mine = page
-      .getByRole("list", { name: "Classement" })
+      .getByRole("list", { name: "Podium" })
       .getByRole("listitem")
       .filter({ hasText: player.pseudo });
     await expect(mine).toHaveAttribute("aria-current", "true");
