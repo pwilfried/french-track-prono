@@ -21,6 +21,10 @@ test("the admin saves one results sheet: prediction points and the Manager head-
   }
   const idOf = (n: number) => ids[n]!;
 
+  // Charlie already has a better PB than the mark the sheet will tick « PB » (#2396).
+  sql(`insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, record_date, source)
+       values ('${ids[2]}', '100 m', 'pr', '11.20', 11.20, '2020-07-01', 'admin')`);
+
   // A competition of its own: one 100 m with the four athletes, its predictions open for now.
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
     values ('sheet-${tag}', 'Meeting Feuille ${tag}', current_date, current_date + 1) returning id`);
@@ -94,21 +98,22 @@ test("the admin saves one results sheet: prediction points and the Manager head-
     "Un athlète arrivé a besoin d'une place ou d'une marque.",
   );
 
-  // Alpha wins with a personal best, Bravo and Charlie complete the podium without a mark, Delta
-  // finishes 4th.
+  // Alpha wins with a personal best, Bravo completes the podium without a mark, Charlie with a
+  // « PB » his page contradicts, Delta finishes 4th.
   await card(alpha).getByLabel("Place").fill("1");
   await card(alpha).getByLabel("Marque", { exact: true }).fill("10,9");
   await card(alpha).getByText("PB", { exact: true }).click();
   await card(bravo).getByLabel("Place").fill("2");
   await card(charlie).getByLabel("Place").fill("3");
+  await card(charlie).getByLabel("Marque", { exact: true }).fill("11.40");
+  await card(charlie).getByText("PB", { exact: true }).click();
   await card(delta).getByLabel("Place").fill("4");
   await card(delta).getByLabel("Marque", { exact: true }).fill("11.50");
   // #1303: nothing is sent before the check, then « Envoyer ».
   await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
-  await page
-    .getByRole("dialog", { name: "Vérifie avant d'envoyer" })
-    .getByRole("button", { name: "Envoyer" })
-    .click();
+  const review = page.getByRole("dialog", { name: "Vérifie avant d'envoyer" });
+  await expect(review).toContainText(`${charlie} : PB coché à 11.40, mais sa fiche a déjà 11.20.`);
+  await review.getByRole("button", { name: "Envoyer" }).click();
 
   // Back on the event: the podium is drawn from the sheet and the prediction points are computed.
   await page.waitForURL(new RegExp(`/admin/${slug}\\?enregistre=1$`));
@@ -121,6 +126,13 @@ test("the admin saves one results sheet: prediction points and the Manager head-
     sql(`select count(*) from admin_actions
          where action = 'run_manager_scoring' and admin_id = '${adminId}'`),
   ).toBe("1");
+
+  // The records follow the whole sheet (#2396): Delta's from the 4th place, Charlie's PB kept.
+  expect(
+    sql(`select string_agg(a.name || ':' || r.mark, ',' order by a.name)
+         from athlete_records r join athletes a on a.id = r.athlete_id
+         where a.slug like 'e2e-sheet-_-${tag}' and r.kind = 'pr'`),
+  ).toBe(`${alpha}:10.90,${charlie}:11.20,${delta}:11.50`);
 
   // As a player: the prediction points on the event...
   sql(`update profiles set is_admin = false where id = '${adminId}'`);

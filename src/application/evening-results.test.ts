@@ -43,7 +43,15 @@ const ports = (lockAt: string) =>
       listByCompetition: async () => [event(lockAt)],
       findBySlug: async () => event(lockAt),
     },
-    performances: { find: async () => [], linedUp: async () => [], replace: async () => "saved" },
+    performances: {
+      find: async () => [],
+      linedUp: async () => [],
+      knownRecords: async () => ({
+        day: "2026-07-10",
+        records: [{ athleteId: "a1", kind: "pb", mark: "9.80", value: 9.8, date: "2025-07-01" }],
+      }),
+      replace: async () => "saved",
+    },
     documents: { pdfLines: async () => "unreadable" },
     now: () => new Date("2026-07-10T20:00:00Z"),
   }) as never;
@@ -57,6 +65,18 @@ describe("evening results use cases", () => {
     expect(preview.items).toHaveLength(1);
     expect(preview.items[0]!.problems).toEqual([]);
     expect(preview.skipped).toHaveLength(1);
+  });
+
+  it("tells the PB of the document the known record beats, without blocking the event (#2396)", async () => {
+    const preview = await previewEvening(ports("2026-07-10T18:00:00Z")).execute({
+      competitionSlug: "meet",
+      source: { kind: "text", text: DOC.replace("9.90", "9.90 PB").replace("9.85", "9.85 PB") },
+    });
+
+    expect(preview.items[0]!.recordGaps).toEqual([
+      { athleteId: "a1", kind: "pb", mark: "9.90", known: "9.80" },
+    ]);
+    expect(preview.items[0]!.problems).toEqual([]);
   });
 
   it("refuses to send an event whose predictions are still open", async () => {

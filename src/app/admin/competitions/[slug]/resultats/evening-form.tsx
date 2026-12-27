@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from "react";
 import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
 import { IncompletePodium } from "@/components/admin/incomplete-podium";
+import { RecordGaps } from "@/components/admin/record-gaps";
 import { blockingProblems, type EveningConfirmations } from "@/domain/evening-results";
 
 import { readEveningAction, sendEveningEventAction, type EveningView } from "./actions";
@@ -318,6 +319,7 @@ export function EveningForm({ competition }: { competition: string }) {
                       </label>
                     </>
                   )}
+                  {state !== "sent" && i.stored !== "same" && <RecordGaps gaps={i.recordGaps} />}
                   {i.problems.includes("MARK_OUT_OF_RANGE") && (
                     <div className="flex flex-col gap-1 rounded-xl bg-muted p-2">
                       <p className="text-sm font-bold">{t.markCard}</p>

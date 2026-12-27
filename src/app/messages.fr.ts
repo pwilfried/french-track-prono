@@ -3532,6 +3532,13 @@ export const messages = {
     cancel: "Annuler l'épreuve",
     confirm: "Je confirme : personne d'autre n'est classé",
   },
+  /** « PB » or « SB » ticked with a mark that beats no known record (#2396), before sending. */
+  recordGaps: {
+    title: "À vérifier : records",
+    line: (kind: "pb" | "sb", mark: string, known: string) =>
+      `${kind === "pb" ? "PB" : "SB"} coché à ${mark}, mais sa fiche a déjà ${known}.`,
+    kept: "Si tu envoies, la fiche garde la meilleure marque.",
+  },
   performances: {
     title: "Feuille de résultats",
     back: "Épreuve",

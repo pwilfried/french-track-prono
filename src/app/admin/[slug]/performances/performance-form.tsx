@@ -6,6 +6,7 @@ import { useActionState, useState } from "react";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { IncompletePodium } from "@/components/admin/incomplete-podium";
+import { RecordGaps } from "@/components/admin/record-gaps";
 import { buttonVariants } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { MarkUnit } from "@/domain/discipline";
@@ -357,7 +358,7 @@ function Review({
   rows: PerformanceRow[];
   onCorrect: () => void;
 }) {
-  const { podium, emptyRanks, summary } = preview;
+  const { podium, emptyRanks, recordGaps, summary } = preview;
   const tiles = summary
     ? [
         { value: summary.scored, label: t.review.scored },
@@ -409,6 +410,12 @@ function Review({
         taken={podium.map((line) => line.rank)}
         empty={emptyRanks}
         final={summary !== null}
+      />
+      <RecordGaps
+        gaps={recordGaps.map((g) => ({
+          ...g,
+          name: rows.find((r) => r.athleteId === g.athleteId)?.name ?? "?",
+        }))}
       />
       {tiles.length > 0 && (
         <dl className="grid grid-cols-3 gap-2">

@@ -16,6 +16,7 @@ import {
   type Performance,
   type PodiumLine,
 } from "@/domain/performance";
+import { recordGaps, type RecordGap } from "@/domain/record-gap";
 import {
   MAX_FILE_BYTES,
   MAX_PASTE_CHARS,
@@ -103,6 +104,8 @@ export type EveningPreview = {
     previous: Performance[];
     /** The podium already stored, shown before the corrected one. */
     previousPodium: PodiumLine[];
+    /** The « PB » and « SB » of the document the known records contradict (#2396): a warning. */
+    recordGaps: RecordGap[];
   })[];
   skipped: EveningSkipped[];
 };
@@ -135,6 +138,7 @@ export function previewEvening(ports: Ports) {
       for (const item of matchEvening(finals, events, input.choices)) {
         const summary = item.event ? summaries.get(item.event.id) : undefined;
         const previous = item.event ? await ports.performances.find(item.event.id) : [];
+        const known = item.event ? await ports.performances.knownRecords(item.event.id) : null;
         items.push({
           ...item,
           open: summary ? eventPhase(now(), summary.lockAt) === "open" : false,
@@ -142,6 +146,10 @@ export function previewEvening(ports: Ports) {
           previousPodium: podiumFromPerformances(
             tidyPerformances(previous, item.event?.unit ?? "time"),
           ),
+          recordGaps:
+            item.event && known
+              ? recordGaps(item.lines, known.records, item.event.unit, known.day)
+              : [],
           stored:
             previous.length === 0 ? "none" : sameSheet(previous, item.lines) ? "same" : "different",
         } as const);
