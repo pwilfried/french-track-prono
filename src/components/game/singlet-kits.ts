@@ -1,5 +1,4 @@
-/** How the colours of a singlet are laid out: a chest band, a diagonal sash, side panels, plain. */
-export type SingletPattern = "band" | "diag" | "side" | "plain";
+import type { SingletPattern } from "@/domain/outfit";
 
 /** An athlete's singlet in the colours of their country (#1456), from its flag. */
 export type SingletKit = {

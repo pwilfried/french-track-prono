@@ -171,6 +171,11 @@ Règles :
   nuit), pas unique. Un dossard est tiré au hasard à l'inscription (numéro 1 à 99), le joueur le
   change dans « Modifier mon profil ». Un seul composant l'affiche (`Bib`) : grand format sur le
   profil et le choix, pastille avec le numéro ailleurs.
+- La **tenue** (#2579, `src/domain/outfit.ts`) ajoute au dossard, dont la couleur est celle du
+  maillot, un animal, un motif, sa couleur et un accessoire (`profiles.animal`, `singlet_pattern`,
+  `pattern_color`, `accessory`). La base tire au hasard le motif et sa couleur, et vérifie à chaque
+  écriture ce que le joueur a gagné (`private.dress_player()`, FT140) ; règles dans
+  `docs/decisions/profils.md`, « La tenue ».
 - Pages : `/connexion`, `/bienvenue`, `/profil` ; l'en-tête affiche « Se connecter » ou le
   dossard et le pseudo.
 - Profil express (#539) : `/bienvenue` ne demande que le pseudo, le dossard (tiré au hasard,
@@ -293,7 +298,8 @@ Conséquences :
   jokers et les dates d'entrée) : `competitionLines` les lit par pages de 1 000 (`max_rows`), sans
   coupure.
 - Un joueur connecté (#912) lit des autres profils seulement `id`, `pseudo`, `bib_number`,
-  `bib_color`, `club_id` et `created_at` (droits colonne par colonne). Son propre profil entier
+  `bib_color`, `club_id`, `created_at` et les quatre colonnes de la tenue (`animal`,
+  `singlet_pattern`, `pattern_color`, `accessory`, #2579), par des droits colonne par colonne. Son propre profil entier
   (`is_admin`, `age_confirmed_at`…) passe par `read_profile(p_user)`, qui rend aussi n'importe
   quel profil à l'admin ; les fonctions `admin_*` (security definer) lisent toutes les colonnes.
 - Alternative écartée : calcul en SQL (`score_event()`), plus atomique mais plus dur à tester
@@ -1978,6 +1984,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R29 | Joueur suspendu (#2380) : il pronostique, joue un joker, crée ou rejoint une ligue, enchérit, aligne, invite, réagit, envoie une idée, signale, par l'écran ou par appel direct ; un joueur ou un visiteur suspend, lève, lit le motif d'un autre ou demande qui est suspendu ; l'admin suspend deux fois, sans motif, sans durée, ou suspend un admin | FT014 pour tout ce qui se joue (`private.refuse_suspended_player`), même juste avant la fin ; 42501 pour les droits ; FT130, 22023, P0002 pour l'admin ; à l'heure de fin, tout rouvre sans tâche |
 | R30 | Pseudo signalé (#2388) : un visiteur ou un joueur suspendu signale ; un joueur se signale lui-même, signale deux fois, envoie un motif libre, dépasse 20 signalements par jour, cherche qui l'a signalé ; des amis signalent ensemble un joueur ; le joueur renommé reprend son ancien pseudo (majuscules, accents ou séparateurs changés) ; l'admin renomme deux fois | 42501, FT014, P0002, sans effet, 22023, FT035 ; la table ne se lit pas, l'admin ne voit qu'un nombre ; aucune sanction automatique ; FT132 ; FT133, un seul avertissement |
 | R31 | File des signalements (#1925) : un visiteur ou un joueur lit la file, classe ou sanctionne ; l'admin tape deux fois, sanctionne sans motif, sans signalement, deux fois avec une suspension en cours, ou sanctionne un admin ; il annule alors que la ligue a été renommée, la suspension levée ou le message renvoyé | 42501 ; FT134 (une seule sanction) ; 22023, FT134, FT130, P0002, sans rien changer à moitié ; FT070, rien n'est annulé à moitié ; la file donne un nombre de joueurs, jamais qui |
+| R32 | Tenue (#2579) : un joueur prend, par appel direct ou dès l'inscription, un animal ou un laurier qu'il n'a pas gagné ; il s'invente un motif, une couleur, un accessoire, ou un motif de la couleur du maillot ; il change la tenue d'un autre, se donne le point ou le trophée qui débloque ; un visiteur lit une tenue ou ce qui est gagné | FT140, 23514, sans effet, 42501 ; `my_outfit_unlocks` ne parle que du joueur connecté (`supabase/tests/player_outfit.test.sql`) |
 | R32 | Nouvel admin d'une ligue (#1326) : un visiteur, un membre, ou un admin sans second facteur, lit la fiche ou désigne ; l'admin désigne un joueur hors de la ligue ou parti, un suspendu, un inactif, tape deux fois, ou change l'admin actif d'une ligue ou celui de la ligue officielle ; il annule deux fois, ou après le départ de l'ancien admin | 42501 ; P0002 ; FT136 ; FT135 ; FT069, FT070 ; un refus ne change rien ; une notification à chacun des deux, une fois, aucune si c'est annulé avant l'envoi |
 | R33 | Ligue officielle (#1327) : un visiteur, un joueur (sa propre ligue, par la fonction ou en écrivant dans la table) ou un admin sans second facteur change le statut ; l'admin choisit une ligue privée, clôturée ou inconnue, tape deux fois ; il annule après un autre changement ou une clôture ; le créateur clôture la ligue officielle ou change son code, retire un membre, la confie ou la quitte (#2673) ; un joueur rejoint une ligue de plus de 200 membres qui a perdu le statut | 42501, aucune ligne touchée ; FT137, P0002 ; un seul changement, une seule ligne ; FT070, rien n'est annulé à moitié ; 42501, FT138 pour quitter ; 54000, sans exclure personne |
 | R34 | L'admin annule une finale pronostiquée (`admin_cancel_event`, #2302), puis la rétablit | second facteur et motif obligatoires, refusé avec un résultat (FT061) ; pronos gardés, 0 point, jokers rendus ; pronos, jokers, feuille et calcul des points, ceux de FrenchTrack compris (#2784), refusés tant qu'elle est annulée (FT139) ; rétablie, un joker rejoué ailleurs y reste, sans jamais deux Sabotages actifs pour un joueur (#2768), même s'il la rejoue au même instant (#2784), et le verrou passé ne se rouvre pas |

@@ -6,6 +6,8 @@ export { createInMemoryAuthService } from "./in-memory/auth-service";
 export { createSupabaseAuthService } from "./supabase/auth-service";
 export { createInMemoryProfileRepository } from "./in-memory/profile-repository";
 export { createSupabaseProfileRepository } from "./supabase/profile-repository";
+export { createInMemoryOutfitRepository } from "./in-memory/outfit-repository";
+export { createSupabaseOutfitRepository } from "./supabase/outfit-repository";
 export { createInMemoryDemoAccounts } from "./in-memory/demo-accounts";
 export { createServiceRoleClient, createSupabaseDemoAccounts } from "./supabase/demo-accounts";
 export {
