@@ -766,7 +766,8 @@ personne n'a le bonus du podium parfait. Aucun classé : l'épreuve s'annule. `s
   sur une soirée, sa place avant et après dans la ligue montrée, son meilleur coup (rien n'est
   stocké). Sans ligue qui compte la soirée, la place est celle au Général de la saison de la
   soirée, lue sur la seule ligne du joueur de `ranking_page` (#2319). Elle sert la carte « Hier soir » de l'accueil le lendemain
-  (`src/components/home/morning-recap.tsx`) et l'image partagée (`/profil/soiree`). Le bouton de
+  (`src/components/home/morning-recap.tsx`) et l'image partagée (`/profil/soiree`), qui montre aussi
+  l'athlète du joueur en tenue (#2587), comme la carte de saison. Le bouton de
   partage d'une image est commun à cette carte et à la carte de saison
   (`src/components/share/share-image-button.tsx`).
 - **Photo-finish** (#1839) : après le verrouillage de la dernière finale d'une soirée, « Il me

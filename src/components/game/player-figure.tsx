@@ -31,14 +31,21 @@ export type FigureView = "bust" | "head" | "shirt";
 /** Under this width the number cannot be read, so the bib is not drawn. */
 const BIB_MIN_SIZE = 60;
 
+/** The colours a figure is painted with. */
+export type FigurePaint = { colors: Record<BibColor, string>; bibStrip: string; bibInk: string };
+
 // The colours of the bib tokens: a figure is an object, the same in both themes.
-const COLORS: Record<BibColor, string> = {
-  blue: "var(--game-bib-blue)",
-  red: "var(--game-action)",
-  gold: "var(--game-gold)",
-  green: "var(--game-win)",
-  white: "#FFFFFF",
-  night: "var(--game-night)",
+const TOKENS: FigurePaint = {
+  colors: {
+    blue: "var(--game-bib-blue)",
+    red: "var(--game-action)",
+    gold: "var(--game-gold)",
+    green: "var(--game-win)",
+    white: "#FFFFFF",
+    night: "var(--game-night)",
+  },
+  bibStrip: "var(--game-action)",
+  bibInk: "var(--game-bib-ink)",
 };
 
 // Everything sits on one 120 × 150 grid; a view is a window on it.
@@ -103,9 +110,6 @@ export function PlayerFigure({
   }
 
   const { animal, pattern, number, accessory } = outfit;
-  const base = COLORS[outfit.base];
-  const stripe = COLORS[outfit.stripe];
-  const drawing = ANIMAL_DRAWINGS[animal];
   const label =
     view === "shirt"
       ? text.figureShirt(text.figurePatterns[pattern])
@@ -125,46 +129,88 @@ export function PlayerFigure({
       data-pattern={pattern}
       className={cn("block shrink-0", shape, className)}
     >
-      {view !== "shirt" && (
+      <FigureDrawing
+        outfit={outfit}
+        paint={TOKENS}
+        clip={clip}
+        part={view === "shirt" ? "shirt" : "all"}
+        bib={view !== "head" && size >= BIB_MIN_SIZE}
+        number={number}
+      />
+    </svg>
+  );
+}
+
+/**
+ * The shapes of the figure on its 120 × 150 grid. No hook, so the share cards (#2587) can draw
+ * them too. `silhouette` is the body and the head alone, the outer shape of a bust; `shirt` the
+ * singlet alone. `number` is left out where the renderer cannot write it.
+ */
+export function FigureDrawing({
+  outfit,
+  paint,
+  clip,
+  part = "all",
+  bib = true,
+  number,
+}: {
+  outfit: Outfit;
+  paint: FigurePaint;
+  /** A unique id for the clip path of the singlet. */
+  clip: string;
+  part?: "all" | "silhouette" | "shirt";
+  /** Whether the chest bib is drawn. */
+  bib?: boolean;
+  number?: number;
+}) {
+  const { animal, pattern, accessory } = outfit;
+  const base = paint.colors[outfit.base];
+  const stripe = paint.colors[outfit.stripe];
+  const drawing = ANIMAL_DRAWINGS[animal];
+  return (
+    <>
+      {part !== "shirt" && (
         <g data-part="body">
           <path d={`${SHOULDERS} Z`} fill={drawing.fur} />
           <path d={SHOULDERS} fill="none" stroke="rgb(5 43 92 / 0.35)" strokeWidth="1.4" />
-          {drawing.coat}
+          {part === "all" && drawing.coat}
         </g>
       )}
-      <g transform="translate(21 82) scale(1.3)">
-        <clipPath id={clip}>
-          <path d={SINGLET_OUTLINE} />
-        </clipPath>
-        <g clipPath={`url(#${clip})`}>
-          <rect width="60" height="66" fill={base} />
-          {/* Side panels match; the thin line under an athlete's band is not part of a player's. */}
-          <SingletPatternShapes
-            kit={{ base, stripe, edge: pattern === "side" ? stripe : base, pattern }}
-          />
-          {/* The collar takes the colour of the pattern, a shade of the base on a plain one. */}
-          <path
-            d="M17 3 C20 11 40 11 43 3"
-            fill="none"
-            stroke={pattern === "plain" ? "rgb(0 0 0 / 0.18)" : stripe}
-            strokeWidth="3"
-          />
+      {part !== "silhouette" && (
+        <g transform="translate(21 82) scale(1.3)">
+          <clipPath id={clip}>
+            <path d={SINGLET_OUTLINE} />
+          </clipPath>
+          <g clipPath={`url(#${clip})`}>
+            <rect width="60" height="66" fill={base} />
+            {/* Side panels match; the thin line under an athlete's band is not part of a player's. */}
+            <SingletPatternShapes
+              kit={{ base, stripe, edge: pattern === "side" ? stripe : base, pattern }}
+            />
+            {/* The collar takes the colour of the pattern, a shade of the base on a plain one. */}
+            <path
+              d="M17 3 C20 11 40 11 43 3"
+              fill="none"
+              stroke={pattern === "plain" ? "rgb(0 0 0 / 0.18)" : stripe}
+              strokeWidth="3"
+            />
+          </g>
+          <path d={SINGLET_OUTLINE} fill="none" stroke="rgb(0 0 0 / 0.45)" strokeWidth="1.1" />
+          {bib && <ChestBib number={number} paint={paint} />}
         </g>
-        <path d={SINGLET_OUTLINE} fill="none" stroke="rgb(0 0 0 / 0.45)" strokeWidth="1.1" />
-        {view !== "head" && size >= BIB_MIN_SIZE && <ChestBib number={number} />}
-      </g>
-      {view !== "shirt" && (
+      )}
+      {part !== "shirt" && (
         <g data-part="head" transform="translate(12 6) scale(1.5)">
           {drawing.head}
           <FigureAccessory accessory={accessory} animal={animal} color={stripe} line={base} />
         </g>
       )}
-    </svg>
+    </>
   );
 }
 
 /** The bib pinned on the singlet: white paper, red strip, two pins. */
-function ChestBib({ number }: { number: number }) {
+function ChestBib({ number, paint }: { number?: number; paint: FigurePaint }) {
   return (
     <g>
       <rect
@@ -177,20 +223,22 @@ function ChestBib({ number }: { number: number }) {
         stroke="rgb(0 0 0 / 0.35)"
         strokeWidth="0.7"
       />
-      <rect x="13" y="45.6" width="34" height="3.4" fill="var(--game-action)" />
+      <rect x="13" y="45.6" width="34" height="3.4" fill={paint.bibStrip} />
       <circle cx="15.4" cy="27.9" r="0.9" fill="#7D848F" />
       <circle cx="44.6" cy="27.9" r="0.9" fill="#7D848F" />
-      <text
-        x="30"
-        y="43.3"
-        textAnchor="middle"
-        fontSize="19"
-        fontWeight="900"
-        fill="var(--game-bib-ink)"
-        className="font-game"
-      >
-        {number}
-      </text>
+      {number !== undefined && (
+        <text
+          x="30"
+          y="43.3"
+          textAnchor="middle"
+          fontSize="19"
+          fontWeight="900"
+          fill={paint.bibInk}
+          className="font-game"
+        >
+          {number}
+        </text>
+      )}
     </g>
   );
 }

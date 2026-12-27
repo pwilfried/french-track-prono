@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { ANIMALS } from "@/domain/band";
+import { BIB_COLORS } from "@/domain/bib";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import type { SeasonCard } from "@/domain/season-card";
 
 import { seasonCardImage } from "./season-card-image";
@@ -8,6 +10,7 @@ import { seasonCardImage } from "./season-card-image";
 const card: SeasonCard = {
   pseudo: "Démo Gazelle",
   animal: "guepard",
+  outfit: { ...DEFAULT_OUTFIT, animal: "guepard", number: 127 },
   club: null,
   points: 42,
   rank: 12,
@@ -23,14 +26,20 @@ async function sizeOf(response: Response) {
 }
 
 describe("seasonCardImage", () => {
-  it.each([...ANIMALS, null])("draws a 1080 × 1920 PNG for the %s", async (animal) => {
-    const response = seasonCardImage({ ...card, animal });
+  it.each(ANIMALS)("draws a 1080 × 1920 PNG for the %s", async (animal) => {
+    const response = await seasonCardImage({ ...card, outfit: { ...card.outfit, animal } });
     expect(response.headers.get("content-type")).toBe("image/png");
     expect(await sizeOf(response)).toEqual({ width: 1080, height: 1920 });
   });
 
+  it.each(BIB_COLORS)("draws a %s singlet, before any animal is won", async (color) => {
+    const outfit = { ...DEFAULT_OUTFIT, color, number: 999 };
+    const response = await seasonCardImage({ ...card, animal: null, outfit });
+    expect(await sizeOf(response)).toEqual({ width: 1080, height: 1920 });
+  });
+
   it("draws a long pseudo, a long club and no best shot yet", async () => {
-    const response = seasonCardImage({
+    const response = await seasonCardImage({
       ...card,
       pseudo: "Wwwwwwwwwwwwwwwwwwwwwwww",
       club: "Association sportive démo de la vallée",

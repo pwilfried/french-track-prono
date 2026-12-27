@@ -1,5 +1,7 @@
+import { UseCaseError } from "@/application/errors";
 import { getProfile } from "@/application/get-profile";
-import { createSupabaseProfileRepository } from "@/infra";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
+import { createSupabaseOutfitRepository, createSupabaseProfileRepository } from "@/infra";
 
 import { cardToShare } from "@/domain/evening-card";
 
@@ -17,8 +19,9 @@ const site = () => new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost
 export async function GET() {
   const user = await getVerifiedUser();
   if (!user) return new Response(null, { status: 401 });
+  const client = await getSessionClient();
   const profile = await getProfile({
-    profiles: createSupabaseProfileRepository(await getSessionClient()),
+    profiles: createSupabaseProfileRepository(client),
   }).execute({ userId: user.userId });
   if (!profile) return new Response(null, { status: 404 });
 
@@ -28,5 +31,12 @@ export async function GET() {
     true,
   );
   if (!card) return new Response(null, { status: 404 });
-  return eveningCardImage(cardToShare(card), site());
+  let outfit;
+  try {
+    outfit = await createSupabaseOutfitRepository(client).find(user.userId);
+  } catch (error) {
+    if (error instanceof UseCaseError) return new Response(null, { status: 503 });
+    throw error;
+  }
+  return eveningCardImage(cardToShare(card), outfit ?? DEFAULT_OUTFIT, site());
 }
