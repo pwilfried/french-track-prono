@@ -8,6 +8,7 @@ import {
   sendEveningEvent,
   type EveningPreview,
 } from "@/application/evening-results";
+import type { NamedRecordGap } from "@/components/admin/record-gaps";
 import type { EveningChoices, EveningProblem } from "@/domain/evening-results";
 import { emptyPodiumRanks } from "@/domain/official-result";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
@@ -40,6 +41,8 @@ export type EveningView = {
     /** The places nobody took, one or two athletes only being ranked (#2382). */
     emptyRanks: number[];
     previousPodium: PodiumView;
+    /** The « PB » and « SB » the known records contradict (#2396). */
+    recordGaps: NamedRecordGap[];
     /** Every line of the sheet, for the full view of the event. */
     sheet: { name: string; place: number | null; status: string; mark: string | null }[];
     /** Events the admin may pick when the title does not settle it. */
@@ -83,6 +86,7 @@ const viewOf = (preview: EveningPreview): EveningView => ({
       podium: podiumView(i.podium),
       emptyRanks: i.problems.includes("PODIUM_INCOMPLETE") ? emptyPodiumRanks(i.podium) : [],
       previousPodium: podiumView(i.previousPodium),
+      recordGaps: i.recordGaps.map((g) => ({ ...g, name: nameOf(g.athleteId) })),
       sheet: i.lines.map((l) => ({
         name: nameOf(l.athleteId),
         place: l.place,

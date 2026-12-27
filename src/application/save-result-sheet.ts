@@ -10,6 +10,7 @@ import {
   type PerformanceProblem,
   type PodiumLine,
 } from "@/domain/performance";
+import { recordGaps, type RecordGap } from "@/domain/record-gap";
 
 import {
   computeEventPoints,
@@ -144,6 +145,8 @@ export type SheetPreview = {
   podium: PodiumLine[];
   /** The places nobody took, one or two athletes only being ranked (#2382): a warning. */
   emptyRanks: number[];
+  /** The boxes « PB » and « SB » the known records contradict (#2396): a warning. */
+  recordGaps: RecordGap[];
   /** Null on a heat: no prediction points. */
   predictions: ScoreLine[] | null;
   summary: SheetSummary | null;
@@ -154,13 +157,16 @@ export type SheetPreview = {
  * points of the event are computed in memory from its podium, as the database draws it, with
  * nothing written. Sending the same sheet then stores the same points.
  */
-export function previewResultSheet(ports: Pick<Ports, "points" | "frenchTrack">) {
+export function previewResultSheet(ports: Pick<Ports, "performances" | "points" | "frenchTrack">) {
   return {
     async execute(input: SheetInput): Promise<SheetPreview> {
       const lines = checkedLines(input);
       const podium = podiumFromPerformances(lines);
       const emptyRanks = emptyPodiumRanks(podium);
-      if (!input.final) return { podium, emptyRanks, predictions: null, summary: null };
+      const known = await ports.performances.knownRecords(input.eventId);
+      const gaps = recordGaps(lines, known.records, input.unit, known.day);
+      const sheet = { podium, emptyRanks, recordGaps: gaps };
+      if (!input.final) return { ...sheet, predictions: null, summary: null };
       const event = await ports.points.loadEvent(input.eventId);
       if (!event) throw new UseCaseError("EVENT_NOT_FOUND");
       const results = podium.map(({ athleteId, rank, mark }) => {
@@ -170,8 +176,7 @@ export function previewResultSheet(ports: Pick<Ports, "points" | "frenchTrack">)
       const challenge = await ports.frenchTrack?.challenge(input.eventId);
       const scored = scoreEvent({ ...event, results }, challenge?.podium ?? null);
       return {
-        podium,
-        emptyRanks,
+        ...sheet,
         predictions: scored.lines,
         summary: sheetSummary(scored.lines, scored.frenchTrack),
       };

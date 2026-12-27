@@ -1,8 +1,9 @@
 import type { PerformanceRepository } from "@/application/enter-performances";
 import type { Performance } from "@/domain/performance";
+import type { KnownRecord } from "@/domain/record-gap";
 
-/** What the fake needs to know about the events: their start lists (athlete ids). */
-export type PerformanceEventFixture = { id: string; athleteIds: string[] };
+/** What the fake needs to know about the events: their day and start lists (athlete ids). */
+export type PerformanceEventFixture = { id: string; day: string; athleteIds: string[] };
 
 /**
  * Test double of the PerformanceRepository port, with the rules of the database: everybody reads
@@ -12,11 +13,16 @@ export type PerformanceEventFixture = { id: string; athleteIds: string[] };
 export function createInMemoryPerformanceStore(events: PerformanceEventFixture[]) {
   const stored = new Map<string, Performance[]>();
   const linedUp = new Map<string, string[]>();
+  const known: KnownRecord[] = [];
   const copy = (line: Performance): Performance => ({ ...line, records: [...line.records] });
   return {
     /** Lines athletes of an event up in a Manager league (only those of its start list count). */
     lineUp(eventId: string, athleteIds: string[]) {
       linedUp.set(eventId, athleteIds);
+    },
+    /** Gives an athlete a PB or an SB, from elsewhere than the sheets. */
+    know(record: KnownRecord) {
+      known.push(record);
     },
     session(options: { isAdmin: boolean }): PerformanceRepository {
       return {
@@ -27,6 +33,14 @@ export function createInMemoryPerformanceStore(events: PerformanceEventFixture[]
           if (!options.isAdmin) return "not_admin";
           const event = events.find((e) => e.id === eventId);
           return (linedUp.get(eventId) ?? []).filter((id) => event?.athleteIds.includes(id));
+        },
+        async knownRecords(eventId) {
+          const event = events.find((e) => e.id === eventId);
+          if (!event) throw new Error(`unknown event ${eventId}`);
+          return {
+            day: event.day,
+            records: known.filter((r) => event.athleteIds.includes(r.athleteId)),
+          };
         },
         async replace(eventId, lines) {
           if (!options.isAdmin) return "not_admin";

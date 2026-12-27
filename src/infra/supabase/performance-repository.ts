@@ -12,6 +12,17 @@ type Row = {
   records: RecordFlag[];
 };
 
+type RecordRow = { mark: string; mark_value: number | string; record_date: string | null };
+
+type KnownRow = RecordRow & {
+  athlete_id: string;
+  kind: "pr" | "sb";
+  source: string;
+  result_event_id: string | null;
+  /** What our results replaced (#2304); its record is null when there was none. */
+  before_results: { record: RecordRow | null } | null;
+};
+
 /** Reads are public; writes and lineups go through admin RPCs, with the admin's own session. */
 export function createSupabasePerformanceRepository(client: SupabaseClient): PerformanceRepository {
   return {
@@ -39,6 +50,53 @@ export function createSupabasePerformanceRepository(client: SupabaseClient): Per
       // 42501: the session is not an admin's.
       if (error.code === "42501") return "not_admin";
       throw new UseCaseError("PERFORMANCES_UNAVAILABLE");
+    },
+
+    async knownRecords(eventId) {
+      const event = await client
+        .from("events")
+        .select("discipline, starts_at, competitions!inner(venue), entries(athlete_id)")
+        .eq("id", eventId)
+        .maybeSingle<{
+          discipline: string;
+          starts_at: string;
+          competitions: { venue: "outdoor" | "indoor" };
+          entries: { athlete_id: string }[];
+        }>();
+      if (event.error || !event.data) throw new UseCaseError("PERFORMANCES_UNAVAILABLE");
+      const { discipline, starts_at, competitions, entries } = event.data;
+      const records = await client
+        .from("athlete_records")
+        .select(
+          "athlete_id, kind, mark, mark_value, record_date, source, result_event_id, before_results",
+        )
+        .eq("discipline", discipline)
+        .eq("surface", competitions.venue)
+        .in("kind", ["pr", "sb"])
+        .in(
+          "athlete_id",
+          entries.map((e) => e.athlete_id),
+        )
+        .returns<KnownRow[]>();
+      if (records.error) throw new UseCaseError("PERFORMANCES_UNAVAILABLE");
+      return {
+        day: new Date(starts_at).toISOString().slice(0, 10),
+        records: records.data.flatMap((row) => {
+          // A record this very event set: a corrected sheet is compared with what it replaced.
+          const own = row.source === "results" && row.result_event_id === eventId;
+          const record = own ? row.before_results?.record : row;
+          if (!record) return [];
+          return [
+            {
+              athleteId: row.athlete_id,
+              kind: row.kind === "pr" ? ("pb" as const) : ("sb" as const),
+              mark: record.mark,
+              value: Number(record.mark_value),
+              date: record.record_date,
+            },
+          ];
+        }),
+      };
     },
 
     async replace(eventId, lines) {

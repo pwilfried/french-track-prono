@@ -1,4 +1,5 @@
 import { missingPerformances, type Performance } from "@/domain/performance";
+import type { KnownRecord } from "@/domain/record-gap";
 
 import { UseCaseError } from "./errors";
 import type { ManagerScoreRepository } from "./manager-scores";
@@ -17,6 +18,11 @@ export interface PerformanceRepository {
    * competition, in any order. Lineups are private: only an admin reads them.
    */
   linedUp(eventId: string): Promise<string[] | "not_admin">;
+  /**
+   * The PB and the SB of the start list without this event, in its discipline and on its surface
+   * (#2396), and the day of the event (YYYY-MM-DD). Everybody reads them.
+   */
+  knownRecords(eventId: string): Promise<{ day: string; records: KnownRecord[] }>;
   /**
    * Replaces every performance of an event in one go, only athletes of its start list, and the
    * official podium of the predictions with them: the finishers placed 1 to 3 (#665).

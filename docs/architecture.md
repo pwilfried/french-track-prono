@@ -1146,7 +1146,11 @@ sauf pour un joueur déjà dans une ligue Manager (`hasLeague`, #988), puis par 
 `docs/decisions/french-track-manager.md`, section 6.
 
 Records (v0.8, issue #196) : le trigger `update_records_from_result` met à jour le PB (`kind = 'pr'` en base) et le SB
-à chaque ligne de résultat. Les marques texte sont lues par `parse_mark()` (secondes, mètres ou
+à chaque marque de la feuille de résultats, quelle que soit la place (`event_performances` et
+`results`, réunis par la vue `private.event_marks`, #2396), sur la surface de la compétition
+(`competitions.venue`) ; un brouillon n'écrit rien avant sa publication. Les cases « PB » et « SB »
+n'écrivent rien : cochées avec une marque moins bonne que le record connu, elles sont signalées à
+l'admin avant l'envoi (`src/domain/record-gap.ts`). Les marques texte sont lues par `parse_mark()` (secondes, mètres ou
 points) et comparées par `is_better_mark()` : temps plus bas pour les courses (discipline avec une
 distance en mètres, haies, steeple, marche, relais), valeur plus haute sinon. Le SB repart à zéro
 avec la première course d'une nouvelle année civile (règle de l'athlé : il ne suit pas la saison du jeu, #1225). Une marque corrigée

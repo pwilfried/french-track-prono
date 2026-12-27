@@ -14,6 +14,7 @@ import {
 } from "@/domain/scoring";
 import { worldAthleticsPoints } from "@/domain/world-athletics-points";
 
+import type { KnownRecord } from "@/domain/record-gap";
 import type { Podium } from "@/domain/podium-draft";
 
 import type { PointsRepository, ScoreLine } from "./compute-event-points";
@@ -77,6 +78,8 @@ function world(
     participants?: ScoringParticipant[];
     /** « Battez FrenchTrack » (#674): FrenchTrack's podium on the event. */
     frenchTrack?: Podium;
+    /** The PB and SB the athletes already have (#2396). */
+    known?: KnownRecord[];
   } = {},
 ) {
   const predictions = options.predictions ?? [];
@@ -97,6 +100,7 @@ function world(
         );
         return START_LIST.filter((id) => lineups.includes(id));
       },
+      knownRecords: async () => ({ day: "2026-07-10", records: options.known ?? [] }),
       replace: async (eventId, lines) => {
         if (!isAdmin) return "not_admin";
         if (!lines.every((l) => START_LIST.includes(l.athleteId))) return "athlete_not_in_event";
@@ -541,6 +545,24 @@ describe("previewResultSheet", () => {
       summary: { scored: 1, perfect: 0 },
     });
     expect(await check([ok("a1", 1)], false)).toMatchObject({ emptyRanks: [2, 3] });
+  });
+
+  it("tells the PB ticked with a mark the known record beats, on a final as on a heat (#2396)", async () => {
+    // Given a fourth athlete whose PB is 10.85
+    const w = world({
+      known: [{ athleteId: "a4", kind: "pb", mark: "10.85", value: 10.85, date: "2025-07-01" }],
+    });
+    const lines = [...podium, { ...ok("a4", 4, "10.99"), records: ["pb" as const] }];
+
+    // When the admin checks a sheet with « PB » ticked at 10.99
+    for (const final of [true, false]) {
+      const preview = await previewResultSheet(w.admin).execute({ ...sheet, final, lines });
+
+      // Then the gap shows, and nothing stops the sending
+      expect(preview.recordGaps).toEqual([
+        { athleteId: "a4", kind: "pb", mark: "10.99", known: "10.85" },
+      ]);
+    }
   });
 
   it("previews any sheet with the points the sending stores", async () => {

@@ -8,11 +8,13 @@ import { createInMemoryPerformanceStore, createSupabasePerformanceRepository } f
 performanceRepositoryContract("in-memory fake", async () => {
   const eventId = crypto.randomUUID();
   const athleteIds = ["a1", "a2", "a3", "a4"];
-  const store = createInMemoryPerformanceStore([{ id: eventId, athleteIds }]);
+  const store = createInMemoryPerformanceStore([{ id: eventId, day: "2027-06-01", athleteIds }]);
   return {
     eventId,
     athleteIds,
     outsiderId: "stranger",
+    day: "2027-06-01",
+    know: async (record) => store.know(record),
     lineUp: async (ids) => store.lineUp(eventId, ids),
     admin: store.session({ isAdmin: true }),
     player: store.session({ isAdmin: false }),
@@ -32,6 +34,17 @@ if (url && key) {
       eventId,
       athleteIds,
       outsiderId,
+      day: sql(`select (starts_at at time zone 'UTC')::date from events where id = '${eventId}'`),
+      know: async (r) => {
+        sql(`insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, record_date, source)
+          select '${r.athleteId}', discipline, '${r.kind === "pb" ? "pr" : "sb"}', '${r.mark}',
+                 ${r.value}, '${r.date}', 'admin'
+          from events where id = '${eventId}'
+          on conflict (athlete_id, discipline, kind, surface) do update
+            set mark = excluded.mark, mark_value = excluded.mark_value,
+                record_date = excluded.record_date, source = 'admin',
+                result_event_id = null, before_results = null`);
+      },
       // A Manager league of the player's own, with a lineup for the event's competition (its
       // predictions lock in an hour, so the lineup is still open).
       lineUp: async (ids) => {

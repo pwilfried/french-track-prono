@@ -8,14 +8,13 @@ import { getEvent } from "@/application/get-event";
 import {
   previewResultSheet,
   saveResultSheet,
-  type SheetSummary,
+  type SheetPreview,
 } from "@/application/save-result-sheet";
 import {
   PERFORMANCE_STATUSES,
   RECORD_FLAGS,
   type Performance,
   type PerformanceStatus,
-  type PodiumLine,
   type RecordFlag,
 } from "@/domain/performance";
 import { createSupabaseEventReader } from "@/infra";
@@ -57,7 +56,7 @@ function linesOf(data: FormData): Performance[] {
 
 /** The sheet's answer: an error, or the check before sending (#1303). */
 export type SheetActionState = AdminActionState & {
-  preview?: { podium: PodiumLine[]; emptyRanks: number[]; summary: SheetSummary | null };
+  preview?: Omit<SheetPreview, "predictions">;
 };
 
 /**
@@ -87,10 +86,10 @@ export async function savePerformancesAction(
       confirmOutOfRange: data.get("confirmOutOfRange") === "on",
     };
     if (formText(data, "intent") !== "send") {
-      const { podium, emptyRanks, summary } = await previewResultSheet(sheetPorts(client)).execute(
-        sheet,
-      );
-      return { preview: { podium, emptyRanks, summary } };
+      const { podium, emptyRanks, recordGaps, summary } = await previewResultSheet(
+        sheetPorts(client),
+      ).execute(sheet);
+      return { preview: { podium, emptyRanks, recordGaps, summary } };
     }
     await saveResultSheet(sheetPorts(client)).execute(sheet);
   } catch (error) {
