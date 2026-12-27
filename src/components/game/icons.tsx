@@ -326,3 +326,8 @@ export const Cards = (p: Props) => (
     <path d="M18 8.5 20 9l-3 11" />
   </Icon>
 );
+export const Shirt = (p: Props) => (
+  <Icon {...p}>
+    <path d="M9 3 4 5v5h2v11h12V10h2V5l-5-2a3 3 0 0 1-6 0Z" />
+  </Icon>
+);

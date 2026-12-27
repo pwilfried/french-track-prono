@@ -28,7 +28,10 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const card = within(canvasElement);
-    await expect(card.getByRole("link", { name: "Changer de tenue" })).toBeVisible();
+    await expect(card.getByRole("link", { name: "Changer de tenue" })).toHaveAttribute(
+      "href",
+      "/profil/tenue",
+    );
     await expect(card.getByText("42e")).toBeVisible();
     await expect(card.getByText("sur 1 243 joueurs")).toBeVisible();
   },

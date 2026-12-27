@@ -65,6 +65,10 @@ export function createSupabaseProfileRepository(client: SupabaseClient): Profile
         bib_number: profile.bib.number,
         bib_color: profile.bib.color,
         age_confirmed_at: profile.ageConfirmedAt.toISOString(),
+        ...(profile.singlet && {
+          singlet_pattern: profile.singlet.pattern,
+          pattern_color: profile.singlet.patternColor,
+        }),
       });
       if (!error) return "created";
       if (error.code === "FT013") throw new UseCaseError("PSEUDO_BANNED");
@@ -79,11 +83,7 @@ export function createSupabaseProfileRepository(client: SupabaseClient): Profile
     async update(userId, change) {
       const { error } = await client
         .from("profiles")
-        .update({
-          pseudo: change.pseudo,
-          bib_number: change.bib.number,
-          bib_color: change.bib.color,
-        })
+        .update({ pseudo: change.pseudo })
         .eq("id", userId);
       if (!error) return "updated";
       // The pseudo the team replaced (#2388).

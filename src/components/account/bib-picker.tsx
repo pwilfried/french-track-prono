@@ -3,15 +3,10 @@
 import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
-import {
-  BIB_COLORS,
-  DEFAULT_BIB,
-  isBibColor,
-  validateBib,
-  type Bib as BibValue,
-} from "@/domain/bib";
+import { BIB_COLORS, DEFAULT_BIB, validateBib } from "@/domain/bib";
+import { dyeSinglet, type Outfit } from "@/domain/outfit";
 import { BIB_BAND } from "@/components/game/bib";
-import { BibPreview } from "@/components/profile/bib-preview";
+import { FigurePreview } from "@/components/profile/figure-preview";
 
 import { Field } from "./field";
 
@@ -21,47 +16,39 @@ const validNumber = (text: string): number | null => {
 };
 
 /**
- * Choice of the bib (#537): the number on the numeric keypad, six colour swatches, and the large
- * bib as a preview. Sends `bibNumber` and `bibColor`.
+ * The bib of a newcomer (#537): the number on the numeric keypad and the colour of the singlet,
+ * shown on their athlete. Sends `bibNumber`, `bibColor`, `pattern` and `patternColor`.
  */
 export function BibPicker({
-  chosen,
-  pseudo,
+  drawn,
+  number: sentNumber,
   numberError,
   colorError,
-  hidePreview = false,
-  onPreview,
 }: {
-  /** As last sent: the number as typed, the colour code. */
-  chosen: { number: string; color: string };
-  /** Printed on the preview. */
-  pseudo?: string;
+  /** The outfit drawn for them, with what they changed when the form came back. */
+  drawn: Outfit;
+  /** The number as last sent, as typed. */
+  number: string;
   numberError?: string;
   colorError?: string;
-  /** The page shows its own preview (the edit page, #1139). */
-  hidePreview?: boolean;
-  /** Told the bib to show as the number is typed (last valid one) and the colour is chosen. */
-  onPreview?: (bib: BibValue) => void;
 }) {
-  const [number, setNumber] = useState(chosen.number);
-  const [color, setColor] = useState(chosen.color);
+  const [number, setNumber] = useState(sentNumber);
   // While the number is being typed (or wrong), the preview keeps the last valid one.
-  const [shownNumber, setShownNumber] = useState(() => validNumber(chosen.number) ?? 0);
-  const preview: BibValue = {
-    number: shownNumber,
-    color: isBibColor(color) ? color : DEFAULT_BIB.color,
-  };
+  const [outfit, setOutfit] = useState(() => ({
+    ...drawn,
+    number: validNumber(sentNumber) ?? drawn.number,
+  }));
 
   return (
     <fieldset className="flex flex-col gap-4">
       <legend className="mb-3 text-sm font-bold uppercase tracking-wide text-muted-foreground">
         {messages.bib.legend}
       </legend>
-      {hidePreview ? null : (
-        <div className="flex justify-center" aria-live="polite">
-          <BibPreview bib={preview} pseudo={pseudo} />
-        </div>
-      )}
+      <div className="flex justify-center" aria-live="polite">
+        <FigurePreview outfit={outfit} />
+      </div>
+      <input type="hidden" name="pattern" value={outfit.pattern} />
+      <input type="hidden" name="patternColor" value={outfit.patternColor} />
       <Field
         id="bibNumber"
         name="bibNumber"
@@ -72,10 +59,7 @@ export function BibPicker({
         onChange={(event) => {
           setNumber(event.target.value);
           const valid = validNumber(event.target.value);
-          if (valid !== null) {
-            setShownNumber(valid);
-            onPreview?.({ number: valid, color: preview.color });
-          }
+          if (valid !== null) setOutfit((o) => ({ ...o, number: valid }));
         }}
         type="text"
         inputMode="numeric"
@@ -100,11 +84,8 @@ export function BibPicker({
                 type="radio"
                 name="bibColor"
                 value={code}
-                checked={color === code}
-                onChange={() => {
-                  setColor(code);
-                  onPreview?.({ number: shownNumber, color: code });
-                }}
+                checked={outfit.color === code}
+                onChange={() => setOutfit((o) => dyeSinglet(o, "color", code))}
                 aria-label={messages.bib.colors[code]}
                 className="peer sr-only"
               />

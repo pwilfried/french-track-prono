@@ -633,7 +633,7 @@ export const messages = {
       /** « Étape 1 sur 2 » above the title of each step (#889). */
       step: (n: number) => `Étape ${n} sur 2`,
       clubTitle: "Mon club",
-      clubText: "Ton club s'imprime sur ton dossard, à côté de ton pseudo.",
+      clubText: "Ton club s'affiche sous ton athlète, avec ton pseudo.",
       next: "Suivant",
       /** Under the club search: what the other players see (#1608). */
       visible:
@@ -8028,8 +8028,9 @@ export const messages = {
     account: "Compte",
     notifications: "Notifications",
     app: "Appli",
-    pseudo: "Pseudo et dossard",
-    pseudoValue: (pseudo: string, bib: number) => `${pseudo}, n° ${bib}`,
+    pseudo: "Pseudo",
+    outfit: "Ma tenue",
+    outfitValue: (number: number) => `Dossard n° ${number}`,
     edit: "Modifier",
     club: "Club",
     clubValue: (name: string, validated: boolean) =>
@@ -8277,15 +8278,42 @@ export const messages = {
     saved: "Tes rappels sont enregistrés.",
     back: "Retour aux réglages",
   },
+  /** « Ma tenue » (#2581). */
+  outfit: {
+    title: "Ma tenue",
+    back: "Retour au profil",
+    random: "Au hasard",
+    tabsLabel: "Ce que tu changes",
+    tabs: { singlet: "Maillot", animal: "Animal", number: "Numéro", accessory: "Accessoire" },
+    patterns: { plain: "Uni", band: "Bande", diag: "Écharpe", side: "Côtés" },
+    patternsLabel: "Motif du maillot",
+    color: "Couleur du maillot",
+    patternColor: "Couleur du motif",
+    combinations: "Six couleurs, quatre motifs : 96 maillots possibles.",
+    animalsHint: "Un point marqué dans une famille et son animal est à toi.",
+    lockedAnimal: (animal: string) => `${animal}, à gagner`,
+    howToAnimal: (animal: string, family: string) =>
+      `${animal} : marque un point en ${family.toLowerCase()} et cet animal est à toi.`,
+    accessories: { none: "Rien", headband: "Bandeau", glasses: "Lunettes", laurel: "Laurier" },
+    lockedLaurel: "Laurier, à gagner",
+    howToLaurel: "Le laurier se gagne : il faut finir premier d'une ligue d'au moins 4 joueurs.",
+    seenAs: "Vu au classement",
+    save: "Enregistrer",
+    saving: "Enregistrement en cours…",
+    saved: "Ta tenue est enregistrée.",
+    unsaved: "Pas encore enregistrée.",
+    restored: "Voici ton choix pas encore enregistré.",
+    discard: "Annuler ce choix",
+  },
   editProfile: {
-    title: "Pseudo et dossard",
+    title: "Pseudo et club",
     subtitle: "Ce que les autres joueurs voient de toi. Les changements s'affichent en direct.",
     link: "Modifier mon profil",
     back: "Retour",
     cancelEdit: "Annuler",
-    previewLabel: "Aperçu de ton dossard",
+    previewLabel: "Aperçu de ton athlète",
     emptyPseudo: "…",
-    bibCard: "Dossard",
+    identityCard: "Identité",
     pseudoLabel: "Pseudo",
     clubCard: "Club",
     clubValidated: "✓ Club validé",
@@ -8341,10 +8369,10 @@ export const messages = {
     /** Printed at the top of the big bib, like the organiser's name on a real one. */
     brand: "FRENCH TRACK",
     label: (number: number) => `Dossard ${number}`,
-    legend: "Ton dossard",
+    legend: "Ta tenue",
     numberLabel: "Numéro",
     numberHint: "De 0 à 999. Plusieurs joueurs peuvent avoir le même.",
-    colorLabel: "Couleur",
+    colorLabel: "Couleur du maillot",
     colors: {
       blue: "Bleu",
       red: "Rouge",
@@ -8519,6 +8547,9 @@ export const messages = {
      * version here when CURRENT_VERSIONS changes (src/domain/consent.ts).
      */
     changes: {
+      "2026-12-27": [
+        "Ta tenue (maillot, animal, numéro, accessoire) est visible des autres joueurs, comme ton pseudo.",
+      ],
       "2026-12-26": [
         "Suspension : l'équipe peut t'avertir, ou suspendre ton compte 7 jours, 30 jours ou sans date de fin.",
         "Pendant une suspension, tu ne peux plus jouer ni rejoindre de ligue. Tu vois toujours le motif.",
@@ -9810,7 +9841,7 @@ export const messages = {
     PSEUDO_ALREADY_REPLACED: "Ce pseudo est déjà celui que l'équipe a donné au joueur.",
     PSEUDO_UNKNOWN: "Ce joueur vient de changer de pseudo. Recharge la page.",
     BIB_NUMBER_INVALID: "Ton numéro de dossard : de 0 à 999, sans zéro devant.",
-    BIB_COLOR_INVALID: "Choisis une des six couleurs de dossard.",
+    BIB_COLOR_INVALID: "Choisis une des six couleurs proposées.",
     OUTFIT_INVALID: "Cette tenue n'existe pas : choisis parmi celles proposées.",
     OUTFIT_COLORS_SAME: "Le motif et le maillot ont la même couleur : change l'une des deux.",
     OUTFIT_LOCKED: "Tu n'as pas encore gagné cet animal ou ce laurier.",
@@ -10326,7 +10357,7 @@ export const messages = {
           heading: "Ce qu'on garde",
           body: [
             "Ton adresse e-mail, uniquement pour t'envoyer ton code de connexion. Elle n'est jamais affichée aux autres joueurs.",
-            "Ton pseudo et ton dossard (numéro et couleur), visibles des autres joueurs.",
+            "Ton pseudo et ta tenue (maillot et ses couleurs, animal, numéro de dossard, accessoire), visibles des autres joueurs.",
             "Tes pronos (podiums et perfs), tes points, tes ligues et tes réactions. Tes pronos sont visibles des autres une fois l'épreuve verrouillée.",
             "La date à laquelle tu as confirmé avoir 15 ans ou plus.",
             "La version des conditions d'utilisation et de cette politique que tu as acceptée, et quand : c'est la preuve de ton accord. Tu la vois dans Réglages › Compte › Mes consentements ; elle est effacée avec ton compte.",

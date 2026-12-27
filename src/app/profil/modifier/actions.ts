@@ -19,8 +19,6 @@ import { getCurrentUser, getSessionClient } from "../../session";
 
 export type EditProfileState = PlayerDetailsFields & {
   pseudo: string;
-  bibNumber: string;
-  bibColor: string;
   error?: ErrorCode;
 };
 
@@ -31,8 +29,6 @@ export async function editProfileAction(
   const { fields, input: details } = readPlayerDetails(data);
   const state: EditProfileState = {
     pseudo: formText(data, "pseudo"),
-    bibNumber: formText(data, "bibNumber"),
-    bibColor: formText(data, "bibColor"),
     ...fields,
   };
 
@@ -47,8 +43,6 @@ export async function editProfileAction(
     await updateProfile({ profiles: createSupabaseProfileRepository(client) }).execute({
       userId: user.userId,
       pseudo: state.pseudo,
-      bibNumber: state.bibNumber,
-      bibColor: state.bibColor,
     });
     await savePlayerDetails({
       details: createSupabasePlayerDetailsRepository(client),
@@ -60,7 +54,7 @@ export async function editProfileAction(
     if (error instanceof UseCaseError) return { ...state, error: error.code };
     throw error;
   }
-  // The pseudo, bib and club show in the cached rankings and in the pages kept by the browser.
+  // The pseudo and club show in the cached rankings and in the pages kept by the browser.
   publicDataChanged("player");
   redirect("/profil?enregistre=1");
 }

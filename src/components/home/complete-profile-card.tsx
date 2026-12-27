@@ -10,9 +10,9 @@ import { ClubPicker, type ClubPickerValue } from "@/components/account/club-pick
 import { FamilyRankingSwitch } from "@/components/account/family-ranking-switch";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Animal } from "@/components/band/animal";
-import { BibPreview } from "@/components/profile/bib-preview";
+import { FigurePreview } from "@/components/profile/figure-preview";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import type { Bib as BibValue } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import { PROFILE_FAMILIES, profileFamilyAnimal } from "@/domain/profile-reminder";
 import { cn } from "@/lib/utils";
 
@@ -50,14 +50,14 @@ function clubNameOf(state: ClubPickerValue): string {
 /**
  * « Complète ton profil » (#540, #801, #889), under « Ta prochaine action » while the player has
  * neither a club nor a discipline: a compact card whose « Compléter » opens a sheet in two steps.
- * « Mon club » prints the club on the player's bib as it is chosen; « Mes épreuves » lights the
+ * « Mon club » prints the club under the player as it is chosen; « Mes épreuves » lights the
  * animals of the band, one per family. Both steps sit in one form, so « Retour » and closing the
  * sheet keep what was chosen. « Plus tard » hides the card for 30 days.
  */
 export function CompleteProfileCard({
   ask = true,
   firstPodium,
-  bib,
+  outfit,
   pseudo,
   initial = EMPTY_COMPLETE_PROFILE,
   search,
@@ -69,7 +69,7 @@ export function CompleteProfileCard({
   ask?: boolean;
   /** Just after the first prediction: a green banner above the card. */
   firstPodium: boolean;
-  bib: BibValue;
+  outfit: Outfit;
   pseudo: string;
   initial?: CompleteProfileState;
   search: (query: string) => Promise<Club[]>;
@@ -152,7 +152,7 @@ export function CompleteProfileCard({
       <BottomSheet open={open} onClose={close} title={text.title} game>
         {state.done ? (
           <div className="flex flex-col items-center gap-4 pb-2">
-            <BibPreview bib={bib} pseudo={pseudo} club={clubName || undefined} />
+            <FigurePreview outfit={outfit} pseudo={pseudo} club={clubName || undefined} />
             <p
               role="status"
               className="w-full rounded-2xl border-2 border-game-win bg-game-inset px-3.5 py-3 text-center text-sm font-bold text-game-win-text"
@@ -170,7 +170,7 @@ export function CompleteProfileCard({
               <StepTitle id="complete-profile-club" n={1} title={text.clubTitle} />
               <p className="text-sm text-game-ink-soft">{text.clubText}</p>
               <div className="flex justify-center">
-                <BibPreview bib={bib} pseudo={pseudo} club={clubName || undefined} />
+                <FigurePreview outfit={outfit} pseudo={pseudo} club={clubName || undefined} />
               </div>
               <ClubPicker
                 initial={{

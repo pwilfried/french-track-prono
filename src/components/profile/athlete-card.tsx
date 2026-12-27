@@ -74,8 +74,7 @@ export function AthleteCard({
         </dl>
       )}
       <div className={cn("grid items-start gap-2", figures ? "grid-cols-2" : "grid-cols-1")}>
-        {/* The outfit is changed on the profile form until « Ma tenue » (#2581) is there. */}
-        <Link href="/profil/modifier" className={cn(GAME_OUTLINE_BUTTON, "px-2 text-sm")}>
+        <Link href="/profil/tenue" className={cn(GAME_OUTLINE_BUTTON, "px-2 text-sm")}>
           {text.outfit}
         </Link>
         {figures && <ShareSeasonCard />}

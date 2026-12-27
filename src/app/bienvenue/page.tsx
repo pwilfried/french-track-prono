@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getProfile } from "@/application/get-profile";
 import { AccountHero } from "@/components/account/account-hero";
 import { randomBib } from "@/domain/bib";
+import { randomOutfit } from "@/domain/outfit";
 import { safeRedirectPath } from "@/domain/redirect";
 import { createSupabaseProfileRepository } from "@/infra";
 
@@ -31,8 +32,11 @@ export default async function WelcomePage({
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
         <WelcomeForm
           next={next}
-          // A bib drawn for the newcomer, which they may change here or later (#537).
-          bib={randomBib()}
+          // The hare in an outfit drawn for the newcomer, which they may change later (#537, #2581).
+          outfit={{
+            ...randomOutfit({ animals: [], laurel: false }, randomBib().number),
+            accessory: "none",
+          }}
         />
       </div>
     </main>
