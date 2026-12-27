@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -573,6 +573,8 @@ it.each([
   ["package.json (#2721)", ["package.json"]],
   ["package-lock.json (#2721)", ["package-lock.json"]],
   ["the Vercel config (#2721)", ["vercel.json"]],
+  ["the TypeScript config (#2737)", ["tsconfig.json"]],
+  ["the Node version (#2737)", [".nvmrc"]],
   ["a file moved out of src/", [{ filename: "docs/a.md", previous_filename: "src/a.md" }]],
   ["vercel.json moved away", [{ filename: "docs/v.json", previous_filename: "vercel.json" }]],
   ["a list GitHub cuts at 300 files", Array.from({ length: 300 }, (_, i) => `docs/${i}.md`)],
@@ -581,6 +583,16 @@ it.each([
   const out = release({ ...advanceGo, shipped });
   expect(out).toContain("Go donné d'avance non utilisé");
   expect(out).not.toContain("Tagging");
+});
+
+it("holds a go given ahead on the same app files as a full e2e rerun (#2737)", () => {
+  const regex = (script: string, name: string) =>
+    readFileSync(script, "utf8").match(new RegExp(`^${name}='(.*)'$`, "m"))?.[1];
+  // Changes the tests only: nothing of it goes to production.
+  const testsOnly = "playwright\\.config\\.ts$|";
+  const rerun = regex("ci/agents/e2e-rerun-mode.sh", "APP");
+  expect(rerun).toContain(testsOnly);
+  expect(regex("ci/agents/release.sh", "app_re")).toBe(rerun?.replace(testsOnly, ""));
 });
 
 it("says only once why the go given ahead is not used (#2294)", () => {
@@ -703,7 +715,7 @@ it("gives the go ahead in the REX milestone only when no action touches the app 
   const out = release();
   expect(out).toContain("« Go prod : donné »");
   expect(out).toMatch(
-    /aucune de ces actions ne touche `src\/`, `supabase\/`, `public\/`, `next\.config\.ts`, `package\.json`, `package-lock\.json` ni `vercel\.json`/,
+    /aucune de ces actions ne touche `src\/`, `supabase\/`, `public\/`, `next\.config\.ts`, `package\.json`, `package-lock\.json`, `tsconfig\.json`, `vercel\.json` ni `\.nvmrc`/,
   );
   expect(out).toContain("réservée au propriétaire");
 });
