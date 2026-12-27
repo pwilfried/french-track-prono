@@ -68,7 +68,7 @@ function release({
   closedListed?: boolean;
   /** Commits the version's last merged PR is not in (#1719). */
   behind?: string[];
-  /** The Vercel team is over its free limits: every page answers DEPLOYMENT_PAUSED. */
+  /** The Vercel team is paused: every page answers DEPLOYMENT_PAUSED. */
   vercelPaused?: boolean;
 } = {}) {
   const latest = patch ? "v0.17.0" : "v0.16.0";

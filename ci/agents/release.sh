@@ -312,9 +312,10 @@ fi
 sha=$go_sha
 [ -n "$sha" ] || { echo "::warning::#$go_number has no commit marker: no tag."; exit 0; }
 holds_version "$sha" || exit 0
-# A tag applies the production migrations, then deploys. While the Vercel team is paused (Hobby plan
-# limits, 21 Dec 2026) that deploy fails: the database would be ahead of the site. The go is kept,
-# the first sweep after the pause tags. Production and pre-production share the team, so the pause.
+# A tag applies the production migrations, then deploys. While the Vercel team is paused (spend
+# limit reached, for instance) that deploy
+# fails: the database would be ahead of the site. The go is kept, the first
+# sweep after the pause tags. Production and pre-production share the team, so the pause.
 if curl -sS -i --max-time 20 https://french-track-preprod.vercel.app/ 2>/dev/null |
   grep -c DEPLOYMENT_PAUSED >/dev/null; then
   echo "::warning::$version has its go, but the Vercel team is paused (DEPLOYMENT_PAUSED): no tag until it answers again."
