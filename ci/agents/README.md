@@ -72,7 +72,10 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    « Go prod vX.Y.Z » (`needs-human`, `release-go`, hors milestone) liste le critère et une case
    par PR qui touche l'interface, à regarder en préprod. La fermer comme terminée = go : tag tout
    de suite (la fermeture relance agents-merge). Go donné d'avance : une ligne « Go prod : donné »
-   dans la description du milestone ferme l'issue dès le passage e2e vert, et le tag suit. Laissée ouverte, la version attend ; fermée comme
+   dans la description du milestone ferme l'issue dès le passage e2e vert, et le tag suit, sauf si un fichier de `src/`, `supabase/` ou
+   `public/` a changé depuis le dernier tag (#2294) : l'issue reste alors ouverte, un commentaire dit
+   pourquoi et liste les PR. Pour donner d'avance le go d'une version qui change l'app, le
+   propriétaire écrit « Go prod : donné par le propriétaire » (un agent n'écrit jamais cette forme). Laissée ouverte, la version attend ; fermée comme
    « not planned », elle ne part pas. Après le tag, une release GitHub liste les PR (sa
    notification prévient les propriétaires) et le milestone est fermé. Seul garde-fou : si le
    déploiement en préprod de ce commit a échoué, pas de tag, un avertissement dans le run, nouvel
@@ -165,6 +168,10 @@ sont créés avec cette PR.
 Une tâche `agent:waiting-quota` est relancée par un passage planifié d'agents-merge, ou par un
 lancement manuel (Actions → agents-merge → Run workflow) : le cron horaire de GitHub saute souvent
 des heures (#736).
+
+Une machine figée ou en échec avant le démarrage de Claude (checkout, Node, `npm ci`) est arrêtée en
+10 min au plus par étape ; `not-started.sh` libère alors l'issue ou la PR et la relance, une fois. Un
+deuxième arrêt de suite prévient le propriétaire (#2497). Un passage annulé à la main n'est pas relancé.
 
 ## Ce qui n'est pas automatique
 

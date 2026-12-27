@@ -22,6 +22,18 @@ export function slowest(pages: readonly PageResult[], count = 3): PageResult[] {
   return [...pages].sort((a, b) => (b.slow.content ?? 0) - (a.slow.content ?? 0)).slice(0, count);
 }
 
+/** One page after a quiet time (#2528): the first visit, then the usual ones. */
+export type ColdResult = {
+  name: string;
+  path: string;
+  first: Timings;
+  warm: Timings;
+  /** Who the app saw in the first visit: a signed-in player or a visitor, null when unknown. */
+  viewer: string | null;
+  /** Vercel's id of the first request, to look its start type up. */
+  requestId: string | null;
+};
+
 const ms = (value: number | null) => (value === null ? "n/d" : String(Math.round(value)));
 
 export function renderTable(pages: readonly PageResult[]): string {
@@ -42,5 +54,23 @@ export function renderTable(pages: readonly PageResult[]): string {
         ].join(" | "),
       )
       .map((row) => `| ${row} |`),
+  ].join("\n");
+}
+
+/**
+ * The first visit of each page after a quiet time, next to the usual ones. It does not say the
+ * server slept: the first byte is as quick then (the shell of the page is sent at once), and someone
+ * may have visited in between. Vercel's metrics tell, by the id of the request.
+ */
+export function renderColdTable(pages: readonly ColdResult[]): string {
+  return [
+    "| Page | Vu par | Contenu, 1re visite | Interactive, 1re visite | Contenu à chaud | Interactive à chaud | Requête Vercel |",
+    "|---|---|---:|---:|---:|---:|---|",
+    ...pages.map((p) => {
+      const viewer = { player: "joueur", visitor: "visiteur" }[p.viewer ?? ""] ?? "n/d";
+      const times = [p.first.content, p.first.hydrated, p.warm.content, p.warm.hydrated].map(ms);
+      const cells = [`${p.name} (\`${p.path}\`)`, viewer, ...times, p.requestId ?? "n/d"];
+      return `| ${cells.join(" | ")} |`;
+    }),
   ].join("\n");
 }
