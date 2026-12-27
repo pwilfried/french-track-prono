@@ -9,6 +9,8 @@
 #   - failing test with an open issue: a comment on it, no new issue;
 #   - open issue whose tests all pass again: one « de nouveau vert » comment, then the issue is
 #     closed, so it no longer holds its milestone back from the tag (v0.39, v0.42).
+#   - access to the database refused (PREPROD_DB_REFUSED_FILE, written by db-probe.sh, #2723): one
+#     `needs-human` issue without milestone naming the cause, closed by the next pass that ran.
 # Each issue carries one hidden marker per test (a hash of « file › title »); its comments carry
 # a red or green marker, so a green issue is not told twice.
 set -euo pipefail
@@ -31,6 +33,34 @@ if [ -n "${RUN_CANCELLED:-}" ]; then
 fi
 report=${REPORT_URL:-$run_url}
 marker() { printf '<!-- preprod-regression:%s -->' "$(printf '%s' "$1" | sha1sum | cut -c1-12)"; }
+# Stands for a test in the issue of a refused access: green once a pass runs its tests again.
+access="accès à la base de préprod"
+
+# The access to the database was refused (#2723): no test ran, and only the owner can fix it.
+refused_file=${PREPROD_DB_REFUSED_FILE:-preprod-db-refused}
+if [ -f "$refused_file" ]; then
+  cause=$(cat "$refused_file")
+  m=$(marker "$access")
+  n=$(as_bot gh api --paginate "repos/$repo/issues?state=open&labels=bug&per_page=100" \
+    --jq ".[] | select(.pull_request | not) | select(.body // \"\" | contains(\"$m\")) | .number" | head -n 1)
+  if [ -n "$n" ]; then
+    echo "Access still refused, commenting #$n"
+    comment as_bot "$n" "<!-- preprod-regression:red -->Accès toujours refusé : $cause ([run]($run_url))."
+  else
+    echo "Access refused, opening an issue"
+    as_bot gh api -X POST "repos/$repo/issues" \
+      -f "title=Préprod : l'accès à la base est refusé ($(date -u +%F))" \
+      -f "body=$mention_owners la passe e2e s'est arrêtée avant tout test : l'accès à la base de préprod est refusé.
+
+Cause : $cause
+
+À faire : corriger le secret dans GitHub > Settings > Environments > preprod (docs/SETUP.md, « Préproduction »), puis relancer Actions > Pre-production > Run workflow avec « e2e » coché : aucune passe ne repart seule. [run]($run_url)
+
+$m" \
+      -f "labels[]=bug" -f "labels[]=zone:ci" -f "labels[]=needs-human" --jq '.html_url'
+  fi
+  exit 0
+fi
 
 # The failing tests, one « file › title » per line. A run that left no report, or errors outside
 # any test (global set-up, unreachable site), counts as one failing « suite » test.
@@ -48,6 +78,8 @@ ran[$(marker "lancement de la suite")]=1
 while IFS= read -r test; do
   [ -n "$test" ] && ran[$(marker "$test")]=1
 done < <(jq -r '[.. | objects | select(has("specs")) | .specs[] | "\(.file) › \(.title)"] | unique | .[]' "$results" 2>/dev/null || true)
+# A report: the probe passed, so the access is no longer refused.
+[ ! -s "$results" ] || ran[$(marker "$access")]=1
 
 # Open issues of earlier runs: number, then whether their last run marker is green.
 open_issues=$(as_bot gh api --paginate "repos/$repo/issues?state=open&labels=bug&per_page=100" \

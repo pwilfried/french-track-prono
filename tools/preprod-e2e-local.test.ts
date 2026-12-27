@@ -26,6 +26,7 @@ const executable = (path: string, body: string) => {
 function run(env: Record<string, string> = {}) {
   const root = mkdtempSync(join(tmpdir(), "e2e-local-"));
   const slowFile = join(root, "preprod-db-slow");
+  const refusedFile = join(root, "preprod-db-refused");
   const bin = join(root, "bin");
   mkdirSync(bin);
   const calls = join(root, "calls");
@@ -41,7 +42,7 @@ exit \${PLAYWRIGHT_EXIT:-0}`,
     join(bin, "curl"),
     `for a in "$@"; do
   case "$a" in
-    https://api.supabase.com/*/database/query) echo "probe" >> "${calls}"; cat > /dev/null; printf '%s' '[{"startup_timeouts":'\${PROBE_TIMEOUTS:-0}'}]'; exit 0 ;;
+    https://api.supabase.com/*/database/query) echo "probe" >> "${calls}"; cat > /dev/null; if [ -n "\${PROBE_STATUS:-}" ]; then printf '\\n%s' "$PROBE_STATUS"; exit 22; fi; printf '%s' '[{"startup_timeouts":'\${PROBE_TIMEOUTS:-0}'}]'; exit 0 ;;
     https://api.supabase.com/*) echo "api $a" >> "${calls}"; printf '%s' '[{"name":"service_role","api_key":"${serviceRole}"},{"name":"anon","api_key":"anon-from-api"}]'; exit 0 ;;
   esac
 done
@@ -69,6 +70,7 @@ printf 200`,
       E2E_BASE_URL: "https://french-track-preprod.vercel.app",
       VERCEL_AUTOMATION_BYPASS_SECRET: "bypass",
       PREPROD_DB_SLOW_FILE: slowFile,
+      PREPROD_DB_REFUSED_FILE: refusedFile,
       PROBE_WAIT: "0",
       ...env,
     },
@@ -78,6 +80,7 @@ printf 200`,
     output: result.stdout + result.stderr,
     calls: readFileSync(calls, "utf8").trim().split("\n").filter(Boolean),
     slow: existsSync(slowFile),
+    refused: existsSync(refusedFile),
   };
 }
 
@@ -136,6 +139,15 @@ describe("ci/preprod/e2e-local.sh", () => {
     expect(slow).toBe(true);
   });
 
+  it("stops on a refused token before it reads the anon key, without the slow marker (#2723)", () => {
+    const { status, calls, slow, refused } = run({ PROBE_STATUS: "401" });
+
+    expect(status).toBe(1);
+    expect(calls).toEqual(["probe"]);
+    expect(slow).toBe(false);
+    expect(refused).toBe(true);
+  });
+
   it("exits with the status of the tests", () => {
     expect(run({ PLAYWRIGHT_EXIT: "1" }).status).toBe(1);
   });
@@ -153,13 +165,13 @@ describe("ci/preprod/e2e-local.sh", () => {
     expect(status).toBe(1);
     expect(output).toContain("NEXT_PUBLIC_LEAK holds the service_role key");
     expect(output).not.toContain(serviceRole);
-    expect(calls.filter((c) => !c.startsWith("api "))).toEqual([]);
+    expect(calls.filter((c) => !c.startsWith("api "))).toEqual(["probe"]);
   });
 
   it("refuses the service_role key given as the anon key", () => {
     const { status, calls } = run({ SUPABASE_ANON_KEY: serviceRole });
 
     expect(status).toBe(1);
-    expect(calls).toEqual([]);
+    expect(calls).toEqual(["probe"]);
   });
 });
