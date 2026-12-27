@@ -63,6 +63,15 @@ export const WithoutLeague: Story = {
   },
 };
 
+export const GeneralRanking: Story = {
+  args: { card: { ...card, place: { league: null, rank: 57, rankBefore: null, ahead: null } } },
+  play: async ({ canvasElement }) => {
+    const view = within(canvasElement);
+    await expect(view.getByText("57e au Général")).toBeVisible();
+    await expect(view.queryByTestId("morning-recap-race")).toBeNull();
+  },
+};
+
 export const AtZeroPoints: Story = {
   args: { card: { ...card, total: 0, best: null } },
   play: async ({ canvasElement }) => {

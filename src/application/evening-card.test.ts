@@ -6,6 +6,7 @@ import type { EventSummary } from "@/domain/event";
 import { getMyEveningCard } from "./evening-card";
 import type { EventReader } from "./list-events";
 import type { LeagueMember } from "./leagues";
+import type { RankingPageRepository } from "./ranking-page";
 import type { RankingLine, RankingRepository } from "./rankings";
 
 // 19:00 UTC = 21:00 in Paris in August: the evening of the 13th.
@@ -40,6 +41,34 @@ const event = (id: string, discipline: string, startsAt = TONIGHT): EventSummary
   round: "final",
 });
 
+/** Ana's line of « Général » over the competition « c », as the database ranks it. */
+const generalOf = (lines: RankingLine[]): RankingPageRepository => ({
+  page: async ({ competitionSlugs }) => {
+    const totals = new Map<string, number>();
+    for (const l of competitionSlugs.includes("c") ? lines : []) {
+      totals.set(l.userId, (totals.get(l.userId) ?? 0) + l.points);
+    }
+    const mine = totals.get("ana");
+    if (mine === undefined) return { players: totals.size, lines: [] };
+    const rank = 1 + [...totals.values()].filter((p) => p > mine).length;
+    const me = {
+      line: rank,
+      rank,
+      pseudo: "ANA",
+      bib: { number: 27, color: "blue" as const },
+      club: null,
+      clubId: null,
+      points: mine,
+      perfectPodiums: 0,
+      winnersFound: 0,
+      change: null,
+      isMe: true,
+    };
+    return { players: totals.size, lines: [me] };
+  },
+  clubs: async () => [],
+});
+
 /** Fakes: the score lines and the events of one competition « c », a league « l1 ». */
 function world(input: {
   lines: RankingLine[];
@@ -58,6 +87,7 @@ function world(input: {
   return getMyEveningCard({
     ranking,
     events,
+    pages: generalOf(input.lines),
     leagues: { members: async () => input.members ?? null },
     jokers: { plays: async () => input.plays ?? [] },
   });
@@ -74,7 +104,7 @@ const query = {
   pseudo: "Démo Gazelle",
   bib: { number: 27, color: "blue" as const },
   today: "2026-08-14",
-  competitions: [{ slug: "c", name: "Championnats démo" }],
+  competitions: [{ slug: "c", name: "Championnats démo", seasonSlugs: ["c"] }],
   leagues: [] as { id: string; name: string; competitionSlugs: string[] }[],
 };
 
@@ -98,7 +128,7 @@ describe("getMyEveningCard", () => {
     expect(card).toBeNull();
   });
 
-  it("adds up the player's evening, without a place when no league counts it", async () => {
+  it("adds up the player's evening, with the general rank when no league counts it", async () => {
     // given Ana's two finals tonight and one last week
     const card = await world({
       lines: [
@@ -110,13 +140,14 @@ describe("getMyEveningCard", () => {
       events: [event("e1", "Poids"), event("e2", "Longueur"), event("old", "100 m", LAST_WEEK)],
     }).execute(query);
 
-    // then the card shows tonight only, her own points, the competition, no place
+    // then the card shows tonight only, her own points, the competition, her place in « Général »
+    // (the season so far: 13 points against 12)
     expect(card).toMatchObject({
       day: "2026-08-13",
       competition: "Championnats démo",
       pseudo: "Démo Gazelle",
       total: 4,
-      place: null,
+      place: { league: null, rank: 1, rankBefore: null, ahead: null },
     });
     expect(card?.board.finals.map((f) => [f.discipline, f.points])).toEqual([
       ["Poids", 4],
@@ -185,6 +216,18 @@ describe("getMyEveningCard", () => {
       leagues: [{ id: "gone", name: "Ligue démo", competitionSlugs: ["c"] }],
     });
     expect(card?.total).toBe(3);
+    expect(card?.place?.league).toBeNull();
+  });
+
+  it("has no place for a player the general ranking leaves out", async () => {
+    // given a season without any of Ana's competitions in the general ranking
+    const card = await world({
+      lines: [line("ana", "e1", 3)],
+      events: [event("e1", "100 m")],
+    }).execute({
+      ...query,
+      competitions: [{ slug: "c", name: "Championnats démo", seasonSlugs: [] }],
+    });
     expect(card?.place).toBeNull();
   });
 });
