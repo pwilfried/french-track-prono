@@ -341,6 +341,17 @@ Quand tu tournes là-bas :
   teste ceux qui changent. En v0.73.0, #2302 a ajouté `events.cancelled_at` sans revoir le Manager
   express, `my_season` ni `set_event_scores` : la version est partie avec #2763, #2767 et #2768
   (REX v0.73.0, #2775).
+- Ta migration réécrit une fonction SQL existante : pars de sa définition en vigueur, pas de la
+  dernière migration qui la contient en entier. Avec une base locale, avant d'écrire la migration :
+  remets la base à zéro (`npm run test:db -- <un fichier pgTAP>` le fait), puis
+  `psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -tAc "select pg_get_functiondef('<schéma>.<nom>(<types>)'::regprocedure)"`.
+  Sans base locale : cherche le nom seul, pas `create or replace function`
+  (`grep -nw <nom> supabase/migrations/*.sql`), pars de la dernière définition complète et reprends
+  chaque changement fait par une migration plus récente, y compris celles qui parcourent `pg_proc`
+  sans nommer la fonction (`grep -l pg_proc supabase/migrations/*.sql`). En v0.73.1, #2780 a recopié
+  `my_season` sans voir que `20261226152380_player_suspensions.sql` l'avait réécrite depuis avec
+  `pg_get_functiondef` et `replace` : la règle de sanction de #2380 était annulée, CI verte, et la
+  relecture sécurité a renvoyé la PR (REX v0.73.1, #2794).
 - Tu ajoutes un texte dans un bloc commun à toutes les pages (pied de page, en-tête) : cherche
   dans `e2e/` les `getByText` à regex et les sélecteurs larges que ce texte peut atteindre
   (`grep -rn "getByText(/" e2e/`), et resserre-les dans la même PR. En v0.54.0, #1868 a ajouté
