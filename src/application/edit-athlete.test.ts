@@ -96,6 +96,7 @@ function repository(isAdmin = true) {
             suggestedDisciplines: [],
           }
         : null,
+    pricingFiles: async () => [],
     create: async (fields) => {
       calls.push(["create", fields]);
       return isAdmin ? { athleteId: "9", slug: `${fields.slug}-2` } : "not_admin";
@@ -476,8 +477,10 @@ describe("applySuggestedPrices", () => {
       worldAthleticsId: null,
       suggestedDisciplines: [],
     };
-    athletes.find = async (slug) =>
-      slug === "a" ? withRecord : { ...withRecord, athleteId: "2", slug: "b", records: [] };
+    athletes.pricingFiles = async () => [
+      { ...withRecord, athleteId: "2", slug: "b", name: "Sha'Carri Richardson", records: [] },
+      withRecord,
+    ];
     return { athletes, calls };
   }
 
@@ -496,12 +499,9 @@ describe("applySuggestedPrices", () => {
 
   it("prices each athlete on their own participation", async () => {
     const { athletes, calls } = catalogue();
-    const often = athletes.find;
-    athletes.find = async (slug) => ({
-      ...(await often("a"))!,
-      athleteId: slug === "a" ? "1" : "2",
-      slug,
-    });
+    const files = await athletes.pricingFiles();
+    const { records } = files.find((f) => f.athleteId === "1")!;
+    athletes.pricingFiles = async () => files.map((f) => ({ ...f, records }));
 
     await applySuggestedPrices({ athletes }).execute({
       disciplines: [hundred],
@@ -581,10 +581,36 @@ describe("listManagerPrices", () => {
       worldAthleticsId: null,
       suggestedDisciplines: [],
     };
-    athletes.find = async (slug) =>
-      slug === "a" ? file : { ...file, athleteId: "2", slug: "b", records: [], managerPrice: 7 };
+    const other = { athleteId: "2", slug: "b", name: "Sha'Carri Richardson", managerPrice: 7 };
+    athletes.pricingFiles = async () => [{ ...file, ...other, records: [] }, file];
     return { athletes, calls };
   }
+
+  it("reads 1,600 athletes in a few calls, never one per athlete, to list and to apply (#2653)", async () => {
+    const { athletes } = catalogue();
+    const [, file] = await athletes.pricingFiles();
+    const many = Array.from({ length: 1600 }, (_, i) => ({
+      ...file!,
+      athleteId: `${i}`,
+      slug: `s${i}`,
+    }));
+    athletes.pricingFiles = async () => many;
+    let calls = 0;
+    const counted = new Proxy(athletes, {
+      get(target, key, receiver) {
+        calls += 1;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const input = { disciplines: [hundred], pricing, today: "2026-11-16" };
+
+    expect(await listManagerPrices({ athletes: counted }).execute(input)).toHaveLength(1600);
+    expect(calls).toBeLessThanOrEqual(5);
+
+    calls = 0;
+    await applySuggestedPrices({ athletes: counted }).execute(input);
+    expect(calls).toBeLessThanOrEqual(5);
+  });
 
   it("lists each athlete with their current price, the suggested one and whether it is kept", async () => {
     const { athletes, calls } = catalogue();

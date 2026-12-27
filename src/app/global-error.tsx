@@ -1,11 +1,11 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+
+import { isNewVersionError } from "@/lib/new-version";
 
 import { messages } from "./messages.fr";
-
-const text = messages.globalError;
 
 // Inline on purpose: when this page shows, the stylesheet or fonts may not have loaded.
 const STYLE = `
@@ -18,16 +18,17 @@ const STYLE = `
   p { margin: 0; color: var(--muted); line-height: 1.5; }
   button { min-height: 48px; border: 0; border-radius: 12px; padding: 0 24px; background: var(--btn);
     color: #fff; font: inherit; font-size: 1.1rem; font-weight: 800; box-shadow: 0 4px 0 #9e1f14; cursor: pointer; }
+  button:disabled { opacity: 0.6; cursor: default; }
 `;
 
-/** Last resort when even the layout fails: the error goes to Sentry (#195), the player can retry. */
-export default function GlobalError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+/**
+ * Last resort when even the layout fails: the error goes to Sentry (#195). The button loads the whole
+ * page again: rendering the same page again (`reset`) could never recover one left open during a
+ * release, whose actions the server no longer knows (#2652).
+ */
+export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
+  const [loading, setLoading] = useState(false);
+  const text = isNewVersionError(error) ? messages.newVersion : messages.globalError;
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);
@@ -42,8 +43,15 @@ export default function GlobalError({
         <main>
           <h1>{text.title}</h1>
           <p>{text.body}</p>
-          <button type="button" onClick={reset}>
-            {text.retry}
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              setLoading(true);
+              window.location.reload();
+            }}
+          >
+            {loading ? text.reloading : text.reload}
           </button>
         </main>
       </body>

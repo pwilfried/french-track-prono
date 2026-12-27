@@ -185,10 +185,12 @@ const finalsOf = (n) => (n > 1 ? `${n} finales` : "1 finale");
 
 /**
  * @typedef {{ points: number, finals: number, rank: number | null, players: number,
- *             competition_slug: string, league_id?: string | null, league_name?: string | null,
- *             league_event_slug?: string | null, league_rank?: number | null,
+ *             league_id?: string | null, league_name?: string | null, league_rank?: number | null,
  *             league_players?: number | null }} Recap
  */
+
+/** Where the results notification leads: the home, which holds « Partager ma soirée » (#2319). */
+const RECAP_URL = "/";
 
 /** On the podium of the league or of the competition on the evening, down to this rank. */
 const PODIUM = 3;
@@ -197,8 +199,8 @@ const PODIUM = 3;
 const medalOf = (rank) => (rank === 2 ? "Médaille d'argent" : "Médaille de bronze");
 
 /**
- * « Résultats du soir » in the player's main league (#1156): the points of the evening, the place
- * in the league that evening, and a link to the league result of the last final.
+ * « Résultats du soir » in the player's main league (#1156): the points of the evening and the
+ * place in the league that evening.
  * @param {Recap} p
  * @param {string} evening
  * @param {number | null | undefined} leagues the player's prediction leagues
@@ -211,13 +213,7 @@ function leagueRecapOf(p, evening, leagues) {
   const r = `${ordinal(rank)} sur ${p.league_players}`;
   const f = finalsOf(p.finals);
   /** @param {Text[]} variants @returns {Variants} */
-  const out = (variants) => ({
-    url: p.league_event_slug
-      ? `/ligues/${p.league_id}/epreuves/${encodeURIComponent(p.league_event_slug)}`
-      : `/ligues/${p.league_id}`,
-    tag: `recap-${evening}`,
-    variants,
-  });
+  const out = (variants) => ({ url: RECAP_URL, tag: `recap-${evening}`, variants });
   if (p.points === 0)
     return out([
       text(title`NM : aucune marque`, body`${r} ce soir, 0 pt sur ${f}, aucun essai mesuré${l}`),
@@ -256,7 +252,6 @@ function leagueRecapOf(p, evening, leagues) {
  */
 function recapOf(p, evening, leagues) {
   if (p.league_id && p.league_rank) return leagueRecapOf(p, evening, leagues);
-  const url = `/mes-points?competition=${encodeURIComponent(p.competition_slug)}`;
   const tag = `recap-${evening}`;
   const points = pts(p.points);
   const finals = finalsOf(p.finals);
@@ -267,7 +262,7 @@ function recapOf(p, evening, leagues) {
       : "Ta finale est calculée.";
   const board = p.rank ? `${ordinal(p.rank)}, ${points}` : points;
   /** @param {Text[]} variants @returns {Variants} */
-  const out = (variants) => ({ url, tag, variants });
+  const out = (variants) => ({ url: RECAP_URL, tag, variants });
   if (p.points > 0 && p.rank === 1)
     return out([
       text(title`À l'affichage : ${board}`, body`${placed} Le speaker ne cite que toi ce soir`),

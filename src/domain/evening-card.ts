@@ -17,9 +17,10 @@ export type EveningFinal = {
   perfect: boolean;
 };
 
-/** Where the player stands after the evening, in the league shown. */
+/** Where the player stands after the evening, in the league shown or in « Général ». */
 export type EveningPlace = {
-  league: string;
+  /** Null: « Général », when no league of the player counts the evening (#2319). */
+  league: string | null;
   rank: number;
   /** The rank before the evening; null when not ranked then. */
   rankBefore: number | null;
@@ -42,7 +43,7 @@ export type EveningCard = {
   pseudo: string;
   bib: Bib;
   total: number;
-  /** Null when no league of the player counts the evening. */
+  /** Null when neither a league nor « Général » ranks the player. */
   place: EveningPlace | null;
   board: { finals: EveningFinal[]; others: number };
   /** The final that made the most points; null on an evening at zero. */

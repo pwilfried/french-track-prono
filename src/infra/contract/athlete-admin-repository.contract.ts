@@ -190,6 +190,41 @@ export function athleteAdminRepositoryContract(
       await expect(w.player.frozen()).rejects.toThrow();
     });
 
+    it("reads what prices every athlete in bulk, the same as their file, for an admin only (#2653)", async () => {
+      const w = await world();
+      await w.admin.setDiscipline(w.athleteId, "100 m", true);
+      await w.admin.setDiscipline(w.athleteId, "200 m", false);
+      await w.admin.setPrice(w.athleteId, 12);
+      await w.admin.setManagerProfile(w.athleteId, { condition: "doubtful" });
+      const pr = { discipline: "100 m", kind: "pr", mark: "10.95", date: "2026-06-01" } as const;
+      const sb = { discipline: "100 m", kind: "sb", mark: "11.02", date: null } as const;
+      await w.admin.setRecord(w.athleteId, { ...pr, value: 10.95 });
+      await w.admin.setRecord(w.athleteId, { ...sb, value: 11.02 });
+
+      const read = (await w.admin.pricingFiles()).filter((a) => a.athleteId === w.athleteId);
+
+      const { name, countryCode, gender } = (await w.admin.find(w.slug))!;
+      expect(read).toEqual([
+        {
+          athleteId: w.athleteId,
+          slug: w.slug,
+          name,
+          countryCode,
+          gender,
+          managerPrice: 12,
+          condition: "doubtful",
+          disciplines: expect.arrayContaining([
+            { discipline: "100 m", isPrimary: true },
+            { discipline: "200 m", isPrimary: false },
+          ]),
+          records: expect.arrayContaining([pr, sb]),
+        },
+      ]);
+      expect(read[0]!.disciplines).toHaveLength(2);
+      expect(read[0]!.records).toHaveLength(2);
+      expect(await w.player.pricingFiles()).toEqual([]);
+    });
+
     it("lets an admin set the condition, not a player", async () => {
       const w = await world();
 

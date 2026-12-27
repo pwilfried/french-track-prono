@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 
+import { TabPending } from "./tab-pending";
+
 /**
  * The track of every segmented control: the views, the filters and the scopes of a sheet (#708).
  * Game direction (#1473): a 12 px rounded track on the card blue at night, on the soft brand blue
@@ -49,6 +51,7 @@ export function ViewTabs({
   panelId,
   tone = "theme",
   fit = false,
+  pendingLabel,
 }: {
   label: string;
   tabs: readonly ViewTab[];
@@ -62,6 +65,11 @@ export function ViewTabs({
    * smaller font. For a handful of short names that must read whole at 320 px.
    */
   fit?: boolean;
+  /**
+   * For pages without a `loading.tsx` (the back-office answers 404 to anyone else, which a streamed
+   * page cannot): the tab tapped shows a ring until its page is there, and says this text (#2653).
+   */
+  pendingLabel?: string;
 }) {
   if (tabs.length < 2) return null;
   const game = tone === "game";
@@ -85,7 +93,7 @@ export function ViewTabs({
             aria-controls={panelId}
             id={`${idPrefix}-${t.id}`}
             className={cn(
-              "inline-flex min-h-11 min-w-0 items-center justify-center focus-visible:outline-none focus-visible:ring-2",
+              "relative inline-flex min-h-11 min-w-0 items-center justify-center focus-visible:outline-none focus-visible:ring-2",
               game
                 ? cn(
                     "rounded-xl focus-visible:ring-game-gold",
@@ -103,6 +111,7 @@ export function ViewTabs({
               </span>
             )}
             {t.badge && t.badge.count > 0 && <CountDot {...t.badge} />}
+            {pendingLabel && <TabPending label={pendingLabel} />}
           </Link>
         );
       })}

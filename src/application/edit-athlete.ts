@@ -138,6 +138,13 @@ export type AthleteDuplicate = {
   b: DuplicateSide;
 };
 
+/** What the Manager price of an athlete is made from (#2653): a part of their file. */
+export type AthletePricingFile = AthleteSummary &
+  Pick<AthleteFile, "disciplines" | "managerPrice" | "condition"> & {
+    /** The outdoor PB and SB, of every discipline. */
+    records: Pick<AthleteRecord, "discipline" | "kind" | "mark" | "date">[];
+  };
+
 /** One season of an athlete's participation (#1265). */
 export type AthleteSeasonParticipation = SeasonParticipation & { athleteId: string };
 
@@ -198,6 +205,11 @@ export interface AthleteAdminRepository {
   undoSafeWikidata(batch: string): Promise<number | "not_admin" | "busy">;
   /** One athlete with disciplines and records; null if unknown. */
   find(slug: string): Promise<AthleteFile | null>;
+  /**
+   * What prices every athlete, in any order, read in bulk (#2653): the back-office prices the whole
+   * catalogue at once. Empty for anyone but an admin.
+   */
+  pricingFiles(): Promise<AthletePricingFile[]>;
   update(
     athleteId: string,
     fields: { name: string; countryCode: string; gender: EventGender },
