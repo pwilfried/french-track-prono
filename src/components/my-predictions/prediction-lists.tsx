@@ -186,7 +186,8 @@ export function ScoredList({
               day={evening.day}
               lines={evening.lines}
               now={now}
-              total={evening.total}
+              // Every final of the evening cancelled: no total (#2302).
+              total={evening.lines.every((l) => l.cancellation) ? undefined : evening.total}
             />
             <ul className="flex flex-col overflow-hidden rounded-[14px] bg-game-card ring-1 ring-game-edge">
               {evening.lines.map((line, n) => (

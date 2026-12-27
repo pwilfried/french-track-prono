@@ -89,7 +89,14 @@ export const Refused: Story = {
     await expect(await sheet.findByRole("alert")).toHaveTextContent(
       messages.errors.CANCELLATION_HAS_RESULT,
     );
-    await expect(sheet.getByRole("radio", { name: text.reasons.no_finisher })).toBeChecked();
+    await expect(
+      sheet.getByRole("button", { name: text.reasons.no_finisher, pressed: true }),
+    ).toBeVisible();
+    // Sent again as it is: the reason goes with it.
+    await userEvent.click(sheet.getByRole("button", { name: text.title }));
+    await waitFor(() => expect(cancel).toHaveBeenCalledTimes(2));
+    const [, data] = cancel.mock.calls[1] as unknown as [unknown, FormData];
+    await expect(data.get("reason")).toBe("no_finisher");
   },
 };
 

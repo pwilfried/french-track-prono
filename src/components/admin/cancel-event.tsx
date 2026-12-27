@@ -104,28 +104,25 @@ function CancelForm({
   return (
     <form action={send} className="flex flex-col gap-4">
       <input type="hidden" name="slug" value={slug} />
+      {/* Buttons, not radios: React empties the fields of a form once its action has answered. */}
+      <input type="hidden" name="reason" value={reason ?? ""} />
       <input type="hidden" name="note" value={note} />
       <fieldset>
         <legend className="mb-2 text-sm font-bold">{text.why}</legend>
         <div className="grid grid-cols-2 gap-2">
           {CANCEL_REASONS.map((r) => (
-            <label
+            <button
               key={r}
+              type="button"
+              aria-pressed={r === reason}
+              onClick={() => setReason(r)}
               className={cn(
-                "flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 px-2 text-center text-sm font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                "flex min-h-12 items-center justify-center rounded-xl border-2 px-2 text-center text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 r === reason ? "border-foreground bg-foreground text-background" : "border-border",
               )}
             >
-              <input
-                type="radio"
-                name="reason"
-                value={r}
-                checked={r === reason}
-                onChange={() => setReason(r)}
-                className="sr-only"
-              />
               {text.reasons[r]}
-            </label>
+            </button>
           ))}
         </div>
       </fieldset>
@@ -147,17 +144,20 @@ function CancelForm({
         <section aria-label={text.effects}>
           <h3 className="text-sm font-bold">{text.effects}</h3>
           <ul>
-            {(["players", "jokers", "teams"] as const).map((kind) => (
-              <li
-                key={kind}
-                className="flex items-baseline gap-3 border-t border-border py-2 text-sm first:border-t-0"
-              >
-                <span className="w-12 shrink-0 text-right font-display text-xl font-extrabold tabular-nums">
-                  {effects[kind]}
-                </span>
-                <span className="min-w-0">{text.effect[kind](effects[kind])}</span>
-              </li>
-            ))}
+            {(["players", "jokers", "teams"] as const)
+              // Nothing to give back, no team: no line for them.
+              .filter((kind) => kind === "players" || effects[kind] > 0)
+              .map((kind) => (
+                <li
+                  key={kind}
+                  className="flex items-baseline gap-3 border-t border-border py-2 text-sm first:border-t-0"
+                >
+                  <span className="w-12 shrink-0 text-right font-display text-xl font-extrabold tabular-nums">
+                    {effects[kind]}
+                  </span>
+                  <span className="min-w-0">{text.effect[kind](effects[kind])}</span>
+                </li>
+              ))}
           </ul>
         </section>
       )}

@@ -707,6 +707,23 @@ PB » dans Mon profil, `/profil/pb` (par animal de la bande, trois familles puis
 `/profil/pb/discipline?nom=…` (PB, SB, finales par 7 puis « Voir plus »), bandeau « PB ! » au-dessus
 de « Ton résultat ». Le mot est « PB », jamais « RP ».
 
+### Épreuve annulée (#2302)
+
+Une finale qui n'a pas eu lieu s'annule depuis sa page du back-office, avec un motif (orage ou météo,
+aucun classé, retirée du programme, ou écrit en 80 caractères au plus) ; elle ne se supprime jamais
+une fois pronostiquée. En base : `events.cancelled_at`, `cancel_reason`, `cancel_note`, et
+`status = 'finished'`, pour que tout ce qui attend une épreuve finie passe outre (duels Manager, saison,
+programme, « à saisir »). Un code qui cherche une finale ouverte passe par `isOpenEvent`
+(`src/domain/event.ts`), pas par le seul verrou ; en SQL, `cancelled_at is null`.
+
+- **Joueurs** : le podium reste visible, « annulée » avec le motif, sans point. Le récap du soir part
+  sans elle, et aucun récap ne part si toute la soirée est annulée.
+- **Jokers de ligue** : la carte garde sa ligne avec `league_joker_plays.returned_at` et compte comme
+  rendue (`private.joker_given_back`), Espion compris. « Rétablir » la repose, sauf si elle a été
+  rejouée ailleurs.
+- **Manager** : les points sont recalculés aussitôt. Un titulaire sans marque compte comme forfait
+  (M18) ; une marque de ses séries compte toujours (M10).
+
 ### Premiers pas et soirées (v0.64)
 
 - **Course d'essai** (#2101) : sur l'accueil du visiteur, un 100 m de cinq couloirs joué sur le
@@ -1914,6 +1931,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R31 | File des signalements (#1925) : un visiteur ou un joueur lit la file, classe ou sanctionne ; l'admin tape deux fois, sanctionne sans motif, sans signalement, deux fois avec une suspension en cours, ou sanctionne un admin ; il annule alors que la ligue a été renommée, la suspension levée ou le message renvoyé | 42501 ; FT134 (une seule sanction) ; 22023, FT134, FT130, P0002, sans rien changer à moitié ; FT070, rien n'est annulé à moitié ; la file donne un nombre de joueurs, jamais qui |
 | R32 | Nouvel admin d'une ligue (#1326) : un visiteur, un membre, ou un admin sans second facteur, lit la fiche ou désigne ; l'admin désigne un joueur hors de la ligue ou parti, un suspendu, un inactif, tape deux fois, ou change l'admin actif d'une ligue ou celui de la ligue officielle ; il annule deux fois, ou après le départ de l'ancien admin | 42501 ; P0002 ; FT136 ; FT135 ; FT069, FT070 ; un refus ne change rien ; une notification à chacun des deux, une fois, aucune si c'est annulé avant l'envoi |
 | R33 | Ligue officielle (#1327) : un visiteur, un joueur (sa propre ligue, par la fonction ou en écrivant dans la table) ou un admin sans second facteur change le statut ; l'admin choisit une ligue privée, clôturée ou inconnue, tape deux fois ; il annule après un autre changement ou une clôture ; le créateur clôture la ligue officielle ou change son code, retire un membre, la confie ou la quitte (#2673) ; un joueur rejoint une ligue de plus de 200 membres qui a perdu le statut | 42501, aucune ligne touchée ; FT137, P0002 ; un seul changement, une seule ligne ; FT070, rien n'est annulé à moitié ; 42501, FT138 pour quitter ; 54000, sans exclure personne |
+| R34 | L'admin annule une finale pronostiquée (`admin_cancel_event`, #2302), puis la rétablit | second facteur et motif obligatoires, refusé avec un résultat (FT061) ; pronos gardés, 0 point, jokers rendus ; pronos, jokers et feuille refusés tant qu'elle est annulée (FT139) ; rétablie, un joker rejoué ailleurs y reste et le verrou passé ne se rouvre pas |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile
