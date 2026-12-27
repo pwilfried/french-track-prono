@@ -26,6 +26,8 @@ type JokerCutRow = Omit<JokerCut, "joker"> & { kind: string };
 /** What `play_league_joker` and `remove_league_joker` raise, as outcomes. */
 const OUTCOMES: Record<string, JokerOutcome> = {
   FT043: "locked",
+  // Cancelled by the admin (#2302): no card goes on it any more.
+  FT139: "locked",
   FT045: "not_available",
   FT046: "spy_spent",
   FT075: "spy_too_early",

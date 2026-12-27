@@ -49,6 +49,7 @@ export function createInMemoryMyPredictionsStore(
     family: e.family,
     startsAt: e.startsAt,
     lockAt: e.lockAt,
+    cancellation: e.cancellation ?? null,
   });
 
   return {
@@ -74,7 +75,7 @@ export function createInMemoryMyPredictionsStore(
       return {
         async toDo(userId) {
           return data.events
-            .filter((e) => (e.final ?? true) && open(e) && e.athletes.length > 0)
+            .filter((e) => (e.final ?? true) && open(e) && !e.cancellation && e.athletes.length > 0)
             .filter((e) => !podiumOf(userId, e))
             .sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt))
             .map(finalOf);
@@ -91,7 +92,7 @@ export function createInMemoryMyPredictionsStore(
         },
         async placed(userId) {
           return data.events
-            .filter((e) => !scoreOf(userId, e.eventId))
+            .filter((e) => !scoreOf(userId, e.eventId) && !e.cancellation)
             .filter(
               (e) => Date.parse(e.startsAt) >= now().getTime() - PLACED_SINCE_DAYS * 86_400_000,
             )
@@ -108,14 +109,15 @@ export function createInMemoryMyPredictionsStore(
             )
             .flatMap((e): ScoredRow[] => {
               const p = podiumOf(userId, e);
-              const score = scoreOf(userId, e.eventId);
+              const score =
+                scoreOf(userId, e.eventId) ?? (e.cancellation ? { points: 0, reasons: [] } : null);
               if (!p || !score) return [];
               return [
                 {
                   ...row(userId, e, p.podium),
                   points: score.points,
                   reasons: score.reasons,
-                  jokerPoints: score.jokerPoints ?? {},
+                  jokerPoints: ("jokerPoints" in score && score.jokerPoints) || {},
                 },
               ];
             })

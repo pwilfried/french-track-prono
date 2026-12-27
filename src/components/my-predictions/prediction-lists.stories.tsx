@@ -154,6 +154,45 @@ export const Scored: Story = {
   },
 };
 
+/** A cancelled final (#2302): « annulée », why, and the joker back in the hand; never « 0 pt ». */
+export const ScoredCancelled: Story = {
+  render: () => (
+    <ScoredList
+      now={now}
+      evenings={[
+        {
+          day: "2026-09-12",
+          total: 0,
+          lines: [
+            scoredLine(
+              {
+                ...final("perche", "Saut à la perche", -60, "vertical_jumps"),
+                cancellation: { reason: "weather", note: null },
+              },
+              0,
+              [
+                { name: "Démo Perche", hit: "pending", place: null },
+                { name: "Démo Envol", hit: "pending", place: null },
+                { name: "Démo Bond", hit: "pending", place: null },
+              ],
+              { kind: "none" },
+              [{ joker: "double", points: null }],
+            ),
+          ],
+        },
+      ]}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const line = within(within(canvasElement).getByRole("link", { name: /Saut à la perche/ }));
+    await expect(line.getByText("annulée")).toBeVisible();
+    await expect(line.getByText("Orage ou météo")).toBeVisible();
+    await expect(line.getByText("Joker Double rendu")).toBeVisible();
+    await expect(line.queryByText("0 pt")).toBeNull();
+    await expect(line.queryByText("Personne sur le podium")).toBeNull();
+  },
+};
+
 /** « Corrigés » empty. */
 export const ScoredEmpty: Story = {
   render: () => <ScoredList now={now} evenings={[]} />,

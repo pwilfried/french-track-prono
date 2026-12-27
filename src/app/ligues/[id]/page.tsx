@@ -356,7 +356,11 @@ async function LeaguePage({
 
   // My podiums where a final is still open or under way: « À jouer », « Pronos » (#1447).
   const pending = [
-    ...new Set(allEvents.filter((e) => e.phase !== "finished").map((e) => e.competitionSlug)),
+    ...new Set(
+      allEvents
+        .filter((e) => e.phase !== "finished" && e.phase !== "cancelled")
+        .map((e) => e.competitionSlug),
+    ),
   ].filter(Boolean);
   const podiums = await loadMyPodiums(ports.userId, pending);
   const finals = allEvents;
@@ -406,7 +410,7 @@ async function LeaguePage({
   const seasonFinished =
     seasonOver(season, today, cutover) &&
     events.length > 0 &&
-    events.every((e) => e.phase === "finished");
+    events.every((e) => e.phase === "finished" || e.phase === "cancelled");
   const frozen = closed || seasonFinished;
   const lastSeason = seasons.length > 0 ? Math.max(...seasons) : current;
   const inProgress = events.some((e) => e.phase === "locked");
@@ -500,6 +504,7 @@ async function LeaguePage({
         }
       : undefined,
     winner: e.winner ?? null,
+    cancellation: e.cancellation,
     points: e.phase === "finished" ? (myPoints[e.id] ?? null) : null,
   });
   const choice = (c: (typeof counted)[number]): CompetitionChoice => {

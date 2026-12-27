@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { getCancellationEffects } from "@/application/cancel-event";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { getChallenge } from "@/application/frenchtrack";
 import { getEvent } from "@/application/get-event";
@@ -9,6 +10,7 @@ import {
   placeOfResultToEnter,
   type BacklogEvent,
 } from "@/application/result-backlog";
+import { CancelEvent, CancelledEvent } from "@/components/admin/cancel-event";
 import { StepCard } from "@/components/admin/step-card";
 import { ErrorNotice } from "@/components/error-notice";
 import { PodiumMedals } from "@/components/podium/podium-medals";
@@ -22,6 +24,7 @@ import { CountryFlag } from "@/components/athletes/country-flag";
 import { MedalDot } from "@/components/game/medal-dot";
 import { missingPodiumRanks } from "@/domain/official-result";
 import {
+  createSupabaseEventCancellationRepository,
   createSupabaseEventPredictionCounter,
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
@@ -34,6 +37,7 @@ import { currentCompetition } from "../../competition";
 import { messages } from "../../messages.fr";
 import { ActionNotice, AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
+import { cancelEventAction, restoreEventAction } from "./actions";
 import { ComputeForm } from "./compute-form";
 import { loadOddsForm } from "./cotes/odds-data";
 import { OddsForm } from "./cotes/odds-form";
@@ -115,6 +119,16 @@ async function step<T>(read: () => Promise<T>): Promise<T | "error"> {
     if (error instanceof UseCaseError) return "error";
     throw error;
   }
+}
+
+/** What a cancellation changes, or changed (#2302); null when it cannot be read. */
+async function loadCancellationEffects(event: EventDetail, client: Client) {
+  const effects = await step(() =>
+    getCancellationEffects({
+      cancellations: createSupabaseEventCancellationRepository(client),
+    }).execute({ eventId: event.id }),
+  );
+  return effects === "error" ? null : effects;
 }
 
 /** What the odds and FrenchTrack cards of a final need (#1302). */
@@ -243,7 +257,11 @@ export default async function AdminEventPage({
   const hasResult = event.results.length > 0;
   const scored = scores.length > 0;
   const missing = missingPodiumRanks(event.results);
-  const [odds, challenge] = final ? await finalSteps(event, client) : [null, null];
+  const cancellation = event.cancellation ?? null;
+  const [[odds, challenge], effects] = await Promise.all([
+    final ? finalSteps(event, client) : [null, null],
+    final && !hasResult ? loadCancellationEffects(event, client) : null,
+  ]);
   const entries = event.entries.length;
   const steps = eventSteps({
     locked,
@@ -252,12 +270,13 @@ export default async function AdminEventPage({
     startList: entries > 0,
     odds: !!odds && odds !== "error" && odds.odds !== null,
     frenchTrack: !!challenge && challenge !== "error" && !!challenge.podium,
+    cancelled: cancellation !== null,
     roundsLeft: event.previousRounds.some((r) => r.status !== "finished"),
   });
   // #1208, #1303: once a sheet is sent, how many players it scored, then on to the next event.
   const sent = !!search.enregistre && !savedStep && hasResult;
-  const next = sent ? await nextEvent(event, client) : undefined;
-  const place = locked && !hasResult ? await placeToEnter(event, client) : null;
+  const next = sent || cancellation ? await nextEvent(event, client) : undefined;
+  const place = locked && !hasResult && !cancellation ? await placeToEnter(event, client) : null;
   const name = (id: string) => event.entries.find((e) => e.athleteId === id);
   const startListStatus: Record<Step, string> = {
     done: text.startList.done(entries),
@@ -292,6 +311,7 @@ export default async function AdminEventPage({
           locked={locked}
           hasResult={hasResult}
           error={settingsError}
+          asked={!!search.reglages}
         />
       }
       section="results"
@@ -335,6 +355,14 @@ export default async function AdminEventPage({
             error={settingsError ? null : notice}
           />
         )}
+        {cancellation && (
+          <CancelledEvent
+            slug={slug}
+            cancellation={cancellation}
+            effects={effects}
+            action={restoreEventAction}
+          />
+        )}
         {next !== undefined && <NextToEnter next={next} />}
       </header>
 
@@ -373,6 +401,7 @@ export default async function AdminEventPage({
             ) : (
               odds &&
               !locked &&
+              !cancellation &&
               entries > 0 && (
                 <>
                   {odds.suggestion && <p className="text-sm">{text.odds.intro}</p>}
@@ -428,7 +457,7 @@ export default async function AdminEventPage({
                     })}
                   </ol>
                 )}
-                {!locked && entries >= 3 && (
+                {!locked && !cancellation && entries >= 3 && (
                   <FrenchTrackPickForm
                     eventId={event.id}
                     slug={slug}
@@ -445,62 +474,80 @@ export default async function AdminEventPage({
           </StepCard>
         )}
 
-        <StepCard
-          id="resultat"
-          number={final ? 4 : 2}
-          title={text.result.title}
-          step={steps.result}
-          status={resultStatus[steps.result]}
-        >
-          {!hasResult ? (
-            <>
-              <p className="text-sm">{messages.admin.noSheet}</p>
-              {/* #1063: saving a result before the lock locks the event at once. */}
-              {!locked && <LockWarning />}
-              <Link
-                href={`/admin/${slug}/performances`}
-                className={`${buttonVariants({ variant: locked ? "default" : "muted" })} w-full`}
-              >
-                {messages.admin.enterSheet}
-              </Link>
-            </>
-          ) : (
-            <>
-              <div className="rounded-card border border-border bg-background p-4">
-                <PodiumMedals results={event.results} />
-              </div>
-              <p
-                role="status"
-                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
-              >
-                {scored ? messages.admin.computed(scores.length) : messages.admin.resultSaved}
-              </p>
-              {scored ? (
-                <ScoreTable lines={scores} title={messages.admin.detail} />
-              ) : missing.length > 0 ? (
-                <p role="alert" className="rounded-card bg-muted p-4 text-sm font-semibold">
-                  {messages.admin.missingRanks(missing)}
+        {cancellation ? (
+          <p className="text-sm text-muted-foreground">{text.cancellation.noResult}</p>
+        ) : (
+          <StepCard
+            id="resultat"
+            number={final ? 4 : 2}
+            title={text.result.title}
+            step={steps.result}
+            status={resultStatus[steps.result]}
+          >
+            {!hasResult ? (
+              <>
+                <p className="text-sm">{messages.admin.noSheet}</p>
+                {/* #1063: saving a result before the lock locks the event at once. */}
+                {!locked && <LockWarning />}
+                <Link
+                  href={`/admin/${slug}/performances`}
+                  className={`${buttonVariants({ variant: locked ? "default" : "muted" })} w-full`}
+                >
+                  {messages.admin.enterSheet}
+                </Link>
+                {final && (
+                  <CancelEvent
+                    slug={slug}
+                    subtitle={text.cancellation.subtitle(
+                      messages.events.name(event.discipline, event.gender),
+                      hour.format(new Date(event.startsAt)),
+                    )}
+                    effects={effects}
+                    postponeHref={`/admin/${slug}?reglages=1`}
+                    action={cancelEventAction}
+                  />
+                )}
+              </>
+            ) : (
+              <>
+                <div className="rounded-card border border-border bg-background p-4">
+                  <PodiumMedals results={event.results} />
+                </div>
+                <p
+                  role="status"
+                  className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+                >
+                  {scored ? messages.admin.computed(scores.length) : messages.admin.resultSaved}
                 </p>
-              ) : (
-                final && (
-                  <p className="rounded-card bg-muted p-4 text-sm">{messages.admin.noPrediction}</p>
-                )
-              )}
-              {!final ? (
-                <PromoteForm eventId={event.id} slug={slug} />
-              ) : (
-                missing.length === 0 && <ComputeForm slug={slug} />
-              )}
-              <Link
-                href={`/admin/${slug}/performances`}
-                className={`${buttonVariants({ variant: "muted" })} w-full`}
-              >
-                {messages.admin.correct}
-              </Link>
-              <p className="text-sm text-muted-foreground">{messages.admin.computeNote}</p>
-            </>
-          )}
-        </StepCard>
+                {scored ? (
+                  <ScoreTable lines={scores} title={messages.admin.detail} />
+                ) : missing.length > 0 ? (
+                  <p role="alert" className="rounded-card bg-muted p-4 text-sm font-semibold">
+                    {messages.admin.missingRanks(missing)}
+                  </p>
+                ) : (
+                  final && (
+                    <p className="rounded-card bg-muted p-4 text-sm">
+                      {messages.admin.noPrediction}
+                    </p>
+                  )
+                )}
+                {!final ? (
+                  <PromoteForm eventId={event.id} slug={slug} />
+                ) : (
+                  missing.length === 0 && <ComputeForm slug={slug} />
+                )}
+                <Link
+                  href={`/admin/${slug}/performances`}
+                  className={`${buttonVariants({ variant: "muted" })} w-full`}
+                >
+                  {messages.admin.correct}
+                </Link>
+                <p className="text-sm text-muted-foreground">{messages.admin.computeNote}</p>
+              </>
+            )}
+          </StepCard>
+        )}
       </div>
     </AdminShell>
   );

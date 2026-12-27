@@ -142,3 +142,16 @@ describe("competitions of a league (#1447)", () => {
     expect(nowCompetitions(competitions, "2026-12-01")).toEqual([]);
   });
 });
+
+it("puts a cancelled final with the finished ones, whatever its lock (#2302)", () => {
+  const cancellation = { reason: "weather", note: null } as const;
+  const events = [
+    final("before-lock", "2026-09-12T18:00:00Z", { cancellation }),
+    final("after-lock", "2026-09-12T15:00:00Z", { cancellation }),
+  ];
+  const pronos = leaguePronos(events, { now, competitions: null });
+  expect(pronos.open).toEqual([]);
+  expect(pronos.live).toEqual([]);
+  expect(pronos.finished.map((e) => e.id)).toEqual(["before-lock", "after-lock"]);
+  expect(toPlayCount(events, new Set(), now)).toBe(0);
+});

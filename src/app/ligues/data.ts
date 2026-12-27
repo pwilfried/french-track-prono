@@ -74,11 +74,14 @@ export async function loadLeagueEvents(input: {
     startsAt: e.startsAt,
     lockAt: e.lockAt,
     counts: e.counts,
+    cancellation: e.cancellation ?? null,
     phase: e.winner
       ? ("finished" as const)
-      : Date.parse(e.lockAt) <= now
-        ? ("locked" as const)
-        : ("upcoming" as const),
+      : e.cancellation
+        ? ("cancelled" as const)
+        : Date.parse(e.lockAt) <= now
+          ? ("locked" as const)
+          : ("upcoming" as const),
     winner: e.winner?.name ?? null,
   }));
 }

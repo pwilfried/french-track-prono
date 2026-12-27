@@ -5,9 +5,10 @@ import type { BacklogEvent, ResultBacklogReader } from "@/application/result-bac
 import type { EventGender, EventStatus } from "@/domain/event";
 import type { Round } from "@/domain/rounds";
 
+import { CANCELLATION_COLUMNS, toCancellation, type CancellationRow } from "./cancellation-row";
 import { readAll } from "./read-all";
 
-type Row = {
+type Row = CancellationRow & {
   id: string;
   slug: string;
   discipline: string;
@@ -21,7 +22,7 @@ type Row = {
 };
 
 const COLUMNS =
-  "id, slug, discipline, gender, starts_at, lock_at, is_featured, status, round, competitions!inner(slug, name)";
+  `id, slug, discipline, gender, starts_at, lock_at, is_featured, status, round, ${CANCELLATION_COLUMNS}, competitions!inner(slug, name)` as const;
 
 const toEvent = (row: Row): BacklogEvent => ({
   id: row.id,
@@ -33,13 +34,14 @@ const toEvent = (row: Row): BacklogEvent => ({
   isFeatured: row.is_featured,
   status: row.status,
   round: row.round,
+  cancellation: toCancellation(row),
   competitionSlug: row.competitions.slug,
   competitionName: row.competitions.name,
 });
 
 /**
  * Events are public: any client reads them. An event with an official result is « finished »
- * (trigger `results_sync_event_status`), so one read over every competition is enough.
+ * (trigger `results_sync_event_status`), a cancelled one too (#2302), so one read over every competition is enough.
  */
 export function createSupabaseResultBacklog(client: SupabaseClient): ResultBacklogReader {
   return {

@@ -40,6 +40,16 @@ const event = (
 });
 
 describe("openFinals", () => {
+  it("leaves out a final cancelled before its lock (#2302)", () => {
+    const now = new Date("2026-09-11T10:00:00Z");
+    const open = event("open", "2026-09-11T18:00:00Z");
+    const cancelled = {
+      ...event("cancelled", "2026-09-11T17:00:00Z"),
+      cancellation: { reason: "withdrawn", note: null } as const,
+    };
+    expect(openFinals([cancelled, open], new Set(), now).map((e) => e.slug)).toEqual(["open"]);
+  });
+
   const now = new Date("2026-11-23T12:00:00Z");
 
   it("keeps the finals still open, in start order, marked predicted or not", () => {

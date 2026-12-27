@@ -1,6 +1,7 @@
 // The tabs of a league page and its « Pronos » tab (#1447).
 import { competitionDay } from "./competition";
 import { eventPhase } from "./countdown";
+import type { Cancellation } from "./event-cancellation";
 
 export const LEAGUE_TABS = ["classement", "pronos", "jokers"] as const;
 export type LeagueTab = (typeof LEAGUE_TABS)[number];
@@ -27,17 +28,20 @@ export type PronoEvent = {
   counts: boolean;
   /** Set once the result is published. */
   winner?: string | null;
+  /** Cancelled by the admin (#2302): over, without a winner. */
+  cancellation?: Cancellation | null;
 };
 
 const byLock = (a: PronoEvent, b: PronoEvent) =>
   Date.parse(a.lockAt) - Date.parse(b.lockAt) || a.startsAt.localeCompare(b.startsAt);
 const byStart = (a: PronoEvent, b: PronoEvent) => a.startsAt.localeCompare(b.startsAt);
 
-const isOpen = (e: PronoEvent, now: Date) => !e.winner && eventPhase(now, e.lockAt) === "open";
+const isOver = (e: PronoEvent) => !!e.winner || !!e.cancellation;
+const isOpen = (e: PronoEvent, now: Date) => !isOver(e) && eventPhase(now, e.lockAt) === "open";
 
 /**
  * The finals that count in the league, in the competitions chosen (null: all): open to predict
- * (closest to its lock first), under way (locked, no result yet), finished (latest first).
+ * (closest to its lock first), under way (locked, no result yet), finished or cancelled (latest first).
  */
 export function leaguePronos<E extends PronoEvent>(
   events: E[],
@@ -48,8 +52,8 @@ export function leaguePronos<E extends PronoEvent>(
   );
   return {
     open: shown.filter((e) => isOpen(e, input.now)).sort(byLock),
-    live: shown.filter((e) => !e.winner && !isOpen(e, input.now)).sort(byStart),
-    finished: shown.filter((e) => e.winner).sort((a, b) => byStart(b, a)),
+    live: shown.filter((e) => !isOver(e) && !isOpen(e, input.now)).sort(byStart),
+    finished: shown.filter(isOver).sort((a, b) => byStart(b, a)),
   };
 }
 
