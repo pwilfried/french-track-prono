@@ -31,7 +31,7 @@ type EveningRow = {
   express_events: {
     event_id: string;
     position: number;
-    events: { discipline: string; gender: "F" | "M" | "X"; starts_at: string };
+    events: { discipline: string; gender: "F" | "M" | "X"; starts_at: string; cancelled_at: string | null };
     express_prices: {
       athlete_id: string;
       price: number;
@@ -82,7 +82,7 @@ export function createSupabaseExpressTeamRepository(
         .from("express_evenings")
         .select(
           `id, budget, lock_at, competitions!inner(name, city),
-           express_events(event_id, position, events!inner(discipline, gender, starts_at),
+           express_events(event_id, position, events!inner(discipline, gender, starts_at, cancelled_at),
              express_prices(athlete_id, price,
                entries!inner(season_best, athletes!inner(name, country_code))))`,
         )
@@ -124,6 +124,7 @@ export function createSupabaseExpressTeamRepository(
           discipline: e.events.discipline,
           gender: e.events.gender,
           startsAt: iso(e.events.starts_at),
+          cancelled: e.events.cancelled_at !== null,
           athletes: e.express_prices
             .map((p) => ({
               athleteId: p.athlete_id,

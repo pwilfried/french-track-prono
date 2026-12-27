@@ -31,6 +31,8 @@ export type ExpressPlayEvent = {
   discipline: string;
   gender: "F" | "M" | "X";
   startsAt: string;
+  /** Called off by the admin (#2302): it will not be run, and scores 0 for everyone. */
+  cancelled: boolean;
   athletes: ExpressPlayAthlete[];
 };
 
@@ -191,9 +193,10 @@ export function getExpressTeamOf(ports: { teams: ExpressTeamRepository }) {
   };
 }
 
-/** How many events of the evening have no result yet. */
+/** How many events of the evening are still to be run: no result yet, and not cancelled. */
 export function expressEventsLeft(evening: ExpressPlayEvening): number {
-  return evening.events.filter((e) => e.athletes.every((a) => a.result === null)).length;
+  return evening.events.filter((e) => !e.cancelled && e.athletes.every((a) => a.result === null))
+    .length;
 }
 
 export type ExpressRankingView = {

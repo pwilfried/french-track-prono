@@ -13,7 +13,7 @@ const hour = new Intl.DateTimeFormat("fr-FR", {
 
 /**
  * A team of a locked evening (#2041, boards/2039 view 6): each athlete and what they bring (« +5 »
- * and their place, a withdrawal, or the start time while the event is to come). Mine, or the team of
+ * and their place, a withdrawal, « annulée », or the start time while the event is to come). Mine, or the team of
  * a player of my leagues opened from the ranking.
  */
 export function ScoredTeam({
@@ -44,7 +44,9 @@ export function ScoredTeam({
                 {messages.events.name(event.discipline, event.gender)}
               </span>
             </div>
-            {result ? (
+            {event.cancelled ? (
+              <span className="shrink-0 text-game-ink-soft">{messages.cancellation.label}</span>
+            ) : result ? (
               <span className="flex shrink-0 flex-col items-end gap-0.5">
                 <span
                   aria-label={t.gainLabel(points)}

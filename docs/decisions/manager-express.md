@@ -64,6 +64,10 @@ propriétaire le 21 déc. 2026). Maquette validée par Prince le 22 déc. 2026 :
 - **Forfait** : un athlète dont l'admin a saisi un « DNS » (`event_performances`) avant le verrou
   est barré et ne peut plus être choisi ; l'écran demande au joueur qui l'avait de le remplacer.
   Après le verrou, il rapporte 0 (#2041).
+- **Épreuve annulée** (`events.cancelled_at`, #2763) : avant le verrou, l'écran dit « annulée,
+  rapporte 0 point » ; l'équipe garde un athlète par épreuve et le verrou ne change pas (soirée
+  gelée). Après, la ligne de l'athlète dit « annulée » et l'épreuve ne compte plus dans celles qui
+  restent à courir (`expressEventsLeft`).
 - **Soirée publiée, lignes gardées** (#2410) : une épreuve d'une soirée publiée ne se supprime pas
   avant son verrou (`admin_delete_event`, FT100, « EVENT_IN_EXPRESS ») ; après, la supprimer
   l'annule. Un athlète d'une soirée publiée retiré de la liste de départ (`set_start_list`) reste
@@ -96,7 +100,7 @@ propriétaire le 21 déc. 2026). Maquette validée par Prince le 22 déc. 2026 :
   classement des autres, garde sa ligne. Rien ne s'écrit par l'API (`express_teams`, résultats).
 - **Écran** (maquette, vues 6 et 7) : après le verrou, `/manager/express/<id>` montre mes points, mon
   rang (« 12e sur 148 ce soir à Lisbonne, il reste une épreuve. »), les points de chaque athlète
-  (« +5 », sa place, ou l'heure de départ), puis le classement, coupé à 20 lignes (« Voir plus »,
+  (« +5 », sa place, « annulée », ou l'heure de départ), puis le classement, coupé à 20 lignes (« Voir plus »,
   `?voir=`), ma ligne toujours visible. « Mes ligues » (`?vue=ligues`) garde les joueurs qui
   partagent au moins une ligue Prono avec moi, classés entre eux ; sans ligue, l'écran le dit et
   mène aux ligues ; seul de mes ligues à jouer, il propose de partager le lien. Un visiteur est
