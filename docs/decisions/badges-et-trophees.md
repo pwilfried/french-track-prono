@@ -27,7 +27,11 @@ Issue #807, validée par le propriétaire le 14 novembre 2026, avec la direction
 | Flair | Coups de flair | 1 | 3 | 10 |
 | Série | Meilleure suite d'épreuves calculées avec des points | 5 | 10 | 20 |
 | Bleus | Vainqueurs français trouvés | 1 | 5 | 15 |
-| Fidèle | Journées dont toutes les épreuves ont été pronostiquées | 1 | 5 | 15 |
+| Fidèle | Journées dont toutes les finales ont été pronostiquées, sauf les finales annulées | 1 | 5 | 15 |
+
+**Fidèle et finales annulées** (#2767) : une finale annulée (#2302) ne compte pas dans la journée,
+que le joueur l'ait pronostiquée ou non, car elle ne peut plus l'être. Une journée dont toutes les
+finales sont annulées ne compte pas. `my_season` ne rend donc pas les finales annulées.
 
 ## Badges de famille
 

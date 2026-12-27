@@ -23,6 +23,7 @@ mySeasonReaderContract("in-memory fake", async () => {
       // A heat counts for no badge day, and a final of another season is left out.
       { ...event({ id: "h1", startsAt: e1.startsAt }, "c1"), round: "series" },
       event({ id: "x1", startsAt: e1.startsAt }, "other"),
+      { ...event({ id: "k1", startsAt: e1.startsAt }, "c1"), cancelled: true },
     ],
     lines: [
       { userId: "ana", eventId: "e1", points: 12, reasons: [{ kind: "perfect_podium" }] },
@@ -44,6 +45,7 @@ mySeasonReaderContract("in-memory fake", async () => {
     ana: { userId: "ana", reader: store.session("ana") },
     e1,
     e2,
+    cancelledId: "k1",
   };
 });
 
@@ -54,9 +56,12 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   mySeasonReaderContract("Supabase (local)", async () => {
     const [ana, bob] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
-    const one = createTestCompetition({ open: 1 });
+    const one = createTestCompetition({ open: 2 });
     const two = createTestCompetition({ open: 1 });
     const [e1, e2] = [one.events[0]!, two.events[0]!];
+    const cancelledId = one.events[1]!.eventId;
+    sql(`update events set status = 'finished', cancelled_at = now(), cancel_reason = 'weather'
+      where id = '${cancelledId}'`);
     const [a, b, c] = e1.athleteIds;
     // A French athlete of its own on the start list of e1: Bob picks them first.
     const tag = crypto.randomUUID().slice(0, 8);
@@ -93,6 +98,7 @@ if (url && key) {
       ana: { userId: ana.userId, reader: createSupabaseMySeasonReader(ana.client) },
       e1: { id: e1.eventId, startsAt: startsAt(e1.eventId) },
       e2: { id: e2.eventId, startsAt: startsAt(e2.eventId) },
+      cancelledId,
     };
   });
 } else {

@@ -15,7 +15,7 @@ export type MySeasonData = {
   lines: SeasonLine[];
   /** Every computed event (any player has a line on it) and the points of all players on it. */
   computedEvents: { eventId: string; startsAt: string; points: number }[];
-  /** The finals of the season with their competition, soonest first. */
+  /** The finals of the season with their competition, soonest first; a cancelled one is left out. */
   finals: { eventId: string; startsAt: string; competitionSlug: string }[];
   /** Events the player predicted. */
   predictedEventIds: string[];
