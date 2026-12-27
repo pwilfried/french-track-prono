@@ -3,6 +3,7 @@ import { getRouter } from "@storybook/nextjs-vite/navigation.mock";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { BackOnTrack, YellowCardSheet } from "./sanction-notices";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 const meta = {
   title: "Sanctions/YellowCardSheet",
@@ -10,7 +11,7 @@ const meta = {
   parameters: { nextjs: { appDirectory: true } },
   args: {
     reason: "Propos insultants dans le nom d'une ligue",
-    bib: { number: 412, color: "gold" },
+    outfit: { ...DEFAULT_OUTFIT, number: 412, color: "gold" },
     close: fn(async () => {}),
   },
 } satisfies Meta<typeof YellowCardSheet>;

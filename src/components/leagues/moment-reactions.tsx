@@ -4,7 +4,7 @@ import { useOptimistic, useState, useTransition } from "react";
 
 import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { ReactionPicto } from "@/components/game/reaction-picto";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
@@ -143,7 +143,7 @@ export function MomentReactions({
               key={m.id}
               className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-background px-2.5 py-1.5 text-sm"
             >
-              {m.outfit && <Bib number={String(m.outfit.number)} band={m.outfit.color} size="sm" />}
+              {m.outfit && <PlayerHead outfit={m.outfit} size={24} />}
               <span className="min-w-0 flex-1 break-words">
                 <span className="font-bold">{m.pseudo}</span> : {text.messages[m.code]}
               </span>

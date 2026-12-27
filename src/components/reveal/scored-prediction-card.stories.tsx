@@ -4,6 +4,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { messages } from "@/app/messages.fr";
 
 import { NoPredictionCard, ScoredPredictionCard } from "./scored-prediction-card";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 const text = messages.breakdown;
 // Invented players and athletes.
@@ -28,7 +29,7 @@ const meta = {
   args: {
     rank: 1,
     pseudo: "Sprinteur Fou",
-    bib: { number: 7, color: "blue" },
+    outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" },
     mine: false,
     joker: text.jokerChip("Double"),
     picks,
@@ -39,7 +40,11 @@ const meta = {
     (Story) => (
       <ul className="flex max-w-[390px] flex-col gap-2.5 bg-background p-4">
         <Story />
-        <NoPredictionCard pseudo="Grillon Muet" bib={{ number: 12, color: "red" }} mine={false} />
+        <NoPredictionCard
+          pseudo="Grillon Muet"
+          outfit={{ ...DEFAULT_OUTFIT, number: 12, color: "red" }}
+          mine={false}
+        />
       </ul>
     ),
   ],

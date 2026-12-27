@@ -5,7 +5,7 @@ import { useActionState, useEffect, useRef } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { GAME_ACTION_BUTTON } from "@/components/game/game-buttons";
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import { reportError } from "@/lib/report-error";
 
 import { RefereeCard, SanctionReason } from "./referee-card";
@@ -38,12 +38,12 @@ function useClose(close: CloseNotice, then?: () => void) {
  */
 export function YellowCardSheet({
   reason,
-  bib,
+  outfit,
   newPseudo = null,
   close,
 }: {
   reason: string;
-  bib: Bib;
+  outfit: Outfit;
   /** The provisional pseudo, while the player has it. */
   newPseudo?: string | null;
   close: CloseNotice;
@@ -72,7 +72,7 @@ export function YellowCardSheet({
     >
       <div className="flex flex-col gap-4 px-4 pt-[22px] pb-[calc(1.75rem+env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-3">
-          <RefereeCard color="yellow" bib={bib} />
+          <RefereeCard color="yellow" outfit={outfit} />
           <div className="min-w-0 flex-1">
             <h2
               id="yellow-card-title"

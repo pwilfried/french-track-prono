@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { GAME_DANGER_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { Flag } from "@/components/game/icons";
 import { LEAGUE_NAME_MAX } from "@/domain/league";
@@ -495,7 +495,7 @@ export function HandOverForm({
               required
               className="size-6 accent-game-gold"
             />
-            <Bib number={String(m.outfit.number)} band={m.outfit.color} size="sm" />
+            <PlayerHead outfit={m.outfit} />
             <span className="min-w-0 flex-1 break-words font-bold">{m.pseudo}</span>
           </label>
         ))}

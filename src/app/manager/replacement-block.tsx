@@ -49,8 +49,8 @@ export function ReplacementBlock({
           {text.pendingTitle}
         </h2>
         <RelayHandover
-          from={{ name: text.you, bib: place.leaving.outfit }}
-          to={{ name: pending.invitee.pseudo, bib: pending.invitee.outfit }}
+          from={{ name: text.you, outfit: place.leaving.outfit }}
+          to={{ name: pending.invitee.pseudo, outfit: pending.invitee.outfit }}
         />
         <p className="text-base">{text.pendingLeft(pending.invitee.pseudo, hours)}</p>
         <CancelReplacementForm leagueId={leagueId} leavingId={userId} invitationId={pending.id} />

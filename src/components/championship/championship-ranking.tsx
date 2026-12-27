@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
 import type { ChampionshipRankedLine } from "@/application/championship-ranking";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { ChevronRight } from "@/components/game/icons";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +35,7 @@ export function ChampionshipRankingList<Line extends ChampionshipRankedLine>({
             <span className="min-w-9 shrink-0 font-game text-xl font-black">
               {messages.leaderboard.position(line.rank)}
             </span>
-            <Bib number={String(line.outfit.number)} band={line.outfit.color} />
+            <PlayerHead outfit={line.outfit} size={36} mine={line.isMe} />
             <b className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               {line.isMe ? text.me : line.pseudo}
             </b>

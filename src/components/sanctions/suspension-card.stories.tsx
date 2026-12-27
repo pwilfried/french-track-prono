@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 import { SuspensionCard } from "./suspension-card";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 const startsAt = new Date("2026-12-22T17:40:00Z");
 
@@ -14,7 +15,7 @@ const meta = {
       startsAt,
       endsAt: new Date("2026-12-29T17:40:00Z"),
     },
-    bib: { number: 412, color: "gold" },
+    outfit: { ...DEFAULT_OUTFIT, number: 412, color: "gold" },
     now: new Date("2026-12-24T18:00:00Z"),
   },
   decorators: [

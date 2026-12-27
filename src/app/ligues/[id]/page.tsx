@@ -35,7 +35,7 @@ import { LeaguePronos, type PronoFinal } from "@/components/leagues/league-prono
 import { LeagueRanking } from "@/components/leagues/league-ranking";
 import { LeagueCreated } from "@/components/leagues/league-created";
 import { ShareInvite } from "@/components/leagues/share-invite";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { PAGE_TITLE } from "@/components/game/section-title";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -881,10 +881,8 @@ async function LeaguePage({
                           departure && "text-game-ink-muted",
                         )}
                       >
-                        <Bib
-                          number={String(m.outfit.number)}
-                          band={m.outfit.color}
-                          size="sm"
+                        <PlayerHead
+                          outfit={m.outfit}
                           className={departure ? "opacity-60" : undefined}
                         />
                         <span className="min-w-0 flex-1 font-bold break-words">

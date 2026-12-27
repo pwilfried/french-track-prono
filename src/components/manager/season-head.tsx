@@ -18,7 +18,7 @@ import type {
 import { StandingsTable } from "@/app/manager/standings-table";
 import { messages } from "@/app/messages.fr";
 import { CountdownBadge } from "@/components/countdown/countdown-badge";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -112,11 +112,7 @@ export function NextMatchdayCard({
         >
           <span>{text.you}</span>
           <span className={`text-sm ${soft}`}>{text.vs}</span>
-          <Bib
-            number={String(next.opponent.outfit.number)}
-            band={next.opponent.outfit.color}
-            size="sm"
-          />
+          <PlayerHead outfit={next.opponent.outfit} />
           <span className="min-w-0 break-words">{next.opponent.pseudo}</span>
           <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold">
             {text.venue(next.home ?? true)}
@@ -236,11 +232,7 @@ export function AfterMatchdayCard({
           {text.score(after.myScore, after.theirScore)}
         </span>
         <span className={`text-sm ${soft}`}>{text.vs}</span>
-        <Bib
-          number={String(after.opponent.outfit.number)}
-          band={after.opponent.outfit.color}
-          size="sm"
-        />
+        <PlayerHead outfit={after.opponent.outfit} />
         <span className="min-w-0 break-words">{after.opponent.pseudo}</span>
       </p>
       <dl className="flex flex-col gap-2">
@@ -342,11 +334,7 @@ export function MiniStandings({
             >
               {r.rank}
             </span>
-            <Bib
-              number={String(r.participant.outfit.number)}
-              band={r.participant.outfit.color}
-              size="sm"
-            />
+            <PlayerHead outfit={r.participant.outfit} mine={r.mine} />
             <span className="min-w-0 flex-1 break-words font-semibold">
               {r.participant.pseudo}
               {r.mine && <span className="sr-only"> ({messages.managerChampionship.me})</span>}
@@ -558,11 +546,7 @@ export function LiveMatchdayCard({ leagueId, live }: { leagueId: string; live: H
           <span className="font-game text-2xl font-black tabular-nums">
             {text.score(live.myScore, live.theirScore)}
           </span>
-          <Bib
-            number={String(live.opponent.outfit.number)}
-            band={live.opponent.outfit.color}
-            size="sm"
-          />
+          <PlayerHead outfit={live.opponent.outfit} />
           <span className="min-w-0 break-words">{live.opponent.pseudo}</span>
         </p>
       ) : (

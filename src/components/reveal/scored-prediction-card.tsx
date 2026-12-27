@@ -1,5 +1,5 @@
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import {
   Bars,
   Bolt,
@@ -13,7 +13,7 @@ import {
   Target,
 } from "@/components/game/icons";
 import { MedalDot } from "@/components/game/medal-dot";
-import type { Bib as BibValue } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import type { BreakdownLine } from "@/domain/event-result";
 import type { SlotOutcome } from "@/domain/podium";
 import { cn } from "@/lib/utils";
@@ -66,7 +66,7 @@ export function OutcomeIcon({ outcome }: { outcome: SlotOutcome }) {
 export function ScoredPredictionCard({
   rank,
   pseudo,
-  bib,
+  outfit,
   mine,
   joker,
   picks,
@@ -77,7 +77,7 @@ export function ScoredPredictionCard({
   /** Null while the points are not computed. */
   rank: number | null;
   pseudo: string;
-  bib: BibValue;
+  outfit: Outfit;
   mine: boolean;
   /** The league joker played, named with its emoji. */
   joker?: string | null;
@@ -98,7 +98,7 @@ export function ScoredPredictionCard({
             <span className="sr-only">{text.rank(rank)}</span>
           </>
         )}
-        <Bib number={String(bib.number)} band={bib.color} size="sm" tone={mine ? "me" : "plain"} />
+        <PlayerHead outfit={outfit} mine={mine} />
         <span className="min-w-0 flex-1 truncate">{name}</span>
         {joker && (
           <span className="shrink-0 rounded-full bg-game-cream px-2 py-0.5 text-xs font-extrabold text-game-night ring-1 ring-game-chip-line">
@@ -206,17 +206,17 @@ export function ScoredPredictionCard({
 /** A member of the league without a prediction on the event: at the bottom, no detail. */
 export function NoPredictionCard({
   pseudo,
-  bib,
+  outfit,
   mine,
 }: {
   pseudo: string;
-  bib: BibValue;
+  outfit: Outfit;
   mine: boolean;
 }) {
   return (
     <li className="flex min-h-13 items-center gap-2.5 rounded-card border-2 border-dashed border-game-edge-strong bg-game-inset p-3.5 text-game-ink-muted">
       <span className="size-8 shrink-0" />
-      <Bib number={String(bib.number)} band={bib.color} size="sm" />
+      <PlayerHead outfit={outfit} />
       <span className="min-w-0 flex-1 truncate font-bold">
         {mine ? messages.reveal.me : pseudo}
       </span>
