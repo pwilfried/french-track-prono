@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   discoverLeagues,
+  isOverPhase,
   leagueFamiliesIn,
   leagueProgress,
   leagueSummary,
@@ -15,6 +16,14 @@ const competition = (slug: string, startsOn: string, endsOn = startsOn) => ({
   name: slug,
   startsOn,
   endsOn,
+});
+
+describe("isOverPhase", () => {
+  it("holds a published or a cancelled final as over, and no other", () => {
+    expect(
+      (["finished", "cancelled", "locked", "upcoming", undefined] as const).map(isOverPhase),
+    ).toEqual([true, true, false, false, false]);
+  });
 });
 
 describe("leagueSummary", () => {

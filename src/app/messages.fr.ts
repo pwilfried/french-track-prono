@@ -18,6 +18,8 @@ import type { SuspensionLength } from "@/domain/player-suspension";
 const ordinal = (rank: number) => (rank === 1 ? "1er" : `${rank}e`);
 /** A place, feminine: « 1re », « 2e ». */
 const place = (rank: number) => (rank === 1 ? "1re" : `${rank}e`);
+/** A final without any finisher is cancelled rather than entered (#2382). */
+const NOBODY_RANKED_HINT = "Aucun classé ? Annule plutôt l'épreuve.";
 /** « A », « A et B », « A, B et C ». */
 const namesFr = (names: string[]) =>
   names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
@@ -3550,7 +3552,7 @@ export const messages = {
       `${taken.length === 1 ? `La ${place(taken[0]!)} place compte` : `Les ${namesFr(taken.map(place))} places comptent`} comme d'habitude. ${empty.length === 1 ? `La ${place(empty[0]!)} ne rapporte` : `Les ${namesFr(empty.map(place))} ne rapportent`} rien, et personne n'a le bonus du podium parfait.`,
     heat: (empty: number[]) =>
       `Vérifie la feuille : personne ${empty.length === 1 ? `à la ${place(empty[0]!)} place` : `aux ${namesFr(empty.map(place))} places`}.`,
-    nobodyRanked: "Aucun classé ? Annule plutôt l'épreuve.",
+    nobodyRanked: NOBODY_RANKED_HINT,
     cancel: "Annuler l'épreuve",
     confirm: "Je confirme : personne d'autre n'est classé",
   },
@@ -6208,7 +6210,7 @@ export const messages = {
       ATHLETE_UNKNOWN: "Un athlète du podium n'est pas reconnu",
       MARK_OUT_OF_RANGE: "Une marque est hors bornes",
       RESULT_INVALID: "Podium impossible : vérifie les places et les marques",
-      NOBODY_RANKED: "Aucun classé ? Annule plutôt l'épreuve.",
+      NOBODY_RANKED: NOBODY_RANKED_HINT,
       NO_RESULT: "Aucun résultat lu",
     },
     confirmMark: "Je confirme les marques hors bornes",
@@ -6920,7 +6922,6 @@ export const messages = {
     noMatch: "Aucun résultat pour cette recherche.",
     failed: "L'action n'a pas abouti. Réessaie.",
   },
-  /** The page of one event in the back-office: a checklist before the lock (#1302). */
   /** A cancelled final, as the players read it (#2302). */
   cancellation: {
     label: "annulée",
@@ -6943,6 +6944,7 @@ export const messages = {
     jokerReplayed: (league: string) => `Tu l'as déjà rejoué dans la ligue ${league}.`,
     next: "Voir la prochaine finale",
   },
+  /** The page of one event in the back-office: a checklist before the lock (#1302). */
   adminEvent: {
     back: "Soirées",
     settings: "Réglages de l'épreuve",

@@ -88,9 +88,9 @@ propriétaire le 21 déc. 2026). Maquette validée par Prince le 22 déc. 2026 :
   pour « Tous » et « Mes ligues ».
 - **Calcul à la lecture** : `express_ranking(soirée, ligues)` fait la somme en base à chaque
   lecture ; un résultat saisi ou corrigé change le classement tout de suite, sans tâche ni table de
-  points. Une épreuve annulée ne compte pour personne : elle n'a pas de résultat, ou, supprimée, ses
-  choix partent avec elle (cascade), les crédits restant ceux de l'équipe. Le schéma n'a pas
-  d'état « annulée » pour une épreuve : on n'en ajoute pas pour le Manager express.
+  points. Une épreuve annulée (`events.cancelled_at`, #2302) ne compte pour personne : elle n'a pas
+  de résultat. Supprimée, ses choix partent avec elle (cascade), les crédits restant ceux de
+  l'équipe.
 - **Droits** : joueurs connectés seulement (42501 sinon), soirée publiée (P0002 sinon). Avant le
   verrou, aucune ligne : les crédits d'un autre joueur ne se lisent pas. Un joueur suspendu sans fin sort du
   classement des autres, garde sa ligne. Rien ne s'écrit par l'API (`express_teams`, résultats).
