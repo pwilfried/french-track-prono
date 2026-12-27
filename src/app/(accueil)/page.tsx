@@ -137,7 +137,6 @@ export default async function Home() {
   }
 
   const { clubNotices, completeProfile, funFacts, ...home } = player;
-  const { bib } = completeProfile;
   const sanction = sanctionNotice?.sanction;
   const closeSanction = sanction && closeSanctionNoticeAction.bind(null, sanction.id);
   const suspended = sanctionNotice?.kind === "suspended";
@@ -156,7 +155,7 @@ export default async function Home() {
           <YellowCardSheet
             key={sanctionNotice.sanction.id}
             reason={sanctionNotice.sanction.reason}
-            bib={bib}
+            outfit={completeProfile.outfit}
             newPseudo={sanctionNotice.sanction.newPseudo}
             close={closeSanction}
           />
@@ -166,7 +165,9 @@ export default async function Home() {
           suspension={
             suspended && sanction
               ? {
-                  card: <SuspensionCard sanction={sanction} bib={bib} now={now} />,
+                  card: (
+                    <SuspensionCard sanction={sanction} outfit={completeProfile.outfit} now={now} />
+                  ),
                   forGood: sanction.endsAt === null,
                 }
               : null

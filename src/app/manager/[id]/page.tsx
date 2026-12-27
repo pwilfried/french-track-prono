@@ -37,7 +37,7 @@ import { SeasonFormatCard } from "@/components/manager/season-format-card";
 import { MySeasonCard } from "@/components/manager/manager-home";
 import { HEAD_STAGES, SeasonHeadBlocks } from "@/components/manager/season-head";
 import { managerPhase } from "@/components/manager/manager-league-card";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { Bars, Book, Calendar, Cup, Flag, IdCard, Runner, Target } from "@/components/game/icons";
 import type { ReactElement } from "react";
 import { competitionDay, utcToParis } from "@/domain/competition";
@@ -451,12 +451,7 @@ async function ManagerLeaguePage({
                     key={p.userId}
                     className={`flex min-h-12 items-center gap-3 rounded-2xl px-3.5 ring-1 ${p.userId === ports.userId ? "bg-game-tile ring-2 ring-game-gold-stroke" : "bg-game-card ring-game-line"}`}
                   >
-                    <Bib
-                      number={String(p.outfit.number)}
-                      band={p.outfit.color}
-                      size="sm"
-                      tone={p.userId === ports.userId ? "me" : "plain"}
-                    />
+                    <PlayerHead outfit={p.outfit} mine={p.userId === ports.userId} />
                     <span className="flex min-w-0 flex-1 flex-col py-1.5">
                       {/* The creator replaces an inactive player from their name (#1984), the
                           admin anyone: only when the database would accept it (#2263). */}

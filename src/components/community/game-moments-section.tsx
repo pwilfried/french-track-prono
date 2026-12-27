@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { Animal } from "@/components/band/animal";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { ChevronRight } from "@/components/game/icons";
 import { Podium } from "@/components/game/podium";
@@ -75,7 +75,7 @@ function SeasonPodium({ m }: { m: ShownGameMoment }) {
           key: `${step.rank}:${step.pseudo}`,
           rank: step.rank,
           rankLabel: text.place(step.rank),
-          bib: <Bib number={String(step.outfit.number)} band={step.outfit.color} size="md" />,
+          bib: <PlayerHead outfit={step.outfit} size={40} mine={step.isMe} />,
           name: step.isMe ? text.me : step.pseudo,
           score: pts(step.points),
           mine: step.isMe,
@@ -117,13 +117,9 @@ function StadiumScreen({ m }: { m: ShownGameMoment }) {
           <div className="mt-3 flex items-center gap-3">
             {isClub(m) ? null : m.animal && m.kind === "family_leader" ? (
               <Animal kind={m.animal} size="medium" />
-            ) : (
-              <Bib
-                number={m.outfit ? String(m.outfit.number) : null}
-                band={m.outfit?.color}
-                size="lg"
-              />
-            )}
+            ) : m.outfit ? (
+              <PlayerHead outfit={m.outfit} size={56} mine={m.isMe} />
+            ) : null}
             <span className="flex min-w-0 flex-col">
               <span className="text-lg font-bold break-words">
                 {isClub(m) ? m.clubName : m.isMe ? text.me : m.pseudo}

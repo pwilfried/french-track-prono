@@ -47,7 +47,7 @@ export function PlayerCard({
           <dd className="text-sm font-bold tabular-nums">{text.rankOf(rank, total)}</dd>
         </dl>
       </div>
-      {!me && <ReportPseudo pseudo={pseudo} bib={outfit} />}
+      {!me && <ReportPseudo pseudo={pseudo} outfit={outfit} />}
     </section>
   );
 }

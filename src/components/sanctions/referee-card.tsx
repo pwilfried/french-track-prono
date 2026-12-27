@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/game/bib";
-import type { Bib as BibValue } from "@/domain/bib";
+import { PlayerHead } from "@/components/game/player-head";
+import type { Outfit } from "@/domain/outfit";
 import { cn } from "@/lib/utils";
 
 const text = messages.sanctions;
 
-/** The card of the judge behind the player's bib (#2387, boards/2380); decorative. */
-export function RefereeCard({ color, bib }: { color: "yellow" | "red"; bib: BibValue }) {
+/** The card of the judge behind the player's head (#2387, boards/2380); decorative. */
+export function RefereeCard({ color, outfit }: { color: "yellow" | "red"; outfit: Outfit }) {
   return (
     <div aria-hidden="true" className="relative h-[118px] w-[104px] shrink-0">
       <span
@@ -19,12 +19,7 @@ export function RefereeCard({ color, bib }: { color: "yellow" | "red"; bib: BibV
             : "bg-game-gold shadow-[0_3px_0_rgb(0_0_0/0.3)]",
         )}
       />
-      <Bib
-        number={String(bib.number)}
-        band={bib.color}
-        size="lg"
-        className="absolute bottom-0 left-0 h-14 min-w-[78px] text-[32px] font-black"
-      />
+      <PlayerHead outfit={outfit} size={78} className="absolute bottom-0 left-0" />
     </div>
   );
 }

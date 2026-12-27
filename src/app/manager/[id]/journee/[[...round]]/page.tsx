@@ -10,7 +10,7 @@ import {
 import { ErrorNotice } from "@/components/error-notice";
 import { ChevronLeft, ChevronRight } from "@/components/game/icons";
 import { PAGE_TITLE } from "@/components/game/section-title";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { createSupabaseManagerSeasonRepository } from "@/infra";
 
 import { messages } from "../../../../messages.fr";
@@ -52,12 +52,7 @@ function MyDuel({ duel, href, userId }: { duel: MatchdayDuel; href: string; user
           : "loss";
   const side = (who: typeof a, score: number | null, me: boolean, dim: boolean) => (
     <span className="flex min-w-0 flex-col items-center gap-1">
-      <Bib
-        number={String(who.outfit.number)}
-        band={who.outfit.color}
-        size="sm"
-        tone={me ? "me" : "plain"}
-      />
+      <PlayerHead outfit={who.outfit} size={40} mine={me} />
       <b className="max-w-full break-words text-center text-sm">{me ? text.you : who.pseudo}</b>
       <b className={`font-game text-[40px] leading-none font-black ${dim ? "opacity-80" : ""}`}>
         {text.score(score)}

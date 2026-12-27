@@ -4,11 +4,11 @@ import { createContext, useContext, useState, useTransition, type ReactNode } fr
 
 import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { GAME_ACTION_BUTTON } from "@/components/game/game-buttons";
 import { useSuspended } from "@/components/sanctions/suspension";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import type { Bib as BibValue } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import { PSEUDO_REPORT_REASONS, type PseudoReportReason } from "@/domain/pseudo-report";
 import { reportError } from "@/lib/report-error";
 import { cn } from "@/lib/utils";
@@ -57,7 +57,7 @@ export function PseudoReportProvider({
 }
 
 /** « Signaler ce pseudo » at the foot of a player's card (#2388, boards/2380 screens 6 to 8). */
-export function ReportPseudo({ pseudo, bib }: { pseudo: string; bib: BibValue }) {
+export function ReportPseudo({ pseudo, outfit }: { pseudo: string; outfit: Outfit }) {
   const reports = useContext(PseudoReports);
   const suspended = useSuspended();
   const [open, setOpen] = useState(false);
@@ -86,7 +86,7 @@ export function ReportPseudo({ pseudo, bib }: { pseudo: string; bib: BibValue })
       >
         <div className="flex flex-col gap-4 text-[15px]">
           <div className="flex items-center gap-3">
-            <Bib number={String(bib.number)} band={bib.color} size="lg" />
+            <PlayerHead outfit={outfit} size={56} />
             <p className="min-w-0 flex-1 text-lg font-bold [overflow-wrap:anywhere]">{pseudo}</p>
           </div>
           {sent ? (

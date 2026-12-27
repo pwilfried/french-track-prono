@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import {
   Bolt,
   Bomb,
@@ -304,7 +304,7 @@ export function MomentCard({
           </MomentIcon>
         )}
         {game && moment.outfit && !moment.trophy?.updated && (
-          <Bib number={String(moment.outfit.number)} band={moment.outfit.color} size="md" />
+          <PlayerHead outfit={moment.outfit} size={40} />
         )}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -327,7 +327,7 @@ export function MomentCard({
           </div>
           <p className={`flex min-w-0 items-start gap-2 ${game ? "text-base" : "text-sm"}`}>
             {!game && moment.outfit && !moment.trophy?.updated && (
-              <Bib number={String(moment.outfit.number)} band={moment.outfit.color} size="sm" />
+              <PlayerHead outfit={moment.outfit} size={24} />
             )}
             <span className="min-w-0 break-words">
               {boldPseudo(momentText(moment), moment.pseudo)}

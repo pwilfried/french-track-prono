@@ -1,29 +1,29 @@
 import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import type { PhotoFinishView } from "@/application/photo-finish";
-import type { Bib as BibValue } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import type { Podium } from "@/domain/podium-draft";
 import type { Verdict } from "@/domain/photo-finish";
 
 const text = messages.photoFinish;
 
-/** The room left to the bib of the player in front, up to the finish line, in percent of the lane. */
+/** The room left to the runner in front, up to the finish line, in percent of the lane. */
 const LANE_REACH = 72;
 
-/** A lane of the track: the bib stands at the points of the player, on the scale of the leader. */
+/** A lane of the track: the head of the player stands at their points, on the scale of the leader. */
 function Lane({
   pseudo,
   points,
   scale,
-  bib,
+  outfit,
   me,
 }: {
   pseudo: string;
   points: number;
   scale: number;
-  bib: BibValue;
+  outfit: Outfit;
   me: boolean;
 }) {
   const at = scale > 0 ? Math.max(0, points) / scale : 0;
@@ -39,12 +39,11 @@ function Lane({
         className="absolute top-9"
         style={{ left: `calc(1rem + (100% - 7rem) * ${(at * LANE_REACH) / 100})` }}
       >
-        <Bib
-          number={String(points)}
-          size="lg"
-          tone={me ? "me" : "plain"}
-          band={me ? undefined : bib.color}
-        />
+        {/* The points run with the head, as they did on the bib. */}
+        <span className="flex items-center gap-2">
+          <PlayerHead outfit={outfit} size={40} mine={me} />
+          <span className="font-game text-2xl font-black text-white tabular-nums">{points}</span>
+        </span>
       </span>
     </li>
   );
@@ -55,8 +54,8 @@ function Track({
   viewer,
   target,
 }: {
-  viewer: { pseudo: string; points: number; bib: BibValue };
-  target: { pseudo: string; points: number; bib: BibValue };
+  viewer: { pseudo: string; points: number; outfit: Outfit };
+  target: { pseudo: string; points: number; outfit: Outfit };
 }) {
   const scale = Math.max(viewer.points, target.points, 1);
   return (
@@ -66,10 +65,16 @@ function Track({
           pseudo={target.pseudo}
           points={target.points}
           scale={scale}
-          bib={target.bib}
+          outfit={target.outfit}
           me={false}
         />
-        <Lane pseudo={viewer.pseudo} points={viewer.points} scale={scale} bib={viewer.bib} me />
+        <Lane
+          pseudo={viewer.pseudo}
+          points={viewer.points}
+          scale={scale}
+          outfit={viewer.outfit}
+          me
+        />
       </ol>
       <span
         aria-hidden="true"
@@ -176,8 +181,8 @@ export function PhotoFinishCard({
     return (
       <div className="flex flex-col gap-4">
         <Track
-          viewer={{ ...view.viewer, bib: view.viewerOutfit }}
-          target={{ ...view.target, bib: view.targetOutfit }}
+          viewer={{ ...view.viewer, outfit: view.viewerOutfit }}
+          target={{ ...view.target, outfit: view.targetOutfit }}
         />
         <div className="flex flex-col gap-3 px-4">
           <h3 className="font-game text-3xl leading-none font-black uppercase">{title}</h3>
@@ -212,8 +217,8 @@ export function PhotoFinishCard({
   return (
     <div className="flex flex-col gap-4">
       <Track
-        viewer={{ ...duel.viewer, bib: view.viewerOutfit }}
-        target={{ ...duel.target, bib: view.targetOutfit }}
+        viewer={{ ...duel.viewer, outfit: view.viewerOutfit }}
+        target={{ ...duel.target, outfit: view.targetOutfit }}
       />
       <div className="flex flex-col gap-3 px-4">
         <h3 className="font-game text-3xl leading-none font-black uppercase">{title}</h3>

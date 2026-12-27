@@ -1,14 +1,14 @@
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import type { ReplacementNumbers } from "@/application/manager-replacement";
-import type { Bib as BibValue } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 
 const text = messages.manager.replace;
 
-type Side = { name: string; bib: BibValue };
+type Side = { name: string; outfit: Outfit };
 
 /**
- * The handing over of a Manager team (#1984): the bib of the player who goes, the baton, the bib
+ * The handing over of a Manager team (#1984): the head of the player who goes, the baton, the head
  * of the one who takes it, on the track. The baton is a decor (`aria-hidden`); the names say who.
  */
 export function RelayHandover({ from, to }: { from: Side; to: Side }) {
@@ -31,7 +31,7 @@ export function RelayHandover({ from, to }: { from: Side; to: Side }) {
 function Runner({ side }: { side: Side }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center">
-      <Bib number={String(side.bib.number)} band={side.bib.color} />
+      <PlayerHead outfit={side.outfit} size={48} />
       <span className="max-w-full break-words text-sm font-bold">{side.name}</span>
     </span>
   );

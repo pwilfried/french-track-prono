@@ -12,7 +12,7 @@ import {
 import { Field } from "@/components/account/field";
 import { SubmitButton } from "@/components/account/submit-button";
 import { BackHeader } from "@/components/game/back-header";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import {
   hoursLeft,
@@ -119,8 +119,8 @@ async function ReplacePlayerPage({
         <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
           {query.envoyee !== undefined && notice(text.sent)}
           <RelayHandover
-            from={{ name: leavingName, bib: place.leaving.outfit }}
-            to={{ name: place.pending.invitee.pseudo, bib: place.pending.invitee.outfit }}
+            from={{ name: leavingName, outfit: place.leaving.outfit }}
+            to={{ name: place.pending.invitee.pseudo, outfit: place.pending.invitee.outfit }}
           />
           <p className="text-base">
             {own
@@ -169,8 +169,8 @@ async function ReplacePlayerPage({
         <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
           <SuspensionBanner />
           <RelayHandover
-            from={{ name: leavingName, bib: place.leaving.outfit }}
-            to={{ name: invitee.pseudo, bib: invitee.outfit }}
+            from={{ name: leavingName, outfit: place.leaving.outfit }}
+            to={{ name: invitee.pseudo, outfit: invitee.outfit }}
           />
           <ReplacementNumbersList rows={replacementRows(place.numbers, own)} />
           <p className="text-base">{own ? text.wait : text.waitOther(place.leaving.pseudo)}</p>
@@ -232,7 +232,7 @@ async function ReplacePlayerPage({
                   key={p.pseudo}
                   className="flex min-h-16 items-center gap-3 border-b border-game-line px-3.5 py-2 last:border-b-0"
                 >
-                  <Bib number={String(p.outfit.number)} band={p.outfit.color} size="sm" />
+                  <PlayerHead outfit={p.outfit} />
                   <span className="min-w-0 flex-1 break-words font-semibold">{p.pseudo}</span>
                   {p.member ? (
                     <span className="text-sm text-game-ink-soft">{text.member}</span>

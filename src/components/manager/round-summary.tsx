@@ -1,5 +1,5 @@
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/game/bib";
+import { PlayerHead } from "@/components/game/player-head";
 import { Check } from "@/components/game/icons";
 import { Singlet } from "@/components/game/singlet";
 import type { Outfit } from "@/domain/outfit";
@@ -91,13 +91,7 @@ export function RoundSummary({
                       ) : (
                         <span aria-hidden className="w-4 shrink-0" />
                       )}
-                      {offer.outfit && (
-                        <Bib
-                          number={String(offer.outfit.number)}
-                          band={offer.outfit.color}
-                          size="sm"
-                        />
-                      )}
+                      {offer.outfit && <PlayerHead outfit={offer.outfit} mine={offer.mine} />}
                       <span className={cn("min-w-0 flex-1 break-words", offer.won && "font-bold")}>
                         {offer.mine ? text.you : offer.pseudo}
                       </span>
