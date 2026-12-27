@@ -146,7 +146,7 @@ select results_eq(
 select is((select array_agg(k order by k) from (
     select jsonb_object_keys(to_jsonb(r)) k
     from (select * from pentathlon_ranking('follow-1') limit 1) r) x),
-  array['bib_color', 'bib_number', 'is_me', 'line_no', 'players', 'points', 'pseudo', 'rank'],
+  array['bib_color', 'bib_number', 'is_me', 'line_no', 'outfit', 'players', 'points', 'pseudo', 'rank'],
   'a line gives neither an answer nor an account');
 select results_eq($$select pseudo from pentathlon_ranking('follow-1', 0, 1)$$,
   $$values ('Ana Follow'::text), ('Fay Follow')$$,

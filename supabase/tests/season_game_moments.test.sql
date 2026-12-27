@@ -105,7 +105,7 @@ select pg_temp.as_user('d1993000-0000-0000-0000-000000000005');
 set local role authenticated;
 select is((select podium from game_moments() where key = 'season_podium:2043'),
   (select jsonb_build_array(jsonb_build_object('pseudo', 'SgmDeux1993', 'bib_number', p.bib_number,
-            'bib_color', p.bib_color, 'points', 20, 'rank', 2, 'is_me', false))
+            'bib_color', p.bib_color, 'outfit', p.outfit, 'points', 20, 'rank', 2, 'is_me', false))
    from profiles p where p.id = 'd1993000-0000-0000-0000-000000000002'),
   'a blocked player disappears from the podium already published');
 reset role;
