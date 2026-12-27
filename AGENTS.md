@@ -571,6 +571,9 @@ mesuré du test. En v0.61.0, le nettoyage de #2174 (jointure `auth.users` / `pro
 `auth.users`) s'est figé jusqu'à 55 s et le job « Database » a été annulé ou coupé 3 fois (#2179) ;
 un test à 1 100 joueurs (#2165) avait déjà fait dépasser sa limite à
 `player-moderation.contract.test.ts`.
+Un test qui insère des centaines de lignes d'un coup passe par `sqlBulk` (`src/infra/contract/database.ts`),
+qui met à jour les statistiques des tables remplies. Sinon Postgres peut les croire vides et choisir un
+plan lent : `ranking_page` a ainsi dépassé 8 s dans un autre fichier de test et rougi `main` (#2169).
 
 ## Données de test
 

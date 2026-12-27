@@ -10,6 +10,7 @@ import {
   createTestCompetition,
   createTestEvent,
   sql,
+  sqlBulk,
 } from "./contract/database";
 import { pointsRepositoryContract } from "./contract/points-repository.contract";
 import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
@@ -109,9 +110,12 @@ if (url && key) {
       const players = players1100();
       const { competitionSlug, events } = createTestCompetition({ open: 0, locked: 2 });
       const [first, second] = events.map((e) => e.eventId) as [string, string];
-      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+      sqlBulk(
+        `insert into score_events (user_id, competition_id, event_id, source, points, reason)
         select p.id, e.competition_id, e.id, 'prediction', 3, 'prediction'
-        from (${players}) p, events e where e.id = '${first}'`);
+        from (${players}) p, events e where e.id = '${first}'`,
+        ["score_events"],
+      );
       sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
         select p.id, e.competition_id, e.id, 'prediction', 3, 'prediction'
         from (${players} limit 1) p, events e where e.id = '${second}'`);
@@ -132,8 +136,11 @@ if (url && key) {
       await promoteToAdmin(admin);
       const { eventId, athleteIds } = createTestEvent();
       const [a1, a2, a3] = athleteIds;
-      sql(`insert into predictions (user_id, event_id, p1, p2, p3)
-        select p.id, '${eventId}', '${a1}', '${a2}', '${a3}' from (${players1100()}) p`);
+      sqlBulk(
+        `insert into predictions (user_id, event_id, p1, p2, p3)
+        select p.id, '${eventId}', '${a1}', '${a2}', '${a3}' from (${players1100()}) p`,
+        ["predictions"],
+      );
       sql(
         `update events set lock_at = now() - interval '1 minute', starts_at = now() where id = '${eventId}'`,
       );
@@ -154,9 +161,12 @@ if (url && key) {
       const players = players1100();
       const { competitionSlug, events } = createTestCompetition({ open: 0, locked: 1 });
       const eventId = events[0]!.eventId;
-      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+      sqlBulk(
+        `insert into score_events (user_id, competition_id, event_id, source, points, reason)
         select p.id, e.competition_id, e.id, 'prediction', 3, 'prediction'
-        from (${players}) p, events e where e.id = '${eventId}'`);
+        from (${players}) p, events e where e.id = '${eventId}'`,
+        ["score_events"],
+      );
       const { data } = await admin.client.auth.getSession();
       let pages = 0;
       const client = createClient(url, key, {
