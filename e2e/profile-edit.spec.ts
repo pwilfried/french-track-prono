@@ -40,7 +40,6 @@ test("a player changes pseudo and club, then signs in with a new address", async
   ).toBeVisible();
 
   // A banned pseudo is refused
-  await page.getByRole("link", { name: "Réglages" }).click();
   await page.getByRole("link", { name: /^Pseudo/ }).click();
   await page.getByLabel("Pseudo", { exact: true }).fill("SuperConnard");
   await page.getByRole("button", { name: "Enregistrer" }).click();

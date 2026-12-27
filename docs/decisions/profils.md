@@ -55,7 +55,11 @@ Règles validées par le propriétaire le 26 déc. 2026.
 - **Lièvre par défaut**, même pour qui a marqué des points : l'app ne révèle pas à sa place la
   meilleure famille d'un joueur. `my_outfit_unlocks()` ne répond qu'au joueur lui-même.
 - Joueurs d'avant la tenue : maillot uni de la couleur de leur dossard, même numéro, sans accessoire.
-- Changer la seule couleur du maillot (« Modifier mon profil ») pour celle du motif échange les deux.
+- Choisir pour le maillot la couleur du motif (ou l'inverse) échange les deux.
+- **Page « Ma tenue »** (`/profil/tenue`, #2581) : le numéro et les couleurs ne se choisissent plus
+  dans « Pseudo et club ». « Au hasard » ne tire que ce que le joueur possède et garde son numéro.
+  Un choix pas enregistré est gardé dans l'onglet du navigateur (`sessionStorage`) : on peut partir
+  par n'importe quel chemin, la page le reprend et le dit.
 
 ## Classement par famille (#1342)
 

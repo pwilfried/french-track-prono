@@ -37,7 +37,7 @@ test("a new player dresses their hare, leaves without losing the choice, then sa
     .getByRole("button", { name: "Or" })
     .click();
   await page.getByRole("tab", { name: "Numéro" }).click();
-  await page.getByLabel("Numéro", { exact: true }).fill("7");
+  await page.getByRole("textbox", { name: "Numéro" }).fill("7");
 
   // Nothing overflows at 320 px.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

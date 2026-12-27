@@ -83,7 +83,7 @@ export const WrongNumber: Story = {
   args: { initialTab: "number" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const number = canvas.getByLabelText(messages.bib.numberLabel);
+    const number = canvas.getByRole("textbox", { name: messages.bib.numberLabel });
     await userEvent.clear(number);
     await expect(canvas.getByRole("alert")).toHaveTextContent(messages.errors.BIB_NUMBER_INVALID);
     await expect(canvas.getByRole("button", { name: text.save })).toBeDisabled();

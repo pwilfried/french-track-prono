@@ -85,7 +85,7 @@ const noChange = () => () => {};
 
 const FOCUS = "focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-game-gold";
 const TILE = cn(
-  "flex min-h-11 min-w-0 flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2 text-xs font-bold text-game-ink",
+  "relative flex min-h-11 min-w-0 flex-col items-center gap-1 rounded-2xl border-2 px-0.5 py-2 text-xs font-bold text-game-ink",
   FOCUS,
 );
 const tileSurface = (selected: boolean) =>
@@ -358,7 +358,7 @@ export function OutfitEditor({
         </div>
       </div>
 
-      <div className="sticky bottom-0 flex flex-col gap-2 border-t border-game-edge bg-game-card px-4 pb-3 pt-2 text-game-ink">
+      <div className="sticky bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 flex flex-col gap-2 border-t border-game-edge bg-game-card px-4 pb-3 pt-2 text-game-ink md:bottom-0">
         {(numberError ?? (state.error && messages.errors[state.error])) ? (
           <p role="alert" className="text-sm font-semibold text-game-alert-text">
             {numberError ?? (state.error && messages.errors[state.error])}
@@ -431,10 +431,9 @@ function Choice({
         decorative
         className={lockedName ? "opacity-50 grayscale" : ""}
       />
-      <span className="flex max-w-full items-center gap-0.5 leading-tight [overflow-wrap:anywhere]">
-        {lockedName && <Lock className="size-3 shrink-0" />}
-        {name}
-      </span>
+      <span className="leading-tight tracking-tight">{name}</span>
+      {/* In the corner: the longest names need the whole width of the tile at 320 px. */}
+      {lockedName && <Lock className="absolute top-1 right-1 size-3.5" />}
     </button>
   );
 }
