@@ -459,34 +459,53 @@ jour pour tout le compte, et les déploiements de la préprod (un par fusion) le
 ## Consommation Vercel (plan Pro)
 
 L'équipe Vercel est passée du plan gratuit Hobby au plan payant Pro (accord du propriétaire,
-vérifié par l'API Vercel le 22 déc. 2026). Le plan Pro coûte 20 $ par mois (une place qui
-déploie, 20 $ de crédit d'usage par mois, perdu s'il n'est pas utilisé) ; au-delà, l'usage est
-facturé à la demande, et les alertes de dépense (« spend management », Vercel → Settings)
-limitent la facture (https://vercel.com/docs/plans/pro-plan, lu le 22 déc. 2026). Les règles de
-sobriété restent (un déploiement de préprod par version, passes e2e sur le runner) : leur raison
-est maintenant de limiter la dépense. Jusqu'au 21 déc. 2026, l'équipe était sur le plan Hobby,
-dont le dépassement l'avait mise en pause, production comprise. Le tableau ci-dessous reprend
-les limites du plan Hobby, que `ci/vercel-usage.sh` compare encore ; le script est à adapter au
-crédit du plan Pro (issue à part), et le tableau avec lui :
+vérifié par l'API Vercel le 22 déc. 2026). Les règles de sobriété restent (un déploiement de
+préprod par version, passes e2e sur le runner) : leur raison est maintenant de limiter la dépense.
 
-| Ressource | Ancien plan Hobby, par mois |
-|---|---|
-| Active CPU | 4 h |
-| Function Invocations | 1 000 000 |
-| Fast Data Transfer | 100 Go |
-| Fast Origin Transfer | 10 Go |
-| Image Transformations | 5 000 |
+Ce que le plan inclut par période de facturation (lu le 27 déc. 2026 sur
+https://vercel.com/docs/plans/pro-plan et https://vercel.com/docs/pricing/flat-rate-cdn) :
 
-`ci/vercel-usage.sh` (#2033) lit chaque lundi la consommation de l'équipe sur les 30 derniers
-jours (`GET /v1/billing/charges?teamId=$VERCEL_ORG_ID`, l'API de facturation de Vercel, une ligne
-par produit et par jour), en fait la somme par ressource et la compare au tableau ci-dessus (limites Hobby, voir plus haut)
-(variable `resources` du script : à changer avec ce tableau si Vercel change son plan).
+| Inclus | Par période | Au-delà |
+|---|---|---|
+| Frais de plateforme, une place qui déploie | 20 $ | 20 $ par place en plus, options payantes |
+| Crédit d'usage (perdu s'il n'est pas utilisé) | 20 $ | usage facturé à la demande |
+| Flat Rate CDN, premier palier : requêtes CDN | 1 000 000 | palier à 20 $ à la période suivante |
+| Flat Rate CDN, premier palier : transfert de données | 1 To | idem |
+
+Le Flat Rate CDN s'active dans Vercel → Settings → Billing → Flat Rate CDN ; sans lui, les
+requêtes et le transfert sont payés par le crédit, puis à la demande.
+
+### Plafond de dépense
+
+Le propriétaire (rôle Owner ou Billing) le règle dans Vercel : tableau de bord de l'équipe →
+**Settings** → **Billing** → **Spend Management** → **Add Budget** → **Team**, puis un montant en
+dollars (https://vercel.com/docs/spend-management, lu le 27 déc. 2026).
+
+- Un budget d'équipe ne compte que l'usage **au-delà** du crédit de 20 $ ; les places et les
+  options n'y entrent pas.
+- Seul, un budget prévient (à 50, 75 et 100 %) mais n'arrête rien. Pour arrêter la dépense, activer
+  **Pause production deployments** : au plafond, **la prod est coupée** (503 `DEPLOYMENT_PAUSED`)
+  jusqu'à ce que chaque projet soit relancé à la main. La vérification a lieu toutes les quelques
+  minutes : le montant peut être un peu dépassé.
+
+### Contrôle hebdomadaire
+
+`ci/vercel-usage.sh` (#2033, #2137) lit chaque lundi les charges de l'équipe sur les 70 derniers
+jours (`GET /v1/billing/charges?teamId=$VERCEL_ORG_ID`, une ligne par produit et par jour). Sur la
+période de facturation en cours, il compare le coût de l'usage au crédit, et les requêtes et le
+transfert à la capacité du Flat Rate CDN (variables `platform_fee`, `monthly_credit` et
+`resources` du script : à changer avec le tableau ci-dessus si Vercel change son plan). Il
+additionne aussi la dépense facturée au-delà du plan (usage non couvert par le crédit,
+abonnements au-delà de 20 $), y compris pour une période close depuis moins de 8 jours.
 
 - **Lecture seule** : une seule requête `GET`, avec le secret `VERCEL_TOKEN` de l'environnement
   `production`, dans un en-tête, jamais affiché.
-- **Sous 60 %** partout : rien sur GitHub, les chiffres dans le journal du job.
-- **À 60 % ou plus** d'une ressource : une issue « Vercel : consommation à X % » (X : la plus
-  forte part), labels `chore`, `zone:ci`, `p1`, `needs-human`, qui mentionne les propriétaires
+- **Sous 60 %** partout et rien au-delà du plan : rien sur GitHub, les chiffres dans le journal
+  du job.
+- **Dépense au-delà du plan** : une issue « Vercel : dépense au-delà du plan Pro (X $) ».
+- **À 60 % ou plus** du crédit ou de la capacité CDN : une issue « Vercel : consommation à X % »
+  (X : la plus forte part).
+- Dans les deux cas : labels `chore`, `zone:ci`, `p1`, `needs-human`, qui mentionne les propriétaires
   (`AGENTS_OWNER`) et donne le tableau des chiffres. Tant qu'elle est ouverte, les passages
   suivants la commentent (marqueur `<!-- vercel-usage -->`) au lieu d'en ouvrir une autre.
 - **Refus ou réponse illisible** : le job finit en rouge avec un code, et l'issue (« Vercel :
@@ -500,8 +519,8 @@ par produit et par jour), en fait la somme par ressource et la compare au tablea
   | `vercel_usage_not_found` | HTTP 404 ou 410 : équipe ou API inconnue |
   | `vercel_usage_bad_request` | HTTP 400 |
   | `vercel_usage_unavailable` | HTTP 429, 5xx ou réseau : relancer plus tard |
-  | `vercel_usage_empty` | aucune ligne en 30 jours (plan sans données de facturation ?) |
-  | `vercel_usage_unreadable` | ligne qui n'est pas du JSON ou unité inconnue |
+  | `vercel_usage_empty` | aucune ligne en 70 jours (mauvaise équipe ?) |
+  | `vercel_usage_unreadable` | ligne qui n'est pas du JSON, sans coût ou sans période, ou unité inconnue |
 
   Avec un de ces codes, regarder la consommation à la main : Vercel → Usage.
 
@@ -510,9 +529,10 @@ GitHub des agents ne peut pas pousser de workflow) le lance chaque lundi à 7 h 
 6 h-9 h heure du Pacifique, et à la main (Actions → « Vercel usage » → Run workflow) :
 
 ```yaml
-# #2033: weekly check of the Vercel team's usage against the Hobby allowance (to adapt to Pro)
-# (ci/vercel-usage.sh, docs/SETUP.md, « Consommation Vercel »). Read only; at 60 % of a resource
-# it opens (or comments) one issue for the owners. Secrets of the "production" environment:
+# #2033: weekly check of the Vercel team's usage and spend against the Pro plan
+# (ci/vercel-usage.sh, docs/SETUP.md, « Consommation Vercel »). Read only; at 60 % of what the
+# plan includes, or on a spend beyond it, it opens (or comments) one issue for the owners.
+# Secrets of the "production" environment:
 # VERCEL_TOKEN, VERCEL_ORG_ID.
 name: Vercel usage
 
@@ -541,7 +561,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - name: Compare the usage with the Hobby allowance
+      - name: Compare the usage with the Pro plan
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -569,7 +589,7 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   fumée sur l'adresse de préprod (`ci/preprod/deploy.sh`). Un déploiement par fusion épuisait le plan
   gratuit ; la règle reste sur le plan Pro, pour limiter la dépense (décision du propriétaire du 22 déc. 2026) : entre deux versions, le site montre la
   précédente sur une base déjà à jour. Équipe Vercel en pause (`503 DEPLOYMENT_PAUSED`,
-  équipe en pause du temps du plan Hobby, #2032) : rien n'est déployé, une ligne le dit dans le résumé du run, et le
+  plafond de dépense atteint, par exemple ; #2032) : rien n'est déployé, une ligne le dit dans le résumé du run, et le
   run reste vert ; dès que Vercel répond, déploiement et test de fumée redeviennent des contrôles
   normaux. Une version testée pendant la pause n'est donc pas en ligne : lancer la mise en ligne à
   la main ensuite. Aucun tag tant que Vercel est en pause (`release.sh` le refuse et garde le go ; ne

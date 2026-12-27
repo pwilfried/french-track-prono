@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # The pre-production e2e passes against a build on the GitHub runner, not the Vercel pre-production
-# (#2032). The Vercel team is on the free Hobby plan: production and pre-production share 4 h of
-# active CPU and 1,000,000 function invocations a month, and a team over its limits is paused
-# (21 Dec 2026: paused until 20 Jan 2027). A pass sends thousands of requests: here they stay on
+# (#2032). Production and pre-production share the Vercel team's monthly credit, and usage past it
+# is billed. A pass sends thousands of requests: here they stay on
 # the runner. The app is built and served on localhost, wired to the pre-production Supabase
 # project (same database, same demo set as the Vercel pre-production), then Playwright runs.
 # Usage: ci/preprod/e2e-local.sh [playwright test arguments…]   Exits with Playwright's status.

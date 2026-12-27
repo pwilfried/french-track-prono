@@ -56,7 +56,7 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    compris : migrations, seed et jeu de démo, sans la suite e2e (#743, `docs/SETUP.md`,
    « Préproduction »). Le site https://french-track-preprod.vercel.app est déployé une fois par
    version, après la passe e2e verte de l'étape 6 (test de fumée, retour arrière automatique s'il
-   échoue) : un déploiement par fusion épuisait le plan gratuit de Vercel (22 déc. 2026) ; l'équipe est passée
+   échoue) : un déploiement par fusion coûtait trop (22 déc. 2026) ; l'équipe est passée
    depuis sur le plan Pro, la règle reste pour limiter la dépense.
    Le statut « Vercel » d'une PR ne compte pas dans ses checks (`merge-sweep.sh`), et aucun tag
    n'est posé tant que l'équipe Vercel est en pause (`release.sh`). Une PR fusionnée
