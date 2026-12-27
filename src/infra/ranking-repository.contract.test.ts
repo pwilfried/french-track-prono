@@ -5,7 +5,7 @@ import type { RankingLine, RankingRepository } from "@/application/rankings";
 
 import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
 
-import { createTestEvent, sql } from "./contract/database";
+import { createTestEvent, sql, sqlBulk } from "./contract/database";
 import {
   rankingRepositoryContract,
   type RankingWorld,
@@ -135,10 +135,13 @@ if (url && key) {
       sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
         select competition_id, slug || '-' || g, discipline, gender, starts_at, lock_at
         from events, generate_series(1, 599) g where id = '${eventId}'`);
-      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+      sqlBulk(
+        `insert into score_events (user_id, competition_id, event_id, source, points, reason)
         select u.id, e.competition_id, e.id, 'prediction', u.points, 'prediction'
         from events e, (values ('${ana.userId}'::uuid, 2), ('${bob.userId}'::uuid, 1)) u(id, points)
-        where e.competition_id = (select competition_id from events where id = '${eventId}')`);
+        where e.competition_id = (select competition_id from events where id = '${eventId}')`,
+        ["score_events"],
+      );
       const slug = sql(`select c.slug from competitions c join events e on e.competition_id = c.id
         where e.id = '${eventId}'`);
       // when Bob reads the lines of the competition
@@ -165,10 +168,13 @@ if (url && key) {
         select competition_id, slug || '-' || g, discipline, gender, starts_at, lock_at
         from events, generate_series(1, 599) g where id = '${eventId}'`);
       const competitionId = sql(`select competition_id from events where id = '${eventId}'`);
-      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+      sqlBulk(
+        `insert into score_events (user_id, competition_id, event_id, source, points, reason)
         select u.id, e.competition_id, e.id, 'prediction', u.points, 'prediction'
         from events e, (values ('${ana.userId}'::uuid, 2), ('${bob.userId}'::uuid, 1)) u(id, points)
-        where e.competition_id = '${competitionId}'`);
+        where e.competition_id = '${competitionId}'`,
+        ["score_events"],
+      );
       const slug = sql(`select slug from competitions where id = '${competitionId}'`);
       // and a reader whose finals are all scored again (delete, then insert: new random ids)
       // right after the first page of score lines comes back, as set_event_scores does

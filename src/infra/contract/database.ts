@@ -82,6 +82,18 @@ export function sql(
   return output.trim().split("\n")[0] ?? "";
 }
 
+/**
+ * `sql` for a test that fills tables by the hundreds, then brings their statistics up to date.
+ * Postgres may last have counted them empty (its automatic analyze ran during the load that
+ * preprod-demo.test.ts rolls back): it then picks a plan for a handful of rows, and `ranking_page`
+ * went past the 8 s given to a player's request in every other test file (#2169).
+ */
+export function sqlBulk(statement: string, tables: string[]): string {
+  const result = sql(statement);
+  sql(`analyze ${tables.join(", ")}`, { keepCache: true });
+  return result;
+}
+
 function sqlOnLocal(statement: string): string {
   const args = ["-tA", "-v", "ON_ERROR_STOP=1", "-c", statement];
   return hasPsql()
@@ -359,13 +371,16 @@ export function managerSeasonCompetitions(count = 6): string[] {
  */
 export function createFictionalPlayers(count: number): string {
   const tag = crypto.randomUUID().slice(0, 8);
-  sql(`with u as (
+  sqlBulk(
+    `with u as (
       insert into auth.users (id, email)
       select gen_random_uuid(), 'many-${tag}-' || g || '@example.test' from generate_series(1, ${count}) g
       returning id, email
     )
     insert into profiles (id, pseudo, age_confirmed_at)
-    select id, 'P${tag}' || split_part(split_part(email, '@', 1), '-', 3), now() from u`);
+    select id, 'P${tag}' || split_part(split_part(email, '@', 1), '-', 3), now() from u`,
+    ["profiles"],
+  );
   // One table only: with a join, the delete below became three nested full scans when the statistics
   // still said the tables were empty, and held the CI for 25 minutes (#2167).
   return `select id from profiles where pseudo like 'P${tag}%'`;
