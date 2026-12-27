@@ -1,4 +1,4 @@
--- pgTAP: the player's outfit (#2579, R32). Only the animals, patterns, colours and accessories of
+-- pgTAP: the player's outfit (#2579, R36). Only the animals, patterns, colours and accessories of
 -- the game, the hare for everyone, the rest once won and checked by the database; nobody dresses
 -- another player.
 begin;
