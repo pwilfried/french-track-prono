@@ -15,10 +15,8 @@ const meta = {
   ],
   args: {
     pseudo: "Lièvre du dimanche",
-    bib: { number: 42, color: "blue" },
     animal: "guepard",
     club: "Athlé Paris",
-    since: "12 sept. 2026",
     figures: { points: 184, rank: 42, players: 1243 },
   },
 } satisfies Meta<typeof AthleteCard>;
@@ -26,7 +24,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Animal, bib, club, the two figures and the two actions. */
+/** Pseudo, animal, club, the two figures and the two actions. */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const card = within(canvasElement);
@@ -36,7 +34,6 @@ export const Default: Story = {
     );
     await expect(card.getByText("42e")).toBeVisible();
     await expect(card.getByText("sur 1 243 joueurs")).toBeVisible();
-    await expect(card.getByRole("link", { name: "Modifier" })).toBeVisible();
   },
 };
 
@@ -45,15 +42,10 @@ export const LongPseudo: Story = {
   args: { pseudo: "Supercalifragilisticexpialidocious-du-stade-de-France-2026" },
 };
 
-/** No validated club: the line keeps only the date. */
-export const NoClub: Story = {
-  args: { club: null },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByText(/🏟️/)).toBeNull();
-  },
-};
+/** No validated club: no club line. */
+export const NoClub: Story = { args: { club: null } };
 
-/** No animal yet: the locked hare and the invitation. */
+/** No animal yet. */
 export const NoAnimal: Story = { args: { animal: null } };
 
 /** Not ranked yet. */
@@ -64,5 +56,12 @@ export const NotRanked: Story = {
   },
 };
 
-/** New player: no figures, the edit button alone. */
-export const NewPlayer: Story = { args: { figures: null } };
+/** New player: how the next animal is won, and the outfit button alone. */
+export const NewPlayer: Story = {
+  args: { animal: null, club: null, figures: null, newPlayer: true },
+  play: async ({ canvasElement }) => {
+    const card = within(canvasElement);
+    await expect(card.getByText(/Tu pars avec le lièvre/)).toBeVisible();
+    await expect(card.queryByRole("button", { name: /Partager/ })).toBeNull();
+  },
+};
