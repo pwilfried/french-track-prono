@@ -118,8 +118,9 @@ Risques connus, à surveiller :
   uniquement) au plan Pro le 22 déc. 2026 (accord du propriétaire, vérifié par l'API Vercel). Le
   plan Pro coûte 20 $ par mois et par place qui déploie, avec 20 $ de crédit d'usage par mois ;
   au-delà, l'usage est facturé à la demande (https://vercel.com/docs/plans/pro-plan, lu le
-  22 déc. 2026). Risque : une dépense qui dérive ; parade : alertes de dépense (« spend
-  management ») et sobriété (un déploiement de préprod par version).
+  22 déc. 2026). Risque : une dépense qui dérive ; parade : plafond de dépense (« spend
+  management »), contrôle hebdomadaire (`ci/vercel-usage.sh`, `docs/SETUP.md`) et sobriété (un
+  déploiement de préprod par version).
 
 ## Couches
 

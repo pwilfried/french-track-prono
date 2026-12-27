@@ -22,7 +22,8 @@
 # flaky test: no tag.
 # A failed pre-production deploy or e2e pass of that commit makes it wait. Then the owner gives the
 # go (decision of 22 Nov 2026): an issue « Go prod vX.Y.Z » lists what to check in pre-production,
-# and closing it as completed tags the commit of the green pass.
+# and closing it as completed tags the commit of the green pass. A go given ahead in the milestone's
+# description does not ship app changes, unless it is the owner's own (#2294).
 # The tag is made with AGENTS_PAT: a tag made with github.token would start no workflow.
 # Then a GitHub release lists the PRs (its notification tells the owners) and the milestone closes.
 # Vercel team paused: no tag, its production deploy would fail after the migrations.
@@ -240,21 +241,38 @@ holds_version "$sha" || exit 0
 # One check list for the owners (decision of 12 Nov 2026): the version's criterion, then one box
 # per PR of the version that touches the interface.
 criterion=$(as_bot gh api "repos/$repo/milestones/$number" --jq '.description // ""')
-boxes=""
-for pr in $(as_bot gh api "repos/$repo/compare/$latest...$sha" --jq '.commits[].commit.message | split("\n")[0]' |
-  grep -oE '\(#[0-9]+\)$' | tr -dc '0-9\n' | sort -un); do
-  if as_bot gh api "repos/$repo/pulls/$pr/files?per_page=100" \
-    --jq '[.[].filename] | any(test("^src/(app|components)/"))' 2>/dev/null | grep -q true; then
-    boxes="$boxes
-- [ ] #$pr $(as_bot gh api "repos/$repo/pulls/$pr" --jq .title)"
-  fi
-done
+
+# The PRs merged between the latest tag and commit $1 that touch a path matching $2, one Markdown
+# line each, after the bullet $3.
+prs_touching() {
+  local pr files
+  for pr in $(as_bot gh api "repos/$repo/compare/$latest...$1" --jq '.commits[].commit.message | split("\n")[0]' |
+    grep -oE '\(#[0-9]+\)$' | tr -dc '0-9\n' | sort -un); do
+    files=$(as_bot gh api --paginate "repos/$repo/pulls/$pr/files?per_page=100" \
+      --jq '.[] | .filename, .previous_filename // empty' 2>/dev/null) || continue
+    if grep -qE "$2" <<< "$files"; then
+      echo "$3 #$pr $(as_bot gh api "repos/$repo/pulls/$pr" --jq .title)"
+    fi
+  done
+}
+boxes=$(prs_touching "$sha" '^src/(app|components)/' '- [ ]')
+
+# Whether the app changed between the latest tag and commit $1 (#2294). When in doubt, it did: an
+# unreadable list, or one of 300 files, where GitHub cuts it.
+app_re='^(src|supabase|public)/'
+app_changed() {
+  local files
+  files=$(as_bot gh api "repos/$repo/compare/$latest...$1" \
+    --jq '.files[] | .filename, .previous_filename // empty' 2>/dev/null) || return 0
+  [ "$(wc -l <<< "$files")" -ge 300 ] || grep -qE "$app_re" <<< "$files"
+}
 
 # The owner's go (decision of 22 Nov 2026, replaces the one of 13 Nov): a finished version waits in
 # pre-production. An issue « Go prod vX.Y.Z » lists what to check there; closing it as completed is
 # the go, closing it as not planned keeps the version out of production. Its marker holds the
 # commit of the green pass, the one that is tagged.
 marker="<!-- release-go:$tag -->"
+go_ahead_re='^[[:space:]]*go prod[[:space:]]*:[[:space:]]*donn'
 go=$(as_bot gh api --paginate "repos/$repo/issues?state=all&labels=release-go&per_page=100" \
   --jq ".[] | select(.body // \"\" | contains(\"$marker\"))
     | \"\(.number)|\(.state)|\(.state_reason)|\((.body | capture(\"release-sha:(?<s>[^ >]+)\").s) // \"\")\"" |
@@ -274,8 +292,8 @@ if [ -z "$go" ]; then
 **Critère de la version**
 $criterion
 
-**Écrans à regarder en préprod** (téléphone, clair et sombre)${boxes:-
-- aucun}
+**Écrans à regarder en préprod** (téléphone, clair et sombre)
+${boxes:-- aucun}
 
 - **Go** : ferme cette issue (« Close as completed ») : tag $tag sur ${sha:0:7}, puis migrations et déploiement en prod.
 - **Pas maintenant** : laisse-la ouverte. Une case qui ne va pas : ouvre une issue de correction ; la version attendra.
@@ -286,7 +304,7 @@ $marker
   [[ "${created##*/}" =~ ^[0-9]+$ ]] && ring "${created##*/}" "$tag est prête en préprod, elle attend le go."
   echo "$version is ready in pre-production on ${sha:0:7}: waiting for the owner's go."
   # A go given ahead is taken at once (below), not at the next sweep.
-  grep -qiE '^[[:space:]]*go prod[[:space:]]*:[[:space:]]*donn' <<< "$criterion" || exit 0
+  grep -qiE "$go_ahead_re" <<< "$criterion" || exit 0
   # The issue just created, by the number gh returned: the issues list can lag a few seconds behind
   # a creation, and a lookup there missed it for v0.37, which then waited for the owner (#1387).
   go_number=${created##*/}
@@ -296,10 +314,29 @@ fi
 IFS='|' read -r go_number go_state go_reason go_sha <<< "$go"
 # A go given ahead (owner's decision of 22 Nov 2026 for v0.25 and v0.26): a line « Go prod :
 # donné » in the milestone's description closes the issue as completed once the e2e pass is green.
-if [ "$go_state" = open ] && grep -qiE '^[[:space:]]*go prod[[:space:]]*:[[:space:]]*donn' <<< "$criterion"; then
-  comment as_bot "$go_number" "Go donné d'avance dans la description du milestone (« Go prod : donné ») : tag $tag sur ${go_sha:0:7}."
-  as_owner gh api -X PATCH "repos/$repo/issues/$go_number" -f state=closed -f state_reason=completed >/dev/null
-  go_state=closed go_reason=completed
+# An agent writes that line for a tooling milestone; main may already hold app changes of the next
+# version (v0.63.2 shipped #2283 of v0.64 that way, #2294). The go then waits for the owner, unless
+# the owner gave it for the app too: « Go prod : donné par le propriétaire ».
+if [ "$go_state" = open ] && grep -qiE "$go_ahead_re" <<< "$criterion"; then
+  if grep -qiE "${go_ahead_re}[^[:space:]]*[[:space:]]+par[[:space:]]+le[[:space:]]+propri" <<< "$criterion" ||
+    ! app_changed "$go_sha"; then
+    comment as_bot "$go_number" "Go donné d'avance dans la description du milestone (« Go prod : donné ») : tag $tag sur ${go_sha:0:7}."
+    as_owner gh api -X PATCH "repos/$repo/issues/$go_number" -f state=closed -f state_reason=completed >/dev/null
+    go_state=closed go_reason=completed
+  else
+    # Said once; unreadable comments: at the next sweep.
+    unused_marker="<!-- agents:go-ahead-unused -->"
+    if said=$(comments_of "$go_number") && [[ "$said" != *"$unused_marker"* ]]; then
+      app_prs=$(prs_touching "$go_sha" "$app_re" -)
+      comment as_bot "$go_number" "$mention_owners Go donné d'avance non utilisé : entre $latest et ${go_sha:0:7}, des fichiers de l'app ont changé (\`src/\`, \`supabase/\` ou \`public/\`), ou leur liste est illisible. Rien ne part en prod sans ton accord.
+
+PR concernées :
+${app_prs:-- aucune trouvée : à vérifier dans https://github.com/$repo/compare/$latest...$go_sha}
+
+Pour mettre $tag en prod avec ces changements, ferme cette issue (« Close as completed »).
+$unused_marker"
+    fi
+  fi
 fi
 if [ "$go_state" = open ]; then
   echo "$version waits for the owner's go (#$go_number)."
@@ -312,9 +349,10 @@ fi
 sha=$go_sha
 [ -n "$sha" ] || { echo "::warning::#$go_number has no commit marker: no tag."; exit 0; }
 holds_version "$sha" || exit 0
-# A tag applies the production migrations, then deploys. While the Vercel team is paused (Hobby plan
-# limits, 21 Dec 2026) that deploy fails: the database would be ahead of the site. The go is kept,
-# the first sweep after the pause tags. Production and pre-production share the team, so the pause.
+# A tag applies the production migrations, then deploys. While the Vercel team is paused (spend
+# limit reached, for instance) that deploy fails: the database would be ahead of the site. The go
+# is kept, the first sweep after the pause tags. Production and pre-production share the team, so
+# the pause.
 if curl -sS -i --max-time 20 https://french-track-preprod.vercel.app/ 2>/dev/null |
   grep -c DEPLOYMENT_PAUSED >/dev/null; then
   echo "::warning::$version has its go, but the Vercel team is paused (DEPLOYMENT_PAUSED): no tag until it answers again."
@@ -403,7 +441,7 @@ Pour chaque erreur : ce qui s'est passé, la cause vérifiée, l'action pour ne 
 
 Une action qui change la chaîne ou une règle devient une issue \`p2\`, citée dans le REX, du milestone correctif \`$actions\` (décision du propriétaire du 14 déc. 2026) : la chaîne le traite avant la version suivante. Crée ce milestone s'il n'existe pas (\`gh api repos/$repo/milestones -f title=…\`), avec pour description son critère « It works when… », et sans issues de pilotage (\`milestone-plan\`, \`refactor-check\`, \`break-check\`, \`docs-check\`) : les actions sont petites. Sans action de ce genre, pas de milestone.
 
-Go d'avance : si aucune de ces actions ne touche \`src/\` ni \`supabase/\` (outillage, tests, docs : rien ne change pour les joueurs), ajoute la ligne « Go prod : donné » à la description du milestone. Si une action touche l'app ou la base, pas de go d'avance : l'issue « Go prod » habituelle." || true)
+Go d'avance : si aucune de ces actions ne touche \`src/\`, \`supabase/\` ni \`public/\` (outillage, tests, docs : rien ne change pour les joueurs), ajoute la ligne « Go prod : donné » à la description du milestone, telle quelle (la forme « donné par le propriétaire » est réservée au propriétaire). Si une action touche l'app ou la base, pas de go d'avance : l'issue « Go prod » habituelle." || true)
 if [ -n "$rex" ]; then
   as_owner gh issue edit "${rex##*/}" -R "$repo" --add-label agent:claude >/dev/null || true
 fi

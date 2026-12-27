@@ -44,6 +44,8 @@ function release({
   closedListed,
   behind,
   vercelPaused,
+  shipped,
+  goComments,
 }: {
   runs?: string[];
   e2e?: Pass[];
@@ -68,8 +70,12 @@ function release({
   closedListed?: boolean;
   /** Commits the version's last merged PR is not in (#1719). */
   behind?: string[];
-  /** The Vercel team is over its free limits: every page answers DEPLOYMENT_PAUSED. */
+  /** The Vercel team is paused: every page answers DEPLOYMENT_PAUSED. */
   vercelPaused?: boolean;
+  /** Files changed since the previous tag (#2294): an app page by default; null: unreadable. */
+  shipped?: (string | { filename: string; previous_filename: string })[] | null;
+  /** Comments already on the go issue. */
+  goComments?: string[];
 } = {}) {
   const latest = patch ? "v0.17.0" : "v0.16.0";
   const tag = patch ? "v0.17.1" : "v0.17.0";
@@ -87,6 +93,14 @@ function release({
             body: `ready\n<!-- release-go:${tag} -->\n<!-- release-sha:${go?.sha ?? passed?.sha ?? sha} -->`,
           },
         ];
+  const shippedFiles =
+    shipped === null
+      ? {}
+      : {
+          files: (shipped ?? ["src/app/page.tsx", "ci/agents/lib.sh"]).map((file) =>
+            typeof file === "string" ? { filename: file } : file,
+          ),
+        };
   const dir = mkdtempSync(join(tmpdir(), "agents-release-"));
   const api: Record<string, unknown> = {
     "repos/owner/repo/tags?per_page=100": [{ name: latest }],
@@ -161,10 +175,12 @@ function release({
       title: t,
     })),
     [`repos/owner/repo/compare/${latest}...0ld5ha0000000000`]: {
+      ...shippedFiles,
       commits: [{ commit: { message: "feat: add a screen (#41)" } }],
     },
     // No commit when the previous version is tagged on this very commit (#1223).
     [`repos/owner/repo/compare/${latest}...${sha}`]: {
+      ...shippedFiles,
       commits: sameCommit
         ? []
         : [
@@ -192,6 +208,7 @@ function release({
       description: description ?? "It works when the league is themed.",
     },
     "repos/owner/repo/issues?state=all&labels=release-go&per_page=100": goes,
+    "repos/owner/repo/issues/90/comments": (goComments ?? []).map((body) => ({ body })),
     [`repos/owner/repo/commits/${latest}`]: {
       commit: { committer: { date: "2026-11-10T08:00:00Z" } },
     },
@@ -396,10 +413,53 @@ it("tags the first green pass of the version, not a later one still running (#96
   expect(out).toContain("Tagging v0.17.0 on 0ld5ha0");
 });
 
+/** A tooling milestone with a go given ahead (#1635), its go issue still open. */
+const advanceGo = {
+  patch: true,
+  go: { state: "open" as const },
+  description: "It works when the chain is fixed.\nGo prod : donné",
+};
+
 it("takes a go given ahead in the milestone's description and tags at once", () => {
+  const out = release({ ...advanceGo, shipped: ["ci/agents/lib.sh", "docs/SETUP.md"] });
+  expect(out).toContain("issues/90 -f state=closed -f state_reason=completed");
+  expect(out).toContain("Tagging v0.17.1 on abcdef1 (go in #90)");
+});
+
+it("does not use a go given ahead when a PR of the next version is already merged (#2294)", () => {
+  const out = release(advanceGo);
+  expect(out).toContain("Go donné d'avance non utilisé");
+  expect(out).toContain("- #41 feat: add a screen");
+  expect(out).not.toContain("- #42 ");
+  expect(out).toContain("waits for the owner's go (#90)");
+  expect(out).not.toContain("state_reason=completed");
+  expect(out).not.toContain("Tagging");
+  expect(out).not.toContain("refs/tags/");
+});
+
+it.each([
+  ["a migration", ["supabase/migrations/20261223140000_x.sql"]],
+  ["a public file", ["public/icon.svg"]],
+  ["a file moved out of src/", [{ filename: "docs/a.md", previous_filename: "src/a.md" }]],
+  ["a list GitHub cuts at 300 files", Array.from({ length: 300 }, (_, i) => `docs/${i}.md`)],
+  ["an unreadable list", null],
+])("does not use a go given ahead with %s (#2294)", (_, shipped) => {
+  const out = release({ ...advanceGo, shipped });
+  expect(out).toContain("Go donné d'avance non utilisé");
+  expect(out).not.toContain("Tagging");
+});
+
+it("says only once why the go given ahead is not used (#2294)", () => {
+  const out = release({ ...advanceGo, goComments: ["Pourquoi\n<!-- agents:go-ahead-unused -->"] });
+  expect(out).not.toContain("Go donné d'avance non utilisé");
+  expect(out).toContain("waits for the owner's go (#90)");
+  expect(out).not.toContain("Tagging");
+});
+
+it("takes the owner's own go given ahead, even when the app changed (#2294)", () => {
   const out = release({
     go: { state: "open" },
-    description: "It works when the league is themed.\nGo prod : donné",
+    description: "It works when the league is themed.\nGo prod : donné par le propriétaire",
   });
   expect(out).toContain("issues/90 -f state=closed -f state_reason=completed");
   expect(out).toContain("Tagging v0.17.0 on abcdef1 (go in #90)");
@@ -490,10 +550,11 @@ it("asks the REX to put its chain and rule actions in the patch milestone vX.Y.1
   expect(out).not.toContain("issue sans milestone");
 });
 
-it("gives the go ahead in the REX milestone only when no action touches src/ nor supabase/ (#1635)", () => {
+it("gives the go ahead in the REX milestone only when no action touches the app (#1635, #2294)", () => {
   const out = release();
   expect(out).toContain("« Go prod : donné »");
-  expect(out).toMatch(/aucune de ces actions ne touche `src\/` ni `supabase\/`/);
+  expect(out).toMatch(/aucune de ces actions ne touche `src\/`, `supabase\/` ni `public\/`/);
+  expect(out).toContain("réservée au propriétaire");
 });
 
 it("asks a short REX of an actions milestone, with a new one only for its own changes or a blocker (#1688)", () => {

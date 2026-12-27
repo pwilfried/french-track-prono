@@ -18,8 +18,10 @@ where created_by in (select id from auth.users
 -- Test accounts (e-mails e2e-…@example.test, or moved-e2e-… after an e-mail change): their
 -- profile, leagues, Manager leagues (« Sprinteurs <n> »…), predictions and points go with them
 -- (on delete cascade), so they leave every ranking too.
+-- The player of a speed measurement in progress stays (#2528): it lasts up to 4 hours.
 delete from auth.users
-where email like 'e2e-%@example.test' or email like 'moved-e2e-%@example.test';
+where (email like 'e2e-%@example.test' or email like 'moved-e2e-%@example.test')
+  and not (email like 'e2e-perf-%' and created_at > now() - interval '5 hours');
 
 -- « E2E … » leagues, should one outlive its owner's account.
 delete from leagues where name like 'E2E %' or name = 'Ligue E2E';
