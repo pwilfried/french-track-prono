@@ -11,7 +11,7 @@ import {
 import type { MarkUnit } from "./discipline";
 import type { MarkRange } from "./mark-range";
 import type { EventGender } from "./event";
-import { isValidOfficialPodium } from "./official-result";
+import { sheetPodiumState } from "./official-result";
 import { matchResults, parseResultsTable, type ResultRow } from "./result-import";
 import { levenshtein, MAX_DISTANCE, nameKey } from "./start-list-import";
 
@@ -108,7 +108,24 @@ export type EveningProblem =
   | "ATHLETE_UNKNOWN"
   | "MARK_OUT_OF_RANGE"
   | "RESULT_INVALID"
+  | "PODIUM_INCOMPLETE"
+  | "NOBODY_RANKED"
   | "NO_RESULT";
+
+/** What the admin checked in the document and sends anyway. */
+export type EveningConfirmations = { outOfRange?: boolean; incomplete?: boolean };
+
+/** The problems that still hold an event back once the admin confirmed what can be. */
+export function blockingProblems(
+  problems: EveningProblem[],
+  confirmed: EveningConfirmations,
+): EveningProblem[] {
+  return problems.filter(
+    (p) =>
+      !(p === "MARK_OUT_OF_RANGE" && confirmed.outOfRange) &&
+      !(p === "PODIUM_INCOMPLETE" && confirmed.incomplete),
+  );
+}
 
 /** What the admin chose where the app only proposes: nothing is settled without it (#2300). */
 export type EveningChoices = {
@@ -153,12 +170,21 @@ function problemsOf(
   if (lines.length === 0) return { problems: ["NO_RESULT"], podium: [] };
   const tidy = tidyPerformances(lines, event.unit);
   const podium = podiumFromPerformances(tidy);
-  if (unmatched.some((r) => r.status === "ok" && r.place !== null && r.place <= 3)) {
+  if (performanceProblem(tidy, event.unit)) return { problems: ["RESULT_INVALID"], podium };
+  const unknown = unmatched.filter((r) => r.status === "ok");
+  const state = sheetPodiumState(tidy);
+  if (unknown.some((r) => r.place !== null && r.place <= 3)) {
+    // The podium is judged once the admin has said who it is.
     problems.push("ATHLETE_UNKNOWN");
-  }
-  if (performanceProblem(tidy, event.unit) || !isValidOfficialPodium(podium)) {
+  } else if (state === "invalid" || (state !== "complete" && unknown.length > 0)) {
+    // A finisher the start list does not know, while a place of the podium is empty: a gap.
     problems.push("RESULT_INVALID");
-  } else if (outOfRangeMarks(tidy, event.unit, event.range).length > 0) {
+  } else if (state === "nobody") {
+    problems.push("NOBODY_RANKED");
+  } else if (state === "incomplete") {
+    problems.push("PODIUM_INCOMPLETE");
+  }
+  if (outOfRangeMarks(tidy, event.unit, event.range).length > 0) {
     problems.push("MARK_OUT_OF_RANGE");
   }
   return { problems, podium };

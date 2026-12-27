@@ -57,7 +57,7 @@ function linesOf(data: FormData): Performance[] {
 
 /** The sheet's answer: an error, or the check before sending (#1303). */
 export type SheetActionState = AdminActionState & {
-  preview?: { podium: PodiumLine[]; summary: SheetSummary | null };
+  preview?: { podium: PodiumLine[]; emptyRanks: number[]; summary: SheetSummary | null };
 };
 
 /**
@@ -87,8 +87,10 @@ export async function savePerformancesAction(
       confirmOutOfRange: data.get("confirmOutOfRange") === "on",
     };
     if (formText(data, "intent") !== "send") {
-      const { podium, summary } = await previewResultSheet(sheetPorts(client)).execute(sheet);
-      return { preview: { podium, summary } };
+      const { podium, emptyRanks, summary } = await previewResultSheet(sheetPorts(client)).execute(
+        sheet,
+      );
+      return { preview: { podium, emptyRanks, summary } };
     }
     await saveResultSheet(sheetPorts(client)).execute(sheet);
   } catch (error) {

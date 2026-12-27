@@ -1,8 +1,10 @@
 import { eventPhase } from "@/domain/countdown";
 import {
+  blockingProblems,
   matchEvening,
   splitEveningDocument,
   type EveningChoices,
+  type EveningConfirmations,
   type EveningEvent,
   type EveningItem,
   type EveningSkipped,
@@ -152,7 +154,8 @@ export function previewEvening(ports: Ports) {
 /**
  * Sends the result of one event of the evening. Everything is checked again from the text: the
  * event is matched anew, the pronos must be closed, the sheet must be ready, and a result already
- * stored that differs is replaced only with `correct`. One event at a time, so a failure keeps the others.
+ * stored that differs is replaced only with `correct`; a mark out
+ * of range or an incomplete podium passes only once confirmed (#2382). One event at a time, so a failure keeps the others.
  */
 export function sendEveningEvent(ports: Ports & Parameters<typeof saveResultSheet>[0]) {
   return {
@@ -163,7 +166,7 @@ export function sendEveningEvent(ports: Ports & Parameters<typeof saveResultShee
       text: string;
       choices?: EveningChoices;
       correct: boolean;
-      confirmOutOfRange?: boolean;
+      confirmed?: EveningConfirmations;
     }): Promise<void> {
       const preview = await previewEvening(ports).execute({
         competitionSlug: input.competitionSlug,
@@ -173,10 +176,8 @@ export function sendEveningEvent(ports: Ports & Parameters<typeof saveResultShee
       const item = preview.items[input.block];
       if (!item?.event) throw new UseCaseError("EVENT_NOT_FOUND");
       if (item.open) throw new UseCaseError("EVENING_EVENT_OPEN");
-      const blocking = item.problems.filter(
-        (p) => !(p === "MARK_OUT_OF_RANGE" && input.confirmOutOfRange),
-      );
-      if (blocking.length > 0) throw new UseCaseError("EVENING_EVENT_NOT_READY");
+      if (blockingProblems(item.problems, input.confirmed ?? {}).length > 0)
+        throw new UseCaseError("EVENING_EVENT_NOT_READY");
       if (item.stored === "same") return;
       if (item.stored === "different" && !input.correct) {
         throw new UseCaseError("EVENING_RESULT_KEPT");
@@ -188,7 +189,7 @@ export function sendEveningEvent(ports: Ports & Parameters<typeof saveResultShee
         unit: item.event.unit,
         ...(item.event.range ? { range: item.event.range } : {}),
         lines: item.lines,
-        confirmOutOfRange: input.confirmOutOfRange ?? false,
+        confirmOutOfRange: input.confirmed?.outOfRange ?? false,
       });
     },
   };

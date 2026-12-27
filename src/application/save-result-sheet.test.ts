@@ -201,6 +201,14 @@ const ok = (athleteId: string, place: number | null, mark: string | null = null)
   records: [],
 });
 
+const dnf = (athleteId: string): Performance => ({
+  athleteId,
+  status: "dnf",
+  place: null,
+  mark: null,
+  records: [],
+});
+
 const save = (ports: ReturnType<typeof world>["admin"], lines: Performance[], final = true) =>
   saveResultSheet(ports).execute({
     eventId: EVENT,
@@ -321,10 +329,36 @@ describe("saveResultSheet", () => {
     expect(w.calls).toEqual(["sheet", "manager"]);
   });
 
-  it("refuses a sheet without a full podium and saves nothing", async () => {
+  it("scores the places taken when one or two athletes are ranked (#2382)", async () => {
+    // Given a final predicted right by Zoé
+    const w = world({ predictions: [pick("zoe", "a1", "a2", "a3")] });
+
+    // When the admin sends two ranked athletes, then corrects the sheet to one
+    await save(w.admin, [ok("a1", 1), ok("a2", 2), dnf("a3")]);
+    expect(w.eventPoints("zoe")).toBe(6);
+    await save(w.admin, [ok("a1", 1), dnf("a2"), dnf("a3")]);
+
+    // Then the empty places earn nothing
+    expect(w.eventPoints("zoe")).toBe(3);
+  });
+
+  it("refuses a sheet with nobody ranked and saves nothing: a final is cancelled instead (#2382)", async () => {
     const w = world();
 
-    expect(await codeOf(save(w.admin, [ok("a1", 1), ok("a2", 2)]))).toBe("RESULT_INVALID");
+    expect(await codeOf(save(w.admin, [dnf("a1"), dnf("a2")]))).toBe("RESULT_NOBODY_RANKED");
+    expect(await codeOf(save(w.admin, []))).toBe("RESULT_NOBODY_RANKED");
+    // A heat is not cancelled.
+    expect(await codeOf(save(w.admin, [dnf("a1")], false))).toBe("RESULT_INVALID");
+    expect(w.calls).toEqual([]);
+  });
+
+  it("refuses a podium with a gap and saves nothing", async () => {
+    const w = world();
+
+    expect(await codeOf(save(w.admin, [ok("a1", 1), ok("a3", 3)]))).toBe("RESULT_INVALID");
+    expect(await codeOf(save(w.admin, [ok("a1", 1), ok("a2", 2), ok("a4", 4)]))).toBe(
+      "RESULT_INVALID",
+    );
     expect(await codeOf(save(w.admin, [ok("a1", 1), ok("a2", 2), ok("a3", 2), ok("a4", 3)]))).toBe(
       "RESULT_INVALID",
     );
@@ -395,7 +429,7 @@ describe("saveResultSheet", () => {
     // Any finishers in order, with or without a mark, and any lineups among the start list.
     const sheet = fc
       .tuple(
-        fc.shuffledSubarray(START_LIST, { minLength: 3, maxLength: 6 }),
+        fc.shuffledSubarray(START_LIST, { minLength: 1, maxLength: 6 }),
         fc.array(fc.integer({ min: 0, max: 150 }), { minLength: 6, maxLength: 6 }),
       )
       .map(([order, tenths]) =>
@@ -487,12 +521,26 @@ describe("previewResultSheet", () => {
         }),
       );
 
-    expect(await check([ok("a1", 1), ok("a2", 2)])).toBe("RESULT_INVALID");
+    expect(await check([ok("a1", 1), ok("a3", 3)])).toBe("RESULT_INVALID");
+    expect(await check([dnf("a1")])).toBe("RESULT_NOBODY_RANKED");
     expect(await check([...podium, ok("a4", null)])).toBe("PERFORMANCE_MARK_MISSING");
     const typo = [ok("a1", 1, "2.10"), ok("a2", 2, "11.00"), ok("a3", 3, "11.10")];
     expect(await check(typo)).toBe("MARK_OUT_OF_RANGE_CONFIRM");
     expect(await check(typo, true)).toBe("no error");
     expect(w.calls).toEqual([]);
+  });
+
+  it("names the empty places of an incomplete podium, with nobody on a perfect podium (#2382)", async () => {
+    const w = world({ predictions: [pick("zoe", "a1", "a2", "a3")] });
+    const check = (lines: Performance[], final = true) =>
+      previewResultSheet(w.admin).execute({ ...sheet, final, lines });
+
+    expect(await check(podium)).toMatchObject({ emptyRanks: [], summary: { perfect: 1 } });
+    expect(await check([ok("a1", 1), ok("a2", 2)])).toMatchObject({
+      emptyRanks: [3],
+      summary: { scored: 1, perfect: 0 },
+    });
+    expect(await check([ok("a1", 1)], false)).toMatchObject({ emptyRanks: [2, 3] });
   });
 
   it("previews any sheet with the points the sending stores", async () => {

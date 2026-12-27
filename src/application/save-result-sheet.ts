@@ -1,6 +1,6 @@
 import { parseMark, type MarkUnit } from "@/domain/discipline";
 import type { MarkRange } from "@/domain/mark-range";
-import { isValidOfficialPodium } from "@/domain/official-result";
+import { emptyPodiumRanks, sheetPodiumState } from "@/domain/official-result";
 import {
   outOfRangeMarks,
   performanceProblem,
@@ -119,9 +119,10 @@ function checkedLines(input: SheetInput): Performance[] {
   if (!input.confirmOutOfRange && outOfRangeMarks(lines, input.unit, input.range).length > 0) {
     throw new UseCaseError("MARK_OUT_OF_RANGE_CONFIRM");
   }
-  if (!isValidOfficialPodium(podiumFromPerformances(lines))) {
-    throw new UseCaseError("RESULT_INVALID");
-  }
+  const podium = sheetPodiumState(lines);
+  // Only a final can be cancelled instead (#2302).
+  if (podium === "nobody" && input.final) throw new UseCaseError("RESULT_NOBODY_RANKED");
+  if (podium === "nobody" || podium === "invalid") throw new UseCaseError("RESULT_INVALID");
   return lines;
 }
 
@@ -141,6 +142,8 @@ export function sheetSummary(lines: ScoreLine[], frenchTrack: number | null): Sh
 /** The check before sending: the podium, and on a final the points it would give. */
 export type SheetPreview = {
   podium: PodiumLine[];
+  /** The places nobody took, one or two athletes only being ranked (#2382): a warning. */
+  emptyRanks: number[];
   /** Null on a heat: no prediction points. */
   predictions: ScoreLine[] | null;
   summary: SheetSummary | null;
@@ -156,7 +159,8 @@ export function previewResultSheet(ports: Pick<Ports, "points" | "frenchTrack">)
     async execute(input: SheetInput): Promise<SheetPreview> {
       const lines = checkedLines(input);
       const podium = podiumFromPerformances(lines);
-      if (!input.final) return { podium, predictions: null, summary: null };
+      const emptyRanks = emptyPodiumRanks(podium);
+      if (!input.final) return { podium, emptyRanks, predictions: null, summary: null };
       const event = await ports.points.loadEvent(input.eventId);
       if (!event) throw new UseCaseError("EVENT_NOT_FOUND");
       const results = podium.map(({ athleteId, rank, mark }) => {
@@ -167,6 +171,7 @@ export function previewResultSheet(ports: Pick<Ports, "points" | "frenchTrack">)
       const scored = scoreEvent({ ...event, results }, challenge?.podium ?? null);
       return {
         podium,
+        emptyRanks,
         predictions: scored.lines,
         summary: sheetSummary(scored.lines, scored.frenchTrack),
       };

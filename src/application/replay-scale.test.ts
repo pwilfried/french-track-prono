@@ -219,8 +219,8 @@ describe("replayScale", () => {
     expect(w.loaded).toEqual(["e2"]);
   });
 
-  it("goes back to the competition before when the last one has no complete final", async () => {
-    // given a last competition with the result of a heat and half a podium
+  it("goes back to the competition before when the last one has no final to score", async () => {
+    // given a last competition with the result of a heat and a podium with a gap
     const w = world([
       {
         slug: "heats-only",
@@ -228,7 +228,7 @@ describe("replayScale", () => {
         endsOn: "2027-02-27",
         program: {
           heat: { final: false, predictions: [picks("zoe: a1 a2 a3")] },
-          half: { results: PODIUM.slice(0, 2), predictions: [picks("zoe: a1 a2 a3")] },
+          gap: { results: [PODIUM[0]!, PODIUM[2]!], predictions: [picks("zoe: a1 a2 a3")] },
         },
       },
       indoor({ f1: { predictions: [picks("zoe: a1 a2 a3")] } }),
@@ -238,6 +238,18 @@ describe("replayScale", () => {
 
     expect(replay).toMatchObject({ competition: { slug: "indoor" }, predictions: 1 });
     expect(w.loaded).not.toContain("heat");
+  });
+
+  it("replays a final with two ranked athletes (#2382)", async () => {
+    // given half a podium, scored without the perfect podium bonus
+    const w = world([
+      indoor({ f1: { results: PODIUM.slice(0, 2), predictions: [picks("zoe: a1 a2 a3")] } }),
+    ]);
+
+    const replay = await w.run({ exact_slot: 5 });
+
+    // then the final counts: 2 × 5 instead of 2 × 3
+    expect(replay).toMatchObject({ competition: { slug: "indoor" }, predictions: 1, changed: 1 });
   });
 
   it("leaves blocked and excluded players out of the top 10, as the ranking does", async () => {

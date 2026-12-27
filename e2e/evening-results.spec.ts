@@ -100,4 +100,20 @@ Men's 100m Heats
   await changed.getByLabel("Corriger le résultat déjà envoyé").check();
   await changed.getByRole("button", { name: "Envoyer", exact: true }).click();
   await expect(changed.getByText("Envoyé", { exact: true })).toBeVisible();
+
+  // #2382: two ranked athletes only are sent once the admin confirms the incomplete podium.
+  await page.getByLabel("Ou colle les résultats").fill(`Men's 100m Final
+1 Alex Exemple ${tag} FRA 9.85
+2 Ben Teste ${tag} FRA 9.90
+Carl Essaye ${tag} FRA DNF`);
+  await page.getByRole("button", { name: "Lire la soirée" }).click();
+  await expect(changed.getByText("Podium incomplet")).toBeVisible();
+  await changed.getByLabel("Corriger le résultat déjà envoyé").check();
+  await expect(changed.getByRole("button", { name: "Envoyer", exact: true })).toBeHidden();
+  await changed.getByLabel(/personne d'autre n'est classé/).check();
+  await changed.getByRole("button", { name: "Envoyer", exact: true }).click();
+  await expect(changed.getByText("Envoyé", { exact: true })).toBeVisible();
+  await expect
+    .poll(() => sql(`select count(*) from results where event_id = '${event}'`))
+    .toBe("2");
 });

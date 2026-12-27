@@ -724,6 +724,19 @@ programme, « à saisir »). Un code qui cherche une finale ouverte passe par `i
 - **Manager** : les points sont recalculés aussitôt. Un titulaire sans marque compte comme forfait
   (M18) ; une marque de ses séries compte toujours (M10).
 
+### Podium incomplet (#2382)
+
+Une finale où un ou deux athlètes seulement sont classés compte (décision de Prince du
+24 déc. 2026) : les places attribuées rapportent leurs points, la place vide ne rapporte rien,
+personne n'a le bonus du podium parfait. Aucun classé : l'épreuve s'annule. `sheetPodiumState`
+(`src/domain/official-result.ts`) juge la feuille, saisie ou collée avec toute la soirée :
+
+- **Incomplet** : l'admin voit « Podium incomplet » avant l'envoi ; dans le collage d'une soirée, il
+  le confirme, et le serveur refuse l'envoi sans cette confirmation.
+- **Refusé** : une place sautée (1 et 3 sans 2 ; 1, 2 et 4), ou un athlète arrivé sans place alors
+  que le podium n'est pas plein (place oubliée). Une place sautée par des ex aequo n'est pas vide.
+- **Joueurs** : la marche vide dit « Personne », avec la phrase qui l'explique.
+
 ### Premiers pas et soirées (v0.64)
 
 - **Course d'essai** (#2101) : sur l'accueil du visiteur, un 100 m de cinq couloirs joué sur le
@@ -1743,6 +1756,10 @@ Le schéma et le seed ont été exécutés sur Supabase local et sont couverts p
 | S11 | Ex æquo à la 3e place : le prono place l'un ou l'autre des deux en 3e | 3 points de place pour les deux cas : les ex æquo partagent la place (décision du 07/11/2026, #112) |
 | S12 | Enregistrer deux fois le même calcul | mêmes points, aucune ligne en double |
 | S13 | Calculer une épreuve sans résultat saisi | erreur explicite |
+| S23 | Un seul classé, A (#2382) : A, B, C ; B, C, A | 3 ; 1 |
+| S24 | Deux classés, A et B : A, B, C ; A, C, B ; B, A, C | 6 (sans bonus podium parfait) ; 4 ; 2 |
+| S25 | Deux premiers ex aequo, A et B, pas de 3e : A, B, C ; B, C, A | 4 ; 4 |
+| S26 | Deux classés, cotes A 2 et B 3, perfs 10.81 et 10.95, flair : A, B, C ou A, B, autre athlète | 30 (3 + 3, cotes 6 + 9, perfs 5 + 2, flair 2) |
 
 **Barème d'une compétition (#1309, `src/domain/scale.ts`, tests Vitest ; `competition_scale()`, pgTAP).**
 
@@ -1798,6 +1815,7 @@ J4 et J5, le cas des cotes ci-dessus (A 2, B 3, C 1,5, autre 8 ; X non proposé 
 | J20 | Outsider ×1,5 sur le cas J5 ; Cocorico ×1,5 sur A, C, B avec A français | 44 ; 7 (6,5 arrondi) |
 | J21 | Sabotage 25 %, Miroir + 8, Chrono + 20 pour une compétition, valeurs de départ pour celle d'avant | chaque épreuve compte les valeurs de sa compétition |
 | J22 | Marge du 100 m à 0,20 s pour une compétition, 0,10 s pour celle d'avant ; Chrono à 0,20 s du vainqueur | + 15 ; rien |
+| J23 | Deux classés, A et B (#2382) : A, B, C avec Double, Tout ou rien, Filet, Outsider ; A, C, B avec Filet | 12 ; 0 ; 6 ; 6 ; 6 |
 
 **Points Manager (v0.15, tests Vitest).** Tables World Athletics, édition 2025
 (`src/domain/world-athletics-points.ts`, #428) ; bonus (`src/domain/manager-bonus.ts`, #430) et

@@ -1,9 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 
 import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
+import { IncompletePodium } from "@/components/admin/incomplete-podium";
+import { blockingProblems, type EveningConfirmations } from "@/domain/evening-results";
 
 import { readEveningAction, sendEveningEventAction, type EveningView } from "./actions";
 
@@ -48,7 +51,7 @@ export function EveningForm({ competition }: { competition: string }) {
   const [error, setError] = useState<ErrorCode | null>(null);
   const [states, setStates] = useState<Record<number, State>>({});
   const [correct, setCorrect] = useState<Record<number, boolean>>({});
-  const [confirm, setConfirm] = useState<Record<number, boolean>>({});
+  const [confirm, setConfirm] = useState<Record<number, EveningConfirmations>>({});
   const [choices, setChoices] = useState<Choices>({ event: {}, athlete: {} });
   const [opened, setOpened] = useState<number | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -56,16 +59,18 @@ export function EveningForm({ competition }: { competition: string }) {
   const [sendingAll, startSendAll] = useTransition();
 
   const sendable = (i: Item) => {
-    const blocking = i.problems.filter((p) => !(p === "MARK_OUT_OF_RANGE" && confirm[i.block]));
     return (
       i.slug !== null &&
       !i.open &&
-      blocking.length === 0 &&
+      blockingProblems(i.problems, confirm[i.block] ?? {}).length === 0 &&
       states[i.block] !== "sent" &&
       (i.stored !== "different" || correct[i.block]) &&
       i.stored !== "same"
     );
   };
+
+  const confirmOne = (block: number, change: EveningConfirmations) =>
+    setConfirm((c) => ({ ...c, [block]: { ...c[block], ...change } }));
 
   function read(data: FormData, next: Choices, keepStates: boolean) {
     data.set("competition", competition);
@@ -107,7 +112,8 @@ export function EveningForm({ competition }: { competition: string }) {
     data.set("text", view.text);
     data.set("choices", JSON.stringify(choices));
     if (correct[block]) data.set("correct", "on");
-    if (confirm[block]) data.set("confirmOutOfRange", "on");
+    if (confirm[block]?.outOfRange) data.set("confirmOutOfRange", "on");
+    if (confirm[block]?.incomplete) data.set("confirmIncomplete", "on");
     const outcome = await sendEveningEventAction(data);
     setStates((s) => ({ ...s, [block]: "error" in outcome ? { error: outcome.error } : "sent" }));
   }
@@ -256,10 +262,12 @@ export function EveningForm({ competition }: { competition: string }) {
                   {i.open && <p className="text-sm font-bold">{t.open}</p>}
                   {i.unmatched > 0 && <p className="text-sm">{t.unmatched(i.unmatched)}</p>}
                   {i.problems
+                    // The incomplete podium has its own warning, below.
+                    .filter((p) => p !== "PODIUM_INCOMPLETE")
                     .filter((p) => !(p === "ATHLETE_UNKNOWN" && i.suggestions.length > 0))
                     .map((p) => (
                       <p key={p} className="text-sm font-bold">
-                        {t.problem[p as keyof typeof t.problem]}
+                        {t.problem[p]}
                       </p>
                     ))}
                   {i.problems.includes("ATHLETE_UNKNOWN") &&
@@ -292,16 +300,32 @@ export function EveningForm({ competition }: { competition: string }) {
                         </select>
                       </label>
                     ))}
+                  {i.problems.includes("NOBODY_RANKED") && i.stored === "none" && (
+                    <Link href={`/admin/${i.slug}#resultat`} className={ghost}>
+                      {messages.incompletePodium.cancel}
+                    </Link>
+                  )}
+                  {i.problems.includes("PODIUM_INCOMPLETE") && (
+                    <>
+                      <IncompletePodium taken={i.podium.map((p) => p.rank)} empty={i.emptyRanks} />
+                      <label className="flex min-h-11 items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={confirm[i.block]?.incomplete ?? false}
+                          onChange={(e) => confirmOne(i.block, { incomplete: e.target.checked })}
+                        />
+                        {messages.incompletePodium.confirm}
+                      </label>
+                    </>
+                  )}
                   {i.problems.includes("MARK_OUT_OF_RANGE") && (
                     <div className="flex flex-col gap-1 rounded-xl bg-muted p-2">
                       <p className="text-sm font-bold">{t.markCard}</p>
                       <label className="flex min-h-11 items-center gap-2 text-sm">
                         <input
                           type="checkbox"
-                          checked={confirm[i.block] ?? false}
-                          onChange={(e) =>
-                            setConfirm((c) => ({ ...c, [i.block]: e.target.checked }))
-                          }
+                          checked={confirm[i.block]?.outOfRange ?? false}
+                          onChange={(e) => confirmOne(i.block, { outOfRange: e.target.checked })}
                         />
                         {t.confirmMark}
                       </label>

@@ -45,6 +45,16 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
   await passSecondFactor(page);
 
   await page.goto(`/admin/${slug}/performances`);
+
+  // #2382: nobody ranked is refused, and leads to the cancellation of the event.
+  const card = (name: string) => page.getByRole("listitem", { name, exact: true });
+  for (const { name } of athletes) await card(name).getByLabel("Statut").selectOption("dnf");
+  await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Personne n'est classé" })).toBeVisible();
+  await page.getByRole("link", { name: "Annuler l'épreuve" }).click();
+  await expect(page.getByRole("button", { name: "L'épreuve n'a pas eu lieu" })).toBeVisible();
+  await page.goto(`/admin/${slug}/performances`);
+
   await page.getByText("Coller les résultats").click();
   const [a, b, c, d] = athletes.map((x) => x.pasted) as [string, string, string, string];
   await page
@@ -67,7 +77,6 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
   await expect(page.getByText(`Someone ELSE${tag} (USA)`)).toBeVisible();
 
   // The sheet is pre-filled, nothing is saved yet.
-  const card = (name: string) => page.getByRole("listitem", { name, exact: true });
   await expect(card(athletes[0]!.name).getByLabel("Place")).toHaveValue("1");
   await expect(card(athletes[0]!.name).getByLabel("Marque", { exact: true })).toHaveValue("10.92");
   await expect(card(athletes[0]!.name).getByLabel("Record perso")).toBeChecked();
@@ -95,6 +104,35 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
     sql(`select sum(points) > 0 from score_events where user_id = '${adminId}'
          and event_id = '${event}' and source = 'prediction'`),
   ).toBe("t");
+
+  // #2382: nobody ranked is refused; a result once stored is corrected, not cancelled.
+  await page.goto(`/admin/${slug}/performances`);
+  for (const { name } of athletes) await card(name).getByLabel("Statut").selectOption("dnf");
+  await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Personne n'est classé" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Annuler l'épreuve" })).toBeHidden();
+
+  // Two ranked athletes: a warning, then the places taken count.
+  for (const [n, name] of [athletes[0]!.name, athletes[1]!.name].entries()) {
+    await card(name).getByLabel("Statut").selectOption("ok");
+    await card(name)
+      .getByLabel("Place")
+      .fill(String(n + 1));
+  }
+  await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+  const review = page.getByRole("dialog", { name: "Vérifie avant d'envoyer" });
+  await expect(review.getByText("Podium incomplet")).toBeVisible();
+  await expect(review.getByRole("listitem").filter({ hasText: "Personne" })).toBeVisible();
+  await review.getByRole("button", { name: "Envoyer" }).click();
+  await page.waitForURL(new RegExp(`/admin/${slug}\\?enregistre=1$`));
+  await expect(page.getByText("Points calculés pour 1 joueur.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Recalculer/ })).toBeVisible();
+
+  // The player reads why the 3rd place earns nothing.
+  await page.goto(`/epreuves/${slug}`);
+  await expect(
+    page.getByText("Deux athlètes classées seulement : la 3e place ne rapporte rien."),
+  ).toBeVisible();
 
   sql(`delete from competitions where id = '${competition}'`);
   sql(`delete from athletes where slug like 'e2e-paste-_-${tag}'`);

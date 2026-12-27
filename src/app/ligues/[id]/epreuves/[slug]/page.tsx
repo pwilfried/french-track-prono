@@ -113,7 +113,7 @@ async function LeagueEventResultPage({
           </span>
         }
       />
-      {hasResult && <OfficialPodium results={event.results} />}
+      {hasResult && <OfficialPodium results={event.results} gender={event.gender} />}
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
         <SuspensionBanner />
         {!hasResult && (

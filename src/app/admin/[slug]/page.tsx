@@ -22,7 +22,7 @@ import { countdown, eventPhase, splitDuration } from "@/domain/countdown";
 import type { EventDetail } from "@/domain/event";
 import { CountryFlag } from "@/components/athletes/country-flag";
 import { MedalDot } from "@/components/game/medal-dot";
-import { missingPodiumRanks } from "@/domain/official-result";
+import { isValidOfficialPodium } from "@/domain/official-result";
 import {
   createSupabaseEventCancellationRepository,
   createSupabaseEventPredictionCounter,
@@ -256,7 +256,8 @@ export default async function AdminEventPage({
   const final = event.round === "final";
   const hasResult = event.results.length > 0;
   const scored = scores.length > 0;
-  const missing = missingPodiumRanks(event.results);
+  // One or two ranked athletes count (#2382); a gap in the places does not.
+  const scorable = isValidOfficialPodium(event.results);
   const cancellation = event.cancellation ?? null;
   const [[odds, challenge], effects] = await Promise.all([
     final ? finalSteps(event, client) : [null, null],
@@ -521,9 +522,9 @@ export default async function AdminEventPage({
                 </p>
                 {scored ? (
                   <ScoreTable lines={scores} title={messages.admin.detail} />
-                ) : missing.length > 0 ? (
+                ) : !scorable ? (
                   <p role="alert" className="rounded-card bg-muted p-4 text-sm font-semibold">
-                    {messages.admin.missingRanks(missing)}
+                    {messages.errors.RESULT_INCOMPLETE}
                   </p>
                 ) : (
                   final && (
@@ -535,7 +536,7 @@ export default async function AdminEventPage({
                 {!final ? (
                   <PromoteForm eventId={event.id} slug={slug} />
                 ) : (
-                  missing.length === 0 && <ComputeForm slug={slug} />
+                  scorable && <ComputeForm slug={slug} />
                 )}
                 <Link
                   href={`/admin/${slug}/performances`}

@@ -64,6 +64,17 @@ export const Empty: Story = {
   args: { results: [] },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByText(/pas encore connu/)).toBeInTheDocument();
+    await expect(within(canvasElement).queryByText("Personne")).toBeNull();
+  },
+};
+
+/** Two athletes ranked only (#2382): the 3rd step says nobody took it. */
+export const TwoRanked: Story = {
+  args: {
+    results: [line("Richardson", 1, "10.78", "USA"), line("Alfred", 2, "10.85", "LCA")],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getAllByText("Personne")).toHaveLength(1);
   },
 };
 
