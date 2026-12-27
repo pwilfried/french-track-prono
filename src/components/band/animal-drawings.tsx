@@ -19,6 +19,8 @@ export type AnimalDrawing = {
   /** The head itself. */
   fur: string;
   head: ReactNode;
+  /** Marks on the body, on the 120 × 150 grid of the player figure (#2580). */
+  coat?: ReactNode;
 };
 
 function Eyes({ y = 36, gap = 6 }: { y?: number; gap?: number }) {
@@ -64,6 +66,24 @@ export const ANIMAL_DRAWINGS: Record<Animal, AnimalDrawing> = {
   guepard: {
     disc: "#084595",
     fur: "#F2B33D",
+    // The same spots on both flanks.
+    coat: [
+      [20, 104, 2],
+      [27, 97, 1.6],
+      [17, 114, 1.7],
+      [24, 113, 2],
+      [15, 126, 2],
+      [22, 124, 1.6],
+      [18, 136, 1.8],
+      [25, 135, 1.7],
+      [13, 146, 1.7],
+      [21, 147, 2],
+    ].map(([x, y, r]) => (
+      <g key={`${x} ${y}`} fill={INK}>
+        <circle cx={x} cy={y} r={r} />
+        <circle cx={120 - x} cy={y} r={r} />
+      </g>
+    )),
     head: (
       <>
         <circle cx={19} cy={24} r={5.5} fill="#F2B33D" />

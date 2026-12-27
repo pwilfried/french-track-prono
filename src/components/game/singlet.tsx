@@ -3,11 +3,38 @@ import { useId } from "react";
 import { messages } from "@/app/messages.fr";
 import { cn } from "@/lib/utils";
 
-import { kitOf } from "./singlet-kits";
+import { kitOf, type SingletKit } from "./singlet-kits";
 
 // The outline of the singlet, drawn on a 60 × 64 grid (mockup boards/1440/jeu/Singlet).
-const OUTLINE =
+export const SINGLET_OUTLINE =
   "M17 3 C20 11 40 11 43 3 L51 7 C47 17 47 24 52 31 L52 61 Q30 64 8 61 L8 31 C13 24 13 17 9 7 Z";
+
+/**
+ * The band, sash or side panels of a kit, on the 60 × 64 grid; the athlete's singlet and the
+ * player figure (#2580) both draw them from here. A plain kit draws nothing over its base.
+ */
+export function SingletPatternShapes({ kit }: { kit: SingletKit }) {
+  switch (kit.pattern) {
+    case "diag":
+      return <path d="M-4 40 L60 8 L60 22 L-4 54 Z" fill={kit.stripe} />;
+    case "band":
+      return (
+        <>
+          <rect y="16" width="60" height="9" fill={kit.stripe} />
+          <rect y="25" width="60" height="5" fill={kit.edge} />
+        </>
+      );
+    case "side":
+      return (
+        <>
+          <rect width="14" height="64" fill={kit.stripe} />
+          <rect x="46" width="14" height="64" fill={kit.edge} />
+        </>
+      );
+    case "plain":
+      return null;
+  }
+}
 
 /**
  * An athlete's singlet in the colours of their country (#1456, game direction), their bib on the
@@ -45,7 +72,7 @@ export function Singlet({
         viewBox="0 0 60 64"
         className={cn("block animate-pulse motion-reduce:animate-none", className)}
       >
-        <path d={OUTLINE} fill="currentColor" opacity={0.25} />
+        <path d={SINGLET_OUTLINE} fill="currentColor" opacity={0.25} />
       </svg>
     );
   }
@@ -61,24 +88,12 @@ export function Singlet({
     >
       <defs>
         <clipPath id={clip}>
-          <path d={OUTLINE} />
+          <path d={SINGLET_OUTLINE} />
         </clipPath>
       </defs>
       <g clipPath={`url(#${clip})`}>
         <rect width="60" height="64" fill={kit.base} />
-        {kit.pattern === "diag" && <path d="M-4 40 L60 8 L60 22 L-4 54 Z" fill={kit.stripe} />}
-        {kit.pattern === "band" && (
-          <>
-            <rect y="16" width="60" height="9" fill={kit.stripe} />
-            <rect y="25" width="60" height="5" fill={kit.edge} />
-          </>
-        )}
-        {kit.pattern === "side" && (
-          <>
-            <rect width="14" height="64" fill={kit.stripe} />
-            <rect x="46" width="14" height="64" fill={kit.edge} />
-          </>
-        )}
+        <SingletPatternShapes kit={kit} />
         <rect
           x="17"
           y="34"
@@ -104,7 +119,7 @@ export function Singlet({
           </text>
         )}
       </g>
-      <path d={OUTLINE} fill="none" stroke="rgb(0 0 0 / 0.35)" strokeWidth="1.2" />
+      <path d={SINGLET_OUTLINE} fill="none" stroke="rgb(0 0 0 / 0.35)" strokeWidth="1.2" />
     </svg>
   );
 }

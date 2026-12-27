@@ -53,7 +53,9 @@ reste la même.
   titres de section seulement sur `#041F45`, le vert des points gagnés en gros chiffres seulement
   sur une carte, un refus en `--game-alert-text`) ; composants de `src/components/game/` : `Bib` (dossard blanc à bande rouge, or pour
   les premiers, nuit cerclée d'or pour le joueur), `Singlet` (débardeur par code CIO, neutre gris
-  bleu pour un code inconnu, table `singlet-kits.ts`), `JokerCard` et ses dessins `JokerArt`
+  bleu pour un code inconnu, table `singlet-kits.ts`), `PlayerFigure` (le joueur, #2580 : buste,
+  tête ronde ou maillot seul ; têtes de `animal-drawings.tsx`, motifs du `Singlet` ; pas de numéro
+  sous 60 px ; accessoires dans `figure-accessories.tsx`), `JokerCard` et ses dessins `JokerArt`
   (les 9 jokers de ligue, `JOKER_ARTS`, chacun le sien : relais, pistolet, tapis, jumelles, starting-blocks, haie cassée, dossard et son reflet, chrono, débardeur bleu blanc rouge, #1748 ; les 8 du Manager, `MANAGER_JOKER_ARTS`) (sous 60 px de large, le bandeau garde « n/5 » seul). Stories « Game/* ».
 - **Variante claire** (maquette validée le 13 déc. 2026, `boards/1546`, #1546) : le mode sombre
   garde la nuit ; en mode clair, page crème `#FDFBF5` (comme Accueil), cartes blanches à filet
