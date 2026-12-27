@@ -1,28 +1,51 @@
 import { expect, test } from "./fixtures";
 import { sql } from "../src/infra/contract/database";
+import { comingCompetition, deleteCompetition } from "./competitions";
 
 test("a visitor opens an athlete from an event, reads their records and comes back", async ({
   page,
 }) => {
-  await page.goto("/epreuves/f-100m");
-  await page.getByRole("link", { name: "Sha'Carri Richardson" }).first().click();
+  // Her own event and PB: the seeded athletes lose theirs with the results the suite takes away
+  // (supabase/dev/open_events.sql, #2304).
+  const slug = `e2e-fiche-${Date.now() % 1000000}${Math.floor(Math.random() * 1000)}`;
+  const name = `Fiche E2E ${slug.slice("e2e-fiche-".length)}`;
+  comingCompetition(slug, 3);
+  try {
+    sql(`with a as (
+        insert into athletes (slug, name, country_code, gender)
+        values ('${slug}', '${name}', 'USA', 'F') returning id
+      ), d as (
+        insert into athlete_disciplines (athlete_id, discipline, is_primary)
+        select id, '100 m', true from a
+      ), r as (
+        insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, source)
+        select id, '100 m', 'pr', '10.76', 10.76, 'admin' from a
+      )
+      insert into entries (event_id, athlete_id)
+      select e.id, a.id from a, events e where e.slug = '${slug}-100m'`);
 
-  await expect(page).toHaveURL(/\/athletes\/sha-carri-richardson\?from=/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sha'Carri Richardson");
-  // The page of the game direction (#1345): her singlet, never a photo; the seed's result gave
-  // her a personal best in the 100 m, in the Record tile.
-  const main = page.locator("main");
-  await expect(main.locator("svg[data-country='USA']").first()).toBeVisible();
-  await expect(main.getByText("PB", { exact: true })).toBeVisible();
-  await expect(main).toContainText(/\d+\.\d{2}/);
-  await expect(main.getByRole("heading", { name: "Sa participation" })).toBeVisible();
-  await expect(page.getByText("Dernières épreuves")).toHaveCount(0);
-  // No age and no birth date, even when Wikidata gave one (#1197). The Wikipedia link depends on
-  // the data (pre-production's Wikidata sync gave her a page), so it is not asserted here.
-  await expect(page.getByText(/naissance|\d+ ans\b/i)).toHaveCount(0);
+    await page.goto(`/epreuves/${slug}-100m`);
+    await page.getByRole("link", { name }).first().click();
 
-  await page.getByRole("link", { name: "Retour à mon podium" }).click();
-  await expect(page).toHaveURL(/\/epreuves\/f-100m(#podium)?$/);
+    await expect(page).toHaveURL(new RegExp(`/athletes/${slug}\\?from=`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+    // The page of the game direction (#1345): her singlet, never a photo; her personal best in the
+    // 100 m, in the Record tile.
+    const main = page.locator("main");
+    await expect(main.locator("svg[data-country='USA']").first()).toBeVisible();
+    await expect(main.getByText("PB", { exact: true })).toBeVisible();
+    await expect(main).toContainText("10.76");
+    await expect(main.getByRole("heading", { name: "Sa participation" })).toBeVisible();
+    await expect(page.getByText("Dernières épreuves")).toHaveCount(0);
+    // No age and no birth date (#1197).
+    await expect(page.getByText(/naissance|\d+ ans\b/i)).toHaveCount(0);
+
+    await page.getByRole("link", { name: "Retour à mon podium" }).click();
+    await expect(page).toHaveURL(new RegExp(`/epreuves/${slug}-100m(#podium)?$`));
+  } finally {
+    deleteCompetition(slug);
+    sql(`delete from athletes where slug = '${slug}'`);
+  }
 });
 
 test("an unknown athlete gives the not-found page", async ({ page }) => {
