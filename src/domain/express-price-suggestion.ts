@@ -2,11 +2,12 @@ import type { CompetitionVenue } from "./competition";
 import { parseMark, type Discipline } from "./discipline";
 import { EXPRESS_BOUNDS } from "./manager-express";
 import { degradeMark } from "./manager-price";
-import { OLD_PB_PENALTY } from "./odds-suggestion";
 
 /** The favourite of an event costs the average price × this, its outsider × the other. */
 const FAVOURITE_FACTOR = 1.5;
 const OUTSIDER_FACTOR = 0.5;
+/** A personal best used without a season best is degraded like an old PB in the Manager (#1028). */
+const OLD_PB_PENALTY = 0.05;
 
 type Marks = { sb: string | null; pb: string | null };
 
