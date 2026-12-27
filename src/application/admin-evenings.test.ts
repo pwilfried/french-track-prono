@@ -92,6 +92,27 @@ describe("listAdminEvenings", () => {
     expect(evenings.tabs.done[0]!.rows.map((r) => r.urgent)).toEqual([false, false]);
   });
 
+  it("offers to cancel the rest of a competition begun, on its first evening with a final left (#2383)", async () => {
+    const evenings = await run({
+      events: [
+        // « a »: yesterday all in, tonight a heat only, tomorrow and after two finals left.
+        event("a1", "2026-08-09T20:00", "a", { status: "finished" }),
+        event("a2", "2026-08-10T20:00", "a", { round: "series" }),
+        event("a3", "2026-08-11T20:00", "a"),
+        event("a4", "2026-08-12T20:00", "a"),
+        // « b »: not begun.
+        event("b1", "2026-08-11T20:00", "b"),
+        // « c »: over.
+        event("c1", "2026-08-10T12:00", "c", { status: "finished" }),
+      ],
+    });
+    const offered = Object.values(evenings.tabs)
+      .flat()
+      .filter((b) => b.cancelRest)
+      .map((b) => `${b.competitionSlug} ${b.day}`);
+    expect(offered).toEqual(["a 2026-08-11"]);
+  });
+
   it("shows two competitions of the same evening as two blocks, and chains the evening's results across them", async () => {
     // Given two meetings last night, each with a final locked without a result
     const world: World = {

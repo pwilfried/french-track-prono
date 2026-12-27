@@ -5,31 +5,27 @@ import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { CancellationEffects } from "@/application/cancel-event";
-import type { ErrorCode } from "@/application/errors";
 import { SubmitButton } from "@/components/account/submit-button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { buttonVariants } from "@/components/ui/button";
-import {
-  CANCEL_REASONS,
-  cancellationOf,
-  MAX_CANCEL_NOTE,
-  type CancelReason,
-  type Cancellation,
-} from "@/domain/event-cancellation";
+import type { Cancellation } from "@/domain/event-cancellation";
 import { cn } from "@/lib/utils";
+
+import {
+  CancellationForm,
+  Refused,
+  type CancellationAction,
+  type CancellationState,
+  type ChangeLine,
+} from "./cancellation-form";
 
 const text = messages.adminEvent.cancellation;
 
-type State = { error?: ErrorCode };
-type Action = (state: State, data: FormData) => Promise<State>;
-
-function Refused({ error }: State) {
-  return error ? (
-    <p role="alert" className="text-sm font-semibold text-accent-text">
-      {messages.errors[error]}
-    </p>
-  ) : null;
-}
+/** Nothing to give back, no team: no line for them. */
+const changesOf = (effects: CancellationEffects): ChangeLine[] =>
+  (["players", "jokers", "teams"] as const)
+    .filter((kind) => kind === "players" || effects[kind] > 0)
+    .map((kind) => ({ count: effects[kind], label: text.effect[kind](effects[kind]) }));
 
 /**
  * « L'épreuve n'a pas eu lieu » (#2302): a sheet over the page of the event, with a required reason
@@ -49,7 +45,7 @@ export function CancelEvent({
   effects: CancellationEffects | null;
   /** The page with the settings of the event open. */
   postponeHref: string;
-  action: Action;
+  action: CancellationAction;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -70,112 +66,24 @@ export function CancelEvent({
       >
         {/* A new form each time: the reason of a sheet closed does not come back. */}
         {open && (
-          <CancelForm
+          <CancellationForm
             slug={slug}
-            effects={effects}
-            postponeHref={postponeHref}
+            changes={effects ? changesOf(effects) : []}
+            submitLabel={text.title}
+            footnote={text.undoable}
             action={action}
-            onLeave={() => setOpen(false)}
-          />
+          >
+            <Link
+              href={postponeHref}
+              onClick={() => setOpen(false)}
+              className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+            >
+              {text.postponed}
+            </Link>
+          </CancellationForm>
         )}
       </BottomSheet>
     </>
-  );
-}
-
-function CancelForm({
-  slug,
-  effects,
-  postponeHref,
-  action,
-  onLeave,
-}: {
-  slug: string;
-  effects: CancellationEffects | null;
-  postponeHref: string;
-  action: Action;
-  onLeave: () => void;
-}) {
-  const [state, send] = useActionState<State, FormData>(action, {});
-  const [reason, setReason] = useState<CancelReason | null>(null);
-  const [note, setNote] = useState("");
-  const ready = cancellationOf(reason ?? "", note) !== null;
-
-  return (
-    <form action={send} className="flex flex-col gap-4">
-      <input type="hidden" name="slug" value={slug} />
-      {/* Buttons, not radios: React empties the fields of a form once its action has answered. */}
-      <input type="hidden" name="reason" value={reason ?? ""} />
-      <input type="hidden" name="note" value={note} />
-      <fieldset>
-        <legend className="mb-2 text-sm font-bold">{text.why}</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {CANCEL_REASONS.map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={r === reason}
-              onClick={() => setReason(r)}
-              className={cn(
-                "flex min-h-12 items-center justify-center rounded-xl border-2 px-2 text-center text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                r === reason ? "border-foreground bg-foreground text-background" : "border-border",
-              )}
-            >
-              {text.reasons[r]}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      {reason === "other" && (
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">
-          {text.note}
-          <input
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            maxLength={MAX_CANCEL_NOTE}
-            className="min-h-12 w-full rounded-xl border-2 border-border bg-card px-3 text-base"
-          />
-          <span className="text-sm font-normal text-muted-foreground">
-            {text.noteHint(MAX_CANCEL_NOTE)}
-          </span>
-        </label>
-      )}
-      {effects && (
-        <section aria-label={text.effects}>
-          <h3 className="text-sm font-bold">{text.effects}</h3>
-          <ul>
-            {(["players", "jokers", "teams"] as const)
-              // Nothing to give back, no team: no line for them.
-              .filter((kind) => kind === "players" || effects[kind] > 0)
-              .map((kind) => (
-                <li
-                  key={kind}
-                  className="flex items-baseline gap-3 border-t border-border py-2 text-sm first:border-t-0"
-                >
-                  <span className="w-12 shrink-0 text-right font-display text-xl font-extrabold tabular-nums">
-                    {effects[kind]}
-                  </span>
-                  <span className="min-w-0">{text.effect[kind](effects[kind])}</span>
-                </li>
-              ))}
-          </ul>
-        </section>
-      )}
-      <Refused {...state} />
-      <div className="flex flex-col gap-2">
-        <SubmitButton pendingLabel={text.cancelling} disabled={!ready}>
-          {ready ? text.title : text.pick}
-        </SubmitButton>
-        <Link
-          href={postponeHref}
-          onClick={onLeave}
-          className={cn(buttonVariants({ variant: "outline" }), "w-full")}
-        >
-          {text.postponed}
-        </Link>
-      </div>
-      <p className="text-center text-sm text-muted-foreground">{text.undoable}</p>
-    </form>
   );
 }
 
@@ -189,9 +97,9 @@ export function CancelledEvent({
   slug: string;
   cancellation: Cancellation;
   effects: CancellationEffects | null;
-  action: Action;
+  action: CancellationAction;
 }) {
-  const [state, send] = useActionState<State, FormData>(action, {});
+  const [state, send] = useActionState<CancellationState, FormData>(action, {});
   return (
     <section
       aria-labelledby="epreuve-annulee"

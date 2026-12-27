@@ -7,7 +7,13 @@ import {
   type FakeCancellableEvent,
 } from "./in-memory/event-cancellation-repository";
 
-import { cancelEvent, getCancellationEffects, restoreEvent } from "@/application/cancel-event";
+import {
+  cancelCompetitionRest,
+  cancelEvent,
+  getCancellationEffects,
+  getRestEffects,
+  restoreEvent,
+} from "@/application/cancel-event";
 import { UseCaseError } from "@/application/errors";
 import type {
   ManagerScoreLine,
@@ -20,6 +26,7 @@ function world(options: { isAdmin?: boolean; lockAt?: string } = {}) {
   const event: FakeCancellableEvent = {
     id: "e1",
     slug: "perche",
+    competitionSlug: "meeting",
     final: true,
     hasResult: false,
     effects: { players: 219, jokers: 34, teams: 5 },
@@ -157,5 +164,36 @@ describe("cancelling a final that did not take place", () => {
     await restoreEvent(ports).execute(cancellation);
     expect(event.cancellation).toBeNull();
     expect(stored).toHaveLength(2);
+  });
+});
+
+describe("cancelling the rest of a competition (#2383)", () => {
+  const rest = { competitionSlug: "meeting", reason: "weather", note: "" };
+
+  it("tells what it changes, cancels it, and scores the Manager once", async () => {
+    const { ports, event, stored } = world();
+    expect(await getRestEffects(ports).execute(rest)).toEqual({
+      finals: 1,
+      jokers: 34,
+      unchanged: 0,
+    });
+    expect(await cancelCompetitionRest(ports).execute(rest)).toBe(1);
+    expect(event.cancellation).toEqual({ reason: "weather", note: null });
+    expect(stored).toHaveLength(1);
+  });
+
+  it("refuses a missing reason, an unknown competition, one with nothing left and a player", async () => {
+    const { ports, event, stored } = world();
+    const refusal = (input: object) =>
+      codeOf(cancelCompetitionRest(ports).execute({ ...rest, ...input }));
+    expect(await refusal({ reason: "" })).toBe("CANCELLATION_INVALID");
+    expect(event.cancellation).toBeNull();
+    expect(await refusal({ competitionSlug: "nowhere" })).toBe("COMPETITION_NOT_FOUND");
+    event.hasResult = true;
+    expect(await refusal({})).toBe("CANCELLATION_NOTHING_LEFT");
+    expect(stored).toEqual([]);
+    const player = world({ isAdmin: false });
+    expect(await codeOf(cancelCompetitionRest(player.ports).execute(rest))).toBe("NOT_ADMIN");
+    expect(await codeOf(getRestEffects(player.ports).execute(rest))).toBe("NOT_ADMIN");
   });
 });

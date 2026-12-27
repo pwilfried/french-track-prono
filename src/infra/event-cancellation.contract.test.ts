@@ -14,6 +14,7 @@ eventCancellationContract("in-memory fake", async () => {
   const event = (slug: string, extra: object = {}) => ({
     id: slug,
     slug,
+    competitionSlug: "meeting",
     final: true,
     hasResult: false,
     effects: { players: 1, jokers: 1, teams: 0 },
@@ -28,6 +29,7 @@ eventCancellationContract("in-memory fake", async () => {
   return {
     admin: createInMemoryEventCancellationRepository(events),
     player: createInMemoryEventCancellationRepository(events, false),
+    competitionSlug: "meeting",
     predicted: events[0]!,
     withResult: events[1]!,
     heat: events[2]!,
@@ -67,6 +69,7 @@ if (url && key) {
     return {
       admin: createSupabaseEventCancellationRepository(admin.client),
       player: createSupabaseEventCancellationRepository(player.client),
+      competitionSlug,
       predicted,
       withResult,
       heat,

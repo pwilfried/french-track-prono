@@ -6,12 +6,15 @@ import {
   type EveningBlock,
   type EveningRow,
 } from "@/application/admin-evenings";
+import { getRestEffects, type RestEffects } from "@/application/cancel-event";
 import { UseCaseError } from "@/application/errors";
+import { CancelRest } from "@/components/admin/cancel-rest";
 import { ErrorNotice } from "@/components/error-notice";
 import type { EveningTab, EveningWhen, Step } from "@/domain/admin-evenings";
 import { TIME_ZONE } from "@/domain/competition";
 import { cn } from "@/lib/utils";
 import {
+  createSupabaseEventCancellationRepository,
   createSupabaseFrenchTrackRepository,
   createSupabaseReadinessReader,
   createSupabaseResultBacklog,
@@ -19,6 +22,7 @@ import {
 
 import { loadSeasonCutover } from "../competition";
 import { messages } from "../messages.fr";
+import { cancelRestAction } from "./[slug]/actions";
 import { AdminShell } from "./competitions/admin-shell";
 import { adminOnly } from "./guard";
 
@@ -117,19 +121,31 @@ function Row({ row, now }: { row: EveningRow; now: Date }) {
   );
 }
 
-function Blocks({ blocks, empty, now }: { blocks: EveningBlock[]; empty: string; now: Date }) {
+type Rest = Map<string, RestEffects | null>;
+
+function Blocks({
+  blocks,
+  empty,
+  now,
+  rest,
+}: {
+  blocks: EveningBlock[];
+  empty: string;
+  now: Date;
+  rest: Rest;
+}) {
   return blocks.length === 0 ? (
     <p className="rounded-card bg-muted p-4">{empty}</p>
   ) : (
     <>
       {blocks.map((block) => (
-        <Block key={`${block.day}-${block.competitionSlug}`} block={block} now={now} />
+        <Block key={`${block.day}-${block.competitionSlug}`} block={block} now={now} rest={rest} />
       ))}
     </>
   );
 }
 
-function Block({ block, now }: { block: EveningBlock; now: Date }) {
+function Block({ block, now, rest }: { block: EveningBlock; now: Date; rest: Rest }) {
   const id = `soiree-${block.day}-${block.competitionSlug}`;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
@@ -157,6 +173,14 @@ function Block({ block, now }: { block: EveningBlock; now: Date }) {
         >
           {messages.eveningResults.enter}
         </Link>
+      )}
+      {block.cancelRest && (
+        <CancelRest
+          slug={block.competitionSlug}
+          competition={block.competitionName}
+          effects={rest.get(block.competitionSlug) ?? null}
+          action={cancelRestAction}
+        />
       )}
       <ul className="rounded-card border border-border bg-card">
         {block.rows.map((row) => (
@@ -197,6 +221,32 @@ async function load(
   }
 }
 
+/** What « Annuler le reste » changes, by competition offering it; null when it could not be read. */
+async function loadRest(
+  client: Awaited<ReturnType<typeof adminOnly>>["client"],
+  evenings: AdminEvenings,
+): Promise<Rest> {
+  const slugs = Object.values(evenings.tabs)
+    .flat()
+    .filter((block) => block.cancelRest)
+    .map((block) => block.competitionSlug);
+  const effects = getRestEffects({
+    cancellations: createSupabaseEventCancellationRepository(client),
+  });
+  return new Map(
+    await Promise.all(
+      slugs.map(async (competitionSlug) => {
+        try {
+          return [competitionSlug, await effects.execute({ competitionSlug })] as const;
+        } catch (error) {
+          if (error instanceof UseCaseError) return [competitionSlug, null] as const;
+          throw error;
+        }
+      }),
+    ),
+  );
+}
+
 /**
  * Back-office « Soirées » (#1301): every competition, evening by evening, each event with its
  * steps (start list, odds, FrenchTrack, result).
@@ -204,22 +254,32 @@ async function load(
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ onglet?: string }>;
+  searchParams: Promise<{ onglet?: string; annulees?: string }>;
 }) {
   const { client } = await adminOnly();
-  const { onglet } = await searchParams;
+  const { onglet, annulees } = await searchParams;
   const wanted = FOLDED.find((t) => t.param === onglet)?.tab;
   const now = new Date();
   const loaded = await load(client, now);
+  const rest: Rest = loaded === "error" ? new Map() : await loadRest(client, loaded);
+  const cancelled = /^\d{1,3}$/.test(annulees ?? "") ? Number(annulees) : 0;
 
   return (
     <AdminShell title={text.title} section="results">
       <p className="text-sm text-muted-foreground">{text.intro}</p>
+      {cancelled > 0 && (
+        <p
+          role="status"
+          className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+        >
+          {text.cancelRest.done(cancelled)}
+        </p>
+      )}
       {loaded === "error" ? (
         <ErrorNotice retryHref="/admin" message={messages.errors.EVENTS_UNAVAILABLE} />
       ) : (
         <>
-          <Blocks blocks={loaded.tabs.todo} empty={text.emptyTab.todo} now={now} />
+          <Blocks blocks={loaded.tabs.todo} empty={text.emptyTab.todo} now={now} rest={rest} />
           {FOLDED.map(({ tab }) => (
             <details
               key={tab}
@@ -245,7 +305,12 @@ export default async function AdminPage({
                 </svg>
               </summary>
               <div className="flex flex-col gap-3 px-3 pb-3">
-                <Blocks blocks={loaded.tabs[tab]} empty={text.emptyTab[tab]} now={now} />
+                <Blocks
+                  blocks={loaded.tabs[tab]}
+                  empty={text.emptyTab[tab]}
+                  now={now}
+                  rest={rest}
+                />
               </div>
             </details>
           ))}

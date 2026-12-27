@@ -13,6 +13,16 @@ export type CancellationEffects = {
   teams: number;
 };
 
+/** What cancelling the rest of a competition changes, before it (#2383). */
+export type RestEffects = {
+  /** The finals without a result: cancelled. */
+  finals: number;
+  /** The league jokers given back, over all of them. */
+  jokers: number;
+  /** The finals left as they are: scored, or already cancelled. */
+  unchanged: number;
+};
+
 /**
  * Port: a final that did not take place (#2302). Real adapter = Supabase (the admin's session, with
  * the second factor), fake = in memory. The database checks everything again.
@@ -32,6 +42,15 @@ export interface EventCancellationRepository {
    * cancelled is left as it is.
    */
   restore(eventSlug: string): Promise<"restored" | "not_admin" | "unknown">;
+  restEffects(competitionSlug: string): Promise<RestEffects | "not_admin" | "unknown">;
+  /**
+   * Cancels every final of the competition without a result, all or none, with one reason. Gives how
+   * many were cancelled: 0 when none was left.
+   */
+  cancelRest(
+    competitionSlug: string,
+    cancellation: Cancellation,
+  ): Promise<number | "not_admin" | "unknown" | "invalid">;
 }
 
 type Ports = {
@@ -86,6 +105,37 @@ export function cancelEvent(ports: Ports) {
       const outcome = await ports.cancellations.cancel(input.eventSlug, cancellation);
       if (outcome !== "cancelled") throw new UseCaseError(CODES[outcome]);
       await scoreManager(ports, input.competitionSlug);
+    },
+  };
+}
+
+const REST_CODES = { ...CODES, unknown: "COMPETITION_NOT_FOUND" } as const;
+
+export function getRestEffects(ports: Pick<Ports, "cancellations">) {
+  return {
+    async execute(input: { competitionSlug: string }): Promise<RestEffects> {
+      const effects = await ports.cancellations.restEffects(input.competitionSlug);
+      if (typeof effects === "string") throw new UseCaseError(REST_CODES[effects]);
+      return effects;
+    },
+  };
+}
+
+/** « Annuler le reste de la compétition » (#2383): gives how many finals were cancelled. */
+export function cancelCompetitionRest(ports: Ports) {
+  return {
+    async execute(input: {
+      competitionSlug: string;
+      reason: string;
+      note: string;
+    }): Promise<number> {
+      const cancellation = cancellationOf(input.reason, input.note);
+      if (!cancellation) throw new UseCaseError("CANCELLATION_INVALID");
+      const outcome = await ports.cancellations.cancelRest(input.competitionSlug, cancellation);
+      if (typeof outcome === "string") throw new UseCaseError(REST_CODES[outcome]);
+      if (outcome === 0) throw new UseCaseError("CANCELLATION_NOTHING_LEFT");
+      await scoreManager(ports, input.competitionSlug);
+      return outcome;
     },
   };
 }
