@@ -20,10 +20,10 @@ test("a finished final shows my result, my leagues with a sheet each, and the co
     from c returning id`);
   const ids = ["Alpha", "Bravo", "Charlie"].map((name, n) =>
     sql(`insert into athletes (slug, name, country_code, gender)
-         values ('final-${n}-${tag}', '${name} Finale ${tag}', 'FRA', 'F') returning id`),
+         values ('e2e-final-${n}-${tag}', '${name} Finale ${tag}', 'FRA', 'F') returning id`),
   );
   sql(`insert into entries (event_id, athlete_id)
-       select '${event}', id from athletes where slug like 'final-_-${tag}'`);
+       select '${event}', id from athletes where slug like 'e2e-final-_-${tag}'`);
 
   const owner = newPlayer("final-owner");
   const outsider = newPlayer("final-out");
@@ -129,5 +129,5 @@ test("a finished final shows my result, my leagues with a sheet each, and the co
 
   sql(`delete from auth.users where email = 'e2e-final-friend-${tag}@example.test'`);
   sql(`delete from competitions where slug = '${competition}'`);
-  sql(`delete from athletes where slug like 'final-_-${tag}'`);
+  sql(`delete from athletes where slug like 'e2e-final-_-${tag}'`);
 });

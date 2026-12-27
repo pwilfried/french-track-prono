@@ -15,7 +15,7 @@ test("a participant bids secretly within the budget, changes and withdraws a bid
   const first = `Enchère Une ${tag}`;
   const second = `Enchère Deux ${tag}`;
   const third = `Enchère Trois ${tag}`;
-  const slugs = ["une", "deux", "trois", "quatre"].map((n) => `enchere-${n}-${tag}`);
+  const slugs = ["une", "deux", "trois", "quatre"].map((n) => `e2e-enchere-${n}-${tag}`);
   for (const [slug, name, price] of [
     [slugs[0], first, 30],
     [slugs[1], second, 20],

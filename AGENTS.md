@@ -498,7 +498,9 @@ propriétaire. Le 6 déc., 6 passages de release
 sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en CI. Un test e2e :
 
 - **crée lui-même tout ce dont il a besoin** (compétition, épreuve, résultat, ligue, joueurs) et
-  le supprime à la fin ; il ne lit jamais une donnée qu'il n'a pas créée ;
+  le supprime à la fin ; il ne lit jamais une donnée qu'il n'a pas créée. Un athlète créé a un slug
+  `e2e-…` (ou un nom « Inventée … » quand la saisie refuse les chiffres) : le teardown refuse les
+  autres (`e2e/test-athletes.ts`, #2400) ;
 - **ne dépend ni de la date du jour ni de la saison affichée** : une date est relative à la
   saison du test (helpers de `e2e/competitions.ts`), et si l'écran dépend de la saison affichée,
   le test saisit lui-même un résultat dans sa saison ;

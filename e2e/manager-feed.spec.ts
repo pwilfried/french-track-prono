@@ -12,7 +12,7 @@ test("the reveal of a mercato round tells « Mercato » in the feed of the Manag
   const league = `Fil Manager ${tag}`;
   const athlete = `Athlète Fil ${tag}`;
   const athleteId = sql(`insert into athletes (slug, name, country_code, gender, manager_price)
-    values ('fil-manager-${tag}', '${athlete}', 'FRA', 'F', 30) returning id`);
+    values ('e2e-fil-manager-${tag}', '${athlete}', 'FRA', 'F', 30) returning id`);
   sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
        values ('${athleteId}', '100 m', true)`);
   // The participants can still recruit after the round: the mercato goes on (#1166).

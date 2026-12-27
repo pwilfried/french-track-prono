@@ -5,13 +5,15 @@ import { onPreprod, sql } from "../src/infra/contract/database";
 import { accountsLeft } from "./accounts-left";
 import { writeTimingsSummary } from "./timings";
 import { deleteCompetitionsOfTheRun, expectNothingLeft } from "./leftovers";
+import { expectKnownAthletes } from "./test-athletes";
 
 /**
  * At the end of every run, failed or not, deletes what it made (#695): test accounts, « E2E »
  * leagues, test competitions (ci/preprod/cleanup-e2e.sql, then every competition made since the
  * set-up, #1435). Needed in pre-production, where the
  * database is never reset; run locally and in the CI of each PR too, so the cleanup is checked:
- * there, nothing the run made may be left (e2e/leftovers.ts, #947).
+ * there, nothing the run made may be left (e2e/leftovers.ts, #947), and every athlete it made has
+ * a slug the clean-up knows (e2e/test-athletes.ts, #2400).
  *
  * In pre-production, the Ultimate Championship that e2e/preprod-events.ts opened is then put back
  * as in the seed (#1218): real dates, finished events, official results, nothing left by the tests
@@ -34,4 +36,5 @@ export default function deleteTestData() {
   const left = sql(accountsLeft(onPreprod()));
   if (left !== "0") throw new Error(`${left} e2e account(s) left after the cleanup`);
   expectNothingLeft();
+  expectKnownAthletes();
 }

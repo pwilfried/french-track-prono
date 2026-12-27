@@ -15,7 +15,7 @@ test("a player prepares a draft before the launch, then validates it as their ro
   const first = `Brouillon Une ${tag}`;
   const second = `Brouillon Deux ${tag}`;
   // Slugs ci/preprod/cleanup-e2e.sql knows, should the test leave them behind.
-  const slugs = [`enchere-brouillon-une-${tag}`, `enchere-brouillon-deux-${tag}`];
+  const slugs = [`e2e-enchere-brouillon-une-${tag}`, `e2e-enchere-brouillon-deux-${tag}`];
   for (const [slug, name, price] of [
     [slugs[0], first, 20],
     [slugs[1], second, 10],

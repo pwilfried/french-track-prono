@@ -19,9 +19,9 @@ test("the admin recomputes the Manager points and the participant reads them, su
     // On the Manager catalogue (a price and a main discipline), like any athlete of a team: the
     // names of « Mes points » come from it.
     sql(`insert into athletes (slug, name, country_code, gender, manager_price)
-         values ('mpts-${n}-${tag}', '${name}', 'FRA', 'F', 10)`);
+         values ('e2e-mpts-${n}-${tag}', '${name}', 'FRA', 'F', 10)`);
     sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
-         select id, '100 m', true from athletes where slug = 'mpts-${n}-${tag}'`);
+         select id, '100 m', true from athletes where slug = 'e2e-mpts-${n}-${tag}'`);
   }
   const slug = `mpts-${tag}`;
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
@@ -31,7 +31,7 @@ test("the admin recomputes the Manager points and the participant reads them, su
     values ('${competition}', 'mpts-100-${tag}', '100 m', 'F', now() + interval '1 day',
             now() + interval '1 day') returning id`);
   sql(`insert into entries (event_id, athlete_id)
-       select '${event}', id from athletes where slug like 'mpts-_-${tag}'`);
+       select '${event}', id from athletes where slug like 'e2e-mpts-_-${tag}'`);
 
   const admin = newPlayer("mpts-admin");
   await page.goto("/connexion");
@@ -54,29 +54,29 @@ test("the admin recomputes the Manager points and the participant reads them, su
   sql(`insert into manager_members (league_id, user_id) values ('${league}', '${adminId}')`);
   sql(`insert into manager_rounds (league_id, round, ends_at) values ('${league}', 1, now())`);
   sql(`insert into manager_awards (league_id, athlete_id, user_id, amount, round)
-       select '${league}', id, '${adminId}', 10, 1 from athletes where slug like 'mpts-_-${tag}'`);
+       select '${league}', id, '${adminId}', 10, 1 from athletes where slug like 'e2e-mpts-_-${tag}'`);
   sql(`insert into manager_lineups (league_id, competition_id, user_id, athlete_ids)
        select '${league}', '${competition}', '${adminId}', array_agg(id order by slug)
-       from athletes where slug in ('mpts-0-${tag}', 'mpts-1-${tag}')`);
+       from athletes where slug in ('e2e-mpts-0-${tag}', 'e2e-mpts-1-${tag}')`);
   sql(`insert into manager_lineup_entries (league_id, competition_id, user_id, athlete_id, role,
                                            slot, discipline, substitute_id)
        select '${league}', '${competition}', '${adminId}', a.id,
-              case when a.slug = 'mpts-2-${tag}' then 'substitute' else 'starter' end,
-              case when a.slug = 'mpts-1-${tag}' then 2 else 1 end, '100 m',
-              case when a.slug = 'mpts-1-${tag}' then s.id end
+              case when a.slug = 'e2e-mpts-2-${tag}' then 'substitute' else 'starter' end,
+              case when a.slug = 'e2e-mpts-1-${tag}' then 2 else 1 end, '100 m',
+              case when a.slug = 'e2e-mpts-1-${tag}' then s.id end
        from athletes a, athletes s
-       where a.slug like 'mpts-_-${tag}' and s.slug = 'mpts-2-${tag}'`);
+       where a.slug like 'e2e-mpts-_-${tag}' and s.slug = 'e2e-mpts-2-${tag}'`);
   sql(`update events set starts_at = now() - interval '1 hour', lock_at = now() - interval '1 hour'
        where id = '${event}'`);
 
   // Alpha wins with a personal best, Bravo does not finish, Charlie runs 11.30; the admin's
   // predictions earned 6, which the Manager does not count (#1031).
   sql(`insert into event_performances (event_id, athlete_id, status, place, mark, records)
-       select '${event}', id, case when slug = 'mpts-1-${tag}' then 'dnf' else 'ok' end,
-              case slug when 'mpts-0-${tag}' then 1 when 'mpts-2-${tag}' then 2 end,
-              case slug when 'mpts-0-${tag}' then '10.90' when 'mpts-2-${tag}' then '11.30' end,
-              case when slug = 'mpts-0-${tag}' then array['pb'] else '{}' end
-       from athletes where slug like 'mpts-_-${tag}'`);
+       select '${event}', id, case when slug = 'e2e-mpts-1-${tag}' then 'dnf' else 'ok' end,
+              case slug when 'e2e-mpts-0-${tag}' then 1 when 'e2e-mpts-2-${tag}' then 2 end,
+              case slug when 'e2e-mpts-0-${tag}' then '10.90' when 'e2e-mpts-2-${tag}' then '11.30' end,
+              case when slug = 'e2e-mpts-0-${tag}' then array['pb'] else '{}' end
+       from athletes where slug like 'e2e-mpts-_-${tag}'`);
   sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
        values ('${adminId}', '${competition}', '${event}', 'prediction', 6, 'prediction')`);
 
@@ -161,5 +161,5 @@ test("the admin recomputes the Manager points and the participant reads them, su
 
   sql(`delete from manager_leagues where id = '${league}'`);
   sql(`delete from competitions where id = '${competition}'`);
-  sql(`delete from athletes where slug like 'mpts-_-${tag}'`);
+  sql(`delete from athletes where slug like 'e2e-mpts-_-${tag}'`);
 });
