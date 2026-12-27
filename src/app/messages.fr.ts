@@ -8099,14 +8099,13 @@ export const messages = {
     clubRanking: "Le classement de mon club",
     /** The athlete card and the three tabs of the profile showcase (#1138). */
     card: {
-      editBib: "Modifier mon dossard",
-      edit: "Modifier",
+      outfit: "Changer de tenue",
+      newPlayer: "Tu pars avec le lièvre. Marque un point et l'animal de l'épreuve est à toi.",
       share: "Partager ma carte",
       points: "points",
       rank: (rank: number) => ordinal(rank),
       outOf: (players: number) => `sur ${players.toLocaleString("fr-FR")} joueurs`,
       notRanked: "Pas encore classé",
-      since: (club: string | null, date: string) => `${club ? `${club}, ` : ""}depuis le ${date}`,
     },
     tabsLabel: "Mon profil",
     tabs: { saison: "Saison", badges: "Badges", vitrine: "Vitrine" },
@@ -8200,11 +8199,13 @@ export const messages = {
     /** A profile before the first computed event (#799): one card, not a wall of empty boxes. */
     start: {
       title: "Ton premier prono",
-      body: "Tes points, tes familles, tes badges et ta courbe arrivent après ta première épreuve corrigée.",
+      body: "Trois athlètes à placer, une minute suffit.",
       waitingTitle: "Tes stats arrivent bientôt",
       waiting: (n: number) =>
         `${n} ${n <= 1 ? "prono enregistré" : "pronos enregistrés"} : tes stats apparaissent après ta première épreuve calculée.`,
-      play: "Faire mon podium",
+      /** « Faire mon podium du 200 m »; a discipline without a distance follows a colon. */
+      playDiscipline: (discipline: string) =>
+        `Faire mon podium ${/^\d/.test(discipline) ? "du" : ":"} ${discipline}`,
       browse: "Voir les compétitions",
     },
   },

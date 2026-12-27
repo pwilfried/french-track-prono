@@ -17,7 +17,9 @@ test("a new player sees one card on the profile, then the full profile after a f
   await signUp(page, player);
   await page.waitForURL(/\/profil$/);
 
-  // No computed event: the bib, then a single card with the next badge and a way to play (#799).
+  // No computed event: the hare on the track, the rule, then one card with a way to play (#2582).
+  await expect(page.getByRole("img", { name: /^Lièvre en maillot, dossard/ })).toBeVisible();
+  await expect(page.getByText(/Tu pars avec le lièvre/)).toBeVisible();
   const start = page.getByRole("region", {
     name: "Ton premier prono",
   });
@@ -36,7 +38,7 @@ test("a new player sees one card on the profile, then the full profile after a f
   await expect(page.locator("main")).not.toContainText(/pas encore classé/i);
   // No tabs for a new player: the card, then the start card.
   await expect(page.getByRole("tablist")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Modifier mon dossard" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Changer de tenue" })).toHaveAttribute(
     "href",
     "/profil/modifier",
   );

@@ -11,6 +11,7 @@ import {
   outfitOf,
   validateOutfit,
   type Outfit,
+  plainOutfit,
 } from "./outfit";
 
 const typed = {
@@ -21,6 +22,17 @@ const typed = {
   number: "42",
   accessory: "glasses",
 };
+
+describe("plainOutfit", () => {
+  it("draws the hare in a plain singlet of the bib's colour", () => {
+    expect(plainOutfit({ number: 12, color: "gold" })).toEqual({
+      ...DEFAULT_OUTFIT,
+      number: 12,
+      color: "gold",
+      patternColor: "gold",
+    });
+  });
+});
 
 describe("validateOutfit", () => {
   it("accepts an outfit made of the parts of the game", () => {

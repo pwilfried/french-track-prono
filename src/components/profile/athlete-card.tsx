@@ -1,76 +1,58 @@
 import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
-import { Animal } from "@/components/band/animal";
-import type { Animal as AnimalName } from "@/domain/band";
-import type { Bib as BibValue } from "@/domain/bib";
+import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
+import type { Animal } from "@/domain/band";
 import { cn } from "@/lib/utils";
 
-import { Bib } from "@/components/game/bib";
 import { ProfileHelp } from "./profile-help";
 import { ShareSeasonCard } from "./share-season-card";
 
 const text = messages.profile.card;
 
 /**
- * The athlete card at the top of the profile (#1138): the animal, the bib (a link to the edit
- * page) and the pseudo, the animal and its family, the club, then the season points and the rank
- * as two tiles and the two actions. With no computed event yet (`figures` null) the tiles and the
- * share button give way to the edit button alone.
+ * The athlete card under the player's bust (#1138, #2582): the pseudo, the animal of their season
+ * and its family, the club, then the season points and the rank as two tiles and the two actions.
+ * With no computed event yet (`figures` null) the tiles and the share button give way to the
+ * outfit button alone; a new player reads how the next animal is won instead of a family.
  */
 export function AthleteCard({
   pseudo,
-  bib,
   animal,
   club,
-  since,
   figures,
+  newPlayer = false,
 }: {
   pseudo: string;
-  bib: BibValue;
-  animal: AnimalName | null;
+  animal: Animal | null;
   /** The club, only when it is validated. */
   club: string | null;
-  since: string;
   figures: { points: number; rank: number | null; players: number } | null;
+  /** No computed event yet, and still the hare. */
+  newPlayer?: boolean;
 }) {
   return (
     <section
       aria-labelledby="me"
-      className="flex flex-col gap-4 overflow-hidden rounded-[20px] border-t-[6px] border-game-tartan bg-game-card p-4 text-game-ink ring-1 ring-game-line"
+      className="relative -mt-5 flex flex-col gap-3 rounded-[20px] bg-game-card px-4 pt-4 pb-3 text-center text-game-ink ring-1 ring-game-line"
     >
-      <div className="flex items-center gap-4">
-        <Animal
-          kind={animal ?? "locked"}
-          size="large"
-          label
-          className="size-[76px] shrink-0 rounded-full bg-game-inset"
-        />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p id="me" className="flex min-w-0 flex-col items-start gap-1">
-            <Link
-              href="/profil/modifier"
-              aria-label={text.editBib}
-              className="-m-2 inline-flex min-h-11 shrink-0 items-center p-2"
-            >
-              <Bib number={String(bib.number)} band={bib.color} size="md" />
-            </Link>
-            <span className="min-w-0 break-words font-game text-2xl leading-none font-black">
-              {pseudo}
-            </span>
-          </p>
-          <p className="font-semibold text-game-gold-text">
-            {animal
-              ? `${messages.band.animals[animal]}, ${messages.band.families[animal].toLowerCase()}`
-              : messages.band.noAnimal}
-          </p>
-        </div>
-      </div>
-      <p className="text-sm text-game-ink-soft [overflow-wrap:anywhere]">
-        {text.since(club, since)}
+      <p
+        id="me"
+        className="font-game text-[34px] leading-none font-black uppercase [overflow-wrap:anywhere]"
+      >
+        {pseudo}
       </p>
+      {!newPlayer && (
+        <p className="font-bold text-game-gold-text">
+          {animal
+            ? `${messages.band.animals[animal]}, ${messages.band.families[animal].toLowerCase()}`
+            : messages.band.noAnimal}
+        </p>
+      )}
+      {club && <p className="text-sm text-game-ink-soft [overflow-wrap:anywhere]">{club}</p>}
+      {newPlayer && <p className="text-game-ink-soft">{text.newPlayer}</p>}
       {figures && (
-        <dl className="grid grid-cols-2 gap-2">
+        <dl className="grid grid-cols-2 gap-2 text-left">
           <Tile gold>
             <dt className="text-xs font-semibold text-game-night dark:font-normal dark:text-game-ink-soft">
               {text.points}
@@ -91,12 +73,10 @@ export function AthleteCard({
           </Tile>
         </dl>
       )}
-      <div className={cn("grid gap-3", figures ? "grid-cols-2" : "grid-cols-1")}>
-        <Link
-          href="/profil/modifier"
-          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-game-ink-muted/50 px-3 text-center font-bold text-game-ink focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
-        >
-          {text.edit}
+      <div className={cn("grid items-start gap-2", figures ? "grid-cols-2" : "grid-cols-1")}>
+        {/* The outfit is changed on the profile form until « Ma tenue » (#2581) is there. */}
+        <Link href="/profil/modifier" className={cn(GAME_OUTLINE_BUTTON, "px-2 text-sm")}>
+          {text.outfit}
         </Link>
         {figures && <ShareSeasonCard />}
       </div>

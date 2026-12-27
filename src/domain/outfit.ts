@@ -29,6 +29,11 @@ export const DEFAULT_OUTFIT: Outfit = {
   accessory: "none",
 };
 
+/** The hare in a plain singlet of the bib's colour: drawn when the outfit cannot be read. */
+export function plainOutfit(bib: Bib): Outfit {
+  return { ...DEFAULT_OUTFIT, ...bib, patternColor: bib.color };
+}
+
 /** What the player won: the hare is everyone's, the rest comes with points and trophies. */
 export type OutfitUnlocks = {
   /** The hare, and the animal of each family where the player scored a point, any season. */
