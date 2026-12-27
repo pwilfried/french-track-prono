@@ -5796,6 +5796,8 @@ export const messages = {
       `${competition}. Choisis ${athletesCount(events)} pour ${budget} crédits, leurs places te rapportent des points.`,
     lockHint: "avant la première épreuve",
     eventMeta: (time: string) => `${time}, prix en crédits`,
+    /** A cancelled event before the lock: it still takes an athlete, who brings nothing. */
+    cancelledMeta: `annulée, rapporte ${points(0)}`,
     pick: (name: string, price: number) => `Choisir ${name}, ${price} crédits`,
     withdrawn: "forfait",
     withdrawnNotice: (name: string) => `${name} est forfait.`,
@@ -5821,7 +5823,7 @@ export const messages = {
     summary: (rank: number, total: number, city: string | null, left: number) =>
       `${ordinal(rank)} sur ${total} ce soir${city ? ` à ${city}` : ""}, ${
         left === 0
-          ? "toutes les épreuves sont courues"
+          ? "plus aucune épreuve à courir"
           : left === 1
             ? "il reste une épreuve"
             : `il reste ${eventsCount(left)}`

@@ -104,6 +104,18 @@ test("a visitor builds a Manager express team, signs in to validate it, then cha
       ),
     ).toBe("1 26");
 
+    // An event cancelled before the lock (#2763) is said in the team and in the lists.
+    sql(`update events set status = 'finished', cancelled_at = now(), cancel_reason = 'weather'
+      where slug = '${slug}-longueur'`);
+    await page.goto(evening);
+    await expect(team.getByRole("listitem").filter({ hasText: names[2]![4]! })).toContainText(
+      "annulée, rapporte 0 point",
+    );
+    await page.getByRole("link", { name: "Changer mon équipe" }).click();
+    await expect(page.getByRole("region", { name: EVENTS[2].label })).toContainText(
+      "annulée, rapporte 0 point",
+    );
+
     // The home offers an open evening in its « Manager » block, with no Manager league
     // (another test's evening may be the one shown: only its presence is checked).
     await page.goto("/");

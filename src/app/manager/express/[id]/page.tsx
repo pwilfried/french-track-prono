@@ -154,6 +154,7 @@ async function ExpressEveningPage({
                     </span>
                     <span className="text-sm text-game-ink-soft">
                       {messages.events.name(event.discipline, event.gender)}
+                      {event.cancelled && `, ${t.cancelledMeta}`}
                     </span>
                   </div>
                   <span className="font-game text-2xl font-black tabular-nums">
@@ -198,8 +199,8 @@ function Unavailable({ retryHref }: { retryHref: string }) {
 }
 
 /**
- * A locked evening: my points and what each athlete brings (a place, a withdrawal, or the start
- * time while the event is to come), then the ranking for a signed-in player.
+ * A locked evening: my points and what each athlete brings (a place, a withdrawal, « annulée »,
+ * or the start time while the event is to come), then the ranking for a signed-in player.
  */
 function LockedEvening({
   evening,

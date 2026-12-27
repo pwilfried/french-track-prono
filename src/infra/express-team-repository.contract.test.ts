@@ -58,6 +58,7 @@ expressTeamRepositoryContract("in-memory fake", async () => {
         store.enterResult(eventId, athleteIds[n - 1]!, { status: "ok", place });
     },
     shareLeague: async () => store.addLeague(["player", "other"]),
+    cancel: async (event) => store.cancelEvent(events[event]!.eventId),
     restore: async () => {},
   };
 });
@@ -134,6 +135,10 @@ if (url && key) {
           insert into league_members (league_id, user_id, role)
           select id, '${player.userId}'::uuid, 'owner'::league_role from l
           union all select id, '${other.userId}'::uuid, 'member'::league_role from l`);
+      },
+      cancel: async (event) => {
+        sql(`update events set status = 'finished', cancelled_at = now(), cancel_reason = 'weather'
+          where id = '${events[event]!.eventId}'`);
       },
       restore: async () => {
         sql(`delete from leagues where name = 'Ligue ${slug}';
