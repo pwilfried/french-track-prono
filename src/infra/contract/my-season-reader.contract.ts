@@ -5,7 +5,8 @@ import type { MySeasonData, MySeasonReader } from "@/application/my-season-data"
 /**
  * Two competitions of their own, one final each (e1, e2). Ana scored 12 on e1 (perfect podium)
  * and predicted e1 and e2. Bob scored 3 on e1 (the winner, a French athlete he picked first) and
- * 5 on e2; he predicted e1 only.
+ * 5 on e2; he predicted e1 only. A second final of the first competition is cancelled: nobody
+ * predicted it.
  */
 export type MySeasonWorld = {
   competitionSlugs: [string, string];
@@ -14,6 +15,7 @@ export type MySeasonWorld = {
   ana: { userId: string; reader: MySeasonReader };
   e1: { id: string; startsAt: string };
   e2: { id: string; startsAt: string };
+  cancelledId: string;
 };
 
 /** The lists in a stable order, whatever the order the adapter gives them in. */
@@ -75,6 +77,15 @@ export function mySeasonReaderContract(name: string, world: () => Promise<MySeas
       expect([...asAna.predictedEventIds].sort()).toEqual([w.e1.id, w.e2.id].sort());
       expect(asAna).toMatchObject({ rank: 1, points: 12, frenchWinnerEventIds: [] });
       expect(asAna.lines.map((l) => l.eventId)).toEqual([w.e1.id]);
+    });
+
+    it("leaves a cancelled final out of the finals to predict", async () => {
+      const w = await world();
+
+      const { finals } = await w.bob.reader.read(w.bob.userId, [w.competitionSlugs[0]]);
+      const ids = finals.map((f) => f.eventId);
+      expect(ids).toContain(w.e1.id);
+      expect(ids).not.toContain(w.cancelledId);
     });
 
     it("counts the competitions given only", async () => {

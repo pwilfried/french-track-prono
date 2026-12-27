@@ -15,6 +15,8 @@ export type InMemorySeasonWorld = {
     gender: EventGender;
     round: Round;
     family: DisciplineFamily | null;
+    /** The final did not take place (#2302). */
+    cancelled?: boolean;
   }[];
   lines: { userId: string; eventId: string; points: number; reasons: ScoreReason[] }[];
   /** `firstCountry`: country of the athlete picked first, null for « Autre athlète ». */
@@ -79,7 +81,7 @@ export function createInMemoryMySeasonReader(world: InMemorySeasonWorld) {
               }))
               .sort(byStart),
             finals: [...events.values()]
-              .filter((e) => e.round === "final")
+              .filter((e) => e.round === "final" && !e.cancelled)
               .map((e) => ({
                 eventId: e.id,
                 startsAt: e.startsAt,

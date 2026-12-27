@@ -4,7 +4,7 @@
 -- is a join on profiles since #1997: my_season is security definer).
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(20);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('5ea50000-0000-0000-0000-000000000001', 'anna-season@example.test'),
@@ -150,6 +150,19 @@ select is((select (my_season(array['test-season-two']) ->> 'rank')::int), 3,
   'equal on points, perfect podiums and winners found, Dan shares her rank');
 select is((select (my_season(array['test-season-two']) ->> 'players')::int), 4,
   'every player of the season counts, tied or not');
+
+-- A cancelled final (#2767) can no longer be predicted: it is not asked for a full day (« Fidèle »),
+-- predicted or not. Anna had predicted this one: her prediction stays hers.
+reset role;
+update events set status = 'finished', cancelled_at = now(), cancel_reason = 'weather'
+where id = '5ea50000-0000-0000-0000-0000000000e2';
+set local role authenticated;
+select act_as('5ea50000-0000-0000-0000-000000000001');
+select is((select jsonb_agg(f ->> 'eventId') from jsonb_array_elements(both_seasons() -> 'finals') f),
+  '["5ea50000-0000-0000-0000-0000000000e1"]'::jsonb, 'a cancelled final is left out of the finals');
+select is((select both_seasons() -> 'predictedEventIds'),
+  '["5ea50000-0000-0000-0000-0000000000e1", "5ea50000-0000-0000-0000-0000000000e2"]'::jsonb,
+  'her prediction on the cancelled final is still read');
 
 select * from finish();
 rollback;

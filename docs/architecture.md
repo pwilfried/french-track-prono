@@ -1362,7 +1362,7 @@ n'est stocké en plus. La saison et les badges du profil lisent la saison en un 
 que soit le nombre de compétitions (#1853, port `MySeasonReader`,
 `src/application/my-season-data.ts`) : la fonction SQL `my_season` (security invoker, le joueur
 connecté seul, `auth.uid()`) rend son rang au général, ses lignes de score, ses pronos (les
-épreuves, jamais un podium), la somme des points de chaque épreuve calculée et les finales. Badges et progression vers chacun (`badgeProgress`, `src/domain/badges.ts`,
+épreuves, jamais un podium), la somme des points de chaque épreuve calculée et les finales, sauf les annulées (#2767). Badges et progression vers chacun (`badgeProgress`, `src/domain/badges.ts`,
 #385 ; niveaux bronze, argent, or sur la saison et badges de famille, #821, seul le niveau gagné
 est gardé, voir `docs/decisions/badges-et-trophees.md`) ; la bande (#768) : l'animal du joueur,
 famille où il a marqué le plus de points de la saison (`src/domain/band.ts`), et les badges en
