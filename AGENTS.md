@@ -203,7 +203,8 @@ des couches, tests Vitest, tests pgTAP (Supabase local), build, puis Storybook (
 play functions dans Chromium et build). Les tests Playwright de bout en bout (`e2e/`) tournent sur
 le build, contre Supabase local, sans relance automatique, en 3 jobs parallèles (`--shard`, #1678)
 réunis dans un seul check « End-to-end tests », et seulement quand la PR (ou le push sur `main`)
-touche l'app, la base ou les tests (`src/`, `supabase/`, `e2e/`, `public/`, dépendances, config :
+touche l'app, la base ou les tests (`src/`, `supabase/`, `e2e/`, `public/`, dépendances, config,
+et `ci/preprod/cleanup-e2e.sql`, que le teardown e2e exécute aussi en CI, #2734 :
 `ci/e2e-scope.sh`, décision du propriétaire du 22 nov. 2026). Sur une PR, quand la dernière poussée
 ne change que des fichiers `e2e/**/*.spec.ts` (un test réparé), seuls ces fichiers tournent : le
 check s'appelle alors « End-to-end tests (partial) », et `agents-merge` relance la CI avant de
