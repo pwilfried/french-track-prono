@@ -2,7 +2,7 @@
 -- the game, the hare for everyone, the rest once won and checked by the database; nobody dresses
 -- another player.
 begin;
-select plan(41);
+select plan(51);
 
 -- Rights ---------------------------------------------------------------------------------------
 select ok(not has_function_privilege('anon', 'my_outfit_unlocks()', 'execute'),
@@ -184,10 +184,40 @@ select lives_ok(
   $$update profiles set accessory = 'laurel' where id = '2579a000-0000-0000-0000-000000000001'$$,
   'and can wear it');
 
+-- What Anna won stays hers: the trigger runs before row security, so a profile sent with her id must
+-- get the same refusal whether she won the part (the laurel, the bear) or not (the cat).
+select set_config('request.jwt.claims',
+  '{"sub":"2579a000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
+select throws_ok(
+  format($$insert into profiles (id, pseudo, age_confirmed_at, animal, accessory)
+    values ('2579a000-0000-0000-0000-000000000001', 'Outfit spy', now(), %L, %L)$$, animal, accessory),
+  '42501', 'only the player can wear this part of the outfit',
+  format('a player inserting the id of another learns nothing (%s, %s)', animal, accessory))
+from (values ('lievre', 'laurel'), ('ours', 'none'), ('chat', 'none')) t (animal, accessory);
+select throws_ok(
+  format($$update profiles set id = '2579a000-0000-0000-0000-000000000001', animal = %L, accessory = %L
+    where id = '2579a000-0000-0000-0000-000000000002'$$, animal, accessory),
+  '42501', 'only the player can wear this part of the outfit',
+  format('a player taking the id of another learns nothing (%s, %s)', animal, accessory))
+from (values ('lievre', 'laurel'), ('ours', 'none'), ('chat', 'none')) t (animal, accessory);
+set local role anon;
+select set_config('request.jwt.claims', '{"role":"anon"}', true);
+select throws_ok(
+  format($$insert into profiles (id, pseudo, age_confirmed_at, animal, accessory)
+    values ('2579a000-0000-0000-0000-000000000001', 'Outfit spy', now(), %L, %L)$$, animal, accessory),
+  '42501', null, format('a visitor learns nothing either (%s, %s)', animal, accessory))
+from (values ('lievre', 'laurel'), ('ours', 'none'), ('chat', 'none')) t (animal, accessory);
+select throws_ok(
+  $$update profiles set id = '2579a000-0000-0000-0000-000000000001', accessory = 'laurel'
+    where id = '2579a000-0000-0000-0000-000000000002'$$,
+  '42501', null, 'nor by an update');
+
 -- A result corrected takes the only point of the throws back.
 reset role;
 delete from score_events where event_id = '2579e000-0000-0000-0000-000000000001';
 set local role authenticated;
+select set_config('request.jwt.claims',
+  '{"sub":"2579a000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}', true);
 select lives_ok(
   $$update profiles set pseudo = 'Outfit Anna', animal = 'ours'
     where id = '2579a000-0000-0000-0000-000000000001'$$,

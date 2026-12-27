@@ -85,6 +85,12 @@ begin
   end if;
 
   if v_animal or v_laurel then
+    -- This trigger runs before row security, with the rights of its owner: a profile sent with the id
+    -- of another player is refused before looking at what that player won, or the error would tell it.
+    -- Only the server (service_role, or SQL without a session) dresses someone else.
+    if coalesce(auth.role(), 'service_role') <> 'service_role' and new.id is distinct from auth.uid() then
+      raise exception 'only the player can wear this part of the outfit' using errcode = '42501';
+    end if;
     select * into v_won from private.outfit_unlocks(new.id);
     if (v_animal and new.animal <> all (v_won.animals)) or (v_laurel and not v_won.laurel) then
       raise exception 'this part of the outfit is not won yet' using errcode = 'FT140';
