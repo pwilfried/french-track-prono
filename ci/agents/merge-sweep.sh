@@ -6,7 +6,6 @@
 # nor a person's. Not merged automatically: drafts, agent:needs-answer, milestone-plan.
 # Before merging, a PR behind main gets main merged in (a merge commit, never a rebase) and waits
 # for its CI again, so what is merged was tested on top of the latest main. One merge per run.
-# A merged PR that changes the interface leaves a needs-human issue to look at its screens.
 # Main red (#1515): a red PR that fails only tests main fails too waits, without Claude, until main
 # is green again, then gets main merged in. Only the next PR to merge is brought up to date with
 # main (the others would run their CI again after each merge); a PR fixing a flaky test, or one
