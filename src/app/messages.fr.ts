@@ -6750,6 +6750,9 @@ export const messages = {
       ]
         .filter(Boolean)
         .join(", "),
+    noDevice:
+      "Aucun de tes appareils ne reçoit les notifications : les alertes (finales à préparer, résultats à saisir, signalements) ne t'arrivent pas.",
+    turnOnDevice: "Activer les notifications",
     enterEvening: "Saisir la soirée",
     newCompetition: "+ Compétition",
     next48h: "Prochaines 48 h",

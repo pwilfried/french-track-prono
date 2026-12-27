@@ -762,6 +762,36 @@ function adminAlertOf(p, tag, now) {
 }
 
 /**
+ * The work waiting in the back-office (#2301), one message for all of it: the results left to enter
+ * after an evening, or the reports of the players. Only a number: a locked screen shows it.
+ * @param {{ what: "results" | "reports", count: number }} p
+ * @param {string} tag
+ * @returns {Variants}
+ */
+function adminWorkOf(p, tag) {
+  const s = p.count > 1 ? "s" : "";
+  if (p.what === "results")
+    return {
+      url: "/admin",
+      tag,
+      variants: [
+        text(title`Résultats à saisir`, body`${p.count} résultat${s} à saisir : les joueurs attendent leurs points`),
+        text(title`Le tableau d'affichage est vide`, body`${p.count} épreuve${s} sans résultat officiel. À saisir au back-office`),
+        text(title`La soirée n'est pas finie`, body`${p.count} résultat${s} à saisir avant de compter les points`),
+      ],
+    };
+  return {
+    url: "/admin/signalements",
+    tag,
+    variants: [
+      text(title`Signalements à traiter`, body`${p.count} signalement${s} en attente de ta décision`),
+      text(title`Le jury est demandé`, body`${p.count} signalement${s} à traiter au back-office`),
+      text(title`Réclamation déposée`, body`${p.count} signalement${s} à examiner dans la file`),
+    ],
+  };
+}
+
+/**
  * An announcement or a poll the admin chose to tell the players about (#1216): its title (the
  * question of a poll), a link to the community page.
  * @param {{ what: "announcement" | "poll", title: string, link?: string }} p
@@ -998,7 +1028,7 @@ export function notificationVariants(due, now = Date.now()) {
     case "admin_push":
       return adminPushOf(p, tag);
     case "admin_alert":
-      return adminAlertOf(p, tag, now);
+      return p.what ? adminWorkOf(p, tag) : adminAlertOf(p, tag, now);
     case "forgotten":
       return forgottenOf(p, due.evening, now);
     default:
@@ -1370,6 +1400,8 @@ export function testNotifications(now = Date.now(), mine = null) {
       no_odds: true,
       event: { ...final, lock_at: inMinutes(20 * 60) },
     }),
+    manager("admin_alert", { what: "results", count: 3 }),
+    manager("admin_alert", { what: "reports", count: 2 }),
   ];
   return [
     ...samples.map((sample, index) => ({ ...sample, tag: `test-${index + 1}` })),

@@ -31,6 +31,17 @@ export function pushSubscriptionContract(
       expect(await w.player.has(endpoint)).toBe(false);
     });
 
+    it("says whether any device of the player gets the notifications (#2301)", async () => {
+      const w = await world();
+      const endpoint = `https://push.example.test/${crypto.randomUUID()}`;
+      expect(await w.player.hasAny()).toBe(false);
+      await w.player.save({ endpoint, p256dh: "key", auth: "secret" });
+      expect(await w.player.hasAny()).toBe(true);
+      expect(await w.other.hasAny()).toBe(false);
+      await w.player.remove(endpoint);
+      expect(await w.player.hasAny()).toBe(false);
+    });
+
     it("moves a shared device to whoever turned notifications on last", async () => {
       const w = await world();
       const endpoint = `https://push.example.test/${crypto.randomUUID()}`;

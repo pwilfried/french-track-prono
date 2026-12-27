@@ -1573,7 +1573,7 @@ soir, Manager, Ma ligue — les réactions d'autres joueurs à mes moments du fi
 #1093 ; « FrenchTrack »
 est stockée mais masquée tant qu'aucune notification ne l'utilise ; une famille masquée garde sa
 valeur à l'enregistrement), le
-délai avant verrou. Pas d'heures calmes (supprimées par #1982) : un push part à toute heure. Réglages dans `reminder_settings` (sans ligne :
+délai avant verrou. Pas d'heures calmes pour les joueurs (supprimées par #1982) : un push part à toute heure. Réglages dans `reminder_settings` (sans ligne :
 valeurs par défaut), écrite seulement par `save_reminder_settings()` ; ce qui est parti est noté
 dans `reminder_log` (joueur, type, soirée, et pour le Manager la ligue et son tour ou sa
 compétition), jamais deux fois. Rien pour un joueur suspendu sans fin.
@@ -1595,6 +1595,15 @@ qui ouvre `/admin/<épreuve>/depart` (ou `/cotes`). Une seule par épreuve
 pour un admin abonné après coup ; hors de la limite quotidienne. Coupée en préprod
 (`private.push_settings.admin_alerts`, mis à faux par `supabase/preprod/demo.sql`) ; le mode test
 (#977) en montre un exemple.
+
+Travail en attente au back-office (#2301, `private.admin_work_due()`, même type `admin_alert`, même
+interrupteur, hors limite) : un message groupé, une fois par admin, avec seulement un nombre (il
+s'affiche sur un écran verrouillé). Résultats à saisir : à partir de 8 h le lendemain de la soirée,
+un message pour tout ce qui manque (réf. `results:<soirée>`, ouvre `/admin`) ; pas d'autre avant une
+soirée plus récente. Signalements : dès le premier, puis un message par jour au plus tant qu'il en
+reste (réf. `reports:<jour>`, ouvre `/admin/signalements`). Heures calmes propres à ces deux messages :
+rien entre 23 h et 8 h, heure de Paris. Le tableau de bord prévient l'admin dont aucun appareil ne
+reçoit les notifications.
 
 « Me prévenir à la publication » (#659) : sur une compétition sans programme, le joueur connecté
 s'abonne (`program_alerts`, écrite seulement par `turn_on_program_alert()` et

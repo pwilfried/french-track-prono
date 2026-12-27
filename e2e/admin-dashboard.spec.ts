@@ -46,6 +46,18 @@ test("the dashboard lists the locks of the next 48 hours with what each event st
     "/admin/competitions/nouvelle",
   );
 
+  // No device gets the admin's alerts (#2301): the dashboard says so until one does.
+  const turnOn = page.getByRole("link", { name: "Activer les notifications" });
+  await expect(page.getByText("Aucun de tes appareils ne reçoit les notifications")).toBeVisible();
+  await expect(turnOn).toHaveAttribute("href", "/profil/reglages");
+  sql(`insert into push_subscriptions (endpoint, user_id, p256dh, auth)
+       select 'https://push.example.test/${slug}', id, 'k', 'a' from auth.users
+       where email = '${player.email}'`);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Salut ${player.pseudo}`);
+  await expect(turnOn).toHaveCount(0);
+  sql(`delete from push_subscriptions where endpoint = 'https://push.example.test/${slug}'`);
+
   const next48h = page.getByRole("region", { name: "Prochaines 48 h" });
   const ours = next48h.getByRole("listitem").filter({ hasText: name });
   const soon = ours.filter({ hasText: "100 m" });

@@ -452,6 +452,7 @@ export function DashboardView({
   health,
   sentryUrl,
   recent,
+  hasDevice,
 }: {
   competition: { slug: string; name: string; city: string | null };
   daysLeft: number;
@@ -462,6 +463,8 @@ export function DashboardView({
   health: AppHealth | null;
   sentryUrl: string;
   recent: AdminAction[];
+  /** One of the admin's devices gets the notifications; null when it could not be read. */
+  hasDevice: boolean | null;
 }) {
   const time = new Intl.DateTimeFormat("fr-FR", {
     day: "numeric",
@@ -486,6 +489,18 @@ export function DashboardView({
           {text.newCompetition}
         </Link>
       </div>
+
+      {hasDevice === false && (
+        <div className="flex flex-col items-start rounded-2xl bg-gold-soft px-4 pt-3 pb-1 text-sm text-gold-ink">
+          <p>{text.noDevice}</p>
+          <Link
+            href="/profil/reglages"
+            className="inline-flex min-h-11 items-center font-bold underline underline-offset-2"
+          >
+            {text.turnOnDevice}
+          </Link>
+        </div>
+      )}
 
       {agenda && (
         <div className="grid items-start gap-4 lg:grid-cols-2">
