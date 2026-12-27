@@ -2,9 +2,9 @@
 # Opens the PR for the branch an agent pushed for issue $NUMBER, when it has commits and no PR yet,
 # with the issue's labels and milestone and a conventional title (pr_title). Opened as the owner
 # (AGENTS_PAT) so the CI runs on it.
-# GitHub fails now and then (#2261): the lookup and the creation are tried again 3 times. When they
-# still fail, the branch is left in $RUNNER_TEMP for after-agent.sh to tell the owners, and the step
-# fails.
+# GitHub fails now and then (#2261): the lookup and the creation are tried again 3 times, then the
+# PR is looked for once more, as the last creation may have made it (#2724). When that fails too,
+# the branch is left in $RUNNER_TEMP for after-agent.sh to tell the owners, and the step fails.
 # Prints number=<pr> to $GITHUB_OUTPUT. Env: BOT_TOKEN, PAT_TOKEN, NUMBER, BRANCH, BASE, TITLE,
 # AGENTS_RETRY_PAUSE (seconds between two tries, 30 by default). Arg: agent name.
 set -euo pipefail
@@ -45,12 +45,14 @@ count_commits() {
 
 # Sets number to the branch's PR, opening it when there is none. A creation can fail after GitHub
 # made the PR: each try looks for it first, and then gives it the labels and milestone again.
-number="" tried=""
+# With look_only set, it creates nothing.
+number="" tried="" look_only=""
 open_pr() {
   local found args meta=() first labels body url
   found=$(as_bot gh pr list -R "$repo" --head "$BRANCH" --state open --json number --jq '.[0].number // empty') || return 1
   number=$found
   [ -n "$found" ] && [ -z "$tried" ] && return 0
+  [ -z "$found" ] && [ -n "$look_only" ] && return 1
   args=$(pr_meta_args "$NUMBER") || return 1
   [ -z "$args" ] || mapfile -t meta <<< "$args"
   if [ -n "$found" ]; then
@@ -75,7 +77,11 @@ if [ "$ahead" -eq 0 ]; then
 fi
 
 if ! retry open_pr; then
-  [ -n "$number" ] || give_up
-  echo "::warning::PR #$number is open, but its labels and milestone could not be checked."
+  sleep "$pause"
+  look_only=1
+  if ! open_pr; then
+    [ -n "$number" ] || give_up
+    echo "::warning::PR #$number is open, but its labels and milestone could not be checked."
+  fi
 fi
 echo "number=$number" >> "$GITHUB_OUTPUT"

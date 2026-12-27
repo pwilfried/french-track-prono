@@ -834,3 +834,57 @@ it("asks for the review again, not for more work, when it had stopped on the quo
   expect(out).toContain(`${asked}abcdef123456 -->`);
   expect(out).not.toContain("Reprends cette PR");
 });
+
+// A request posted again after a frozen machine keeps its marker (not-started.sh), and the claim
+// comment of route.sh quotes the first lines of a short request: one correction, not two (#2724).
+const mark = (kind: string, id: string) => `<!-- agents:${kind} ${id} -->`;
+const corrections = [
+  { kind: "fix", key: "sha", limit: 2, checks: [red], mergeable: "MERGEABLE", options: {} },
+  { kind: "conflict", key: "sha", limit: 3, checks: [], mergeable: "CONFLICTING", options: {} },
+  {
+    kind: "migration",
+    key: "sha",
+    limit: 2,
+    checks: [green],
+    mergeable: "MERGEABLE",
+    options: {
+      files: [{ path: "supabase/migrations/20261122150000_jokers.sql" }],
+      onMain: "20261122160000_b.sql\n",
+    },
+  },
+  {
+    kind: "security-fix",
+    key: "diff",
+    limit: 2,
+    checks: [green],
+    mergeable: "MERGEABLE",
+    options: { files: [{ path: "src/proxy.ts" }], review: reviewed("FLAW") },
+  },
+];
+
+it.each(corrections)(
+  "counts a $kind request posted again or quoted only once (#2724)",
+  ({ kind, key, limit, checks, mergeable, options }) => {
+    const sent = Array.from({ length: limit - 1 }, (_, i) => mark(kind, `${key}=${i}`));
+    const again = [...sent, ...sent, ...sent.map((m) => `> ${m}`)].join("\n");
+    const out = sweep(mergeable, checks, "workflow_run", "AssertionError", {
+      ...options,
+      comments: again,
+    });
+    expect(out).toContain("body=@claude");
+    expect(out).toContain("CLAUDE_SENT=1");
+  },
+);
+
+it.each(corrections)(
+  "asks the owner after $limit different $kind requests (#2724)",
+  ({ kind, key, limit, checks, mergeable, options }) => {
+    const sent = Array.from({ length: limit }, (_, i) => mark(kind, `${key}=${i}`));
+    const out = sweep(mergeable, checks, "workflow_run", "AssertionError", {
+      ...options,
+      comments: [...sent, ...sent].join("\n"),
+    });
+    expect(out).toContain("agent:needs-answer");
+    expect(out).toContain("CLAUDE_SENT=0");
+  },
+);

@@ -25,7 +25,10 @@ has_pat || echo "::warning::No AGENTS_PAT secret: PRs get no CI, merges start no
 seen() { comments_of "$1" | grep -qF "$2"; }
 # The body of a PR's latest comment (its first 100 comments: enough for a PR of the agents).
 last_comment() { as_bot gh api "repos/$repo/issues/$1/comments?per_page=100" --jq 'last.body // ""'; }
-count() { comments_of "$1" | grep -cF "$2" || true; }
+# How many different requests of a kind a PR holds. $2 is the start of their hidden marker. The same
+# marker read twice is one request: posted again after a frozen machine (not-started.sh), or quoted
+# by the claim comment of route.sh (#2724).
+count() { comments_of "$1" | grep -oE "$2[^>]*-->" | sort -u | grep -c . || true; }
 
 # A check is red by its conclusion. CANCELLED (a run stopped by hand or by GitHub) leaves no
 # failed log: it is rerun once like a failure of the tool, never sent to Claude (#1536).

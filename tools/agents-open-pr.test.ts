@@ -15,10 +15,13 @@ type Call = "compare" | "list" | "create";
 function openPr({
   failures = {},
   createdAnyway = false,
+  createdOnTry = 1,
   pushed = true,
 }: {
   failures?: Partial<Record<Call, number>>;
   createdAnyway?: boolean;
+  /** The first failed creation that leaves its PR behind. */
+  createdOnTry?: number;
   pushed?: boolean;
 } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "agents-open-pr-"));
@@ -45,7 +48,11 @@ case "$*" in
   *compare/*) echo "fix: retry the PR" ;;
   "pr list"*) fail list && exit 1; [ -f "$dir/pr" ] && echo 42 ;;
   "pr create"*)
-    if fail create; then ${createdAnyway ? 'touch "$dir/pr"; ' : ""}exit 1; fi
+    echo >> "$dir/creations"
+    if fail create; then
+      ${createdAnyway ? `[ "$(wc -l < "$dir/creations")" -ge ${createdOnTry} ] && touch "$dir/pr"` : ":"}
+      exit 1
+    fi
     echo "https://github.com/owner/repo/pull/42" ;;
   *"issues/7 "*".labels[].name | select"*) printf -- '--label\\nbug\\n--milestone\\nv0.72 Tests\\n' ;;
   *"issues/7 "*) echo bug ;;
@@ -96,7 +103,8 @@ it.each(["compare", "list", "create"] as const)(
     const run = openPr({ failures: { [call]: 99 } });
     expect(run).toMatchObject({ status: 1, output: "", noPr: "main...claude/issue-7" });
     const start = { compare: "api repos/owner/repo/compare", list: "pr list", create: "pr create" };
-    expect(count(run.calls, start[call])).toBe(4);
+    // One more lookup after the last try (#2724).
+    expect(count(run.calls, start[call])).toBe(call === "list" ? 5 : 4);
   },
 );
 
@@ -106,6 +114,23 @@ it("labels the PR a failed creation left behind instead of opening another (#226
   expect(count(run.calls, "pr create")).toBe(1);
   expect(run.calls).toContain("pr edit 42 -R owner/repo --add-label bug --milestone v0.72 Tests");
 });
+
+it.each([
+  { lookups: 3, createdOnTry: 1 },
+  { lookups: 0, createdOnTry: 4 },
+])(
+  "takes the PR the creation of the last try left behind, after $lookups failed lookups (#2724)",
+  ({ lookups, createdOnTry }) => {
+    const run = openPr({
+      failures: { list: lookups, create: 99 },
+      createdAnyway: true,
+      createdOnTry,
+    });
+    expect(run).toMatchObject({ status: 0, output: "number=42", noPr: "" });
+    expect(count(run.calls, "pr create")).toBe(4 - lookups);
+    expect(run.calls).toContain("pr edit 42 -R owner/repo --add-label bug --milestone v0.72 Tests");
+  },
+);
 
 // Break check of v0.72: a creation without a lookup first could open a second PR.
 it("creates no PR while GitHub cannot say whether the branch has one", () => {
