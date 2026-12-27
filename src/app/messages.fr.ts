@@ -8303,7 +8303,7 @@ export const messages = {
         ? `${capitalize(THE_ANIMAL[animals[0]!])} est à toi`
         : `${animals.length} animaux sont à toi`,
     reason: (animal: Animal, discipline: string, gender: keyof typeof GENDER) =>
-      `Premier point ${IN_FAMILY[animal]}, avec ton prono : ${eventLabel(discipline, GENDER[gender])}.`,
+      `Premier point ${IN_FAMILY[animal]}, avec ton prono\u00a0: ${eventLabel(discipline, GENDER[gender])}.`,
     count: (owned: number) => `${owned} animaux sur 7 dans ta bande.`,
     choose: "Lequel veux-tu porter ?",
     wear: "Le porter",

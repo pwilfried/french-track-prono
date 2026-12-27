@@ -48,6 +48,7 @@ Règles validées par le propriétaire le 26 déc. 2026.
   (rien, bandeau, lunettes, laurier). Les deux couleurs diffèrent, sauf en uni.
 - **Gagner un animal** : le lièvre est à tous ; un autre vient avec le premier point dans sa famille
   (`score_events`, les relais n'ont pas d'animal), et reste les saisons suivantes.
+  Un animal nouveau est fêté une fois sur le profil (#2586, `badges-et-trophees.md`).
 - **Gagner le laurier** : le trophée d'or d'une ligue de pronos (4 joueurs au moins, comme tous les
   podiums de ligue). Une ligue Manager ne compte pas.
 - La base ne vérifie que ce qui change : un animal ou un laurier porté reste, même si un résultat

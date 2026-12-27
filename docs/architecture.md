@@ -1375,7 +1375,8 @@ connecté seul, `auth.uid()`) rend son rang au général, ses lignes de score, s
 épreuves, jamais un podium), la somme des points de chaque épreuve calculée et les finales, sauf les annulées (#2767). Badges et progression vers chacun (`badgeProgress`, `src/domain/badges.ts`,
 #385 ; niveaux bronze, argent, or sur la saison et badges de famille, #821, seul le niveau gagné
 est gardé, voir `docs/decisions/badges-et-trophees.md`) ; la bande (#768) : l'animal du joueur,
-famille où il a marqué le plus de points de la saison (`src/domain/band.ts`), et les badges en
+famille où il a marqué le plus de points de la saison (`src/domain/band.ts` ; l'animal porté se
+gagne et se choisit, et un animal nouveau est fêté une fois, `my_new_animals`, #2586), et les badges en
 dossards ; la vitrine des trophées de saison (#822 : statuettes des classements finaux de ligue,
 de ligue Manager et du général, plus Chrono figé, Record de ligue et Témoin d'or), tirés en
 TypeScript (`src/domain/trophies.ts`, décision B), chaque matin (#1134) ou à la demande depuis
@@ -1989,6 +1990,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R34 | L'admin annule une finale pronostiquée (`admin_cancel_event`, #2302), puis la rétablit | second facteur et motif obligatoires, refusé avec un résultat (FT061) ; pronos gardés, 0 point, jokers rendus ; pronos, jokers, feuille et calcul des points, ceux de FrenchTrack compris (#2784), refusés tant qu'elle est annulée (FT139) ; rétablie, un joker rejoué ailleurs y reste, sans jamais deux Sabotages actifs pour un joueur (#2768), même s'il la rejoue au même instant (#2784), et le verrou passé ne se rouvre pas |
 | R35 | L'admin annule le reste d'une compétition (`admin_cancel_competition_rest`, #2383) | second facteur et motif obligatoires ; seules les finales sans résultat, tout ou rien, un motif et une ligne d'Historique chacune ; renvoyée, elle ne change rien ; une finale rétablie laisse les autres annulées |
 | R36 | Tenue (#2579) : un joueur prend, par appel direct ou dès l'inscription, un animal ou un laurier qu'il n'a pas gagné ; il s'invente un motif, une couleur, un accessoire, ou un motif de la couleur du maillot ; il change la tenue d'un autre, se donne le point ou le trophée qui débloque ; un visiteur lit une tenue ou ce qui est gagné ; un joueur ou un visiteur envoie un profil avec l'identifiant d'un autre pour déduire de l'erreur ce que l'autre a gagné | FT140, 23514, sans effet, 42501 ; `my_outfit_unlocks` ne parle que du joueur connecté ; même 42501, que l'autre ait gagné ou non (`supabase/tests/player_outfit.test.sql`) |
+| R37 | Animal gagné (#2586) : un joueur ou un visiteur demande les animaux nouveaux d'un autre, les marque vus à sa place, ou y range un animal inventé | `my_new_animals` et `mark_my_animals_seen` ne parlent que du joueur connecté, fermées aux visiteurs ; 23514 (`supabase/tests/new_animals.test.sql`) |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

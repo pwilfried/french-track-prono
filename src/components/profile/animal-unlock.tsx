@@ -99,7 +99,7 @@ export function AnimalUnlock({
             className="motion-safe:animate-trophy-pop"
           />
         </div>
-        <div className="flex flex-col gap-3 rounded-t-[20px] bg-game-card px-4 py-6 text-center">
+        <div className="relative -mt-5 flex flex-col gap-3 rounded-t-[20px] bg-game-card px-4 py-6 text-center">
           <h2
             id="animal-unlock"
             className="font-game text-4xl leading-none font-black text-balance uppercase"
