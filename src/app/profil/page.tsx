@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -8,9 +9,11 @@ import { listEvents } from "@/application/list-events";
 import { getPlayerDetails } from "@/application/player-details";
 import { getMySeason } from "@/application/get-my-season";
 import { getMyManagerHonours } from "@/application/manager-honours";
+import { getNewAnimals } from "@/application/new-animals";
 import { getMyPersonalBests } from "@/application/personal-bests";
 import { getNewTrophies, getTrophyShowcase } from "@/application/trophies";
 import { rankingHref } from "@/components/leaderboard/ranking-href";
+import { AnimalUnlock } from "@/components/profile/animal-unlock";
 import { AthleteCard } from "@/components/profile/athlete-card";
 import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 import { BadgeCelebration } from "@/components/profile/badge-celebration";
@@ -22,17 +25,19 @@ import { ClubNotices } from "@/components/account/club-notices";
 import { SeasonPicker, SeasonWithoutPoints } from "@/components/leaderboard/season-picker";
 import { BestShot, SeasonTiles } from "@/components/profile/season-blocks";
 import { SeasonCurve } from "@/components/profile/season-curve";
-import { AnimalChange } from "@/components/band/animal-change";
 import { BandPoints } from "@/components/band/band-points";
 import { PersonalBestEntry } from "@/components/personal-bests/personal-best-entry";
 import { TIME_ZONE } from "@/domain/competition";
 import { firstFinalToPredict } from "@/domain/home";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import { ALL_SEASONS, seasonName, seasonToSee } from "@/domain/season";
 import { trophyKey } from "@/domain/trophies";
 import {
   createSupabaseClubNoticeRepository,
   createSupabaseManagerHonoursRepository,
   createSupabaseMyFinalsReader,
+  createSupabaseNewAnimalRepository,
+  createSupabaseOutfitRepository,
   createSupabasePlayerDetailsRepository,
   createSupabaseTrophyRepository,
 } from "@/infra";
@@ -40,6 +45,7 @@ import {
 import { currentCompetition, loadCompetitions, seasonCompetitionSlugs } from "../competition";
 import { messages } from "../messages.fr";
 import { getCurrentUser, getSessionClient, getSessionProfiles } from "../session";
+import { keepAnimalAction, wearAnimalAction } from "./animal-actions";
 import { markBadgesSeenAction } from "./badge-actions";
 import { badgePorts } from "./badge-ports";
 import { playerSeason } from "./player-season";
@@ -100,6 +106,17 @@ async function nextOpenFinal(): Promise<string | null> {
   return firstFinalToPredict(events, new Date());
 }
 
+/** The animals to announce and what the player wears (#2586); null when there is none. */
+async function loadUnlock(userId: string, client: SupabaseClient) {
+  const animals = await getNewAnimals({
+    newAnimals: createSupabaseNewAnimalRepository(client),
+  }).execute();
+  if (animals.length === 0) return null;
+  const outfits = createSupabaseOutfitRepository(client);
+  const [outfit, unlocks] = await Promise.all([outfits.find(userId), outfits.myUnlocks()]);
+  return outfit && { animals, outfit, owned: unlocks.animals.length };
+}
+
 /**
  * The Profile tab (#768, #1138): the athlete card, then three tabs kept in the URL (`?vue=`):
  * the season, the badges, the showcase of trophies.
@@ -126,6 +143,7 @@ export default async function ProfilePage({
     shelves,
     newTrophies,
     personalBests,
+    unlock,
   ] = await Promise.all([
     loadSeason(user.userId, params.saison),
     readOr(
@@ -167,6 +185,7 @@ export default async function ProfilePage({
       getMyPersonalBests({ finals: createSupabaseMyFinalsReader(client) }).execute(),
       null,
     ),
+    readOr("new animals", loadUnlock(user.userId, client), null),
   ]);
   const notice = params.email
     ? messages.changeEmail.done
@@ -234,7 +253,14 @@ export default async function ProfilePage({
             {notice}
           </p>
         ) : null}
-        <AnimalChange animal={season?.animal ?? null} />
+        {/* After the trophies: one full screen at a time. */}
+        <AnimalUnlock
+          animals={newTrophies.length === 0 ? (unlock?.animals ?? []) : []}
+          outfit={unlock?.outfit ?? DEFAULT_OUTFIT}
+          owned={unlock?.owned ?? 1}
+          wear={wearAnimalAction}
+          keep={keepAnimalAction}
+        />
         <AthleteCard
           pseudo={profile.pseudo}
           bib={profile.bib}

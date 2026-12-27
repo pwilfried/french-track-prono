@@ -3,6 +3,7 @@
 import type { CancelReason, Cancellation } from "@/domain/event-cancellation";
 import type { AdminActionKind } from "@/domain/admin-log";
 import type { EventGender } from "@/domain/event";
+import type { Animal } from "@/domain/band";
 import { eventLabel, keepUnits } from "@/domain/event-label";
 import { valuedJokerOf, type JokerValues, type ValuedJoker } from "@/domain/joker-values";
 import type { ThresholdSense } from "@/domain/manager-bench";
@@ -92,6 +93,27 @@ const playersCount = (n: number) => `${n} ${n <= 1 ? "joueur" : "joueurs"}`;
 const SEASON_MONTHS = ["juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const seasonMonth = (month: number) => SEASON_MONTHS[month - 7] ?? "";
 const GENDER = { F: "Femmes", M: "Hommes", X: "Mixte" } as const;
+
+const THE_ANIMAL: Record<Animal, string> = {
+  lievre: "le lièvre",
+  guepard: "le guépard",
+  impala: "l'impala",
+  kangourou: "le kangourou",
+  chat: "le chat",
+  ours: "l'ours",
+  renard: "le renard",
+};
+/** « Premier point aux lancers »: the family of each animal. */
+const IN_FAMILY: Record<Animal, string> = {
+  lievre: "en demi-fond et fond",
+  guepard: "au sprint",
+  impala: "aux haies",
+  kangourou: "aux sauts horizontaux",
+  chat: "aux sauts verticaux",
+  ours: "aux lancers",
+  renard: "aux épreuves combinées",
+};
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 /** The names of the league jokers (#1090), shared by their cards and the evening card (#1353). */
 const LEAGUE_JOKER_NAMES = {
   double: "Double",
@@ -7652,10 +7674,7 @@ export const messages = {
     noAnimal: "Pas encore d'animal",
     noAnimalHint:
       "Marque tes premiers points : la famille où tu en gagnes le plus te donne ton animal.",
-    became: (animal: string, first: boolean) =>
-      first ? `Te voilà ${animal} !` : `Tu es passé ${animal} !`,
-    becameHint: "La famille où tu as marqué le plus de points cette saison.",
-    close: "Fermer",
+    bestHint: "La famille où tu as marqué le plus de points cette saison.",
     toReach: (points: number, family: string, animal: string) =>
       `Encore ${pts(points)} en ${family.toLowerCase()} pour passer ${animal}`,
     metals: { gold: "d'or", silver: "d'argent", bronze: "de bronze" },
@@ -8138,7 +8157,7 @@ export const messages = {
       title: "L'animal et les badges",
       animalTitle: "Ton animal",
       animal:
-        "Chaque famille d'épreuves a son animal. La famille où tu marques le plus de points sur la saison te donne le tien, et il change si une autre famille passe devant.",
+        "Chaque famille d'épreuves a son animal. Ton premier point dans une famille te le donne pour de bon, et tu choisis celui que tu portes dans « Ma tenue ». Ta carte de profil montre ta famille la plus forte de la saison.",
       badgesTitle: "Les badges",
       badges:
         "Un badge récompense une façon de jouer (podiums parfaits, vainqueurs trouvés, journées pronostiquées en entier…) ou les points gagnés dans une famille. Chacun se gagne en bronze, puis en argent, puis en or, sur la saison.",
@@ -8276,6 +8295,21 @@ export const messages = {
     saving: "Enregistrement…",
     saved: "Tes rappels sont enregistrés.",
     back: "Retour aux réglages",
+  },
+  /** An animal just won (#2586): one screen for all those won since the last visit. */
+  animalUnlock: {
+    title: (animals: Animal[]) =>
+      animals.length === 1
+        ? `${capitalize(THE_ANIMAL[animals[0]!])} est à toi`
+        : `${animals.length} animaux sont à toi`,
+    reason: (animal: Animal, discipline: string, gender: keyof typeof GENDER) =>
+      `Premier point ${IN_FAMILY[animal]}, avec ton prono : ${eventLabel(discipline, GENDER[gender])}.`,
+    count: (owned: number) => `${owned} animaux sur 7 dans ta bande.`,
+    choose: "Lequel veux-tu porter ?",
+    wear: "Le porter",
+    wearing: "Enregistrement en cours…",
+    keep: (animal: Animal) => `Garder ${THE_ANIMAL[animal]}`,
+    worn: (animal: Animal) => `Tu portes maintenant ${THE_ANIMAL[animal]}.`,
   },
   /** « Ma tenue » (#2581). */
   outfit: {

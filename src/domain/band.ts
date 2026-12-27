@@ -110,16 +110,3 @@ export function animalToReach(
   if (!leader || !runnerUp) return null;
   return { animal: runnerUp.animal, points: Math.max(1, leader.points - runnerUp.points) };
 }
-
-/**
- * What to announce when the player opens their profile: their animal when it differs from the
- * last one they saw (`first` when they had none), nothing otherwise. Shown once: the caller then
- * remembers `current` as seen.
- */
-export function animalChange(
-  seen: Animal | null,
-  current: Animal | null,
-): { animal: Animal; first: boolean } | null {
-  if (!current || current === seen) return null;
-  return { animal: current, first: seen === null };
-}

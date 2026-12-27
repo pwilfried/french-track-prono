@@ -35,7 +35,7 @@ export function BandPoints({
               text.animals[toReach.animal],
             )
           : animal
-            ? text.becameHint
+            ? text.bestHint
             : text.noAnimalHint}
       </p>
       <ul className="relative -mx-4 bg-game-tartan after:absolute after:inset-y-0 after:right-0 after:w-2 after:bg-[repeating-conic-gradient(var(--game-finish)_0_25%,white_0_50%)] after:bg-[length:8px_8px] after:content-['']">

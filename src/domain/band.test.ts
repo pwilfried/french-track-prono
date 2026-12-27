@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   ANIMALS,
-  animalChange,
   animalOf,
   animalOrHare,
   animalToReach,
@@ -132,18 +131,5 @@ describe("animalToReach", () => {
   it("is null without an animal or without a runner-up", () => {
     expect(animalToReach([])).toBeNull();
     expect(animalToReach([line("sprint", 10, 1)])).toBeNull();
-  });
-});
-
-describe("animalChange", () => {
-  it("shows a new animal once, then stays quiet", () => {
-    expect(animalChange(null, "guepard")).toEqual({ animal: "guepard", first: true });
-    expect(animalChange("ours", "guepard")).toEqual({ animal: "guepard", first: false });
-    expect(animalChange("guepard", "guepard")).toBeNull();
-  });
-
-  it("stays quiet before the first animal", () => {
-    expect(animalChange(null, null)).toBeNull();
-    expect(animalChange("ours", null)).toBeNull();
   });
 });
