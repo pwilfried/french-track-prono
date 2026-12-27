@@ -42,6 +42,11 @@ model_for() {
   esac
 }
 
+# The hidden marker of a security review request (#1360, security-review.sh), then the diff's id.
+security_review_mark='<!-- agents:security-review diff='
+# The model of a security review, from the PR's labels: Sonnet, to spare the weekly usage, Opus for p1.
+review_model_for() { case ",$1," in *,p1,*) echo claude-opus-5-6 ;; *) echo claude-sonnet-5-6 ;; esac; }
+
 # A failed check that is the tool's fault, not the code's (#1012): GitHub or the npm registry
 # down, the network cut, the runner lost, or a port of the runner already taken when local
 # Supabase starts (#2288). Rerunning the job fixes it; Claude would not.
