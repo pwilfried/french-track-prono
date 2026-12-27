@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
 import { getEvent } from "@/application/get-event";
-import { eventPhase } from "@/domain/countdown";
+import { isOpenEvent } from "@/domain/event";
 import { eventSlugOfPath, safeRedirectPath } from "@/domain/redirect";
 
 import { messages } from "../messages.fr";
@@ -17,7 +17,7 @@ async function waitingEventName(next: string): Promise<string | null> {
   try {
     const events = publicEventReader();
     const event = await getEvent({ events }).execute({ competitionSlug: null, eventSlug: slug });
-    if (eventPhase(new Date(), event.lockAt) !== "open") return null;
+    if (!isOpenEvent(event, new Date())) return null;
     return messages.events.name(event.discipline, event.gender);
   } catch (error) {
     // An unknown or unreadable event only drops the reminder: signing in still works.

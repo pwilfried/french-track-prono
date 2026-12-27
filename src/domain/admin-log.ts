@@ -22,6 +22,8 @@ const CATEGORY = {
   run_manager_scoring: "results",
   lock_event: "results",
   reopen_event: "results",
+  cancel_event: "results",
+  restore_event: "results",
   set_pentathlon_answer: "results",
   rank_pentathlon: "results",
   set_national_selection: "results",

@@ -8,9 +8,9 @@ import { Check, Lock, Star } from "@/components/game/icons";
 import { LockLine } from "@/components/countdown/lock-line";
 import { animalOrHare } from "@/domain/band";
 import { TIME_ZONE } from "@/domain/competition";
-import { countdown, eventPhase } from "@/domain/countdown";
+import { countdown } from "@/domain/countdown";
 import type { DisciplineFamily } from "@/domain/discipline";
-import type { EventSummary } from "@/domain/event";
+import { isOpenEvent, type EventSummary } from "@/domain/event";
 import { shortAthleteName } from "@/domain/manager-team";
 import { messages } from "@/app/messages.fr";
 import { cn } from "@/lib/utils";
@@ -64,7 +64,7 @@ export function EventCard({
       timeZone: TIME_ZONE,
     }).format(new Date(iso));
   const hour = clock(event.startsAt);
-  const open = eventPhase(now, event.lockAt) === "open";
+  const open = isOpenEvent(event, now);
   const left = countdown(now, event.lockAt);
   const imminent = left.phase === "open" && left.level === "very-soon";
   const predicted = mine?.predicted ?? false;
@@ -75,7 +75,11 @@ export function EventCard({
   // The right side: my points once computed, the cue while open, nothing for an event not played.
   const notPlayed = finished && mine !== undefined && !predicted;
   let status: React.ReactNode = null;
-  if (notPlayed) status = null;
+  if (event.cancellation)
+    status = (
+      <Pill className="bg-game-inset text-game-ink-soft">{messages.cancellation.label}</Pill>
+    );
+  else if (notPlayed) status = null;
   else if (finished)
     status =
       points === null ? (
@@ -118,7 +122,8 @@ export function EventCard({
   const hits = mine?.hits;
   const podium = mine?.podium;
   let line: React.ReactNode = null;
-  if (finished) {
+  if (event.cancellation) line = messages.cancellation.why(event.cancellation);
+  else if (finished) {
     if (notPlayed) line = messages.events.notPlayed;
     else if (hits)
       line = hits.perfect

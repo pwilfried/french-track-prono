@@ -109,7 +109,7 @@ export function leagueProgress(
     startsAt: string;
     lockAt?: string;
     counts: boolean;
-    phase?: "finished" | "locked" | "upcoming";
+    phase?: "finished" | "cancelled" | "locked" | "upcoming";
   }[],
 ): LeagueProgress {
   const counted = events.filter((e) => e.counts);

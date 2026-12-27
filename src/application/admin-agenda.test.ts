@@ -113,6 +113,16 @@ const run = (p: AdminAgendaPorts) =>
   getAdminAgenda(p).execute({ now: NOW, cutover: DEFAULT_CUTOVER });
 
 describe("admin agenda", () => {
+  it("asks for nothing on an event cancelled before its lock (#2302)", async () => {
+    const cancelled = {
+      ...event("cancelled", "2026-08-10T20:00", "euro"),
+      cancellation: { reason: "weather", note: null } as const,
+    };
+    const agenda = await run(ports({ upcoming: [cancelled] }));
+    expect(agenda.next48h).toEqual([]);
+    expect(agenda.todo).toEqual([]);
+  });
+
   it("lists the locks of the next 48 hours of two overlapping competitions, tonight then tomorrow", async () => {
     // given two competitions running on the same evenings, and an event beyond 48 hours
     const p = ports({

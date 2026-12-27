@@ -99,6 +99,7 @@ export function listAdminEvenings(ports: AdminEveningsPorts) {
         all
           .filter(
             (e) =>
+              !e.cancellation &&
               !startLists.has(e.id) &&
               e.previousRounds.length > 0 &&
               e.previousRounds.every((r) => r.status === "finished"),
@@ -118,6 +119,7 @@ export function listAdminEvenings(ports: AdminEveningsPorts) {
           startList: startLists.has(event.id),
           odds: odds.has(event.id),
           frenchTrack: challenged.has(event.slug),
+          cancelled: !!event.cancellation,
           roundsLeft: previousRounds.some((r) => r.status !== "finished"),
         });
         const qualify = toQualify.get(event.slug) ?? null;
@@ -133,11 +135,16 @@ export function listAdminEvenings(ports: AdminEveningsPorts) {
           rows: [],
         };
         blocks.set(key, block);
-        block.rows.push({ event, steps, qualify, urgent: locksSoon(event.lockAt, now) });
+        block.rows.push({
+          event,
+          steps,
+          qualify,
+          urgent: !event.cancellation && locksSoon(event.lockAt, now),
+        });
         if (steps.result === "missing") block.toEnter += 1;
         const missingStep = [steps.startList, steps.odds, steps.frenchTrack].includes("missing");
         if (qualify || (missingStep && Date.parse(event.lockAt) <= horizon)) block.toPrepare += 1;
-        if (steps.result !== "done") resultsLeft.set(key, (resultsLeft.get(key) ?? 0) + 1);
+        if (event.status !== "finished") resultsLeft.set(key, (resultsLeft.get(key) ?? 0) + 1);
       }
 
       const tabs: Record<EveningTab, EveningBlock[]> = { todo: [], upcoming: [], done: [] };

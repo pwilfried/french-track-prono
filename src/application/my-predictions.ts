@@ -1,5 +1,6 @@
 import type { DisciplineFamily } from "@/domain/discipline";
 import type { EventGender } from "@/domain/event";
+import type { Cancellation } from "@/domain/event-cancellation";
 import {
   isPredictionJoker,
   LINE_JOKERS,
@@ -33,6 +34,8 @@ export type MyFinal = {
   family: DisciplineFamily | null;
   startsAt: string;
   lockAt: string;
+  /** Set once the admin cancelled it (#2302). */
+  cancellation?: Cancellation | null;
 };
 
 /** An athlete of the start list: its name, and its official rank once the result is in. */
@@ -73,7 +76,9 @@ export interface MyPredictionsReader {
    * the events started less than {@link PLACED_SINCE_DAYS} days ago.
    */
   placed(userId: string): Promise<PlacedRow[]>;
-  /** The player's scored podiums, the latest first; `competitionSlug` null for every competition. */
+  /**
+   * The player's scored podiums, and those of the cancelled finals (0 point, #2302), the latest first; `competitionSlug` null for every competition.
+   */
   scored(
     userId: string,
     page: { competitionSlug: string | null; offset: number; limit: number },

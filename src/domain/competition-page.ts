@@ -1,5 +1,5 @@
 import { splitDuration } from "./countdown";
-import { compareEvents, type EventSummary } from "./event";
+import { compareEvents, isOpenEvent, type EventSummary } from "./event";
 import { openEvents } from "./event-list";
 
 /** No event published yet, one still taking predictions, or every event locked (#2103). */
@@ -7,7 +7,7 @@ export type CompetitionPhase = "noProgram" | "open" | "over";
 
 export function competitionPhase(events: readonly EventSummary[], now: Date): CompetitionPhase {
   if (events.length === 0) return "noProgram";
-  return events.some((e) => Date.parse(e.lockAt) > now.getTime()) ? "open" : "over";
+  return events.some((e) => isOpenEvent(e, now)) ? "open" : "over";
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { DisciplineFamily, MarkUnit } from "./discipline";
+import type { Cancellation } from "./event-cancellation";
 import type { MarkRange } from "./mark-range";
 import type { Round } from "./rounds";
 
@@ -20,7 +21,17 @@ export type EventSummary = {
   round: Round;
   /** The first of the official result (a tie: the first by name); null or absent before it. */
   winner?: EventWinner | null;
+  /** Set once the admin cancelled it (#2302): it is then « finished », without a result. */
+  cancellation?: Cancellation | null;
 };
+
+/** Takes podiums at `now`: its lock is to come, and it is not cancelled. */
+export function isOpenEvent(
+  event: Pick<EventSummary, "lockAt" | "cancellation">,
+  now: Date,
+): boolean {
+  return !event.cancellation && Date.parse(event.lockAt) > now.getTime();
+}
 
 export type EventWinner = { name: string; countryCode: string };
 

@@ -94,6 +94,8 @@ export function createSupabasePredictionRepository(client: SupabaseClient): Pred
       const where = whereOf(error);
       // P0001: raised by the lock trigger.
       if (error.code === "P0001") return "locked";
+      // FT139: the admin cancelled the event (#2302).
+      if (error.code === "FT139") return "cancelled";
       // FT001: a heat, or a final whose earlier rounds are not finished.
       if (error.code === "FT001") return "round_not_ready";
       throwIfSuspended(error);

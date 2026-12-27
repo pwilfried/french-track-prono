@@ -54,6 +54,8 @@ export function createSupabasePerformanceRepository(client: SupabaseClient): Per
       });
       if (!error) return "saved";
       if (error.code === "42501") return "not_admin";
+      // FT139: the event is cancelled (#2302).
+      if (error.code === "FT139") return "cancelled";
       // 23503: an athlete is not on the start list.
       if (error.code === "23503") return "athlete_not_in_event";
       throw new UseCaseError("PERFORMANCES_UNAVAILABLE");

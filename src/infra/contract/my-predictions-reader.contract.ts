@@ -24,6 +24,8 @@ export type MyPredictionsWorld = {
    * fourth athlete 3rd), and my points computed: 7, two athletes on the podium.
    */
   scored: WorldEvent;
+  /** Cancels a final of the world (#2302). */
+  cancel(eventId: string): Promise<void>;
   /** The name of my one league, which plays `competitionSlug`; the other player is not in it. */
   myLeagueName: string;
 };
@@ -112,6 +114,26 @@ export function myPredictionsReaderContract(
           limit: 10,
         }),
       ).toEqual([]);
+    });
+
+    it("moves a cancelled final from the ones to do or placed to the scored ones, without points", async () => {
+      const w = await world();
+      await w.cancel(w.toDo.eventId);
+      await w.cancel(w.placed.eventId);
+
+      expect((await w.mine.toDo(w.myId)).map((f) => f.eventId)).not.toContain(w.toDo.eventId);
+      expect(await w.mine.placed(w.myId)).toEqual([]);
+      const scored = await w.mine.scored(w.myId, {
+        competitionSlug: w.competitionSlug,
+        offset: 0,
+        limit: 10,
+      });
+      expect(scored.map((s) => s.final.eventId).sort()).toEqual(
+        [w.placed.eventId, w.scored.eventId].sort(),
+      );
+      const line = scored.find((s) => s.final.eventId === w.placed.eventId)!;
+      expect(line).toMatchObject({ points: 0, reasons: [], jokers: ["double"] });
+      expect(line.final.cancellation).toEqual({ reason: "weather", note: null });
     });
 
     it("never shows my open podium to another player", async () => {

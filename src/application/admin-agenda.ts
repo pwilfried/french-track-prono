@@ -89,10 +89,10 @@ async function prepare(
   now: Date,
   cutover: SeasonCutover,
 ): Promise<AgendaEntry[]> {
-  const events = await ports.backlog.listLockingBetween(
-    now,
-    new Date(now.getTime() + AGENDA_HOURS * HOUR),
-  );
+  // A cancelled event asks for nothing any more (#2302).
+  const events = (
+    await ports.backlog.listLockingBetween(now, new Date(now.getTime() + AGENDA_HOURS * HOUR))
+  ).filter((e) => !e.cancellation);
   const finals = events.filter((e) => e.round === "final");
   const seasons = [...new Set(finals.map((e) => challengeSeasonOf(e.startsAt, cutover)))];
   // Only the events of the window: a competition can hold hundreds of events.

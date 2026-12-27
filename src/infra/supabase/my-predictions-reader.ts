@@ -12,9 +12,10 @@ import type { EventGender } from "@/domain/event";
 import type { LineJoker } from "@/domain/league-jokers";
 import type { ScoreReason } from "@/domain/scoring";
 
+import { CANCELLATION_COLUMNS, toCancellation, type CancellationRow } from "./cancellation-row";
 import { slotFromRow } from "./podium-slot";
 
-type FinalRow = {
+type FinalRow = CancellationRow & {
   id: string;
   slug: string;
   discipline: string;
@@ -37,7 +38,7 @@ type PodiumRow = FinalRow & {
 };
 
 const FINAL =
-  "id, slug, discipline, gender, starts_at, lock_at, competitions!inner(slug, name), disciplines(family)";
+  `id, slug, discipline, gender, starts_at, lock_at, ${CANCELLATION_COLUMNS}, competitions!inner(slug, name), disciplines(family)` as const;
 /** My podium, the start list with the official ranks, my jokers: everything a card shows. */
 const PODIUM = `${FINAL}, predictions!inner(p1, p2, p3), entries(athlete_id, athletes(name), results(rank)), league_joker_plays(kind)`;
 
@@ -52,6 +53,7 @@ function finalOf(row: FinalRow): MyFinal {
     family: row.disciplines?.family ?? null,
     startsAt: new Date(row.starts_at).toISOString(),
     lockAt: new Date(row.lock_at).toISOString(),
+    cancellation: toCancellation(row),
   };
 }
 
@@ -86,6 +88,7 @@ export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPre
         .select(`${FINAL}, predictions(user_id), entries(athlete_id)`)
         .eq("round", "final")
         .gt("lock_at", new Date().toISOString())
+        .is("cancelled_at", null)
         .eq("predictions.user_id", userId)
         .order("lock_at")
         .order("slug")
@@ -129,6 +132,7 @@ export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPre
         .eq("league_joker_plays.user_id", userId)
         .eq("score_events.user_id", userId)
         .eq("score_events.source", "prediction")
+        .is("cancelled_at", null)
         .gte("starts_at", since)
         .order("starts_at")
         .order("slug")
@@ -140,11 +144,12 @@ export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPre
     async scored(userId, page) {
       let query = client
         .from("events")
-        .select(`${PODIUM}, score_events!inner(points, detail)`)
+        .select(`${PODIUM}, score_events(points, detail)`)
         .eq("predictions.user_id", userId)
         .eq("league_joker_plays.user_id", userId)
         .eq("score_events.user_id", userId)
-        .eq("score_events.source", "prediction");
+        .eq("score_events.source", "prediction")
+        .or("score_events.not.is.null,cancelled_at.not.is.null");
       if (page.competitionSlug !== null) {
         query = query.eq("competitions.slug", page.competitionSlug);
       }
@@ -155,7 +160,8 @@ export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPre
         .returns<PodiumRow[]>();
       if (error) fail();
       return data!.map((row) => {
-        const score = row.score_events[0]!;
+        // None on a cancelled final (#2302).
+        const score = row.score_events[0] ?? { points: 0, detail: {} };
         return {
           ...podiumOf(row),
           points: score.points,

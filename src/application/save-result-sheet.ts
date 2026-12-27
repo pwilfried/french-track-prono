@@ -66,7 +66,11 @@ const PROBLEMS: Record<PerformanceProblem, ErrorCode> = {
   bad_mark: "MARK_INVALID",
 };
 
-const OUTCOMES = { not_admin: "NOT_ADMIN", athlete_not_in_event: "ATHLETE_NOT_IN_EVENT" } as const;
+const OUTCOMES = {
+  not_admin: "NOT_ADMIN",
+  athlete_not_in_event: "ATHLETE_NOT_IN_EVENT",
+  cancelled: "EVENT_CANCELLED",
+} as const;
 
 /**
  * Everything a results sheet scores, in this order (#665): the prediction points of the event from

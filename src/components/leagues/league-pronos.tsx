@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { messages } from "@/app/messages.fr";
 import { PredictCard } from "@/components/my-predictions/predict-card";
 import type { DisciplineFamily } from "@/domain/discipline";
+import type { Cancellation } from "@/domain/event-cancellation";
 import { cn } from "@/lib/utils";
 
 const text = messages.leagues.pronos;
@@ -26,6 +27,8 @@ export type PronoFinal = {
   /** Finished: its winner and the points it made me in the league (null: none yet). */
   winner?: string | null;
   points?: number | null;
+  /** Cancelled (#2302): no winner, no points, and its own page to read why. */
+  cancellation?: Cancellation | null;
 };
 
 const sectionTitle = "font-game text-lg font-black tracking-wide uppercase";
@@ -149,17 +152,31 @@ export function LeaguePronos({
             {finished.map((f) => (
               <li key={f.id} className="border-b border-game-edge last:border-b-0">
                 <Link
-                  href={`/ligues/${leagueId}/epreuves/${f.slug}`}
+                  href={
+                    f.cancellation
+                      ? `/epreuves/${f.slug}?ligue=${leagueId}`
+                      : `/ligues/${leagueId}/epreuves/${f.slug}`
+                  }
                   className="flex min-h-14 items-center gap-3 py-2.5 focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block font-bold break-words">{f.name}</span>
+                    {f.cancellation && (
+                      <span className="block text-sm break-words text-game-ink-soft">
+                        {messages.cancellation.why(f.cancellation)}
+                      </span>
+                    )}
                     {f.winner && (
                       <span className="block text-sm text-game-ink-soft">
                         {text.winner(f.winner)}
                       </span>
                     )}
                   </span>
+                  {f.cancellation && (
+                    <span className="shrink-0 text-sm font-bold text-game-ink-soft">
+                      {messages.cancellation.label}
+                    </span>
+                  )}
                   {f.points !== null && f.points !== undefined && (
                     <span
                       className={cn(

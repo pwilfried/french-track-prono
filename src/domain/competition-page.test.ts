@@ -35,6 +35,12 @@ describe("competitionPhase", () => {
     expect(competitionPhase([event("a", -2), event("b", 3)], now)).toBe("open");
   });
 
+  it("is over when the only event left was cancelled before its lock (#2302)", () => {
+    const cancelled = event("b", 3, { cancellation: { reason: "weather", note: null } });
+    expect(competitionPhase([event("a", -2), cancelled], now)).toBe("over");
+    expect(countdownTarget([event("a", -2), cancelled], new Set(), now)).toBeNull();
+  });
+
   it("is over once every event is locked", () => {
     expect(competitionPhase([event("a", -2), event("b", -1)], now)).toBe("over");
   });

@@ -32,6 +32,13 @@ describe("eventSteps", () => {
     roundsLeft: false,
   };
 
+  it("asks for nothing on a cancelled event, before or after its lock (#2302)", () => {
+    const bare = { ...ready, startList: false, odds: false, frenchTrack: false, cancelled: true };
+    const nothing = { startList: "none", odds: "none", frenchTrack: "none", result: "none" };
+    expect(eventSteps(bare)).toEqual(nothing);
+    expect(eventSteps({ ...bare, locked: true })).toEqual(nothing);
+  });
+
   it("marks a prepared open final done but its result not yet", () => {
     expect(eventSteps(ready)).toEqual({
       startList: "done",
