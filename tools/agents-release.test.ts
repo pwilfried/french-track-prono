@@ -70,7 +70,7 @@ function release({
   closedListed?: boolean;
   /** Commits the version's last merged PR is not in (#1719). */
   behind?: string[];
-  /** The Vercel team is over its free limits: every page answers DEPLOYMENT_PAUSED. */
+  /** The Vercel team is paused: every page answers DEPLOYMENT_PAUSED. */
   vercelPaused?: boolean;
   /** Files changed since the previous tag (#2294): an app page by default; null: unreadable. */
   shipped?: (string | { filename: string; previous_filename: string })[] | null;

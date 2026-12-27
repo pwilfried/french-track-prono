@@ -132,8 +132,8 @@ fi
 
 vercel build --prod
 # The CLI prints the deployment URL last on stdout: the rollback skips that deployment.
-# One archive instead of one upload per file: the free plan allows 5000 file uploads a day for the
-# whole account, which the pre-production deployments used up on 14 Nov 2026 (#789).
+# One archive instead of one upload per file: Vercel limits the files uploaded in a day for the
+# whole account: the pre-production deployments used that limit up on 14 Nov 2026 (#789).
 deployed=$(vercel deploy --prebuilt --prod --archive=tgz | tail -n 1)
 echo "Deployed: $deployed"
 if ! on_domain "$deployed"; then
