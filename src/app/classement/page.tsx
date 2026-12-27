@@ -667,7 +667,7 @@ async function RankingPage({
               )}
               {view === "general" ? (
                 <>
-                  {firstPage && <Podium rows={rows} meId={meId} />}
+                  {firstPage && <Podium rows={rows} meId={meId} total={general?.players} />}
                   {elsewhere && (
                     <NotPlayedSeason
                       shown={season}
@@ -695,11 +695,14 @@ async function RankingPage({
                   )}
                 </>
               ) : (
-                // « Ligues » and « Ce soir »: the race on the tartan (#1488).
+                // « Ligues » and « Ce soir »: the race on the tartan (#1488); a league puts its
+                // first three on the podium, and the race goes on after them (#2584).
                 <>
+                  {view === "ligue" && <Podium rows={rows} meId={meId} />}
                   <RankingRace
                     rows={rows}
                     meId={meId}
+                    skip={view === "ligue" ? podiumCount : 0}
                     tonight={view === "soir"}
                     cut={view === "soir" && tonightLeague === null}
                     lantern={view === "ligue" || tonightLeague !== null}

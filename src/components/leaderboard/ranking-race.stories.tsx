@@ -55,6 +55,55 @@ export const Forty: Story = {
   },
 };
 
+/** Under the podium of a league (#2584): the race starts at the 4th. */
+export const AfterPodium: Story = {
+  args: { rows: league(10), meId: "p5", skip: 3 },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByRole("listitem")).toHaveLength(7);
+    await expect(canvas.queryByText("Joueur 3")).toBeNull();
+    await expect(canvas.getByRole("listitem", { current: true })).toHaveTextContent("Joueur 5");
+    await expect(canvasElement.querySelectorAll('[data-view="head"]')).toHaveLength(7);
+  },
+};
+
+/** Everybody is on the podium: no race. */
+export const AllOnPodium: Story = {
+  args: { rows: league(3), meId: "p2", skip: 3 },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole("list")).toBeNull();
+  },
+};
+
+/** 1 000 players: seven heads drawn until « see all ». */
+export const Thousand: Story = {
+  args: { rows: league(1000), meId: "p500", skip: 3 },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelectorAll('[data-view="head"]')).toHaveLength(4);
+  },
+};
+
+/** At 320 px a long pseudo takes two lines at most and never reaches a head. */
+export const Narrow: Story = {
+  args: { rows: league(7, true) },
+  decorators: [
+    (Story) => (
+      <div className="max-w-[320px]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const row = within(canvasElement).getAllByRole("listitem")[1]!;
+    const name = within(row).getByRole("button");
+    const head = row.querySelector('[data-view="head"]')!;
+    await expect(name.getBoundingClientRect().right).toBeLessThanOrEqual(
+      head.getBoundingClientRect().left,
+    );
+    await expect(name.firstElementChild!.clientHeight).toBeLessThanOrEqual(40);
+  },
+};
+
 /** The points of the evening. */
 export const Tonight: Story = { args: { tonight: true, title: "Ce soir", lantern: false } };
 

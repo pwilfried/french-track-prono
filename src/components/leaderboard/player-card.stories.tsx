@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
+
 import { PlayerCard } from "./player-card";
 import { PseudoReportProvider, type SendPseudoReport } from "./pseudo-report";
 
@@ -10,7 +12,7 @@ const meta = {
   component: PlayerCard,
   args: {
     pseudo: "Démo Gazelle",
-    bib: { number: 42, color: "red" },
+    outfit: { ...DEFAULT_OUTFIT, number: 42, color: "red" },
     club: "Foulées de Fictiville",
     rank: 3,
     total: 12,
