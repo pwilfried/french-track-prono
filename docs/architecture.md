@@ -258,7 +258,7 @@ Conséquences :
   « Comment jouer » annonce un changement à venir dans l'onglet de son jeu (`playerScale`).
 - **Rejouer un barème avant de l'enregistrer (#2376).** `replayScale`
   (`src/application/replay-scale.ts`, admin seulement) rejoue des valeurs proposées sur la dernière
-  compétition finie avec au moins une finale au podium complet, sans rien écrire : pronos touchés sur
+  compétition finie avec au moins une finale au podium valide (même incomplet, #2382), sans rien écrire : pronos touchés sur
   le total, écart moyen de points par prono (donc par finale jouée), rangs 1 à 10 qui n'ont plus les
   mêmes joueurs. Les deux classements passent par `scoreEvent` ; « avant » prend le barème de cette
   compétition, et les joueurs suspendus sans fin ou exclus du général n'y comptent pas. Ne rend que des totaux.

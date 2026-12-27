@@ -92,6 +92,13 @@ export function leagueFamiliesIn(leagues: DiscoverableLeague[]): LeagueFamily[] 
 }
 
 /** Where a league stands in its events (#1256): played, in all, and the next to predict. */
+/** Where a final of a league stands: result published, cancelled (#2302), predictions closed, or to come. */
+export type LeaguePhase = "finished" | "cancelled" | "locked" | "upcoming";
+
+/** Nothing more happens to it: its result is published, or it is cancelled. */
+export const isOverPhase = (phase: LeaguePhase | undefined) =>
+  phase === "finished" || phase === "cancelled";
+
 export type LeagueProgress = {
   played: number;
   total: number;
@@ -109,7 +116,7 @@ export function leagueProgress(
     startsAt: string;
     lockAt?: string;
     counts: boolean;
-    phase?: "finished" | "cancelled" | "locked" | "upcoming";
+    phase?: LeaguePhase;
   }[],
 ): LeagueProgress {
   const counted = events.filter((e) => e.counts);

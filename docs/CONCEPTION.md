@@ -50,6 +50,8 @@ Les tables sont déjà dans le schéma.
 - Ex æquo sur le podium officiel (ex. hauteur dames, deux 3es) : le schéma les gère (même rang),
   le calcul actuel compte les deux comme « sur le podium ».
 - Forfaits : un athlète qui ne court pas rapporte 0.
+- Un ou deux classés seulement, ou finale annulée : voir `docs/architecture.md`, « Podium
+  incomplet » et « Épreuve annulée ».
 - Relais : on pronostique des équipes (pays), pas des athlètes.
 
 ## 3. Architecture
