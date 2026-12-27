@@ -107,6 +107,12 @@ it("labels the PR a failed creation left behind instead of opening another (#226
   expect(run.calls).toContain("pr edit 42 -R owner/repo --add-label bug --milestone v0.72 Tests");
 });
 
+// Break check of v0.72: a creation without a lookup first could open a second PR.
+it("creates no PR while GitHub cannot say whether the branch has one", () => {
+  const run = openPr({ failures: { list: 99 } });
+  expect(count(run.calls, "pr create")).toBe(0);
+});
+
 it("opens nothing, without trying again, for a branch that was never pushed", () => {
   const run = openPr({ pushed: false });
   expect(run).toMatchObject({ status: 0, output: "", noPr: "" });

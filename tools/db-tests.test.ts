@@ -1,5 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -130,4 +137,26 @@ it("says nothing of the Postgres log when every test passes", () => {
 it("keeps the result of the tests when the Postgres log cannot be read", () => {
   expect(wholeSuite("", { docker: "exit 1" }).status).toBe(3);
   expect(wholeSuite("", { docker: "exit 1", failing: false }).status).toBe(0);
+});
+
+// Break check of v0.72: the CI's log is public, and the Postgres log shows whole queries.
+it("prints the Postgres log only in jobs that hold no secret", () => {
+  const ci = readFileSync(".github/workflows/ci.yml", "utf8");
+  expect(ci).toContain("npm run test:db");
+  expect(ci).not.toMatch(/\bsecrets\b/);
+  const others = readdirSync(".github/workflows")
+    .filter((file) => file !== "ci.yml")
+    .filter((file) =>
+      /test:db|db-tests\.sh|db-log\.sh/.test(
+        readFileSync(join(".github/workflows", file), "utf8").replace(/^\s*#.*$/gm, ""),
+      ),
+    );
+  expect(others).toEqual([]);
+});
+
+it("reads the log of the local database only, never of a hosted one", () => {
+  const { calls } = wholeSuite(postgresLog);
+  const containers = calls.split("\n").filter((call) => call.startsWith("docker "));
+  expect(containers.length).toBeGreaterThan(0);
+  for (const call of containers) expect(call).toContain("supabase_db_french-track-prono");
 });
