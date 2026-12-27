@@ -36,9 +36,9 @@ test("a new player sees one card on the profile, then the full profile after a f
   await expect(page.locator("main")).not.toContainText(/pas encore classé/i);
   // No tabs for a new player: the card, then the start card.
   await expect(page.getByRole("tablist")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Modifier mon dossard" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Changer de tenue" })).toHaveAttribute(
     "href",
-    "/profil/modifier",
+    "/profil/tenue",
   );
   await expect(page.locator("main")).not.toContainText(/\b0\spt/);
 

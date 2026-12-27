@@ -18,7 +18,9 @@ export function createInMemoryProfileRepository(
     async isAdmin(userId) {
       return byUser.has(userId) && admins.has(userId);
     },
-    async create(profile) {
+    async create({ userId, pseudo, bib, ageConfirmedAt }) {
+      // The singlet drawn for them is the outfit repository's business.
+      const profile = { userId, pseudo, bib, ageConfirmedAt };
       if (byUser.has(profile.userId)) return "profile_exists";
       const key = profile.pseudo.toLowerCase();
       for (const other of byUser.values()) {

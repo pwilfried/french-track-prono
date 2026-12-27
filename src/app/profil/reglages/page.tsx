@@ -34,6 +34,7 @@ import {
   PlayCircle,
   Runner,
   Shelter,
+  Shirt,
 } from "@/components/game/icons";
 import { SECTION_TITLE } from "@/components/game/section-title";
 
@@ -117,8 +118,14 @@ export default async function SettingsPage() {
         <SettingRow
           icon={IdCard}
           label={text.pseudo}
-          value={text.pseudoValue(profile.pseudo, profile.bib.number)}
+          value={profile.pseudo}
           href="/profil/modifier"
+        />
+        <SettingRow
+          icon={Shirt}
+          label={text.outfit}
+          value={text.outfitValue(profile.bib.number)}
+          href="/profil/tenue"
         />
         <SettingRow
           icon={Shelter}

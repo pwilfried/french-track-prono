@@ -8,7 +8,11 @@ import {
   DEFAULT_OUTFIT,
   SINGLET_PATTERNS,
   canWear,
+  dyeSinglet,
   outfitOf,
+  ownedWith,
+  randomOutfit,
+  withPattern,
   validateOutfit,
   type Outfit,
 } from "./outfit";
@@ -103,4 +107,54 @@ describe("outfitOf", () => {
       expect(outfitOf({ ...DEFAULT_OUTFIT, number: 42, ...change })).toEqual(DEFAULT_OUTFIT);
     },
   );
+});
+
+describe("choosing an outfit", () => {
+  const worn = { ...DEFAULT_OUTFIT, color: "blue", patternColor: "gold", pattern: "diag" } as const;
+
+  it("swaps the two colours when the singlet takes the colour of its pattern", () => {
+    expect(dyeSinglet(worn, "color", "gold")).toMatchObject({
+      color: "gold",
+      patternColor: "blue",
+    });
+    expect(dyeSinglet(worn, "patternColor", "blue")).toMatchObject({
+      color: "gold",
+      patternColor: "blue",
+    });
+    expect(dyeSinglet(worn, "color", "red")).toMatchObject({ color: "red", patternColor: "gold" });
+  });
+
+  it("gives a pattern another colour than the singlet", () => {
+    const plain = { ...worn, pattern: "plain", patternColor: "blue" } as const;
+    const banded = withPattern(plain, "band");
+    expect(banded.pattern).toBe("band");
+    expect(banded.patternColor).not.toBe(banded.color);
+    expect(withPattern(worn, "band").patternColor).toBe("gold");
+  });
+
+  it("lets the player keep what they wear, even if it is not won any more", () => {
+    const owned = ownedWith(
+      { animals: ["lievre"], laurel: false },
+      { animal: "ours", accessory: "laurel" },
+    );
+    expect(owned).toEqual({ animals: ["lievre", "ours"], laurel: true });
+  });
+
+  it("draws at random only what the player owns, and keeps their number", () => {
+    fc.assert(
+      fc.property(
+        fc.subarray([...ANIMALS]),
+        fc.boolean(),
+        fc.array(fc.double({ min: 0, max: 0.999999, noNaN: true }), { minLength: 8, maxLength: 8 }),
+        (animals, laurel, draws) => {
+          let i = 0;
+          const owned = { animals: ["lievre" as const, ...animals], laurel };
+          const drawn = randomOutfit(owned, 127, () => draws[i++ % draws.length]);
+          expect(canWear(drawn, owned)).toBe(true);
+          expect(drawn.number).toBe(127);
+          expect(drawn.pattern === "plain" || drawn.patternColor !== drawn.color).toBe(true);
+        },
+      ),
+    );
+  });
 });

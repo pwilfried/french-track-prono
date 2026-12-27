@@ -6,7 +6,7 @@ import { BibPicker } from "@/components/account/bib-picker";
 import { Field } from "@/components/account/field";
 import { SubmitButton } from "@/components/account/submit-button";
 import { TermsLabel } from "@/components/account/terms-label";
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 
 import { messages } from "../messages.fr";
 import { createProfileAction, type WelcomeState } from "./actions";
@@ -16,16 +16,18 @@ const BOX_CARD =
 
 export function WelcomeForm({
   next,
-  bib,
+  outfit,
 }: {
   next: string;
   /** Drawn at random by the page, so that the newcomer may keep it as is. */
-  bib: Bib;
+  outfit: Outfit;
 }) {
   const [state, action] = useActionState<WelcomeState, FormData>(createProfileAction, {
     pseudo: "",
-    bibNumber: String(bib.number),
-    bibColor: bib.color,
+    bibNumber: String(outfit.number),
+    bibColor: outfit.color,
+    pattern: outfit.pattern,
+    patternColor: outfit.patternColor,
     ageConfirmed: false,
     termsAccepted: false,
   });
@@ -60,7 +62,8 @@ export function WelcomeForm({
       />
 
       <BibPicker
-        chosen={{ number: state.bibNumber, color: state.bibColor }}
+        drawn={outfit}
+        number={state.bibNumber}
         numberError={bibNumberError}
         colorError={bibColorError}
       />

@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
+
 import { messages } from "../../messages.fr";
 import { EditProfileForm } from "./edit-profile-form";
 
@@ -12,8 +14,6 @@ const disciplines = [
 
 const initial = {
   pseudo: "Léa",
-  bibNumber: "12",
-  bibColor: "blue",
   sex: "F",
   disciplines: ["100 m", "Longueur"],
   club: null,
@@ -27,6 +27,7 @@ const meta = {
   component: EditProfileForm,
   args: {
     initial,
+    outfit: { ...DEFAULT_OUTFIT, number: 12 },
     disciplines,
     clubValidated: null,
     save: async (state) => state,
@@ -40,16 +41,14 @@ type Story = StoryObj<typeof meta>;
 export const LivePreview: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("img", { name: "Dossard 12, Léa" })).toBeInTheDocument();
+    const preview = (pseudo: string) =>
+      canvas.getByRole("img", { name: `Lièvre en maillot, dossard 12, ${pseudo}` });
+    await expect(preview("Léa")).toBeInTheDocument();
     const pseudo = canvas.getByLabelText(messages.editProfile.pseudoLabel);
     await userEvent.clear(pseudo);
-    await expect(
-      canvas.getByRole("img", { name: `Dossard 12, ${messages.editProfile.emptyPseudo}` }),
-    ).toBeInTheDocument();
+    await expect(preview(messages.editProfile.emptyPseudo)).toBeInTheDocument();
     await userEvent.type(pseudo, "Nina");
-    await userEvent.click(canvas.getByRole("radio", { name: messages.bib.colors.gold }));
-    const bib = canvas.getByRole("img", { name: "Dossard 12, Nina" });
-    await expect(bib.querySelector('[data-band="gold"]')).not.toBeNull();
+    await expect(preview("Nina")).toBeInTheDocument();
   },
 };
 

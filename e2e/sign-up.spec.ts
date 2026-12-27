@@ -67,7 +67,7 @@ test("a visitor taps « Faire mon premier prono », signs up and lands on the fi
   await page
     .locator("label", { has: page.getByRole("radio", { name: "Rouge", exact: true }) })
     .click();
-  await expect(page.getByRole("img", { name: "Dossard 42" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Lièvre en maillot, dossard 42" })).toBeVisible();
   // Two boxes to tick (#1341): the button waits for both, and says so.
   const start = page.getByRole("button", { name: "C'est parti : mon premier prono" });
   await expect(page.getByText("Coche les deux cases pour continuer.")).toBeVisible();
