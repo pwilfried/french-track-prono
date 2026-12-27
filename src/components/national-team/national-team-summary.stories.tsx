@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 
 import type { NationalTeamRankedLine, NationalTeamState } from "@/application/national-team";
-import { DEFAULT_BIB } from "@/domain/bib";
 import type { FrenchFinalist } from "@/domain/national-team-finals";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { NationalTeamSummary, type NationalTeamPodium } from "./national-team-summary";
 import { ATHLETES, teamOf } from "./story-team";
@@ -51,7 +51,7 @@ const line = (over: Partial<NationalTeamRankedLine>): NationalTeamRankedLine => 
   line: 1,
   rank: 1,
   pseudo: "Agile Puma",
-  bib: { number: 7, color: "gold" },
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "gold" },
   points: 45,
   isMe: false,
   playerId: null,
@@ -61,10 +61,14 @@ const podium: NationalTeamPodium = {
   ranking: {
     players: 940,
     lines: [
-      line({ pseudo: "LaFusée_de_Charléty", bib: { number: 999, color: "red" }, points: 47 }),
+      line({
+        pseudo: "LaFusée_de_Charléty",
+        outfit: { ...DEFAULT_OUTFIT, number: 999, color: "red" },
+        points: 47,
+      }),
       line({ line: 2, rank: 2 }),
       line({ line: 3, rank: 3, pseudo: "Rapide Bison", points: 44 }),
-      line({ line: 9, rank: 9, pseudo: "Moi", bib: DEFAULT_BIB, points: 37, isMe: true }),
+      line({ line: 9, rank: 9, pseudo: "Moi", outfit: DEFAULT_OUTFIT, points: 37, isMe: true }),
     ],
   },
   league: { leagueId: "L", name: "Les Potes du Stade", rank: 2, players: 4 },

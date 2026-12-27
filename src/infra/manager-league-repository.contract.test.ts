@@ -3,10 +3,9 @@ import { describe, it } from "vitest";
 import type { ManagerRuleSet } from "@/application/manager-rules";
 
 import type { ManagerLeagueRepository } from "@/application/manager-leagues";
-
 import { lockSharedRow, managerSeasonCompetitions, sql } from "./contract/database";
 import { managerLeagueRepositoryContract } from "./contract/manager-league-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import { createInMemoryManagerLeagueStore, createSupabaseManagerLeagueRepository } from "./index";
 
 managerLeagueRepositoryContract("in-memory fake", async () => {
@@ -59,10 +58,14 @@ managerLeagueRepositoryContract("in-memory fake", async () => {
     creator: store.session({
       userId: "u1",
       pseudo: "Créatrice",
-      bib: { number: 7, color: "blue" },
+      outfit: TEST_OUTFIT,
     }),
     creatorId: "u1",
-    other: store.session({ userId: "u2", pseudo: "Autre", bib: { number: 7, color: "blue" } }),
+    other: store.session({
+      userId: "u2",
+      pseudo: "Autre",
+      outfit: TEST_OUTFIT,
+    }),
     setBudget: async (budget) => {
       rules.current = { ...rules.current, rules: { ...rules.current.rules, budget } };
     },

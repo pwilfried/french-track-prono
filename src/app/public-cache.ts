@@ -9,7 +9,7 @@ import type { JokerGame } from "@/domain/league-jokers";
 /**
  * The public data kept across requests (#693): it changes rarely and is the same for everyone.
  * The rankings are public too (#573, #824, #1854): read without a session, they hold the public
- * face of each player (pseudo, bib, club, points) and nothing of the one reading them.
+ * face of each player (pseudo, outfit, club, points) and nothing of the one reading them.
  * Personal data (predictions, leagues, profile, Manager) is never cached here.
  */
 export type PublicTag = "competitions" | "events" | "disciplines" | "scale" | "rankings" | "jokers";
@@ -29,7 +29,7 @@ export const PUBLIC_CACHE_SECONDS = 120;
 /**
  * What each change makes stale. A competition counts its events, finals, entered athletes and
  * events with a result (#1225), so event and result changes stale the competitions too. Computed points stale the rankings; so does a change
- * of what a ranking line shows of a player (pseudo, bib, club, blocked, account deleted), or of
+ * of what a ranking line shows of a player (pseudo, outfit, club, blocked, account deleted), or of
  * the name of their club. The podiums of the event lists show an athlete's name and country (#1070).
  */
 export const STALE_AFTER = {
@@ -125,7 +125,10 @@ export function cachedRankingPages(
   memo: Memo,
 ): RankingPageRepository {
   return {
-    page: memo((query: RankingPageQuery) => repository.page(query), "ranking-page", ["rankings"]),
+    // Another key than before #2583: a page kept without the outfits is not read.
+    page: memo((query: RankingPageQuery) => repository.page(query), "ranking-page-outfits", [
+      "rankings",
+    ]),
     clubs: memo(
       (query: { competitionSlugs: string[]; minPlayers: number }) => repository.clubs(query),
       "club-ranking",

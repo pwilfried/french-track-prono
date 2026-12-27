@@ -1,6 +1,6 @@
 import type { GameMomentRepository } from "@/application/game-moments";
-import { DEFAULT_BIB, type Bib } from "@/domain/bib";
 import type { Contender, GameEvening, GameMoment, ShownGameMoment } from "@/domain/game-moments";
+import { DEFAULT_OUTFIT, type Outfit } from "@/domain/outfit";
 
 /** A moment of the end of the season has no competition. */
 type Stored = GameMoment & { competitionSlug?: string };
@@ -9,7 +9,7 @@ type World = {
   competitions: Record<string, { name: string; evenings: GameEvening[] }>;
   /** The general ranking of each season over, as the database would add it up. */
   seasons?: Record<number, { podium: Contender[]; clubs: Contender[] }>;
-  players: Record<string, { pseudo: string; bib?: Bib; clubId?: string }>;
+  players: Record<string, { pseudo: string; outfit?: Outfit; clubId?: string }>;
   clubs?: Record<string, { name: string }>;
 };
 
@@ -35,7 +35,7 @@ export function createInMemoryGameMomentStore(world: World): {
         ? [
             {
               pseudo: p.pseudo,
-              bib: p.bib ?? DEFAULT_BIB,
+              outfit: p.outfit ?? DEFAULT_OUTFIT,
               points: c.points,
               rank: c.rank,
               isMe: c.id === viewerId,
@@ -78,7 +78,9 @@ export function createInMemoryGameMomentStore(world: World): {
         : m.kind === "rare_podium"
           ? false
           : m.subjectId === viewerId,
-      ...(player && !isClub ? { pseudo: player.pseudo, bib: player.bib ?? DEFAULT_BIB } : {}),
+      ...(player && !isClub
+        ? { pseudo: player.pseudo, outfit: player.outfit ?? DEFAULT_OUTFIT }
+        : {}),
       ...(other ? { otherPseudo: other.pseudo } : {}),
       ...(isClub && m.subjectId ? { clubName: world.clubs?.[m.subjectId]?.name ?? "" } : {}),
       ...(isClub && m.otherId ? { otherClubName: world.clubs?.[m.otherId]?.name ?? "" } : {}),

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { ManagerLeagueRepository } from "@/application/manager-leagues";
 import type { RoundRules } from "@/domain/manager-round";
 
+import { TEST_OUTFIT } from "./test-player";
+
 /**
  * Two players, 10 competitions a league can be created with (first one first, far ahead; the first
  * one in Oslo, of level « continental-tour-gold », the others without city nor level), and a
@@ -46,7 +48,7 @@ export function managerLeagueRepositoryContract(
           isPublic: true,
           ownerId: w.creatorId,
           memberCount: 1,
-          participants: [{ userId: w.creatorId }],
+          participants: [{ userId: w.creatorId, outfit: TEST_OUTFIT }],
         });
         expect(league?.rules.budget).toBe(120);
         expect((await w.creator.listMine()).map((l) => l.id)).toContain(created.id);

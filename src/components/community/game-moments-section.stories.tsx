@@ -3,6 +3,7 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 import { gameMomentsView, type ShownGameMoment } from "@/domain/game-moments";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { GameMomentsSection } from "./game-moments-section";
 
@@ -23,7 +24,7 @@ const leader = moment({
   key: `new_leader:${DAY}`,
   kind: "new_leader",
   pseudo: "Agile Puma",
-  bib: { number: 7, color: "gold" },
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "gold" },
   points: 412,
   otherPseudo: "Rapide Bison",
   otherPoints: 405,
@@ -139,17 +140,23 @@ const seasonPodium: ShownGameMoment = {
   season: 2026,
   isMe: false,
   podium: [
-    { pseudo: "Agile Puma", bib: { number: 7, color: "gold" }, points: 2184, rank: 1, isMe: false },
+    {
+      pseudo: "Agile Puma",
+      outfit: { ...DEFAULT_OUTFIT, number: 7, color: "gold" },
+      points: 2184,
+      rank: 1,
+      isMe: false,
+    },
     {
       pseudo: "LaFusée_de_Charléty",
-      bib: { number: 1048, color: "red" },
+      outfit: { ...DEFAULT_OUTFIT, number: 1048, color: "red" },
       points: 2170,
       rank: 2,
       isMe: false,
     },
     {
       pseudo: "Rapide Bison",
-      bib: { number: 31, color: "blue" },
+      outfit: { ...DEFAULT_OUTFIT, number: 31, color: "blue" },
       points: 2098,
       rank: 3,
       isMe: false,

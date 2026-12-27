@@ -75,7 +75,7 @@ function SeasonPodium({ m }: { m: ShownGameMoment }) {
           key: `${step.rank}:${step.pseudo}`,
           rank: step.rank,
           rankLabel: text.place(step.rank),
-          bib: <Bib number={String(step.bib.number)} band={step.bib.color} size="md" />,
+          bib: <Bib number={String(step.outfit.number)} band={step.outfit.color} size="md" />,
           name: step.isMe ? text.me : step.pseudo,
           score: pts(step.points),
           mine: step.isMe,
@@ -118,7 +118,11 @@ function StadiumScreen({ m }: { m: ShownGameMoment }) {
             {isClub(m) ? null : m.animal && m.kind === "family_leader" ? (
               <Animal kind={m.animal} size="medium" />
             ) : (
-              <Bib number={m.bib ? String(m.bib.number) : null} band={m.bib?.color} size="lg" />
+              <Bib
+                number={m.outfit ? String(m.outfit.number) : null}
+                band={m.outfit?.color}
+                size="lg"
+              />
             )}
             <span className="flex min-w-0 flex-col">
               <span className="text-lg font-bold break-words">

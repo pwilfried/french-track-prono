@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { MercatoBanner } from "./mercato-banner";
 
@@ -15,9 +16,21 @@ const meta = {
     now,
     opensAt: "2027-01-03T14:00:00.000Z",
     participants: [
-      { userId: "1", pseudo: "Perchiste Fictif", bib: { number: 7, color: "gold" } },
-      { userId: "2", pseudo: "Sprinteuse Démo", bib: { number: 21, color: "red" } },
-      { userId: "3", pseudo: "Lanceur Inventé", bib: { number: 104, color: "white" } },
+      {
+        userId: "1",
+        pseudo: "Perchiste Fictif",
+        outfit: { ...DEFAULT_OUTFIT, number: 7, color: "gold" },
+      },
+      {
+        userId: "2",
+        pseudo: "Sprinteuse Démo",
+        outfit: { ...DEFAULT_OUTFIT, number: 21, color: "red" },
+      },
+      {
+        userId: "3",
+        pseudo: "Lanceur Inventé",
+        outfit: { ...DEFAULT_OUTFIT, number: 104, color: "white" },
+      },
     ],
   },
   decorators: [
@@ -49,7 +62,13 @@ export const Default: Story = {
 export const NoDateAlone: Story = {
   args: {
     opensAt: null,
-    participants: [{ userId: "1", pseudo: "Perchiste Fictif", bib: { number: 7, color: "gold" } }],
+    participants: [
+      {
+        userId: "1",
+        pseudo: "Perchiste Fictif",
+        outfit: { ...DEFAULT_OUTFIT, number: 7, color: "gold" },
+      },
+    ],
   },
   play: async ({ canvasElement }) => {
     const band = within(canvasElement).getByRole("region", { name: text.beforeMercato });
@@ -66,7 +85,11 @@ export const FullLeagueLongPseudo: Story = {
     participants: Array.from({ length: 12 }, (_, i) => ({
       userId: String(i),
       pseudo: i === 11 ? "Marie-Charlotte-Fictive-Du-Grand-Stade" : `Joueur Fictif ${i + 1}`,
-      bib: { number: 100 + i, color: (["blue", "red", "gold", "green"] as const)[i % 4] },
+      outfit: {
+        ...DEFAULT_OUTFIT,
+        number: 100 + i,
+        color: (["blue", "red", "gold", "green"] as const)[i % 4],
+      },
     })),
   },
   play: async ({ canvasElement }) => {

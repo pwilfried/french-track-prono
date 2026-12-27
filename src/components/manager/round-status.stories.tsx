@@ -2,14 +2,14 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 import { managerRoundStatus } from "@/application/manager-round-status";
-import { DEFAULT_BIB } from "@/domain/bib";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { RoundStatusList } from "./round-status";
 
 const participants = ["Gazelle", "Fusée", "Moi", "Comète", "Éclair"].map((pseudo, i) => ({
   userId: `u${i}`,
   pseudo,
-  bib: DEFAULT_BIB,
+  outfit: DEFAULT_OUTFIT,
 }));
 const players = (finishedBy: string[], list = participants) =>
   managerRoundStatus({ participants: list, finishedBy, me: "u2" }).players;
@@ -78,7 +78,7 @@ export const LongPseudo: Story = {
     players: players(
       ["u0"],
       [
-        { userId: "u0", pseudo: "Supersoniquedelapiste2026", bib: DEFAULT_BIB },
+        { userId: "u0", pseudo: "Supersoniquedelapiste2026", outfit: DEFAULT_OUTFIT },
         ...participants.slice(1),
       ],
     ),

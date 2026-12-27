@@ -107,7 +107,7 @@ export function RaceLanes({
                 card={
                   <PlayerCard
                     pseudo={item.pseudo}
-                    bib={item.bib}
+                    bib={item.outfit}
                     club={item.club ?? null}
                     rank={item.rank}
                     total={total}

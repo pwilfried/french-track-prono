@@ -2,13 +2,16 @@ import { describe, it } from "vitest";
 
 import { createTestEvent, sql } from "./contract/database";
 import { gameMomentContract } from "./contract/game-moment.contract";
-import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import { createInMemoryGameMomentStore, createSupabaseGameMomentRepository } from "./index";
 
 gameMomentContract("in-memory fake", async () => {
   const store = createInMemoryGameMomentStore({
     competitions: { meeting: { name: "Meeting", evenings: [] } },
-    players: { ana: { pseudo: "Ana" }, bob: { pseudo: "Bob" } },
+    players: {
+      ana: { pseudo: "Ana", outfit: TEST_OUTFIT },
+      bob: { pseudo: "Bob", outfit: TEST_OUTFIT },
+    },
   });
   return {
     admin: store.as("admin", { admin: true }),

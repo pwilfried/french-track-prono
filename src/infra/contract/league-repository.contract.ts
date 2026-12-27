@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { LeagueRepository } from "@/application/leagues";
 
+import { TEST_OUTFIT } from "./test-player";
+
 export type LeaguePlayer = { userId: string; leagues: LeagueRepository };
 
 /** Contract of the LeagueRepository port, run against the in-memory fake AND Supabase. */
@@ -311,9 +313,9 @@ export function leagueRepositoryContract(
         leagueId: league.id,
       });
 
-      expect((await owner.leagues.members(league.id))!.map((m) => m.userId).sort()).toEqual(
-        [owner.userId, friend.userId].sort(),
-      );
+      const members = (await owner.leagues.members(league.id))!;
+      expect(members.map((m) => m.userId).sort()).toEqual([owner.userId, friend.userId].sort());
+      expect(members.map((m) => m.outfit)).toEqual([TEST_OUTFIT, TEST_OUTFIT]);
     });
 
     it("tells the members which competitions an excluded member is out of, nothing more (#1316)", async () => {

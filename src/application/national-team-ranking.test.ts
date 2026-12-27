@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_BIB } from "@/domain/bib";
 import type { PickableAthlete } from "@/domain/national-team-picks";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import type { LeagueMateTeam, NationalTeamLeague, NationalTeamRepository } from "./national-team";
 import {
@@ -32,7 +32,7 @@ function fake(players: number, mate: LeagueMateTeam | null = null) {
         line: i + 1,
         rank: i + 1,
         pseudo: `J${i + 1}`,
-        bib: DEFAULT_BIB,
+        outfit: DEFAULT_OUTFIT,
         points: players - i,
         isMe: i === players - 1,
         playerId: null,
@@ -119,10 +119,10 @@ describe("bestLeague (#2344)", () => {
 describe("getNationalTeamMate (#2344)", () => {
   const input = { competitionSlug: "mondiaux", leagueId: "L", playerId: "bob" };
   it("compares the team of a league mate with the player's own", async () => {
-    const mate = { pseudo: "Bob", bib: DEFAULT_BIB, picks: [athlete("c"), athlete("b")] };
+    const mate = { pseudo: "Bob", outfit: DEFAULT_OUTFIT, picks: [athlete("c"), athlete("b")] };
     expect(await getNationalTeamMate(fake(4, mate)).execute(input)).toEqual({
       pseudo: "Bob",
-      bib: DEFAULT_BIB,
+      outfit: DEFAULT_OUTFIT,
       common: [athlete("b")],
       theirs: [athlete("c")],
       mine: [athlete("a")],

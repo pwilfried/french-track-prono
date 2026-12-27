@@ -3,7 +3,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { UseCaseError } from "@/application/errors";
 import type { GameMomentRepository } from "@/application/game-moments";
 import { ANIMALS, type Animal } from "@/domain/band";
-import { bibOf } from "@/domain/bib";
 import {
   isGameMomentKind,
   type Contender,
@@ -11,6 +10,7 @@ import {
   type GameMoment,
   type ShownGameMoment,
 } from "@/domain/game-moments";
+import { outfitOf } from "@/domain/outfit";
 
 type ContenderRow = { id: string; points: number | string; rank: number };
 type StandingRow = { before: ContenderRow[]; after: ContenderRow[] };
@@ -26,8 +26,7 @@ type EveningRow = {
 
 type PodiumRow = {
   pseudo: string;
-  bib_number: number;
-  bib_color: string;
+  outfit: unknown;
   points: number | string;
   rank: number;
   is_me: boolean;
@@ -43,8 +42,7 @@ type MomentRow = {
   discipline: string | null;
   gender: string | null;
   pseudo: string | null;
-  bib_number: number | null;
-  bib_color: string | null;
+  outfit: unknown;
   other_pseudo: string | null;
   club_name: string | null;
   other_club_name: string | null;
@@ -122,8 +120,8 @@ function shownOf(row: MomentRow): ShownGameMoment[] {
         ? { competitionName: row.competition_name, competitionSlug: row.competition_slug }
         : {}),
       isMe: row.is_me,
-      ...(row.pseudo && row.bib_number !== null && row.bib_color !== null
-        ? { pseudo: row.pseudo, bib: bibOf(row.bib_number, row.bib_color) }
+      ...(row.pseudo
+        ? { pseudo: row.pseudo, outfit: outfitOf(row.outfit) }
         : {}),
       ...(d.points !== undefined ? { points: d.points } : {}),
       ...(row.other_pseudo ? { otherPseudo: row.other_pseudo } : {}),
@@ -142,7 +140,7 @@ function shownOf(row: MomentRow): ShownGameMoment[] {
         ? {
             podium: row.podium.map((p) => ({
               pseudo: p.pseudo,
-              bib: bibOf(p.bib_number, p.bib_color),
+              outfit: outfitOf(p.outfit),
               points: Number(p.points),
               rank: p.rank,
               isMe: p.is_me,

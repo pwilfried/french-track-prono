@@ -88,7 +88,7 @@ export function ScoredPredictionList({
           key={line.predictionId}
           rank={line.rank}
           pseudo={line.pseudo}
-          bib={line.bib}
+          bib={line.outfit}
           mine={line.userId === meId}
           joker={jokerChip(line.joker)}
           picks={picksOf(line.podium, official, nameOf)}
@@ -102,7 +102,7 @@ export function ScoredPredictionList({
         <NoPredictionCard
           key={member.userId}
           pseudo={member.pseudo}
-          bib={member.bib}
+          bib={member.outfit}
           mine={member.userId === meId}
         />
       ))}

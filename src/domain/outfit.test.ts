@@ -101,6 +101,13 @@ describe("outfitOf", () => {
     );
   });
 
+  it.each([undefined, null, "lievre", 7, [], {}])(
+    "gives the default outfit when there is none to read: %j",
+    (value) => {
+      expect(outfitOf(value)).toEqual(DEFAULT_OUTFIT);
+    },
+  );
+
   it.each([{ animal: "dragon" }, { number: 1000 }, { number: null }, { accessory: undefined }])(
     "gives the default outfit for a stored value outside the rules: %j",
     (change) => {

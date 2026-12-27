@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import { createTestEvent, sql } from "./contract/database";
 import { leagueMomentContract } from "./contract/league-moment.contract";
 import { fakeTestPlays, playTestJokers } from "./contract/league-plays";
-import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import {
   createInMemoryLeagueMomentStore,
   createSupabaseLeagueJokerRepository,
@@ -21,6 +21,7 @@ leagueMomentContract("in-memory fake", async () => {
       },
     ],
     pseudos: { ana: "Ana", bob: "Bob" },
+    outfit: TEST_OUTFIT,
     events: {
       "100m": {
         startsAt: "2026-11-15T19:00:00.000Z",

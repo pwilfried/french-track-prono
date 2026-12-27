@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import { rankPlayers } from "@/domain/ranking";
 
 import { Podium } from "./podium";
@@ -14,11 +15,11 @@ const rows: LeaderboardRow[] = rankPlayers([
   { userId: "4", pseudo: "Démo Relais", points: 9, perfectPodiums: 0, winnersFound: 0 },
 ]).map((p, i) => ({
   ...p,
-  bib: [
-    { number: 7, color: "blue" as const },
-    { number: 42, color: "red" as const },
-    { number: 110, color: "gold" as const },
-    { number: 4, color: "green" as const },
+  outfit: [
+    { ...DEFAULT_OUTFIT, number: 7, color: "blue" as const },
+    { ...DEFAULT_OUTFIT, number: 42, color: "red" as const },
+    { ...DEFAULT_OUTFIT, number: 110, color: "gold" as const },
+    { ...DEFAULT_OUTFIT, number: 4, color: "green" as const },
   ][i]!,
 }));
 
@@ -61,7 +62,7 @@ export const Tie: Story = {
       { userId: "a", pseudo: "Ana", points: 20, perfectPodiums: 0, winnersFound: 1 },
       { userId: "b", pseudo: "Bob", points: 10, perfectPodiums: 0, winnersFound: 1 },
       { userId: "c", pseudo: "Cleo", points: 10, perfectPodiums: 0, winnersFound: 1 },
-    ]).map((p) => ({ ...p, bib: { number: 1, color: "white" as const } })),
+    ]).map((p) => ({ ...p, outfit: { ...DEFAULT_OUTFIT, number: 1, color: "white" as const } })),
     meId: undefined,
   },
   play: async ({ canvasElement }) => {

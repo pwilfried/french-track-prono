@@ -2,14 +2,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { RankingPageRepository } from "@/application/ranking-page";
-import { bibOf } from "@/domain/bib";
+import { outfitOf } from "@/domain/outfit";
 
 type PageRow = {
   line_no: number;
   rank: number;
   pseudo: string;
-  bib_number: number;
-  bib_color: string;
+  outfit: unknown;
   club_id: string | null;
   club_name: string | null;
   points: number;
@@ -52,7 +51,7 @@ export function createSupabaseRankingPageRepository(client: SupabaseClient): Ran
           line: row.line_no,
           rank: row.rank,
           pseudo: row.pseudo,
-          bib: bibOf(row.bib_number, row.bib_color),
+          outfit: outfitOf(row.outfit),
           club: row.club_name,
           clubId: row.club_id,
           points: row.points,

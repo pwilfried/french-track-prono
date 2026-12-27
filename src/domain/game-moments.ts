@@ -1,5 +1,5 @@
 import { BAND_ORDER, type Animal } from "./band";
-import type { Bib } from "./bib";
+import type { Outfit } from "./outfit";
 import { familyRankingShown } from "./family-ranking";
 
 /**
@@ -183,7 +183,7 @@ export function seasonMoments(s: GameSeason): GameMoment[] {
 /** A step of the podium of the season, as the community shows it. */
 type ShownPodiumStep = {
   pseudo: string;
-  bib: Bib;
+  outfit: Outfit;
   points: number;
   rank: number;
   isMe: boolean;
@@ -200,7 +200,7 @@ export type ShownGameMoment = {
   /** The reader is the new n° 1, plays for the new 1st club, or found the rare podium. */
   isMe: boolean;
   pseudo?: string;
-  bib?: Bib;
+  outfit?: Outfit;
   points?: number;
   /** Absent when the one behind is gone (blocked, deleted). */
   otherPseudo?: string;

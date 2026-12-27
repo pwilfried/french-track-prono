@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { MIN_FAMILY_PLAYERS } from "@/domain/family-ranking";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import {
   getClubStandings,
@@ -17,7 +18,7 @@ const ranked = (line: number, pseudo: string, points: number, isMe = false): Ran
   line,
   rank: line,
   pseudo,
-  bib: { number: 7, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" },
   club: null,
   clubId: null,
   points,

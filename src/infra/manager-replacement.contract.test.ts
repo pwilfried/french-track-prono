@@ -2,21 +2,21 @@ import { describe, it } from "vitest";
 
 import { managerSeasonCompetitions, sql } from "./contract/database";
 import { managerReplacementContract } from "./contract/manager-replacement.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import {
   createInMemoryManagerReplacementStore,
   createSupabaseManagerReplacementRepository,
 } from "./index";
 
-const bib = { number: 7, color: "blue" as const };
+const outfit = TEST_OUTFIT;
 
 managerReplacementContract("in-memory fake", async () => {
   const store = createInMemoryManagerReplacementStore([
-    { userId: "creator", pseudo: "Créatrice", bib },
-    { userId: "leaving", pseudo: "Partant", bib },
-    { userId: "participant", pseudo: "Restant", bib },
-    { userId: "invitee", pseudo: "Remplaçant", bib },
-    { userId: "stranger", pseudo: "Inconnu", bib },
+    { userId: "creator", pseudo: "Créatrice", outfit },
+    { userId: "leaving", pseudo: "Partant", outfit },
+    { userId: "participant", pseudo: "Restant", outfit },
+    { userId: "invitee", pseudo: "Remplaçant", outfit },
+    { userId: "stranger", pseudo: "Inconnu", outfit },
   ]);
   store.addLeague({
     id: "league-1",

@@ -4,7 +4,7 @@ import type { PentathlonQuestion } from "@/domain/pentathlon";
 
 import { sql } from "./contract/database";
 import { pentathlonRepositoryContract } from "./contract/pentathlon-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import { createInMemoryPentathlonStore, createSupabasePentathlonRepository } from "./index";
 
 const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
@@ -43,6 +43,7 @@ pentathlonRepositoryContract("in-memory fake", async () => {
   });
   const store = createInMemoryPentathlonStore({
     players: { ana: "Ana", bob: "Bob", cleo: "Cleo" },
+    outfit: TEST_OUTFIT,
     competitions: { "mondiaux-ouverts": pentathlon(-2, 5), "mondiaux-a-venir": pentathlon(30, 60) },
   });
   return {

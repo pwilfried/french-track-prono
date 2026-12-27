@@ -1,5 +1,5 @@
 import { isBannedName } from "@/domain/banned-names";
-import { DEFAULT_BIB, type Bib } from "@/domain/bib";
+import { DEFAULT_OUTFIT, type Outfit } from "@/domain/outfit";
 import { normalizeInviteCode, validateLeagueName } from "@/domain/league";
 import type { PickableCompetition } from "@/domain/season-picker";
 import {
@@ -37,13 +37,13 @@ export type ManagerLeague = {
 /** A competition of a season, with what the picker groups and filters by (#663). */
 export type SeasonCompetition = PickableCompetition;
 
-export type ManagerParticipant = { userId: string; pseudo: string; bib: Bib };
+export type ManagerParticipant = { userId: string; pseudo: string; outfit: Outfit };
 
 /** Who is who in a league: a user no longer among its participants reads as « ? ». */
 export function participantLookup(participants: readonly ManagerParticipant[]) {
   const byId = new Map(participants.map((p) => [p.userId, p]));
   return (userId: string): ManagerParticipant =>
-    byId.get(userId) ?? { userId, pseudo: "?", bib: DEFAULT_BIB };
+    byId.get(userId) ?? { userId, pseudo: "?", outfit: DEFAULT_OUTFIT };
 }
 
 /**

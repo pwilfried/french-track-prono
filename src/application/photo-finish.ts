@@ -1,4 +1,4 @@
-import { DEFAULT_BIB, type Bib } from "@/domain/bib";
+import { DEFAULT_OUTFIT, type Outfit } from "@/domain/outfit";
 import type { Podium } from "@/domain/podium-draft";
 import { duelOf, type Duel } from "@/domain/photo-finish";
 import type { JokerValues } from "@/domain/joker-values";
@@ -28,8 +28,8 @@ export type PhotoFinishView =
       viewerAhead: boolean;
     } & Faces);
 
-/** The bibs of the two players. */
-type Faces = { viewerBib: Bib; targetBib: Bib };
+/** The outfits of the two players. */
+type Faces = { viewerOutfit: Outfit; targetOutfit: Outfit };
 /** Their podiums on the final, as revealed after the lock. */
 type Picks = { viewerPodium: Podium | null; targetPodium: Podium | null };
 
@@ -77,7 +77,7 @@ export function getPhotoFinish(ports: LeaguePorts & { reveal: RevealRepository }
         const synthetic = predictions.map((p): RankingLine => ({
           userId: p.userId,
           pseudo: p.pseudo,
-          bib: p.bib,
+          outfit: p.outfit,
           points: 0,
           reasons: [],
           eventId: event.id,
@@ -103,8 +103,9 @@ export function getPhotoFinish(ports: LeaguePorts & { reveal: RevealRepository }
         const other = viewerLeads ? rows[1] : rows[at - 1];
         if (!me || !other) return null;
 
-        const bibOf = (id: string) => lines.find((l) => l.userId === id)?.bib ?? DEFAULT_BIB;
-        const faces = { viewerBib: bibOf(me.userId), targetBib: bibOf(other.userId) };
+        const outfitFor = (id: string) =>
+          lines.find((l) => l.userId === id)?.outfit ?? DEFAULT_OUTFIT;
+        const faces = { viewerOutfit: outfitFor(me.userId), targetOutfit: outfitFor(other.userId) };
         const gainOf = (id: string) =>
           lines
             .filter((l) => l.userId === id && l.eventId === event.id)

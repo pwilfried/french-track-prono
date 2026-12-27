@@ -259,3 +259,29 @@ vainqueurs trouvés, donc compte les deux sur chaque ligne ; c'est aussi l'essen
 Mesure en préprod après la mise en ligne (22 déc. 2026, 8 appels de la mesure ci-dessous, par
 différence des totaux de `pg_stat_statements`) : `my_season` prend environ 0,2 s par appel, contre
 3,5 s avant ; `ranking_page` reste à environ 2 s (9 appels).
+
+### Tenue dans les classements (#2583, 27 déc. 2026)
+
+Chaque ligne de classement rend maintenant la tenue du joueur (`profiles.outfit`), en plus du dossard
+gardé pour une version. Mesure locale : jeu de démo, année d'histoire et 5 000 joueurs fictifs
+(script local, hors dépôt), environ 80 000 lignes de points ; avant et après sur les mêmes données.
+
+| Requête (médiane de 7 appels, joueur connecté) | Avant | Après |
+|---|---:|---:|
+| `ranking_page` (première page) | 100 ms | 103 ms |
+| `ranking_page` avec le classement précédent (`p_previous`) | 174 ms | 177 ms |
+| `evening_ranking` (dernier soir d'une compétition) | 699 ms | 720 ms |
+
+Page `/classement?vue=general` servie par `next start` sur la même machine, réponse complète, médiane
+de 11 pages différentes (donc pas encore en cache), deux passages. Autre chargement des joueurs
+fictifs que le tableau du dessus ; avant = l'app d'avant sur la base déjà migrée.
+
+| Lecteur | Avant | Après | Page HTML avant | Après |
+|---|---:|---:|---:|---:|
+| Visiteur | 227 à 231 ms | 237 à 249 ms | 344 ko | 348 ko |
+| Joueur connecté | 409 ms | 412 à 429 ms | 364 ko | 368 ko |
+
+**Pas encore mesuré en préprod** : la tenue n'y est qu'après la fusion, et `ranking_page` y prenait
+environ 2 s le 22 déc., bien plus qu'en local. À relancer après le déploiement de la version (workflow
+« Pre-production speed », entrée `pages` = `Classement`), base chargée des 5 000 joueurs fictifs, pour
+vérifier les 2 s.

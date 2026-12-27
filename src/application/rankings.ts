@@ -1,4 +1,4 @@
-import { DEFAULT_BIB, type Bib } from "@/domain/bib";
+import { DEFAULT_OUTFIT, type Outfit } from "@/domain/outfit";
 import type { DisciplineFamily } from "@/domain/discipline";
 import { countsForMember, countsSinceEntry, type MembershipPeriods } from "@/domain/league";
 import { countsForFamilies, type LeagueFamilyRule } from "@/domain/league-families";
@@ -32,7 +32,7 @@ import type { LeagueMember, LeagueRepository } from "./leagues";
 export type RankingLine = {
   userId: string;
   pseudo: string;
-  bib: Bib;
+  outfit: Outfit;
   /** The player's club, shown on their card (#342); null or absent when none or not visible. */
   club?: string | null;
   /** Id of that club: the club ranking groups by it (#386). */
@@ -70,9 +70,9 @@ export interface RankingRepository {
   competitionLines(competitionSlug: string, userIds?: readonly string[]): Promise<RankingLine[]>;
 }
 
-/** A ranked player with the bib shown next to the pseudo and the places won since yesterday. */
+/** A ranked player with the outfit shown next to the pseudo and the places won since yesterday. */
 export type RankingRow = RankedPlayer & {
-  bib: Bib;
+  outfit: Outfit;
   club: string | null;
   change: number | null;
   /**
@@ -119,7 +119,7 @@ const rankWith = (lines: RankingLine[], changes: Map<string, number | null>): Ra
   const { byUser, pseudoOf } = pseudos(lines);
   return rankPlayers(totalsOf(lines, pseudoOf)).map((player) => ({
     ...player,
-    bib: byUser.get(player.userId)?.bib ?? DEFAULT_BIB,
+    outfit: byUser.get(player.userId)?.outfit ?? DEFAULT_OUTFIT,
     club: lines.find((l) => l.userId === player.userId && l.club)?.club ?? null,
     change: changes.get(player.userId) ?? null,
   }));
@@ -217,7 +217,7 @@ export async function leagueScoreLines(
   const zero = members.map((m) => ({
     userId: m.userId,
     pseudo: m.pseudo,
-    bib: m.bib,
+    outfit: m.outfit,
     club: m.club ?? null,
     points: 0,
     reasons: [],

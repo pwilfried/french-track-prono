@@ -248,7 +248,7 @@ function PredictionList({
           <RevealedPredictionCard
             key={prediction.predictionId}
             pseudo={prediction.pseudo}
-            bib={prediction.bib}
+            bib={prediction.outfit}
             podium={prediction.podium}
             joker={joker ? messages.leagueJokers.name[joker] : null}
             mine={prediction.userId === user.userId}

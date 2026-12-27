@@ -2,9 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import type { NationalTeamRepository } from "@/application/national-team";
-import { bibOf } from "@/domain/bib";
 import type { FrenchFinalist } from "@/domain/national-team-finals";
 import type { PickableAthlete } from "@/domain/national-team-picks";
+import { outfitOf } from "@/domain/outfit";
 
 import { lineOf, type RankedRow } from "./championship-ranking-rows";
 
@@ -29,7 +29,7 @@ type MyNationalTeamRow = {
   finals: (Omit<FrenchFinalist, "athleteId"> & { id: string })[];
 };
 type LeagueRow = { league_id: string; name: string; rank: number | null; players: number };
-type TeamRow = { pseudo: string; bib_number: number; bib_color: string; picks: AthleteRow[] };
+type TeamRow = { pseudo: string; outfit: unknown; picks: AthleteRow[] };
 
 /** The codes of the player's functions (…_national_team_picks.sql, …_national_team_ranking.sql). */
 const CODES: Record<string, ErrorCode> = {
@@ -151,7 +151,7 @@ export function createSupabaseNationalTeamRepository(
       return (
         row && {
           pseudo: row.pseudo,
-          bib: bibOf(row.bib_number, row.bib_color),
+          outfit: outfitOf(row.outfit),
           picks: row.picks.map(athleteOf),
         }
       );

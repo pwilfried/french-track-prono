@@ -1,4 +1,4 @@
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import type { EventGender } from "@/domain/event";
 import {
   beatShare,
@@ -48,8 +48,8 @@ export interface FrenchTrackRepository {
   challenge(eventId: string): Promise<ChallengeRecord | null>;
   /** The challenges of a season (athletics season, #1225), in date order. */
   challenges(year: number): Promise<ChallengeSummary[]>;
-  /** Every score line of the computed challenges of a season, with the pseudo and bib. */
-  season(year: number): Promise<(ChallengeLine & { bib: Bib })[]>;
+  /** Every score line of the computed challenges of a season, with the pseudo and outfit. */
+  season(year: number): Promise<(ChallengeLine & { outfit: Outfit })[]>;
   /** The admin posts FrenchTrack's podium: the event becomes a challenge. */
   savePick(eventId: string, podium: Podium): Promise<"saved" | "not_admin" | "locked" | "invalid">;
   /** The admin removes the challenge before the lock. */
@@ -136,13 +136,16 @@ export function getHomeChallenge(ports: { frenchTrack: FrenchTrackRepository }) 
 export function getChallengeSeason(ports: { frenchTrack: FrenchTrackRepository }) {
   return {
     async execute(input: { year: number; userId: string }): Promise<{
-      standings: (ChallengeStanding & { bib: Bib })[];
-      mine: (ChallengeStanding & { bib: Bib }) | null;
+      standings: (ChallengeStanding & { outfit: Outfit })[];
+      mine: (ChallengeStanding & { outfit: Outfit }) | null;
       challenges: number;
     }> {
       const lines = await ports.frenchTrack.season(input.year);
-      const bibs = new Map(lines.map((line) => [line.userId, line.bib]));
-      const standings = challengeSeason(lines).map((s) => ({ ...s, bib: bibs.get(s.userId)! }));
+      const outfits = new Map(lines.map((line) => [line.userId, line.outfit]));
+      const standings = challengeSeason(lines).map((s) => ({
+        ...s,
+        outfit: outfits.get(s.userId)!,
+      }));
       return {
         standings,
         mine: standings.find((s) => s.userId === input.userId) ?? null,

@@ -176,8 +176,8 @@ export function PhotoFinishCard({
     return (
       <div className="flex flex-col gap-4">
         <Track
-          viewer={{ ...view.viewer, bib: view.viewerBib }}
-          target={{ ...view.target, bib: view.targetBib }}
+          viewer={{ ...view.viewer, bib: view.viewerOutfit }}
+          target={{ ...view.target, bib: view.targetOutfit }}
         />
         <div className="flex flex-col gap-3 px-4">
           <h3 className="font-game text-3xl leading-none font-black uppercase">{title}</h3>
@@ -212,8 +212,8 @@ export function PhotoFinishCard({
   return (
     <div className="flex flex-col gap-4">
       <Track
-        viewer={{ ...duel.viewer, bib: view.viewerBib }}
-        target={{ ...duel.target, bib: view.targetBib }}
+        viewer={{ ...duel.viewer, bib: view.viewerOutfit }}
+        target={{ ...duel.target, bib: view.targetOutfit }}
       />
       <div className="flex flex-col gap-3 px-4">
         <h3 className="font-game text-3xl leading-none font-black uppercase">{title}</h3>

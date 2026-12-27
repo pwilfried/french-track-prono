@@ -3,14 +3,23 @@ import { expect, within } from "storybook/test";
 
 import type { MySeason } from "@/application/manager-home";
 import { messages } from "@/app/messages.fr";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { ManagerStart, MySeasonCard } from "./manager-home";
 
 const text = messages.managerHome;
 const NOW = new Date("2026-11-13T12:00:00.000Z");
 
-const zoe = { userId: "u1", pseudo: "Flèche", bib: { number: 7, color: "gold" as const } };
-const max = { userId: "u2", pseudo: "Comète", bib: { number: 12, color: "blue" as const } };
+const zoe = {
+  userId: "u1",
+  pseudo: "Flèche",
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "gold" as const },
+};
+const max = {
+  userId: "u2",
+  pseudo: "Comète",
+  outfit: { ...DEFAULT_OUTFIT, number: 12, color: "blue" as const },
+};
 
 const waiting: MySeason = {
   leagueId: "L",

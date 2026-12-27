@@ -4,13 +4,12 @@ import { describe, expect, it } from "vitest";
 import type { RankingLine, RankingRepository } from "@/application/rankings";
 
 import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
-
 import { createTestEvent, sql, sqlBulk } from "./contract/database";
 import {
   rankingRepositoryContract,
   type RankingWorld,
 } from "./contract/ranking-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import { createInMemoryRankingRepository, createSupabaseRankingRepository } from "./index";
 
 const lines = (
@@ -26,7 +25,7 @@ const lines = (
   {
     userId: ana,
     pseudo: anaPseudo,
-    bib: { number: 7, color: "blue" },
+    outfit: TEST_OUTFIT,
     points: 12,
     reasons: [{ kind: "perfect_podium" }],
     jokers: { double: 24, all_or_nothing: 36, safety_net: 12, spy: 12, outsider: 12, cocorico: 12 },
@@ -41,7 +40,7 @@ const lines = (
   {
     userId: bob,
     pseudo: bobPseudo,
-    bib: { number: 7, color: "blue" },
+    outfit: TEST_OUTFIT,
     points: 3,
     reasons: [{ kind: "exact", slot: 1 }],
     eventId,
@@ -109,9 +108,6 @@ if (url && key) {
         where e.id = '${eventId}'`) as RankingLine["eventFamily"],
     );
     for (const l of expected) {
-      // A new profile draws a random bib: pin it to the expected one.
-      sql(`update profiles set bib_number = ${l.bib.number}, bib_color = '${l.bib.color}'
-        where id = '${l.userId}'`);
       sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
         select '${l.userId}', competition_id, id, 'prediction', ${l.points}, 'prediction',
                '${JSON.stringify({ reasons: l.reasons, jokers: l.jokers, winnerMark: l.winnerMark })}'::jsonb
