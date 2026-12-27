@@ -2,8 +2,13 @@ import { UseCaseError } from "@/application/errors";
 import { getMySeason } from "@/application/get-my-season";
 import { getProfile } from "@/application/get-profile";
 import { getPlayerDetails } from "@/application/player-details";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import { seasonCardOf } from "@/domain/season-card";
-import { createSupabasePlayerDetailsRepository, createSupabaseProfileRepository } from "@/infra";
+import {
+  createSupabaseOutfitRepository,
+  createSupabasePlayerDetailsRepository,
+  createSupabaseProfileRepository,
+} from "@/infra";
 
 import { seasonCompetitionSlugs } from "../../competition";
 import { getSessionClient, getVerifiedUser } from "../../session";
@@ -23,7 +28,7 @@ export async function GET() {
   const slugs = await seasonCompetitionSlugs();
   let card;
   try {
-    const [season, details] = await Promise.all([
+    const [season, details, outfit] = await Promise.all([
       getMySeason({ season: playerSeason(client) }).execute({
         userId: user.userId,
         competitionSlugs: slugs,
@@ -31,10 +36,12 @@ export async function GET() {
       getPlayerDetails({ details: createSupabasePlayerDetailsRepository(client) }).execute({
         userId: user.userId,
       }),
+      createSupabaseOutfitRepository(client).find(user.userId),
     ]);
     card = seasonCardOf({
       profile,
       club: details.club,
+      outfit: outfit ?? DEFAULT_OUTFIT,
       season: { ...season, bestShot: season.stats.bestShot, animal: season.animal },
     });
   } catch (error) {

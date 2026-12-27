@@ -1,10 +1,11 @@
 import { ImageResponse } from "next/og";
 
-import { animalImage } from "@/components/band/animal-image";
 import { SEASON_CARD_PALETTE } from "@/components/band/season-card-palette";
 import type { SeasonCard } from "@/domain/season-card";
 
 import { messages } from "../../messages.fr";
+import { loadCardFonts } from "../card-fonts";
+import { SHARE_FIGURE, shareFigure } from "../share-figure";
 
 const text = messages.seasonCard;
 
@@ -21,16 +22,18 @@ const TARTAN = "#C24A33";
 
 /**
  * The season card as a story image (1080 × 1920, #388, #1490), in the game direction: a night
- * sky, the finish-line checkers on top, the medallion ringed in the colour of the player's animal
- * (#900), the pseudo, the points in gold, the best shot, and the tartan track at the bottom.
+ * sky, the finish-line checkers on top, the athlete in their outfit (#2587) framed in the colour
+ * of its animal (#900), the pseudo, the points in gold, the best shot, and the tartan track at the bottom.
  * Never the e-mail, the sex or the disciplines.
  */
-export function seasonCardImage(card: SeasonCard) {
+export async function seasonCardImage(card: SeasonCard) {
+  const fonts = await loadCardFonts();
   const event = card.best ? messages.events.name(card.best.discipline, card.best.gender) : null;
-  // Before the first animal, the card wears the hare, the mascot (#900).
-  const animal = card.animal ?? "lievre";
+  const { animal } = card.outfit;
   const { background: ring } = SEASON_CARD_PALETTE[animal];
-  const family = card.animal ? messages.band.families[card.animal] : text.mascot;
+  // Everyone may wear the hare: without points in its family, it is the mascot (#900).
+  const family =
+    animal === "lievre" && card.animal !== "lievre" ? text.mascot : messages.band.families[animal];
   const lanes = 4;
   return new ImageResponse(
     <div
@@ -64,7 +67,7 @@ export function seasonCardImage(card: SeasonCard) {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "70px 90px 70px",
+          padding: "50px 90px 50px",
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
@@ -77,16 +80,25 @@ export function seasonCardImage(card: SeasonCard) {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 28 }}>
-          {/* The ring wears the animal's colour; the medallion's own white keeps it readable. */}
+          {/* The frame wears the animal's colour; the athlete stands on their own light panel. */}
           <div
             style={{
               display: "flex",
               padding: 14,
-              borderRadius: 999,
+              borderRadius: 54,
               background: ring,
             }}
           >
-            {animalImage(animal, 340)}
+            <div
+              style={{
+                display: "flex",
+                padding: "20px 30px 0",
+                borderRadius: 40,
+                background: SHARE_FIGURE.backdrop,
+              }}
+            >
+              {shareFigure(card.outfit, 290, fonts.length > 0 ? "Barlow Condensed" : undefined)}
+            </div>
           </div>
           <div
             style={{
@@ -194,6 +206,8 @@ export function seasonCardImage(card: SeasonCard) {
     {
       width: 1080,
       height: 1920,
+      // None read: the default font of next/og.
+      ...(fonts.length > 0 ? { fonts } : {}),
       // A pseudo may hold an emoji.
       emoji: "twemoji",
       headers: { "Cache-Control": "private, no-store" },
