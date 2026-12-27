@@ -12,7 +12,7 @@ type Pass = {
   sha?: string;
   at?: string;
   title?: string;
-  state?: "success" | "failure" | "running";
+  state?: "success" | "failure" | "cancelled" | "timed_out" | "running";
   id?: number;
   /** It stopped before any test on a starved pre-production database (#2084). */
   slow?: boolean;
@@ -386,6 +386,18 @@ it("still counts a pass that failed on its tests after a starved one", () => {
   expect(out).not.toContain("dispatches");
 });
 
+// Break check of v0.72: only a pass stopped by the probe is « slow »; a real error never gets a go.
+it.each(["failure", "cancelled", "timed_out"] as const)(
+  "neither asks for a go nor starts again after a pass that ended as %s on main's commit",
+  (state) => {
+    const out = release({ go: null, e2e: [{ state }] });
+    expect(out).toContain("no tag");
+    expect(out).not.toContain("issue create");
+    expect(out).not.toContain("dispatches");
+    expect(out).not.toContain("Tagging");
+  },
+);
+
 it("tags the commit the full suite passed on, even when main has moved on since (#967)", () => {
   const out = release({ runs: ["CI", "Pre-production…"], e2e: [{ sha: "0ld5ha0000000000" }] });
   expect(out).toContain("Tagging v0.17.0 on 0ld5ha0");
@@ -463,6 +475,21 @@ it("takes the owner's own go given ahead, even when the app changed (#2294)", ()
   });
   expect(out).toContain("issues/90 -f state=closed -f state_reason=completed");
   expect(out).toContain("Tagging v0.17.0 on abcdef1 (go in #90)");
+});
+
+// Break check of v0.72: an agent writes the go of a tooling milestone; only the exact words of the
+// owner's go ship the app.
+it.each([
+  "Go prod : donné par Claude",
+  "Go prod : donné par l'agent du REX, accord du propriétaire à demander",
+  "Go prod : donné (« donné par le propriétaire » est réservé au propriétaire)",
+  "Go prod : donné\npar le propriétaire",
+  "La forme « Go prod : donné par le propriétaire » est réservée au propriétaire.",
+])("does not take « %s » for the owner's own go when the app changed", (line) => {
+  const out = release({ ...advanceGo, description: `It works when the chain is fixed.\n${line}` });
+  expect(out).toContain("waits for the owner's go (#90)");
+  expect(out).not.toContain("state_reason=completed");
+  expect(out).not.toContain("Tagging");
 });
 
 it("keeps waiting for the go when the description gives none", () => {
