@@ -1165,7 +1165,8 @@ ou retirée rend le PB et le SB qu'elle avait remplacés (#2304) : le record gar
 (`result_event_id`) et ce qui existait avant nos résultats (`before_results`), puis les autres
 résultats saisis ou corrigés depuis comptent à nouveau. Une marque de World Athletics lue pendant
 qu'un de nos résultats tient le record attend dans `before_results` et revient si ce résultat est
-corrigé (#2765). « Rouvrir » un écart pris remet le record remplacé, sauf une marque que son
+corrigé (#2765). Retirer le lien World Athletics ou Wikidata d'un athlète, le changer ou dire
+« absent » oublie aussi la marque de cette source qui attendait (#2786). « Rouvrir » un écart pris remet le record remplacé, sauf une marque que son
 résultat ne porte plus : c'est alors le record d'avant qui revient (#2766). Un record écrit depuis
 par une autre source ne bouge pas, ni un record tiré d'un résultat avant #2304. WR et WB se saisissent à la main.
 
