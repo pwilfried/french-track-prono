@@ -139,3 +139,14 @@ export async function skipLeagueSheet(page: Page) {
   await sheet.getByRole("button", { name: "Plus tard" }).click();
   await sheet.waitFor({ state: "hidden" });
 }
+
+/**
+ * Marks every animal as already announced to the player (SQL), for the tests that are not about
+ * that: once they scored, the profile opens on « … est à toi » until it is closed (#2586).
+ */
+export function skipAnimalUnlock(email: string) {
+  sql(`insert into player_details (profile_id, seen_animals)
+    select id, array['guepard', 'impala', 'kangourou', 'chat', 'ours', 'renard']
+    from auth.users where email = '${email}'
+    on conflict (profile_id) do update set seen_animals = excluded.seen_animals`);
+}

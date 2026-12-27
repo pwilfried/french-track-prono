@@ -190,6 +190,10 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
     });
     await expect(celebration).toHaveCount(0, { timeout: 3_000 });
   }).toPass({ timeout: 60_000, intervals: [1_000] });
+  // The same points won an animal (#2586), announced over the profile until it is answered.
+  const unlock = page.getByRole("dialog", { name: / à toi$/ });
+  await unlock.getByRole("button", { name: "Garder le lièvre" }).click();
+  await expect(unlock).toHaveCount(0);
   // The season tab, the default one (#1138): the band, the best shot and the season figures.
   await page.getByRole("tab", { name: "Saison" }).click();
   await page.waitForURL(/\/profil$/);

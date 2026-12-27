@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { enterResultToday } from "./competitions";
-import { newPlayer, signUp } from "./players";
+import { newPlayer, signUp, skipAnimalUnlock } from "./players";
 
 test("the ranking tab shows my club, the clubs, and unfolds the players of a club", async ({
   page,
@@ -40,6 +40,7 @@ test("the ranking tab shows my club, the clubs, and unfolds the players of a clu
   await page.goto("/profil");
   await signUp(page, player);
   await page.waitForURL(/\/profil$/);
+  skipAnimalUnlock(player.email);
   sql(`update profiles set club_id = (select id from clubs where name = '${club}')
        where pseudo = '${player.pseudo}'`);
 

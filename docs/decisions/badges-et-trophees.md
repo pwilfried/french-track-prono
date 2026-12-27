@@ -156,6 +156,19 @@ Décision du propriétaire du 22 novembre 2026 : les trophées s'attribuent seul
   marqué vu à l'affichage ; celle des trophées est un dialogue marqué vu à la fermeture. Revue du
   22 nov. 2026 (#1136) : aucune clé de messages inutilisée.
 
+## Animal gagné (#2586)
+
+- **Règle** : un animal se gagne et se choisit ; il ne change plus seul sur la tenue. Il vient avec
+  le premier point dans sa famille et reste (`docs/decisions/profils.md`, « La tenue »). Il
+  remplace l'annonce « Tu es passé Guépard ! » (#768). Les points par famille restent au profil.
+- **Quand** : à la visite du profil, après la célébration des trophées s'il y en a une (un seul
+  plein écran à la fois). L'épreuve citée est la première (heure de départ) qui a donné un point
+  dans la famille. Le lièvre, à tous, ne s'annonce jamais.
+- **Une seule fois** : `player_details.seen_animals` retient les animaux annoncés, sur tous les
+  appareils. « Le porter », « Garder … » ou Échap les marquent ; un animal porté depuis « Ma
+  tenue » aussi. Les animaux gagnés avant la migration comptent comme annoncés.
+- **Plusieurs animaux** : un seul écran, on choisit celui à porter.
+
 ## Exclusion d'un tricheur d'un classement de saison (#1316)
 
 Décision du propriétaire du 29 novembre 2026 : on ne retire jamais un trophée seul ; l'admin

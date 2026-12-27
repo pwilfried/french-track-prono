@@ -1382,7 +1382,8 @@ connecté seul, `auth.uid()`) rend son rang au général, ses lignes de score, s
 épreuves, jamais un podium), la somme des points de chaque épreuve calculée et les finales, sauf les annulées (#2767). Badges et progression vers chacun (`badgeProgress`, `src/domain/badges.ts`,
 #385 ; niveaux bronze, argent, or sur la saison et badges de famille, #821, seul le niveau gagné
 est gardé, voir `docs/decisions/badges-et-trophees.md`) ; la bande (#768) : l'animal du joueur,
-famille où il a marqué le plus de points de la saison (`src/domain/band.ts`), et les badges en
+famille où il a marqué le plus de points de la saison (`src/domain/band.ts` ; l'animal porté se
+gagne et se choisit, et un animal nouveau est fêté une fois, `my_new_animals`, #2586), et les badges en
 dossards ; la vitrine des trophées de saison (#822 : statuettes des classements finaux de ligue,
 de ligue Manager et du général, plus Chrono figé, Record de ligue et Témoin d'or), tirés en
 TypeScript (`src/domain/trophies.ts`, décision B), chaque matin (#1134) ou à la demande depuis

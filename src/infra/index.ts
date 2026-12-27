@@ -8,6 +8,8 @@ export { createInMemoryProfileRepository } from "./in-memory/profile-repository"
 export { createSupabaseProfileRepository } from "./supabase/profile-repository";
 export { createInMemoryOutfitRepository } from "./in-memory/outfit-repository";
 export { createSupabaseOutfitRepository } from "./supabase/outfit-repository";
+export { createInMemoryNewAnimalRepository } from "./in-memory/new-animal-repository";
+export { createSupabaseNewAnimalRepository } from "./supabase/new-animal-repository";
 export { createInMemoryDemoAccounts } from "./in-memory/demo-accounts";
 export { createServiceRoleClient, createSupabaseDemoAccounts } from "./supabase/demo-accounts";
 export {
