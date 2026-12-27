@@ -52,6 +52,19 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    Chaque renvoi à Claude (checks rouges, conflit, migrations) prend un créneau
    `AGENTS_CLAUDE_SLOTS`, comme une issue ; tant qu'ils sont tous pris, la PR attend le passage
    suivant.
+   Relecture sécurité (#1360, `security-review.sh`) : une PR verte qui porte `zone:db` ou `c:auth`,
+   ou touche `supabase/migrations/`, `src/infra/supabase*`, `src/proxy.ts`, `src/app/auth/` ou une
+   action serveur, est relue avant sa fusion par une session qui n'a pas écrit le code. La chaîne la
+   demande par un commentaire `@claude 🔐 Relecture sécurité …` (un créneau `AGENTS_CLAUDE_SLOTS`,
+   Sonnet, Opus pour `p1`, sans base locale) qui liste les `grant … to anon` ajoutés ; les autres
+   PR continuent d'être fusionnées pendant ce temps. Le relecteur finit son commentaire par
+   `SECURITY-REVIEW: OK diff=…` ou `SECURITY-REVIEW: FLAW diff=…`. Seul compte le commentaire de
+   l'app Claude qui répond à cette demande. La relecture vaut pour le diff, pas pour le commit :
+   fusionner `main` dans la branche n'en demande pas une autre, changer le code si.
+   Faille : `agent:needs-answer`, et la PR repart à Claude avec les constats (2 essais, puis le
+   propriétaire ; tout de suite le propriétaire si Claude répond sans changer le code). Pas de
+   verdict (relecture finie sans, ou jamais partie au bout de 3 h) : le propriétaire est prévenu, un
+   `@claude` en redemande une. Constat faux : le propriétaire fusionne la PR à la main.
 5. Chaque fusion dans `main` met à jour la base de préprod (`preprod.yml`), correctifs `vX.Y.Z`
    compris : migrations, seed et jeu de démo, sans la suite e2e (#743, `docs/SETUP.md`,
    « Préproduction »). Le site https://french-track-preprod.vercel.app est déployé une fois par
