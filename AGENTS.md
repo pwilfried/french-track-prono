@@ -94,7 +94,7 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    `docs-check` comprises) et que `main` est vert, `release.sh` lance les parcours e2e critiques contre la préprod ; si le
    déploiement ou cette suite échoue, la version attend un nouveau commit (pas de relance
    automatique). Si ce commit ne touche que `e2e/`, seuls les tests ratés repartent (« e2e partiel »,
-   #1396) ; sinon tous les parcours critiques. Un partiel vert sans commit depuis = test instable, pas de tag. Sur le passage vert, le propriétaire donne le go (décision du 22 nov. 2026, remplace celle du 13 nov.) : `release.sh` ouvre l'issue « Go prod vX.Y.Z » (labels `needs-human`, `release-go`) qui liste le critère et les écrans à regarder en préprod ; la fermer comme terminée pose le tag, la fermer comme « not planned » garde la version hors de la prod. Le tag (`vX.Y.0`, ou `vX.Y.Z` pour un
+   #1396) ; sinon tous les parcours critiques. Un partiel vert sans commit depuis = test instable, pas de tag. Sur le passage vert, le propriétaire donne le go (décision du 22 nov. 2026, remplace celle du 13 nov.) : `release.sh` ouvre l'issue « Go prod vX.Y.Z » (labels `needs-human`, `release-go`) qui liste le critère et les écrans à regarder en préprod ; la fermer comme terminée pose le tag (seulement si un propriétaire la ferme lui-même, pas un agent ni un `Closes #n`, #2722), la fermer comme « not planned » garde la version hors de la prod. Le tag (`vX.Y.0`, ou `vX.Y.Z` pour un
    milestone correctif `vX.Y.Z …`) va sur le commit de ce passage vert, même si `main` a avancé
    depuis (#967), et met la version en prod : migrations, puis déploiement Vercel
    (`docs/SETUP.md`). Un correctif sans milestone reste tagué à la main.

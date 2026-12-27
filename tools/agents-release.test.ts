@@ -23,6 +23,9 @@ type Pass = {
 /** The owner's go (#…, 22 Nov 2026): the « Go prod » issue, or none yet. */
 type Go = { state: "open" | "completed" | "not_planned"; sha?: string } | null;
 
+/** The last closing of the go issue (#2722): by default the owner's own click. */
+type Closing = { by?: string; closer?: "PullRequest" | "Commit"; reason?: string };
+
 /**
  * Runs ci/agents/release.sh against a fake gh that answers the GitHub API from these fixtures
  * (through the same --jq filters); writes are only printed (DRY_RUN). v0.17 is finished, its last
@@ -46,6 +49,7 @@ function release({
   vercelPaused,
   shipped,
   goComments,
+  closing,
 }: {
   runs?: string[];
   e2e?: Pass[];
@@ -76,6 +80,8 @@ function release({
   shipped?: (string | { filename: string; previous_filename: string })[] | null;
   /** Comments already on the go issue. */
   goComments?: string[];
+  /** How the go issue was closed (#2722); null: GitHub does not say. */
+  closing?: Closing | null;
 } = {}) {
   const latest = patch ? "v0.17.0" : "v0.16.0";
   const tag = patch ? "v0.17.1" : "v0.17.0";
@@ -209,6 +215,28 @@ function release({
     },
     "repos/owner/repo/issues?state=all&labels=release-go&per_page=100": goes,
     "repos/owner/repo/issues/90/comments": (goComments ?? []).map((body) => ({ body })),
+    ...(closing === null
+      ? {}
+      : {
+          graphql: {
+            data: {
+              repository: {
+                issue: {
+                  timelineItems: {
+                    nodes: [
+                      {
+                        id: "CE_1",
+                        stateReason: closing?.reason ?? "COMPLETED",
+                        actor: { login: closing?.by ?? "boss" },
+                        closer: closing?.closer ? { __typename: closing.closer } : null,
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+        }),
     [`repos/owner/repo/commits/${latest}`]: {
       commit: { committer: { date: "2026-11-10T08:00:00Z" } },
     },
@@ -307,6 +335,40 @@ it("tags the commit of the go once the owner closed the go issue", () => {
   expect(out).not.toContain("--label release-go");
   expect(out).toContain("milestones/7 -f state=closed");
   expect(out).toContain("v0.17.0 tagged");
+});
+
+it.each<[string, Closing]>([
+  ["an agent closed", { by: "claude" }],
+  ["the merge of a PR by the owner closed", { closer: "PullRequest" }],
+  ["a commit of the owner closed", { closer: "Commit" }],
+  ["the owner refused, then someone marked as completed", { reason: "NOT_PLANNED" }],
+])("does not take for a go an issue that %s, and tells the owner (#2722)", (_, closing) => {
+  const out = release({ closing });
+  expect(out).toContain("issues/90/comments -f body=@boss");
+  expect(out).toContain("is not the owner's go");
+  expect(out).not.toContain("Tagging");
+  expect(out).not.toContain("refs/tags/");
+});
+
+it("tells the owner only once per closing that it is not a go (#2722)", () => {
+  const goComments = ["Pas un go\n<!-- agents:go-not-owner CE_1 -->"];
+  const out = release({ closing: { by: "claude" }, goComments });
+  expect(out).toContain("is not the owner's go");
+  expect(out).not.toContain("issues/90/comments -f body=");
+  expect(out).not.toContain("Tagging");
+});
+
+it("tells the owner again when an agent closed the go issue another time (#2722)", () => {
+  const goComments = ["Pas un go\n<!-- agents:go-not-owner CE_0 -->"];
+  const out = release({ closing: { by: "claude" }, goComments });
+  expect(out).toContain("issues/90/comments -f body=@boss");
+});
+
+it("waits for the next sweep, without a word to the owner, when the closing is unreadable (#2722)", () => {
+  const out = release({ closing: null });
+  expect(out).toContain("cannot read who closed #90");
+  expect(out).not.toContain("issues/90/comments -f body=");
+  expect(out).not.toContain("Tagging");
 });
 
 it("waits for the next sweep when the pre-production deploy of main's commit failed", () => {
@@ -433,8 +495,19 @@ const advanceGo = {
 };
 
 it("takes a go given ahead in the milestone's description and tags at once", () => {
-  const out = release({ ...advanceGo, shipped: ["ci/agents/lib.sh", "docs/SETUP.md"] });
+  // The chain has just closed the issue itself: GitHub may not list that closing yet (#2722).
+  const out = release({
+    ...advanceGo,
+    shipped: ["ci/agents/lib.sh", "docs/SETUP.md"],
+    closing: null,
+  });
   expect(out).toContain("issues/90 -f state=closed -f state_reason=completed");
+  expect(out).toContain("Tagging v0.17.1 on abcdef1 (go in #90)");
+});
+
+it("tags at a later sweep on a go given ahead that the chain closed with AGENTS_PAT (#2722)", () => {
+  // The PAT's login is one of the owners (lib.sh).
+  const out = release({ ...advanceGo, go: { state: "completed" }, closing: { by: "boss" } });
   expect(out).toContain("Tagging v0.17.1 on abcdef1 (go in #90)");
 });
 

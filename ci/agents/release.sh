@@ -23,7 +23,8 @@
 # A failed pre-production deploy or e2e pass of that commit makes it wait. Then the owner gives the
 # go (decision of 22 Nov 2026): an issue « Go prod vX.Y.Z » lists what to check in pre-production,
 # and closing it as completed tags the commit of the green pass. A go given ahead in the milestone's
-# description does not ship app changes, unless it is the owner's own (#2294).
+# description does not ship app changes, unless it is the owner's own (#2294). Closed by anyone else,
+# by a merged PR or by a commit, that issue is not a go (#2722).
 # The tag is made with AGENTS_PAT: a tag made with github.token would start no workflow.
 # Then a GitHub release lists the PRs (its notification tells the owners) and the milestone closes.
 # Vercel team paused: no tag, its production deploy would fail after the migrations.
@@ -312,6 +313,7 @@ $marker
   go="$go_number|open||$sha"
 fi
 IFS='|' read -r go_number go_state go_reason go_sha <<< "$go"
+closed_ahead=false # true once this very run closes the issue on a go given ahead
 # A go given ahead (owner's decision of 22 Nov 2026 for v0.25 and v0.26): a line « Go prod :
 # donné » in the milestone's description closes the issue as completed once the e2e pass is green.
 # An agent writes that line for a tooling milestone; main may already hold app changes of the next
@@ -322,7 +324,7 @@ if [ "$go_state" = open ] && grep -qiE "$go_ahead_re" <<< "$criterion"; then
     ! app_changed "$go_sha"; then
     comment as_bot "$go_number" "Go donné d'avance dans la description du milestone (« Go prod : donné ») : tag $tag sur ${go_sha:0:7}."
     as_owner gh api -X PATCH "repos/$repo/issues/$go_number" -f state=closed -f state_reason=completed >/dev/null
-    go_state=closed go_reason=completed
+    go_state=closed go_reason=completed closed_ahead=true
   else
     # Said once; unreadable comments: at the next sweep.
     unused_marker="<!-- agents:go-ahead-unused -->"
@@ -345,6 +347,47 @@ fi
 if [ "$go_reason" != completed ]; then
   echo "$version: go refused (#$go_number closed as $go_reason). No tag."
   exit 0
+fi
+# Only an owner's own closing is a go (#2722): an agent may close issues, and « Closes #n » in a
+# merged PR or a commit closes one in the name of whoever merges. Only GraphQL names that « closer »
+# (the REST event leaves its commit_id empty for a PR). A go given ahead is closed with AGENTS_PAT,
+# an owner's login (lib.sh); closed by this very run, its event may not be listed yet: not asked.
+if [ "$closed_ahead" = false ]; then
+  # shellcheck disable=SC2016 # GraphQL variables
+  closing=$(as_bot gh api graphql -f owner="${repo%%/*}" -f name="${repo#*/}" -F number="$go_number" \
+    -f query='query($owner: String!, $name: String!, $number: Int!) {
+      repository(owner: $owner, name: $name) { issue(number: $number) {
+        timelineItems(last: 1, itemTypes: [CLOSED_EVENT]) { nodes { ... on ClosedEvent {
+          id stateReason actor { login } closer { __typename }
+        } } }
+      } }
+    }' --jq '.data.repository.issue.timelineItems.nodes[]
+      | "\(.id)|\(.stateReason)|\(.actor.login // "")|\(.closer.__typename // "")"') || closing=""
+  if [ -z "$closing" ]; then
+    echo "::warning::$version: cannot read who closed #$go_number: no tag before the next sweep."
+    exit 0
+  fi
+  IFS='|' read -r closing_id closing_reason closing_login closer <<< "$closing"
+  not_go=""
+  if [ -n "$closer" ]; then
+    not_go="elle a été fermée par la fusion d'une PR ou par un commit"
+  elif [ -z "$closing_login" ] || ! is_owner "$closing_login"; then
+    not_go="elle a été fermée par \`${closing_login:-un compte inconnu}\`, qui n'est pas un propriétaire"
+  elif [ "$closing_reason" != COMPLETED ]; then
+    not_go="sa raison de fermeture a changé après coup"
+  fi
+  if [ -n "$not_go" ]; then
+    echo "::warning::$version: the closing of #$go_number (${closing_login:-unknown}${closer:+, $closer}) is not the owner's go: no tag."
+    # Said once per closing; unreadable comments: at the next sweep.
+    not_go_marker="<!-- agents:go-not-owner $closing_id -->"
+    if said=$(comments_of "$go_number") && [[ "$said" != *"$not_go_marker"* ]]; then
+      comment as_bot "$go_number" "$mention_owners Cette fermeture ne vaut pas go : $not_go. $tag ne part pas en prod.
+
+Pour donner le go, rouvre cette issue, puis ferme-la toi-même (« Close as completed »). Pour garder $tag hors de la prod, ferme-la comme « not planned ».
+$not_go_marker"
+    fi
+    exit 0
+  fi
 fi
 sha=$go_sha
 [ -n "$sha" ] || { echo "::warning::#$go_number has no commit marker: no tag."; exit 0; }

@@ -86,7 +86,10 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    propriétaire du 22 nov. 2026, remplace celle du 13 nov.) : après le passage vert, l'issue
    « Go prod vX.Y.Z » (`needs-human`, `release-go`, hors milestone) liste le critère et une case
    par PR qui touche l'interface, à regarder en préprod. La fermer comme terminée = go : tag tout
-   de suite (la fermeture relance agents-merge). Go donné d'avance : une ligne « Go prod : donné »
+   de suite (la fermeture relance agents-merge). Seule compte une fermeture faite par un compte de
+   `AGENTS_OWNER` lui-même (#2722) : fermée par un agent, par la fusion d'une PR (`Closes #n`) ou par
+   un commit, l'issue ne vaut pas go, aucun tag n'est posé et un commentaire prévient le propriétaire,
+   qui la rouvre puis la ferme. Go donné d'avance : une ligne « Go prod : donné »
    dans la description du milestone ferme l'issue dès le passage e2e vert, et le tag suit, sauf si un fichier de `src/`, `supabase/` ou
    `public/` a changé depuis le dernier tag (#2294) : l'issue reste alors ouverte, un commentaire dit
    pourquoi et liste les PR. Pour donner d'avance le go d'une version qui change l'app, le
