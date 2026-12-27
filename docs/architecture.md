@@ -41,7 +41,7 @@ septembre 2026 (déjà terminée, rejouée dans une base de test).
 
 ## Utilisateurs et contraintes
 
-- Comptes : lien magique par e-mail, pseudo public, dossard (numéro et couleur). L'e-mail n'est jamais affiché.
+- Comptes : lien magique par e-mail, pseudo public, tenue (maillot, animal, numéro, accessoire). L'e-mail n'est jamais affiché.
 - Âge minimum 15 ans (âge du consentement numérique en France), via une case à cocher à
   l'inscription.
 - Données personnelles réduites au minimum (e-mail, pseudo). Page de confidentialité,

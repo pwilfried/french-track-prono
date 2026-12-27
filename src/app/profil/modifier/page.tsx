@@ -4,8 +4,10 @@ import { listDisciplines } from "@/application/disciplines";
 import { getProfile } from "@/application/get-profile";
 import { getPlayerDetails } from "@/application/player-details";
 import { BackHeader } from "@/components/game/back-header";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import {
   createSupabaseDisciplineRepository,
+  createSupabaseOutfitRepository,
   createSupabasePlayerDetailsRepository,
   createSupabaseProfileRepository,
 } from "@/infra";
@@ -16,7 +18,7 @@ import { findClubsAction } from "../../club-actions";
 import { editProfileAction } from "./actions";
 import { EditProfileForm } from "./edit-profile-form";
 
-/** The player changes their pseudo, bib, sex, disciplines and club (#341, #537). */
+/** The player changes their pseudo, sex, disciplines and club (#341, #537). */
 export default async function EditProfilePage({
   searchParams,
 }: {
@@ -30,11 +32,12 @@ export default async function EditProfilePage({
     userId: user.userId,
   });
   if (!profile) redirect(`/bienvenue?next=${encodeURIComponent("/profil/modifier")}`);
-  const [details, disciplines] = await Promise.all([
+  const [details, disciplines, outfit] = await Promise.all([
     getPlayerDetails({ details: createSupabasePlayerDetailsRepository(client) }).execute({
       userId: user.userId,
     }),
     listDisciplines({ disciplines: createSupabaseDisciplineRepository(client) }).execute(),
+    createSupabaseOutfitRepository(client).find(user.userId),
   ]);
 
   return (
@@ -51,11 +54,10 @@ export default async function EditProfilePage({
           searchClubs={findClubsAction}
           clubValidated={details.club ? details.club.validated : null}
           openPrivate={section === "discipline"}
+          outfit={outfit ?? DEFAULT_OUTFIT}
           disciplines={disciplines.map(({ name, family }) => ({ name, family }))}
           initial={{
             pseudo: profile.pseudo,
-            bibNumber: String(profile.bib.number),
-            bibColor: profile.bib.color,
             sex: details.sex ?? "",
             disciplines: details.disciplines,
             club: details.club,

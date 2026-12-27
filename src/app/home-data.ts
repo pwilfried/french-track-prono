@@ -16,6 +16,7 @@ import type { Bib } from "@/domain/bib";
 import { animalOrHare } from "@/domain/band";
 import type { DisciplineFamily } from "@/domain/discipline";
 import { competitionDay } from "@/domain/competition";
+import { DEFAULT_OUTFIT, type Outfit } from "@/domain/outfit";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
 import type { FunFact } from "@/domain/fun-facts";
 import { eveningNews, mainLeague, nextAction } from "@/domain/home";
@@ -32,6 +33,7 @@ import {
   createSupabaseManagerLeagueRepository,
   createSupabaseManagerLineups,
   createSupabaseManagerSeasonRepository,
+  createSupabaseOutfitRepository,
   createSupabasePlayerDetailsRepository,
   createSupabasePredictionRepository,
   createSupabaseProfileReminderRepository,
@@ -67,7 +69,13 @@ export type PlayerHome = Omit<
    * The « Complète ton profil » card (#540). `ask` is false once the profile is complete or while
    * « Plus tard » hides it; the card stays mounted so its confirmation survives the save (#889).
    */
-  completeProfile: { ask: boolean; firstPodium: boolean; bib: Bib; pseudo: string };
+  completeProfile: {
+    ask: boolean;
+    firstPodium: boolean;
+    bib: Bib;
+    outfit: Outfit;
+    pseudo: string;
+  };
 };
 
 async function safely<T>(load: () => Promise<T>): Promise<T | null> {
@@ -110,6 +118,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     challenge,
     extraEvents,
     championship,
+    outfit,
   ] = await Promise.all([
     safely(() =>
       listEvents({ events: publicEventReader() }).execute({
@@ -164,6 +173,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
       }).execute({ now }),
       null,
     ),
+    safely(() => createSupabaseOutfitRepository(client).find(userId)),
   ]);
 
   const slugOf = new Map<string, string>();
@@ -304,6 +314,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
       ask: Boolean(askProfile),
       firstPodium: predictionCount === 1,
       bib: profile.bib,
+      outfit: outfit ?? { ...DEFAULT_OUTFIT, ...profile.bib, patternColor: profile.bib.color },
       pseudo: profile.pseudo,
     },
     action,

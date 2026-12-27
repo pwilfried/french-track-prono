@@ -192,7 +192,7 @@ export default async function Home() {
             <CompleteProfileCard
               ask={completeProfile.ask}
               firstPodium={completeProfile.firstPodium}
-              bib={completeProfile.bib}
+              outfit={completeProfile.outfit}
               pseudo={completeProfile.pseudo}
               search={findClubsAction}
               save={completeProfileAction}

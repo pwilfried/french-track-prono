@@ -1,5 +1,5 @@
 import { ANIMALS, type Animal } from "./band";
-import { DEFAULT_BIB, validateBib, isBibColor, type Bib, type BibColor } from "./bib";
+import { BIB_COLORS, DEFAULT_BIB, validateBib, isBibColor, type Bib, type BibColor } from "./bib";
 
 /** How the two colours of a singlet are laid out: plain, a chest band, a sash, side panels. */
 export const SINGLET_PATTERNS = ["plain", "band", "diag", "side"] as const;
@@ -93,4 +93,65 @@ export function outfitOf(value: unknown): Outfit {
     accessory: String(stored.accessory),
   });
   return result.ok ? result.outfit : DEFAULT_OUTFIT;
+}
+
+/** A colour drawn among the five that are not the singlet's. */
+function otherColor(color: BibColor, random: () => number): BibColor {
+  const others = BIB_COLORS.filter((c) => c !== color);
+  return others[Math.floor(random() * others.length)];
+}
+
+/** One colour of the singlet changed; taking the other one's colour swaps the two. */
+export function dyeSinglet(
+  outfit: Outfit,
+  part: "color" | "patternColor",
+  color: BibColor,
+): Outfit {
+  const other = part === "color" ? "patternColor" : "color";
+  const dyed = { ...outfit, [part]: color };
+  if (outfit.pattern !== "plain" && outfit[other] === color) dyed[other] = outfit[part];
+  return dyed;
+}
+
+/** Another pattern, with a second colour that shows on the singlet. */
+export function withPattern(
+  outfit: Outfit,
+  pattern: SingletPattern,
+  random: () => number = Math.random,
+): Outfit {
+  const hidden = pattern !== "plain" && outfit.patternColor === outfit.color;
+  return {
+    ...outfit,
+    pattern,
+    patternColor: hidden ? otherColor(outfit.color, random) : outfit.patternColor,
+  };
+}
+
+/** What the player may choose: what they won, and what they already wear (#2579). */
+export function ownedWith(
+  unlocks: OutfitUnlocks,
+  worn: Pick<Outfit, "animal" | "accessory">,
+): OutfitUnlocks {
+  return {
+    animals: ANIMALS.filter((a) => a === worn.animal || unlocks.animals.includes(a)),
+    laurel: unlocks.laurel || worn.accessory === "laurel",
+  };
+}
+
+/** « Au hasard » (#2581): only what the player owns; the number stays theirs. */
+export function randomOutfit(
+  owned: OutfitUnlocks,
+  number: number,
+  random: () => number = Math.random,
+): Outfit {
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)];
+  const color = pick(BIB_COLORS);
+  return {
+    number,
+    color,
+    patternColor: otherColor(color, random),
+    pattern: pick(SINGLET_PATTERNS),
+    animal: pick(ANIMALS.filter((a) => a === "lievre" || owned.animals.includes(a))),
+    accessory: pick(ACCESSORIES.filter((a) => a !== "laurel" || owned.laurel)),
+  };
 }

@@ -13,8 +13,8 @@ import { ShareSeasonCard } from "./share-season-card";
 const text = messages.profile.card;
 
 /**
- * The athlete card at the top of the profile (#1138): the animal, the bib (a link to the edit
- * page) and the pseudo, the animal and its family, the club, then the season points and the rank
+ * The athlete card at the top of the profile (#1138): the animal, the bib (a link to « Ma
+ * tenue ») and the pseudo, the animal and its family, the club, then the season points and the rank
  * as two tiles and the two actions. With no computed event yet (`figures` null) the tiles and the
  * share button give way to the edit button alone.
  */
@@ -49,7 +49,7 @@ export function AthleteCard({
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p id="me" className="flex min-w-0 flex-col items-start gap-1">
             <Link
-              href="/profil/modifier"
+              href="/profil/tenue"
               aria-label={text.editBib}
               className="-m-2 inline-flex min-h-11 shrink-0 items-center p-2"
             >

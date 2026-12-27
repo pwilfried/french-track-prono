@@ -192,7 +192,29 @@ describe("GetProfile", () => {
   });
 });
 
-describe("a player changes their pseudo and bib", () => {
+describe("the singlet shown to a newcomer", () => {
+  it("is stored with the profile, and refused when its two colours are the same", async () => {
+    const stored: unknown[] = [];
+    const profiles = fakeProfiles();
+    const create = createProfile({
+      profiles: {
+        ...profiles,
+        async create(profile) {
+          stored.push(profile.singlet);
+          return profiles.create(profile);
+        },
+      },
+      consents: fakeConsents(),
+    });
+    await create.execute({ ...valid, userId: "u1", pattern: "diag", patternColor: "white" });
+    expect(stored).toEqual([{ pattern: "diag", patternColor: "white" }]);
+    await expect(
+      create.execute({ ...valid, userId: "u2", pattern: "diag", patternColor: valid.bibColor }),
+    ).rejects.toEqual(new UseCaseError("OUTFIT_COLORS_SAME"));
+  });
+});
+
+describe("a player changes their pseudo", () => {
   async function withTwoPlayers() {
     const profiles = fakeProfiles();
     const create = createProfile({ profiles, consents: fakeConsents() });
@@ -201,49 +223,23 @@ describe("a player changes their pseudo and bib", () => {
     return profiles;
   }
 
-  it("saves a new pseudo and bib", async () => {
-    // given a player with a profile, when they pick a new pseudo and the gold bib 7
+  it("saves a new pseudo and leaves the bib alone", async () => {
+    // given a player with a profile, when they pick a new pseudo
     const profiles = await withTwoPlayers();
-    await updateProfile({ profiles }).execute({
-      userId: "u1",
-      pseudo: " Antilope ",
-      bibNumber: "7",
-      bibColor: "gold",
-    });
-    // then their profile shows them
-    expect(await profiles.find("u1")).toMatchObject({
-      pseudo: "Antilope",
-      bib: { number: 7, color: "gold" },
-    });
-  });
-
-  it("lets two players wear the same bib", async () => {
-    const profiles = await withTwoPlayers();
-    await updateProfile({ profiles }).execute({
-      userId: "u2",
-      pseudo: "Guépard",
-      bibNumber: "42",
-      bibColor: "red",
-    });
-    expect((await profiles.find("u2"))?.bib).toEqual((await profiles.find("u1"))?.bib);
+    const before = await profiles.find("u1");
+    await updateProfile({ profiles }).execute({ userId: "u1", pseudo: " Antilope " });
+    // then their profile shows it
+    expect(await profiles.find("u1")).toMatchObject({ pseudo: "Antilope", bib: before!.bib });
   });
 
   it.each([
-    [{ pseudo: "guépard" }, "PSEUDO_TAKEN"],
-    [{ pseudo: "SuperConnard" }, "PSEUDO_BANNED"],
-    [{ pseudo: "x" }, "PSEUDO_INVALID"],
-    [{ bibNumber: "007" }, "BIB_NUMBER_INVALID"],
-    [{ bibColor: "🍕" }, "BIB_COLOR_INVALID"],
-  ])("refuses %j with %s", async (change, code) => {
+    ["guépard", "PSEUDO_TAKEN"],
+    ["SuperConnard", "PSEUDO_BANNED"],
+    ["x", "PSEUDO_INVALID"],
+  ])("refuses %s with %s", async (pseudo, code) => {
     const profiles = await withTwoPlayers();
-    await expect(
-      updateProfile({ profiles }).execute({
-        userId: "u1",
-        pseudo: "Gazelle",
-        bibNumber: "12",
-        bibColor: "blue",
-        ...change,
-      }),
-    ).rejects.toEqual(new UseCaseError(code as never));
+    await expect(updateProfile({ profiles }).execute({ userId: "u1", pseudo })).rejects.toEqual(
+      new UseCaseError(code as never),
+    );
   });
 });
