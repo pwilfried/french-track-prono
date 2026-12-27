@@ -44,16 +44,18 @@ insert into manager_awards (league_id, athlete_id, user_id, amount, round) value
   ('cdcdcd20-0000-0000-0000-0000000000f2', 'cdcdcd20-0000-0000-0000-0000000000a3',
    'cdcdcd20-0000-0000-0000-000000000002', 10, 1);
 -- Two classed meetings of 2025 with the 100 m of women on the programme: the first sprinter ran
--- one, the second ran both, the third none.
+-- one, the second ran both, the third none (a Diamond League of 2023 makes them eligible, #2520).
 insert into race_history_meetings (id, name, held_on, race_level, source_kind) values
   ('cdcdcd20-0000-0000-0000-0000000000e1', 'Meeting fictif 1', date '2025-06-01', 'diamond_league', 'results'),
   ('cdcdcd20-0000-0000-0000-0000000000e2', 'Meeting fictif 2', date '2025-07-01', 'tour_gold', 'results'),
-  ('cdcdcd20-0000-0000-0000-0000000000e3', 'Meeting local', date '2025-07-15', 'other', 'results');
+  ('cdcdcd20-0000-0000-0000-0000000000e3', 'Meeting local', date '2025-07-15', 'other', 'results'),
+  ('cdcdcd20-0000-0000-0000-0000000000e4', 'Meeting fictif 4', date '2023-06-01', 'diamond_league', 'results');
 insert into race_history_entries (meeting_id, athlete_id, event) values
   ('cdcdcd20-0000-0000-0000-0000000000e1', 'cdcdcd20-0000-0000-0000-0000000000a1', '100m Women'),
   ('cdcdcd20-0000-0000-0000-0000000000e1', 'cdcdcd20-0000-0000-0000-0000000000a2', '100m Women'),
   ('cdcdcd20-0000-0000-0000-0000000000e2', 'cdcdcd20-0000-0000-0000-0000000000a2', '100m Women'),
-  ('cdcdcd20-0000-0000-0000-0000000000e3', 'cdcdcd20-0000-0000-0000-0000000000a2', '100m Women');
+  ('cdcdcd20-0000-0000-0000-0000000000e3', 'cdcdcd20-0000-0000-0000-0000000000a2', '100m Women'),
+  ('cdcdcd20-0000-0000-0000-0000000000e4', 'cdcdcd20-0000-0000-0000-0000000000a3', '100m Women');
 
 select ok((select rules -> 'pricing' ? 'curve' and not rules -> 'pricing' ? 'grid' from manager_rules),
   'the curve replaces the price grid in the Manager rules');

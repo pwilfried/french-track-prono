@@ -15,6 +15,8 @@ import { readOr } from "../../../read-or";
 import { getSessionProfiles } from "../../../session";
 import { managerPorts, replacementPorts } from "../../data";
 import { AnswerReplacementForm } from "../../replacement-forms";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../../suspension";
 
 const text = messages.manager.replace;
 
@@ -23,11 +25,7 @@ const text = messages.manager.replace;
  * the place, the points, the size of the team and the matchdays left. Never the athletes nor the
  * lineup: the database gives them only once the invitee accepted.
  */
-export default async function ReplacementInvitationPage({
-  params,
-}: {
-  params: Promise<{ invitation: string }>;
-}) {
+async function ReplacementInvitationPage({ params }: { params: Promise<{ invitation: string }> }) {
   const { invitation: id } = await params;
   const ports = await managerPorts(`/manager/invitations/${encodeURIComponent(id)}`);
   const invitations = await readOr(
@@ -53,6 +51,7 @@ export default async function ReplacementInvitationPage({
         />
       </div>
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
+        <SuspensionBanner />
         {invitation ? (
           <>
             <RelayHandover
@@ -91,3 +90,5 @@ export default async function ReplacementInvitationPage({
     </main>
   );
 }
+
+export default withSuspension(ReplacementInvitationPage);

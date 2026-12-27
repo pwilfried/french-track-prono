@@ -83,7 +83,8 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    (plan Pro depuis le 22 déc. 2026, jadis le plan gratuit Hobby, dont le dépassement avait mis
    l'équipe en pause le 21 déc. 2026) : on limite la dépense. Avant de tester, la passe attend (20 min au plus) que la base de préprod ne soit
    plus affamée (`ci/preprod/db-probe.sh`, #2084) ; arrêtée par cette sonde, elle ne compte pas et
-   `release.sh` en relance une 30 min plus tard. Une équipe Vercel en pause ne rougit pas le déploiement de préprod : une ligne
+   `release.sh` en relance une 30 min plus tard. Un accès refusé (401, 403, 404) n'est pas de la lenteur : la passe
+   s'arrête et une issue `needs-human` le dit au propriétaire (#2723). Une équipe Vercel en pause ne rougit pas le déploiement de préprod : une ligne
    dans le résumé du run, rien de déployé (`ci/preprod/deploy.sh`). Tant qu'elle est en
    pause, `release.sh` ne pose aucun tag, même avec un go. L'entrée `full` de `preprod.yml` relance toute la suite en préprod,
    pour un diagnostic ; `preprod-weekly.yml` la rejoue en quatre lots chaque dimanche vers 2 h (#1592),
@@ -94,7 +95,7 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    `docs-check` comprises) et que `main` est vert, `release.sh` lance les parcours e2e critiques contre la préprod ; si le
    déploiement ou cette suite échoue, la version attend un nouveau commit (pas de relance
    automatique). Si ce commit ne touche que `e2e/`, seuls les tests ratés repartent (« e2e partiel »,
-   #1396) ; sinon tous les parcours critiques. Un partiel vert sans commit depuis = test instable, pas de tag. Sur le passage vert, le propriétaire donne le go (décision du 22 nov. 2026, remplace celle du 13 nov.) : `release.sh` ouvre l'issue « Go prod vX.Y.Z » (labels `needs-human`, `release-go`) qui liste le critère et les écrans à regarder en préprod ; la fermer comme terminée pose le tag, la fermer comme « not planned » garde la version hors de la prod. Le tag (`vX.Y.0`, ou `vX.Y.Z` pour un
+   #1396) ; sinon tous les parcours critiques. Un partiel vert sans commit depuis = test instable, pas de tag. Sur le passage vert, le propriétaire donne le go (décision du 22 nov. 2026, remplace celle du 13 nov.) : `release.sh` ouvre l'issue « Go prod vX.Y.Z » (labels `needs-human`, `release-go`) qui liste le critère et les écrans à regarder en préprod ; la fermer comme terminée pose le tag (seulement si un propriétaire la ferme lui-même, pas un agent ni un `Closes #n`, #2722), la fermer comme « not planned » garde la version hors de la prod. Le tag (`vX.Y.0`, ou `vX.Y.Z` pour un
    milestone correctif `vX.Y.Z …`) va sur le commit de ce passage vert, même si `main` a avancé
    depuis (#967), et met la version en prod : migrations, puis déploiement Vercel
    (`docs/SETUP.md`). Un correctif sans milestone reste tagué à la main.
@@ -202,14 +203,18 @@ des couches, tests Vitest, tests pgTAP (Supabase local), build, puis Storybook (
 play functions dans Chromium et build). Les tests Playwright de bout en bout (`e2e/`) tournent sur
 le build, contre Supabase local, sans relance automatique, en 3 jobs parallèles (`--shard`, #1678)
 réunis dans un seul check « End-to-end tests », et seulement quand la PR (ou le push sur `main`)
-touche l'app, la base ou les tests (`src/`, `supabase/`, `e2e/`, `public/`, dépendances, config :
+touche l'app, la base ou les tests (`src/`, `supabase/`, `e2e/`, `public/`, dépendances, config,
+et `ci/preprod/cleanup-e2e.sql`, que le teardown e2e exécute aussi en CI, #2734 :
 `ci/e2e-scope.sh`, décision du propriétaire du 22 nov. 2026). Sur une PR, quand la dernière poussée
 ne change que des fichiers `e2e/**/*.spec.ts` (un test réparé), seuls ces fichiers tournent : le
 check s'appelle alors « End-to-end tests (partial) », et `agents-merge` relance la CI avant de
 fusionner (un deuxième essai repasse toujours toute la suite). Un helper de `e2e/`, `src/`,
 `supabase/` ou tout autre fichier relance tout ; `main` passe toujours toute la suite. Une PR
 n'est mergeable que si tout est vert, tests de bout en bout compris. Un test instable est corrigé
-ou supprimé dans la semaine, jamais relancé automatiquement.
+ou supprimé dans la semaine, jamais relancé automatiquement. Quand les tests du job « Database » (`npm run test:db`)
+échouent, le groupe « Postgres log », à la fin de l'étape, montre les requêtes de 2 s et plus, les
+attentes de verrou, les requêtes coupées et le compte des autres erreurs (`ci/db-log.sh`, #2169) :
+lis-le avant de parler de test instable.
 
 ## Agents on GitHub
 
@@ -238,6 +243,16 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   (#1654) : une décision à transmettre sans lancer Claude va dans le corps de l'issue, sans `@claude`.
   Deux migrations au même numéro sont refusées par la CI (`tools/migrations.test.ts`) et par
   `merge-sweep.sh`.
+- Relecture sécurité avant la fusion (#1360, `ci/agents/security-review.sh`) : une PR verte
+  `zone:db` ou `c:auth`, ou qui touche `supabase/migrations/`, `supabase/functions/`,
+  `supabase/config.toml`, `src/infra/supabase*`, `src/proxy.ts`, `src/app/auth/`, une action serveur
+  (`*action.ts`, `*actions.ts` sous `src/app/`), une route (`route.ts`, `route.tsx` sous `src/app/`)
+  ou la chaîne elle-même (`ci/agents/`, #2720), est relue par une autre
+  session Claude, une fois par diff (Sonnet, Opus pour `p1`). Sans verdict « OK », pas de
+  fusion. Faille : `agent:needs-answer` et renvoi à Claude avec les constats, 2 fois, puis le
+  propriétaire. Un `grant … to anon` (ou `public`) voulu se justifie dans un commentaire SQL à côté
+  du droit, sinon la relecture le refuse. Quand on te demande cette relecture : lis, ne modifie rien,
+  et finis par la ligne de verdict demandée.
 - Rouge : renvoyée à Claude 2 fois, puis au propriétaire ; si l'échec vient
   de l'outil (GitHub, réseau, runner), les jobs sont d'abord relancés une fois, sans Claude. Si
   `main` est rouge sur les mêmes tests, la PR attend sans Claude que `main` repasse au vert, puis
@@ -248,7 +263,9 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
 - Milestone fini et `main` vert (préprod comprise) : tag `vX.Y.0` (ou `vX.Y.Z` pour un milestone
   correctif) posé avec `AGENTS_PAT` (sinon il ne déclencherait pas le déploiement), après le go
   du propriétaire (issue « Go prod vX.Y.Z » fermée comme terminée, ou ligne « Go prod : donné »
-  dans la description du milestone) ; release GitHub qui liste les PR, milestone fermé (`ci/agents/release.sh`). Un déploiement
+  dans la description du milestone, qui ne vaut que si rien n'a changé dans `src/`, `supabase/`,
+  `public/`, `next.config.ts`, `package.json`, `package-lock.json`, `tsconfig.json`, `vercel.json` ni `.nvmrc` depuis le dernier tag (#2721, #2737) ; pour une version qui change l'app, le propriétaire, et lui seul,
+  écrit « Go prod : donné par le propriétaire », #2294) ; release GitHub qui liste les PR, milestone fermé (`ci/agents/release.sh`). Un déploiement
   préprod en échec sur ce commit fait attendre le tag jusqu'au passage suivant.
 
 Quand tu pilotes la chaîne (session locale ou coordinateur, REX v0.43) :
@@ -262,15 +279,21 @@ Quand tu pilotes la chaîne (session locale ou coordinateur, REX v0.43) :
 
 Quand tu tournes là-bas :
 
-- Travaille sur la branche donnée, dans le périmètre de l'issue. Avant de pousser :
-  `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Issue `zone:db` ou
-  `break-check`, ou PR qui touche `supabase/migrations/` ou `supabase/tests/` : une base Supabase locale, vide et
-  jetable, tourne sur le runner (#2221). Lance `npm run test:db` (pgTAP, contrôle SQL, adaptateurs ;
-  environ 4 min, donc avec un délai de 10 min) avant de pousser, et donne son résultat dans ton
-  résumé. Pendant que tu corriges, un seul fichier : `npm run test:db -- supabase/tests/x.test.sql`.
+- Travaille sur la branche donnée, dans le périmètre de l'issue. Avant ton dernier push :
+  `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Une base Supabase
+  locale, vide et jetable, tourne sur le runner pour une issue ou une PR `zone:db`, `break-check`,
+  `feature` ou `zone:app`, et pour une PR qui touche `supabase/migrations/`, `supabase/tests/` ou
+  `e2e/` (`ci/agents/route.sh`, #2221, #2635) ; les autres runs n'en ont pas. Issue `zone:db` ou
+  `break-check`, ou PR qui touche `supabase/migrations/` ou `supabase/tests/` : lance
+  `npm run test:db` (pgTAP, contrôle SQL, adaptateurs ; environ 4 min, donc avec un délai de
+  10 min) avant ton dernier push, et donne son résultat dans ton résumé. Pendant que tu corriges, un seul fichier : `npm run test:db -- supabase/tests/x.test.sql`.
   Si la commande dit qu'il n'y a pas de base ici, la CI de la PR s'en charge ; écris ces tests
   quand même.
-- Tu ajoutes ou modifies un fichier e2e : lance-le avant de pousser,
+- Commite et pousse dès qu'un état cohérent existe, avant les vérifications longues (`test:db`,
+  `test:e2e:local`, suite complète), puis pousse chaque correction : ton jeton GitHub ne vaut qu'une
+  heure. La chaîne pousse les commits restés sur le runner (`ci/agents/push-left.sh`), jamais ce qui
+  n'est pas commité. En v0.72.0, un run de 69 min a perdu le correctif de #2169 (REX v0.72.0, #2735).
+- Tu ajoutes ou modifies un fichier e2e : lance-le avant ton dernier push,
   `npm run test:e2e:local -- e2e/x.spec.ts` (base remise à zéro, build, puis ce seul fichier ;
   délai de 10 min), et dis dans ton résumé s'il est passé. « NOT RUN » (pas de base ou de
   navigateur ici) : le test n'a pas tourné, la CI de la PR s'en charge ; dis-le aussi. En v0.68.0,
@@ -317,6 +340,11 @@ Quand tu tournes là-bas :
   (`grep -rn "getByText(/" e2e/`), et resserre-les dans la même PR. En v0.54.0, #1868 a ajouté
   `<span>FRENCH</span>` dans le pied de page : la regex du code de ligue l'a pris pour un code
   (strict mode violation, REX v0.54.0).
+- Tu vois un test instable (il échoue puis passe sans changement de code) hors du périmètre de ton
+  issue : ne le corrige pas dans ta PR, ouvre une issue sans milestone (`bug`, `p2`, zone ; nom du
+  test, message d'erreur, cause si tu la connais), sauf si une issue ouverte en parle déjà, et donne
+  son numéro dans ton résumé. En v0.69.0, `src/infra/preprod-restore-ultimate.test.ts` a échoué une
+  fois sur trois pendant #2537, et l'agent ne l'a dit que dans son résumé (REX v0.69.0, #2559).
 - Si une décision du propriétaire manque, ne change rien et termine ton message final par une
   ligne `NEEDS-ANSWER: <la question, en français>`.
 - Termine par un résumé court en français : ce qui change, quel test est venu d'abord, ce que
@@ -359,6 +387,11 @@ milestone, que ferais-je ? ». Pour chaque écran, route ou fonction SQL ajouté
 2. **Les tester pour de vrai**, jamais contre la prod ni sur des données réelles : un test qui
    rejoue l'attaque au plus bas niveau possible (pgTAP pour la RLS et les droits, Vitest pour le
    domaine et les cas d'usage, `e2e/` pour un parcours). Une attaque repoussée garde son test.
+   Ce test n'attend aucune valeur que la correction d'une faille ouverte changerait, même une
+   faille que tu viens de consigner : un cas qui en dépend va dans l'issue de la faille, avec la
+   suite à rejouer (le fichier de test et ses étapes). En v0.70.1, `break_check_v0701.test.sql`
+   attendait le compte de 2 dû à la faille #2640 : sa correction l'a fait rougir et la PR #2642 a
+   été renvoyée à Claude (REX v0.70.1, #2645).
 3. **Consigner chaque faille** dans une issue (`bug`, zone, composant, titre qui commence par
    `Security:` si c'en est une). Une faille à régler avant l'ouverture au public reçoit
    `launch-checklist` et `needs-human`, et va dans le milestone dont le nom contient « Sécurité avant
@@ -390,8 +423,8 @@ Une action qui change la chaîne ou une règle devient une issue `p2` du milesto
 ces issues dormaient), ou du prochain numéro correctif libre ; `release.sh` donne ce nom dans
 l'issue REX. L'agent du REX crée ce milestone, sans issues de pilotage (les actions sont petites) ;
 sans action de ce genre, pas de milestone. La chaîne le traite et le tague (`vX.Y.1`) avant la
-version suivante. Il porte la ligne « Go prod : donné » seulement si aucune action ne touche `src/`
-ni `supabase/` (outillage, tests, docs) ; sinon, l'issue « Go prod » habituelle.
+version suivante. Il porte la ligne « Go prod : donné » seulement si aucune action ne touche `src/`,
+`supabase/`, `public/`, `next.config.ts`, `package.json`, `package-lock.json`, `tsconfig.json`, `vercel.json` ni `.nvmrc` (outillage, tests, docs) ; sinon, l'issue « Go prod » habituelle.
 
 Le REX d'un jalon « Actions du REX » (issue « REX vX.Y.Z (jalon d'actions) ») est court : pour
 chaque erreur, ce qui s'est passé et la cause vérifiée, sans récit (décision du propriétaire du
@@ -473,7 +506,9 @@ propriétaire. Le 6 déc., 6 passages de release
 sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en CI. Un test e2e :
 
 - **crée lui-même tout ce dont il a besoin** (compétition, épreuve, résultat, ligue, joueurs) et
-  le supprime à la fin ; il ne lit jamais une donnée qu'il n'a pas créée ;
+  le supprime à la fin ; il ne lit jamais une donnée qu'il n'a pas créée. Un athlète créé a un slug
+  `e2e-…` (ou un nom « Inventée … » quand la saisie refuse les chiffres) : le teardown refuse les
+  autres (`e2e/test-athletes.ts`, #2400) ;
 - **ne dépend ni de la date du jour ni de la saison affichée** : une date est relative à la
   saison du test (helpers de `e2e/competitions.ts`), et si l'écran dépend de la saison affichée,
   le test saisit lui-même un résultat dans sa saison ;
@@ -517,6 +552,11 @@ leur identifiant (`filter((p) => p.competitionId === w.pentathlonId)`, `find((l)
 jamais tout ce que rend une saison ou une table. Une saison tirée au hasard peut servir à deux
 tests, et leurs lignes restent dans la base. En v0.68.0, #2496 a été renvoyée à Claude pour cela :
 `trophy-repository.contract` comparait tous les pentathlons de sa saison (REX v0.68.0, #2511).
+Un test ne mesure pas non plus un état commun à toute la base (taille, nombre total de lignes) : les
+autres fichiers de test y écrivent en même temps. Il compte ce que sa propre transaction a écrit
+(`pg_stat_xact_user_tables`, modèle : `rowsWritten` dans `src/infra/preprod-demo.test.ts`). En
+v0.71.1, #2692 a été renvoyée à Claude pour cela : ce test comparait la taille des tables avant et
+après un second chargement (REX v0.71.1, #2698).
 
 Base de données : toute nouvelle fonction SQL commence par `revoke execute … from public, anon`
 (et `authenticated` si elle est réservée au serveur), avec son test pgTAP de droits dans la même
@@ -526,6 +566,11 @@ Dans un test pgTAP, une fonction `pg_temp` appelée après `set local role anon`
 `authenticated`) reçoit `grant execute on function pg_temp.<nom>(…) to <rôle>;` juste après sa
 création (modèle : `supabase/tests/manager_jokers.test.sql`) ; sans ce droit, le fichier s'arrête
 net (« Bad plan ») : #2218 en v0.62.0, #2237 en v0.62.1 (#2241).
+Quand le code testé compare à la date de Paris, la date du jour d'un test (pgTAP ou contrat) est
+`(now() at time zone 'Europe/Paris')::date`, jamais `current_date` : la base est en UTC, encore la
+veille entre minuit et 1 h à Paris (2 h en été). En v0.71.1, #2690 a été renvoyée à Claude pour
+cela : `player_sanctions.test.sql` finissait une compétition à `current_date`, déjà passée à Paris
+(REX v0.71.1, #2698).
 
 Beaucoup de joueurs fictifs (REX v0.61.0, #2189) : un test (pgTAP, contrat, e2e) qui crée plus de
 100 joueurs fictifs les crée une fois par fichier, pas à chaque test, et les supprime à la fin par
@@ -534,6 +579,9 @@ mesuré du test. En v0.61.0, le nettoyage de #2174 (jointure `auth.users` / `pro
 `auth.users`) s'est figé jusqu'à 55 s et le job « Database » a été annulé ou coupé 3 fois (#2179) ;
 un test à 1 100 joueurs (#2165) avait déjà fait dépasser sa limite à
 `player-moderation.contract.test.ts`.
+Un test qui insère des centaines de lignes d'un coup passe par `sqlBulk` (`src/infra/contract/database.ts`),
+qui met à jour les statistiques des tables remplies. Sinon Postgres peut les croire vides et choisir un
+plan lent : `ranking_page` a ainsi dépassé 8 s dans un autre fichier de test et rougi `main` (#2169).
 
 ## Données de test
 

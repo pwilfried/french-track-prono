@@ -6,23 +6,30 @@
 # nor a person's. Not merged automatically: drafts, agent:needs-answer, milestone-plan.
 # Before merging, a PR behind main gets main merged in (a merge commit, never a rebase) and waits
 # for its CI again, so what is merged was tested on top of the latest main. One merge per run.
-# A merged PR that changes the interface leaves a needs-human issue to look at its screens.
 # Main red (#1515): a red PR that fails only tests main fails too waits, without Claude, until main
 # is green again, then gets main merged in. Only the next PR to merge is brought up to date with
-# main (the others would run their CI again after each merge); a PR fixing a flaky test, or one
-# touching only e2e/ while main is red, comes first. Every Claude run on a PR takes one of the
-# AGENTS_CLAUDE_SLOTS, like an issue: none is sent while they are all busy.
+# main, and keeps its turn while its CI runs (#2747), as the others would run their CI again after
+# each merge; a PR fixing a flaky test, or one touching only e2e/ while main is red, comes first.
+# Every Claude run on a PR takes one of the AGENTS_CLAUDE_SLOTS, like an issue: none is sent while
+# they are all busy.
+# A green PR that touches data, sign-in or server actions is first reviewed by another Claude
+# session (#1360, security-review.sh): no merge without its verdict on the current diff.
 # Env: BOT_TOKEN, PAT_TOKEN, EVENT, AGENTS_CLAUDE_SLOTS.
 set -euo pipefail
 here=$(dirname "$0")
 # shellcheck source=ci/agents/lib.sh
 . "$here/lib.sh"
+# shellcheck source=ci/agents/security-review.sh
+. "$here/security-review.sh"
 has_pat || echo "::warning::No AGENTS_PAT secret: PRs get no CI, merges start nothing."
 
 seen() { comments_of "$1" | grep -qF "$2"; }
 # The body of a PR's latest comment (its first 100 comments: enough for a PR of the agents).
 last_comment() { as_bot gh api "repos/$repo/issues/$1/comments?per_page=100" --jq 'last.body // ""'; }
-count() { comments_of "$1" | grep -cF "$2" || true; }
+# How many different requests of a kind a PR holds. $2 is the start of their hidden marker. The same
+# marker read twice is one request: posted again after a frozen machine (not-started.sh), or quoted
+# by the claim comment of route.sh (#2724).
+count() { comments_of "$1" | grep -oE "$2[^>]*-->" | sort -u | grep -c . || true; }
 
 # A check is red by its conclusion. CANCELLED (a run stopped by hand or by GitHub) leaves no
 # failed log: it is rerun once like a failure of the tool, never sent to Claude (#1536).
@@ -31,12 +38,14 @@ checks_with() { # $1 PR JSON, $2 conclusions regex: the details URLs of the matc
   jq -r --arg re "$2" '.statusCheckRollup[] | select((.conclusion // "") | test($re)) | .detailsUrl // empty' <<< "$1"
 }
 
+# Without what Postgres said (ci/db-log.sh, #2169): printed last, it would hide the failed tests.
 failed_logs() { # last lines of each failed job of a PR's checks, at most 2 jobs
   { checks_with "$1" '^(FAILURE|TIMED_OUT|STARTUP_FAILURE)$' | grep -oE '/job/[0-9]+' || true; } |
     head -2 | while read -r j; do
       echo "#### job ${j#/job/}"
       echo '```'
-      as_bot gh run view -R "$repo" --job "${j#/job/}" --log-failed 2>/dev/null | cut -f3- | tail -60
+      as_bot gh run view -R "$repo" --job "${j#/job/}" --log-failed 2>/dev/null | cut -f3- |
+        sed '/##\[group\]Postgres log/,/##\[endgroup\]/d' | tail -60
       echo '```'
     done
 }
@@ -250,11 +259,26 @@ candidates=$(jq -c --arg m "$current" --argjson flaky "$flaky" --arg red "$main_
       (if .milestone == null then 0 else 1 end),
       ([.labels[].name] | if index("p1") then 0 elif index("p2") then 1 elif index("p3") then 2 else 3 end), .number) | .[]' <<< "$prs")
 
+# A PR that got main merged in keeps its turn while its CI runs (#2747): the sweeps in between
+# would bring the next green PR up to date, and merge it first. Its head is then a merge commit; a
+# PR running its first CI holds nobody, nor does one whose security review has not passed.
+keeps_turn() { # $1 number, $2 PR JSON
+  local parents
+  parents=$(as_bot gh api "repos/$repo/commits/$(jq -r .headRefOid <<< "$2")" --jq '.parents | length' 2>/dev/null || true)
+  [ "${parents:-0}" -gt 1 ] && security_passed "$1" "$2"
+}
+
+next_up="" # the PR whose turn it is: those after it wait
 while read -r -u 3 pr; do
   [ -n "$pr" ] || continue
   n=$(jq -r .number <<< "$pr"); sha=$(jq -r '.headRefOid[0:7]' <<< "$pr"); full=$(jq -r .headRefOid <<< "$pr")
   state=$(check_state "$pr"); mergeable=$(jq -r .mergeable <<< "$pr")
   echo "#$n $sha: $state, $mergeable"
+  # Whatever its mergeability, which GitHub computes again after each merge into main.
+  if [ "$state" = pending ] && [ "$mergeable" != CONFLICTING ] && [ -z "$next_up" ] && keeps_turn "$n" "$pr"; then
+    echo "#$n is up next: its CI runs since main was merged in"
+    next_up=$n
+  fi
   # A conflict first: GitHub runs no CI on a head that conflicts with main, so such a PR stays
   # at "none" forever and would never be sent back otherwise (#713).
   case $mergeable in
@@ -275,9 +299,11 @@ while read -r -u 3 pr; do
     bad=$(bad_migrations "$pr")
     if [ -n "$bad" ]; then send_back_migrations "$n" "$sha" "$bad"; continue; fi
   fi
+  # Before its turn, so that the others are merged meanwhile (#1360).
+  security_cleared "$n" "$pr" || continue
   # Only the next PR to merge is brought up to date (#1515): the others wait for their turn
   # rather than run their CI again after each merge. Red and conflicting ones are still sent back.
-  [ -z "${next_up:-}" ] || { echo "#$n waits for #$next_up"; continue; }
+  [ -z "$next_up" ] || { echo "#$n waits for #$next_up"; continue; }
   behind=$(as_bot gh api "repos/$repo/compare/$full...main" --jq .ahead_by)
   if [ "$behind" -gt 0 ]; then
     echo "#$n is $behind commit(s) behind main: merging main in, its CI runs again"
@@ -310,7 +336,8 @@ while read -r -u 3 pr; do
   echo "Merging #$n"
   # Our own commit message: GitHub's default one lists every commit author as a co-author, and
   # AGENTS.md wants no Co-Authored-By trailer.
-  as_owner gh pr merge "$n" -R "$repo" --squash --delete-branch \
+  # Only the commit checked above: a push since then has neither its CI nor its review.
+  as_owner gh pr merge "$n" -R "$repo" --squash --delete-branch --match-head-commit "$full" \
     --subject "$(jq -r .title <<< "$pr") (#$n)" --body "Merged by agents-merge on a green CI."
   break # the other PRs are now behind main
 done 3<<< "$candidates"
@@ -320,7 +347,8 @@ if [ "$EVENT" = schedule ] || [ "$EVENT" = workflow_dispatch ]; then
     echo "Retrying #$n (waiting for quota)"
     remove_label "$n" agent:waiting-quota
     if as_bot gh api "repos/$repo/issues/$n" --jq '.pull_request != null' | grep -q true; then
-      comment as_owner "$n" "@claude Reprends cette PR là où elle en est."
+      review=$(pending_review "$n")
+      comment as_owner "$n" "${review:-@claude Reprends cette PR là où elle en est.}"
     else
       remove_label "$n" agent:claude
       as_owner gh issue edit "$n" -R "$repo" --add-label agent:claude >/dev/null

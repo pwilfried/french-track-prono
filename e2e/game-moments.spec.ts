@@ -26,11 +26,11 @@ test("a player without a league reads the new n° 1 of the game in « Ma communa
   const event = (n: number) => sql(`select id from events where slug = '${competition}-${n}'`);
   const ids = ["Alpha", "Bravo", "Charlie"].map((name, n) =>
     sql(`insert into athletes (slug, name, country_code, gender)
-         values ('gm-${n}-${tag}', '${name} Moments ${tag}', 'FRA', 'F') returning id`),
+         values ('e2e-gm-${n}-${tag}', '${name} Moments ${tag}', 'FRA', 'F') returning id`),
   );
   sql(`insert into entries (event_id, athlete_id)
        select e.id, a.id from events e, athletes a
-       where e.slug like '${competition}-%' and a.slug like 'gm-_-${tag}'`);
+       where e.slug like '${competition}-%' and a.slug like 'e2e-gm-_-${tag}'`);
 
   // The reader signs up, in no league; a rival exists.
   const reader = newPlayer("gm-reader");
@@ -78,6 +78,6 @@ test("a player without a league reads the new n° 1 of the game in « Ma communa
   await expect(page).toHaveURL(/\/classement$/);
 
   deleteCompetition(competition);
-  sql(`delete from athletes where slug like 'gm-_-${tag}'`, { idempotent: true });
+  sql(`delete from athletes where slug like 'e2e-gm-_-${tag}'`, { idempotent: true });
   sql(`delete from auth.users where id = '${rivalId}'`, { idempotent: true });
 });

@@ -12,6 +12,8 @@ import { loadScale } from "../../scale";
 import { paramList } from "../../search-params";
 import { messages } from "../../messages.fr";
 import { leaguePorts } from "../data";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../suspension";
 
 /**
  * The cards to pick from for the new league, and the ones marked « Nouveau » (#2043); null when
@@ -40,7 +42,7 @@ async function loadJokerChoices(
  * Manager (#721), the ones given in the address (`competition`) ticked from the start. Only the
  * competitions not finished are offered (#614).
  */
-export default async function CreateLeaguePage({
+async function CreateLeaguePage({
   searchParams,
 }: {
   searchParams: Promise<{ competition?: string | string[]; publique?: string }>;
@@ -72,6 +74,7 @@ export default async function CreateLeaguePage({
         />
       </div>
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
+        <SuspensionBanner />
         <CreateLeagueForm
           competitions={competitions}
           chosen={chosen}
@@ -84,3 +87,5 @@ export default async function CreateLeaguePage({
     </main>
   );
 }
+
+export default withSuspension(CreateLeaguePage);

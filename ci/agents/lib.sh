@@ -14,6 +14,9 @@ OWNER=${OWNERS%% *}
 mention_owners=$(sed -E 's/(^| +)/\1@/g' <<< "$OWNERS")
 is_owner() { [[ " $OWNERS " == *" $1 "* ]]; }
 run_url="${GITHUB_SERVER_URL:-https://github.com}/$repo/actions/runs/${GITHUB_RUN_ID:-0}"
+# File of $RUNNER_TEMP where open-pr.sh leaves "<base>...<branch>" when GitHub kept it from opening
+# the PR, for after-agent.sh, a later step of the same job (#2261).
+no_pr_marker=agents-no-pr
 # Messages Claude Code prints when the plan has no usage left.
 quota_re='usage limit|rate.?limit|limit reached|hit your .*limit|quota|credit balance|too many requests|(^|[^0-9])429([^0-9]|$)|resets? (at|in)|try again (later|in)|out of (credits|usage)'
 
@@ -22,6 +25,19 @@ is_write() { [[ " $* " =~ " "(-X|merge|create|edit|comment|rerun)" " || " $* " =
 as_bot() { if [ -n "${DRY_RUN:-}" ] && is_write "$@"; then echo "DRY bot: $*" >&2; else env ${BOT_TOKEN:+"GH_TOKEN=$BOT_TOKEN"} "$@"; fi; }
 as_owner() { if [ -n "${DRY_RUN:-}" ] && is_write "$@"; then echo "DRY owner: $*" >&2; else env ${PAT_TOKEN:+"GH_TOKEN=$PAT_TOKEN"} "$@"; fi; }
 has_pat() { [ "$PAT_TOKEN" != "$BOT_TOKEN" ]; }
+
+retry_pause=${AGENTS_RETRY_PAUSE:-30} # seconds between two tries
+# Runs "$@" until it succeeds, 4 times at most. set -e does not apply inside "$@": it returns its
+# failures itself.
+retry() {
+  local try
+  for try in 1 2 3 4; do
+    "$@" && return 0
+    [ "$try" -eq 4 ] && return 1
+    echo "GitHub failed (try $try of 4): trying again in ${retry_pause}s." >&2
+    sleep "$retry_pause"
+  done
+}
 
 # Labels and comments through the issues API work for issues and PRs alike.
 labels_of() { as_bot gh api "repos/$repo/issues/$1" --jq '[.labels[].name] | join(",")'; }
@@ -41,6 +57,11 @@ model_for() {
     *) echo claude-sonnet-5-6 ;;
   esac
 }
+
+# The hidden marker of a security review request (#1360, security-review.sh), then the diff's id.
+security_review_mark='<!-- agents:security-review diff='
+# The model of a security review, from the PR's labels: Sonnet, to spare the weekly usage, Opus for p1.
+review_model_for() { case ",$1," in *,p1,*) echo claude-opus-5-6 ;; *) echo claude-sonnet-5-6 ;; esac; }
 
 # A failed check that is the tool's fault, not the code's (#1012): GitHub or the npm registry
 # down, the network cut, the runner lost, or a port of the runner already taken when local

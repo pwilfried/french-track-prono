@@ -2,11 +2,16 @@ import { PREDICTION_JOKERS, type PredictionJoker } from "./league-jokers";
 
 /**
  * The jokers of a prediction league, chosen by its creator (#2043, mock-up validated on 23 Dec
- * 2026): exactly 5 cards among the active ones, every member gets the same. Two ready-made sets,
- * changed card by card. A public league plays the cards of its 4 fixed ones the admin left on (#2389). Same rules as
- * `create_league` and `set_league_jokers` (supabase/migrations/20261223230000_league_joker_choice.sql).
+ * 2026): 5 cards among the active ones, or all of them when fewer are left (#2549), every member
+ * gets the same. Two ready-made sets, changed card by card. A public league plays the cards of its
+ * 4 fixed ones the admin left on (#2389). Same rules as `private.check_joker_hand` and
+ * `private.default_joker_hand` (supabase/migrations/20261225192549_joker_hand_size.sql).
  */
 export const JOKER_HAND_SIZE = 5;
+
+/** How many cards a private league takes, given the active jokers of the game. */
+export const jokerHandSize = (active: readonly string[]) =>
+  Math.min(JOKER_HAND_SIZE, active.length);
 
 export type JokerSet = "classic" | "chaos";
 
@@ -39,21 +44,39 @@ export function inCatalogueOrder(jokers: readonly PredictionJoker[]): Prediction
   return [...jokers].sort((a, b) => PREDICTION_JOKERS.indexOf(a) - PREDICTION_JOKERS.indexOf(b));
 }
 
-/** Five distinct jokers among the active ones (`active`), or LEAGUE_JOKERS_INVALID. */
-export function validateJokerChoice(
+export type JokerChoice<T extends string> =
+  { ok: true; jokers: T[] } | { ok: false; code: "LEAGUE_JOKERS_INVALID" };
+
+/**
+ * The cards a creator sent, in the order of the catalogue: distinct, known, 5 at most. Which are
+ * turned on, so how many it takes, the database says.
+ */
+export function checkJokerCards<T extends string>(
+  jokers: readonly string[],
+  catalogue: readonly T[],
+): JokerChoice<T> {
+  const known = catalogue.filter((joker) => jokers.includes(joker));
+  // An unknown card or one sent twice leaves fewer known ones than were sent.
+  if (jokers.length > JOKER_HAND_SIZE || known.length !== jokers.length) {
+    return { ok: false, code: "LEAGUE_JOKERS_INVALID" };
+  }
+  return { ok: true, jokers: known };
+}
+
+/** A full hand (`jokerHandSize`) of the active jokers (`active`), or LEAGUE_JOKERS_INVALID. */
+export function validateJokerHand<T extends string>(
   jokers: readonly string[],
   active: readonly string[],
-): { ok: true; jokers: PredictionJoker[] } | { ok: false; code: "LEAGUE_JOKERS_INVALID" } {
-  const distinct = new Set(jokers);
-  const valid =
-    jokers.length === JOKER_HAND_SIZE &&
-    distinct.size === JOKER_HAND_SIZE &&
-    jokers.every(
-      (joker) => PREDICTION_JOKERS.includes(joker as PredictionJoker) && active.includes(joker),
-    );
-  if (!valid) return { ok: false, code: "LEAGUE_JOKERS_INVALID" };
-  return { ok: true, jokers: inCatalogueOrder(jokers as PredictionJoker[]) };
+  catalogue: readonly T[],
+): JokerChoice<T> {
+  const full =
+    jokers.length === jokerHandSize(active) && jokers.every((joker) => active.includes(joker));
+  return full ? checkJokerCards(jokers, catalogue) : { ok: false, code: "LEAGUE_JOKERS_INVALID" };
 }
+
+/** The hand of a private prediction league. */
+export const validateJokerChoice = (jokers: readonly string[], active: readonly string[]) =>
+  validateJokerHand(jokers, active, PREDICTION_JOKERS);
 
 /** A card touched: taken back if chosen, added if there is room; a sixth is refused. */
 export function toggleJoker<T extends string>(
@@ -65,14 +88,26 @@ export function toggleJoker<T extends string>(
   return { jokers: [...jokers, joker], refused: false };
 }
 
-/** How many cards the hand still needs. */
-export function missingCards(jokers: readonly string[]): number {
-  return Math.max(0, JOKER_HAND_SIZE - jokers.length);
+/** How many cards the hand still needs, given the active jokers. */
+export function missingCards(jokers: readonly string[], active: readonly string[]): number {
+  return Math.max(0, jokerHandSize(active) - jokers.length);
 }
 
-/** How many cards a hand proposed at first lacks: one the admin turned off is not replaced (#2378). */
-export const missingAtFirst = (proposed: readonly string[], available: readonly string[]) =>
-  missingCards(proposed.filter((joker) => available.includes(joker)));
+/**
+ * The cards chosen at first: the proposed ones still on, one turned off not replaced (#2378); all
+ * the active ones when no more than 5 are left, the only hand possible (#2549).
+ */
+export function handAtFirst<T extends string>(
+  proposed: readonly T[],
+  available: readonly T[],
+): readonly T[] {
+  if (available.length <= JOKER_HAND_SIZE) return available;
+  return proposed.filter((joker) => available.includes(joker));
+}
+
+/** How many cards the hand chosen at first still needs. */
+export const missingAtFirst = <T extends string>(proposed: readonly T[], available: readonly T[]) =>
+  missingCards(handAtFirst(proposed, available), available);
 
 /** How many cards too many: a league made before v0.65 keeps its 9 until the creator saves 5. */
 export function excessCards(jokers: readonly string[]): number {

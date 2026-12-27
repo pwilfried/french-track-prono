@@ -2,6 +2,7 @@ import { expect, test, type Page } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
+import { leaveOpenDuringRelease } from "./old-page";
 import { newPlayer, signUp } from "./players";
 
 /** A league with the player and a friend, and one moment about the friend (#672). */
@@ -79,7 +80,36 @@ test("a member reacts to a moment, sees the count, and sends « Bien joué ! » 
   cleanUp();
 });
 
-test("a member reports a message, the admin hides it, it disappears from the feed", async ({
+test("a reaction from a page left open during a release asks to load the new version", async ({
+  page,
+}) => {
+  const tag = `${Date.now() % 1000000}`;
+  const { league, cleanUp } = await leagueWithMoment(page, tag);
+  try {
+    await page.goto(`/ligues/${league}?onglet=fil`);
+    await leaveOpenDuringRelease(page);
+    const record = page
+      .getByRole("article")
+      .filter({ hasText: "Nouveau leader" })
+      .getByRole("group", { name: "Réagir à ce moment" })
+      .getByRole("button", { name: /^Record, / });
+    await record.click();
+
+    // The feed handles its own errors: the message then opens over the page (#2652).
+    const sheet = page.getByRole("dialog", { name: "Une nouvelle version est en ligne" });
+    await expect(sheet).toContainText("Ta dernière action n'a pas été enregistrée.");
+    await page.unrouteAll();
+    const loaded = page.waitForRequest((r) => r.isNavigationRequest());
+    await sheet.getByRole("button", { name: "Recharger la page" }).click();
+    await loaded;
+    await expect(record).toHaveAccessibleName("Record, 0");
+    await expect(sheet).toHaveCount(0);
+  } finally {
+    cleanUp();
+  }
+});
+
+test("a member reports a message, the admin hides it and warns its author, it disappears from the feed", async ({
   page,
 }) => {
   const tag = `${Date.now() % 1000000}`;
@@ -94,15 +124,42 @@ test("a member reports a message, the admin hides it, it disappears from the fee
   await messages.getByRole("button", { name: `Signaler le message de Ami Réac ${tag}` }).click();
   await expect(messages).toContainText("Signalé");
 
-  // The admin sees it in « Signalements du fil » and hides it.
+  // The admin finds it in the queue of the reports (#1925), hides it and warns its author in one
+  // tap, undoes it, then does it again.
   sql(`update profiles set is_admin = true where id = '${playerId}'`);
   await passSecondFactor(page);
-  await page.goto("/admin/ligues");
-  const reports = page.getByRole("list", { name: "Signalements du fil" });
-  await expect(reports).toContainText(`« Revanche ? » de Ami Réac ${tag}`);
-  const hide = reports.getByRole("button", { name: `Masquer « Revanche ? » de Ami Réac ${tag}` });
-  await hide.click();
-  await expect(page.getByRole("status").filter({ hasText: "Masqué pour tous." })).toBeVisible();
+  await page.goto("/admin/joueurs");
+  await page.getByRole("link", { name: /Signalements à traiter/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Signalements" })).toBeVisible();
+  // Only what waits on the friend: other reports may wait.
+  await page.goto(`/admin/signalements?joueur=${friendId}`);
+  const report = page.getByRole("region", { name: "Message signalé par 1 joueur" });
+  await expect(report).toContainText("« Revanche ? »");
+  await expect(report).toContainText(`Fil de la ligue « Ligue Réac ${tag} »`);
+  await expect(report).toContainText("Jamais sanctionné.");
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "0 sur 1");
+  await report.getByRole("button", { name: "Masquer et avertir" }).click();
+  const done = page
+    .getByRole("status")
+    .filter({ hasText: `Message masqué, Ami Réac ${tag} averti.` });
+  await expect(done).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plus rien à traiter" })).toBeVisible();
+  const warnings = () => sql(`select count(*) from player_sanctions where user_id = '${friendId}'`);
+  expect(warnings()).toBe("1");
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Action annulée" })).toBeVisible();
+  expect(warnings()).toBe("0");
+  await report.getByRole("button", { name: "Masquer et avertir" }).click();
+  await expect(done).toBeVisible();
+  // The Historique keeps the reason.
+  await page.goto("/admin/historique");
+  await expect(
+    page
+      .getByRole("list", { name: "Actions" })
+      .getByRole("listitem")
+      .filter({ hasText: "motif : Message déplacé dans un fil" })
+      .first(),
+  ).toContainText("message du fil de visible à masqué");
   sql(`update profiles set is_admin = false where id = '${playerId}'`);
 
   // Gone from the feed.

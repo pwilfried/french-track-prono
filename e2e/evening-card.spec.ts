@@ -90,7 +90,8 @@ test("the home shows « Hier soir » the morning after an evening played (#2318)
   await expect(recap).toBeVisible();
   await expect(recap.getByTestId("morning-recap-points")).toHaveText("+12 pts");
   await expect(recap.getByText("Ton meilleur coup")).toBeVisible();
-  // Without a league there is no place, so no mini race and nobody in front.
+  // Without a league, the place is the one in « Général »: no mini race and nobody in front.
+  await expect(recap.getByText(/\d+(er|e) au Général/)).toBeVisible();
   await expect(recap.getByTestId("morning-recap-race")).toHaveCount(0);
   await expect(recap.getByRole("button", { name: "Partager ma soirée" })).toBeVisible();
   await recap.getByRole("link", { name: "Voir le détail" }).click();

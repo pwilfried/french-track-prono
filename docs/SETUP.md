@@ -401,14 +401,24 @@ lance le test de fumée. Le code ne tourne donc jamais en prod avant son schéma
   et écrit `fra1` dans `vercel.json` avant `vercel build` : le déploiement prébuilt garde la région
   du build. Vérifier : Vercel → Deployments → le déploiement → champ « Regions ».
 - Aucun push ne déploie (`vercel.json`, `git.deploymentEnabled: false`) : ni `main`, ni les
-  branches de travail (`feat/`, `fix/`, `claude/`…), ni la branche `boards`. Le plan
-  gratuit limite le nombre de déploiements par jour : le 9 novembre 2026, les prévisualisations de
+  branches de travail (`feat/`, `fix/`, `claude/`…), ni la branche `boards`. L'ancien plan
+  gratuit limitait le nombre de déploiements par jour : le 9 novembre 2026, les prévisualisations de
   chaque PR l'ont épuisé et la mise en prod de #373 a été refusée (« Deployment rate limited »).
 - En prod, l'adresse Vercel du projet (`french-track-prono.vercel.app`) redirige (308) vers la même
   page sur `NEXT_PUBLIC_SITE_URL` (`src/app/canonical-host.ts`, #1145) : le widget Turnstile n'y est
   pas autorisé (erreur 110200), personne ne pourrait s'y connecter. La préprod, dont
   `NEXT_PUBLIC_SITE_URL` est sa propre adresse `.vercel.app`, et les prévisualisations
   (`VERCEL_ENV=preview`) ne sont pas redirigées.
+- **Page ouverte pendant une mise en ligne** (#2652) : ses actions portent les identifiants de
+  l'ancien build ; le nouveau serveur les refuse sans rien exécuter. Le joueur voit « Une nouvelle
+  version est en ligne », apprend que sa dernière action n'est pas enregistrée et recharge la page
+  (`src/lib/new-version.ts`, `src/components/shell/new-version-notice.tsx`,
+  `src/app/global-error.tsx`). Rien n'est rejoué tout seul. Un `catch` côté navigateur autour d'une
+  action passe par `reportError` ou `noticeNewVersion`, sinon il cache ce message. La **Skew
+  Protection** de Vercel n'est pas utilisée : elle enverrait l'action à l'ancien déploiement, donc à
+  du code d'avant la migration sur une base déjà migrée (12 h par défaut en Pro). Avec notre
+  `vercel deploy --prebuilt`, elle demanderait aussi un `deploymentId` unique par déploiement dans
+  `next.config.ts` ([doc Vercel](https://vercel.com/docs/skew-protection#custom-deployment-id)).
 - Redéployer `main` à la main : onglet Actions → « Database migrations » → Run workflow.
 - Secrets de l'environnement GitHub `production` (Settings → Environments → production), en plus
   de ceux de Supabase :
@@ -459,34 +469,53 @@ jour pour tout le compte, et les déploiements de la préprod (un par fusion) le
 ## Consommation Vercel (plan Pro)
 
 L'équipe Vercel est passée du plan gratuit Hobby au plan payant Pro (accord du propriétaire,
-vérifié par l'API Vercel le 22 déc. 2026). Le plan Pro coûte 20 $ par mois (une place qui
-déploie, 20 $ de crédit d'usage par mois, perdu s'il n'est pas utilisé) ; au-delà, l'usage est
-facturé à la demande, et les alertes de dépense (« spend management », Vercel → Settings)
-limitent la facture (https://vercel.com/docs/plans/pro-plan, lu le 22 déc. 2026). Les règles de
-sobriété restent (un déploiement de préprod par version, passes e2e sur le runner) : leur raison
-est maintenant de limiter la dépense. Jusqu'au 21 déc. 2026, l'équipe était sur le plan Hobby,
-dont le dépassement l'avait mise en pause, production comprise. Le tableau ci-dessous reprend
-les limites du plan Hobby, que `ci/vercel-usage.sh` compare encore ; le script est à adapter au
-crédit du plan Pro (issue à part), et le tableau avec lui :
+vérifié par l'API Vercel le 22 déc. 2026). Les règles de sobriété restent (un déploiement de
+préprod par version, passes e2e sur le runner) : leur raison est maintenant de limiter la dépense.
 
-| Ressource | Ancien plan Hobby, par mois |
-|---|---|
-| Active CPU | 4 h |
-| Function Invocations | 1 000 000 |
-| Fast Data Transfer | 100 Go |
-| Fast Origin Transfer | 10 Go |
-| Image Transformations | 5 000 |
+Ce que le plan inclut par période de facturation (lu le 27 déc. 2026 sur
+https://vercel.com/docs/plans/pro-plan et https://vercel.com/docs/pricing/flat-rate-cdn) :
 
-`ci/vercel-usage.sh` (#2033) lit chaque lundi la consommation de l'équipe sur les 30 derniers
-jours (`GET /v1/billing/charges?teamId=$VERCEL_ORG_ID`, l'API de facturation de Vercel, une ligne
-par produit et par jour), en fait la somme par ressource et la compare au tableau ci-dessus (limites Hobby, voir plus haut)
-(variable `resources` du script : à changer avec ce tableau si Vercel change son plan).
+| Inclus | Par période | Au-delà |
+|---|---|---|
+| Frais de plateforme, une place qui déploie | 20 $ | 20 $ par place en plus, options payantes |
+| Crédit d'usage (perdu s'il n'est pas utilisé) | 20 $ | usage facturé à la demande |
+| Flat Rate CDN, premier palier : requêtes CDN | 1 000 000 | palier à 20 $ à la période suivante |
+| Flat Rate CDN, premier palier : transfert de données | 1 To | idem |
+
+Le Flat Rate CDN s'active dans Vercel → Settings → Billing → Flat Rate CDN ; sans lui, les
+requêtes et le transfert sont payés par le crédit, puis à la demande.
+
+### Plafond de dépense
+
+Le propriétaire (rôle Owner ou Billing) le règle dans Vercel : tableau de bord de l'équipe →
+**Settings** → **Billing** → **Spend Management** → **Add Budget** → **Team**, puis un montant en
+dollars (https://vercel.com/docs/spend-management, lu le 27 déc. 2026).
+
+- Un budget d'équipe ne compte que l'usage **au-delà** du crédit de 20 $ ; les places et les
+  options n'y entrent pas.
+- Seul, un budget prévient (à 50, 75 et 100 %) mais n'arrête rien. Pour arrêter la dépense, activer
+  **Pause production deployments** : au plafond, **la prod est coupée** (503 `DEPLOYMENT_PAUSED`)
+  jusqu'à ce que chaque projet soit relancé à la main. La vérification a lieu toutes les quelques
+  minutes : le montant peut être un peu dépassé.
+
+### Contrôle hebdomadaire
+
+`ci/vercel-usage.sh` (#2033, #2137) lit chaque lundi les charges de l'équipe sur les 70 derniers
+jours (`GET /v1/billing/charges?teamId=$VERCEL_ORG_ID`, une ligne par produit et par jour). Sur la
+période de facturation en cours, il compare le coût de l'usage au crédit, et les requêtes et le
+transfert à la capacité du Flat Rate CDN (variables `platform_fee`, `monthly_credit` et
+`resources` du script : à changer avec le tableau ci-dessus si Vercel change son plan). Il
+additionne aussi la dépense facturée au-delà du plan (usage non couvert par le crédit,
+abonnements au-delà de 20 $), y compris pour une période close depuis moins de 8 jours.
 
 - **Lecture seule** : une seule requête `GET`, avec le secret `VERCEL_TOKEN` de l'environnement
   `production`, dans un en-tête, jamais affiché.
-- **Sous 60 %** partout : rien sur GitHub, les chiffres dans le journal du job.
-- **À 60 % ou plus** d'une ressource : une issue « Vercel : consommation à X % » (X : la plus
-  forte part), labels `chore`, `zone:ci`, `p1`, `needs-human`, qui mentionne les propriétaires
+- **Sous 60 %** partout et rien au-delà du plan : rien sur GitHub, les chiffres dans le journal
+  du job.
+- **Dépense au-delà du plan** : une issue « Vercel : dépense au-delà du plan Pro (X $) ».
+- **À 60 % ou plus** du crédit ou de la capacité CDN : une issue « Vercel : consommation à X % »
+  (X : la plus forte part).
+- Dans les deux cas : labels `chore`, `zone:ci`, `p1`, `needs-human`, qui mentionne les propriétaires
   (`AGENTS_OWNER`) et donne le tableau des chiffres. Tant qu'elle est ouverte, les passages
   suivants la commentent (marqueur `<!-- vercel-usage -->`) au lieu d'en ouvrir une autre.
 - **Refus ou réponse illisible** : le job finit en rouge avec un code, et l'issue (« Vercel :
@@ -500,19 +529,21 @@ par produit et par jour), en fait la somme par ressource et la compare au tablea
   | `vercel_usage_not_found` | HTTP 404 ou 410 : équipe ou API inconnue |
   | `vercel_usage_bad_request` | HTTP 400 |
   | `vercel_usage_unavailable` | HTTP 429, 5xx ou réseau : relancer plus tard |
-  | `vercel_usage_empty` | aucune ligne en 30 jours (plan sans données de facturation ?) |
-  | `vercel_usage_unreadable` | ligne qui n'est pas du JSON ou unité inconnue |
+  | `vercel_usage_empty` | aucune ligne en 70 jours (mauvaise équipe ?) |
+  | `vercel_usage_unreadable` | ligne qui n'est pas du JSON, sans coût ou sans période, ou unité inconnue |
 
   Avec un de ces codes, regarder la consommation à la main : Vercel → Usage.
 
-Le workflow « Vercel usage » (`.github/workflows/vercel-usage.yml`, ajouté à la main : l'app
-GitHub des agents ne peut pas pousser de workflow) le lance chaque lundi à 7 h 17 UTC, hors de
-6 h-9 h heure du Pacifique, et à la main (Actions → « Vercel usage » → Run workflow) :
+Le workflow « Vercel usage » (`.github/workflows/vercel-usage.yml`) le lance chaque lundi à
+7 h 17 UTC, hors de 6 h-9 h heure du Pacifique, et à la main (Actions → « Vercel usage » → Run
+workflow). **À ajouter à la main** s'il n'est pas dans `.github/workflows/` (l'app GitHub des agents
+ne peut pas pousser de workflow) : tant qu'il manque, rien ne surveille la consommation. Contenu :
 
 ```yaml
-# #2033: weekly check of the Vercel team's usage against the Hobby allowance (to adapt to Pro)
-# (ci/vercel-usage.sh, docs/SETUP.md, « Consommation Vercel »). Read only; at 60 % of a resource
-# it opens (or comments) one issue for the owners. Secrets of the "production" environment:
+# #2033: weekly check of the Vercel team's usage and spend against the Pro plan
+# (ci/vercel-usage.sh, docs/SETUP.md, « Consommation Vercel »). Read only; at 60 % of what the
+# plan includes, or on a spend beyond it, it opens (or comments) one issue for the owners.
+# Secrets of the "production" environment:
 # VERCEL_TOKEN, VERCEL_ORG_ID.
 name: Vercel usage
 
@@ -541,7 +572,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-      - name: Compare the usage with the Hobby allowance
+      - name: Compare the usage with the Pro plan
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -564,12 +595,19 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   (`.github/workflows/preprod.yml`) : migrations sur la base de préprod (`supabase db push` par `ci/preprod/db-push.sh` : un seul nouvel essai après 2 min sur une erreur de connexion, jamais sur une erreur de migration, #1993 ; puis les tâches `pg_cron` ralenties en préprod, `ci/preprod/cron-preprod.sql`, #2084), puis
   les notifications push (#1150, plus bas), puis `supabase/seed.sql` et le jeu de démo `supabase/preprod/demo.sql` (idempotents, voir plus bas ; rechargés seulement s'ils ont changé, #1993),
   et rien sur Vercel.
+- **Advisors de sécurité Supabase** (#1360) : `ci/preprod/advisors.sh` lit, après chaque fusion, les
+  avertissements de sécurité de Supabase sur la préprod et ouvre une issue (`supabase-advisors`,
+  sans milestone) pour les `WARN` et `ERROR` qu'aucune issue de ce label ne liste déjà ; la première
+  liste donc tous ceux qui existent. Fermer l'issue vaut acceptation. Les
+  fonctions ouvertes aux joueurs connectés n'y sont pas (325 des 335 avertissements au 27 déc. 2026) :
+  l'app écrit par elles, et la relecture sécurité de chaque PR contrôle leurs droits. C'est la
+  dernière étape du job `database` de `preprod.yml` ; son échec ne retient rien.
 - **Mise en ligne du site** : une fois par version, après sa passe e2e verte, ou à la main (Actions →
   « Pre-production » → Run workflow, sans cocher `e2e`) : build et déploiement Vercel, puis test de
   fumée sur l'adresse de préprod (`ci/preprod/deploy.sh`). Un déploiement par fusion épuisait le plan
   gratuit ; la règle reste sur le plan Pro, pour limiter la dépense (décision du propriétaire du 22 déc. 2026) : entre deux versions, le site montre la
   précédente sur une base déjà à jour. Équipe Vercel en pause (`503 DEPLOYMENT_PAUSED`,
-  équipe en pause du temps du plan Hobby, #2032) : rien n'est déployé, une ligne le dit dans le résumé du run, et le
+  plafond de dépense atteint, par exemple ; #2032) : rien n'est déployé, une ligne le dit dans le résumé du run, et le
   run reste vert ; dès que Vercel répond, déploiement et test de fumée redeviennent des contrôles
   normaux. Une version testée pendant la pause n'est donc pas en ligne : lancer la mise en ligne à
   la main ensuite. Aucun tag tant que Vercel est en pause (`release.sh` le refuse et garde le go ; ne
@@ -598,8 +636,8 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   d'environ 60 % des joueurs et leurs points (même barème que `demo.sql`) ; 30 ligues de 3 à 200
   joueurs dont 6 clôturées sur N-1 (classements gelés). Rien dans la saison en cours ; trophées et
   badges laissés à l'attribution quotidienne. Le test `src/infra/preprod-demo.test.ts` le charge
-  deux fois et mesure durée et taille. La CI e2e le charge aussi avec `ci/e2e-load-history.sh`
-  (ligne à ajouter au job base de données de `ci.yml`, après `supabase start`).
+  deux fois et mesure durée et taille. La CI e2e le charge aussi (`ci.yml`,
+  `ci/e2e-load-history.sh`).
 - **Jeu de démo** (#694) : `supabase/preprod/demo.sql`, versionné dans le dépôt, entièrement
   inventé, sans aucune lecture de la prod. `preprod.yml` le charge juste après
   `seed.sql` (`ci/preprod/load-sql.sh supabase/seed.sql supabase/preprod/demo.sql`, #743), mais seulement
@@ -715,7 +753,8 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   vérification. Le compte du propriétaire (ci-dessous) la configure avec sa propre appli au
   premier passage dans le back-office de préprod. À la fin
   de chaque passage, réussi ou non, `ci/preprod/cleanup-e2e.sql` supprime les comptes
-  `e2e-…@example.test` (avec leurs ligues, pronos et points, donc hors de tout classement), les
+  `e2e-…@example.test` (avec leurs ligues, pronos et points, donc hors de tout classement ; sauf le
+  joueur `e2e-perf-…` d'une mesure de vitesse commencée depuis moins de 5 h, #2528), les
   ligues « E2E … », les compétitions `test-…` / `e2e-…` et celles des tests Manager et feuille de
   résultats (`mduel-…`, `align-…`, `align-bare-…` « Meeting Vide », `feed-…`, `sheet-…`… suivies
   du numéro du passage, #788, #947), les ligues Manager des comptes de test (« Sprinteurs … »), les
@@ -723,7 +762,11 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   de démo et le seed n'utilisent jamais ces noms. En local et dans la CI de chaque PR, le teardown
   vérifie ensuite qu'aucun compte, compétition, ligue, ligue Manager, athlète, club, discipline,
   sondage, épisode ou fait créé pendant le passage ne reste (`e2e/leftovers.ts`) : un test qui
-  invente un nouveau nom l'ajoute au script, sinon la CI est rouge. Le même script tourne aussi
+  invente un nouveau nom l'ajoute au script, sinon la CI est rouge. Un athlète de test a toujours un
+  slug `e2e-…`, ou `inventee-…` quand le back-office le tire d'un nom sans chiffre
+  (« Inventée … ») : le teardown refuse tout autre athlète créé pendant le passage, même supprimé
+  par son test (`e2e/test-athletes.ts`, #2400). Le nettoyage enlève aussi les pronos des joueurs
+  inventés (`@example.test`) qui citent un athlète de test, sinon l'athlète resterait. Le même script tourne aussi
   au début de chaque passage sur la préprod (`e2e/fresh-start.ts`, #1361) : un passage coupé avant
   son teardown ne gêne pas le suivant. Les passages se suivent (groupe de concurrence `preprod`),
   donc rien de ce qui reste au début n'appartient à un passage en cours. Aucun test ne dépend d'un
@@ -1071,8 +1114,8 @@ Le workflow « World Athletics » (`.github/workflows/world-athletics.yml`, scri
 `scripts/world-athletics/update.mjs`, #1392) remplit le PB et la SB de chaque discipline, en salle
 et en plein air, depuis les pages publiques des athlètes de worldathletics.org (accord écrit de
 World Athletics, gardé par le propriétaire hors du dépôt ; règles :
-`docs/decisions/athletes-world-athletics.md`). **À ajouter à la main** dans `.github/workflows/`
-(l'app GitHub des agents ne peut pas pousser de workflow) : le contenu est donné plus bas. Pas de
+`docs/decisions/athletes-world-athletics.md`). Ajouté à la main dans `.github/workflows/` (l'app
+GitHub des agents ne peut pas pousser de workflow) : le contenu est donné plus bas. Pas de
 planification : un premier remplissage, puis à la main quand on veut.
 
 **Lancement** : Actions → « World Athletics » → Run workflow, `target` = production ou preprod.
@@ -1092,8 +1135,9 @@ environnements « production » et « preprod ») ; rien de nouveau.
   `athlete_world_athletics_candidates`). Sans élément Wikidata ni identifiant, rien n'est lu (la
   recherche du site est interdite par son `robots.txt`) ;
 - une requête toutes les 2 s au plus, `User-Agent` qui nomme le projet avec son adresse de contact,
-  `robots.txt` lu en premier ; un refus (429, 403), une autre erreur, ou 10 pages de suite sans
-  athlète (le site a changé) arrêtent le passage en rouge, sans rien effacer ;
+  `robots.txt` lu en premier ; une coupure réseau ou un délai dépassé est réessayé 2 fois ; un
+  refus (429, 403), une autre erreur, ou 10 pages de suite sans athlète (le site a changé) arrêtent
+  le passage en rouge, avec le nombre de fiches lues, sans rien effacer ;
 - résumé en fin de passage (aussi dans le résumé du run) : fiches lues, reliés tout seuls, liens à
   valider, sans fiche connue, fiches disparues, PB et SB écrits.
 

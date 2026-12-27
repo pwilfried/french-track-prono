@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { UseCaseError, type ErrorCode } from "@/application/errors";
+import type { ErrorCode } from "@/application/errors";
 import {
   closeMyManagerMercato,
   finishManagerRound,
@@ -19,6 +19,7 @@ import { createSupabaseManagerBids, createSupabaseManagerDrafts } from "@/infra"
 
 import { formText } from "../form-data";
 import { getSessionClient } from "../session";
+import { refusalCode } from "../suspension";
 import { managerPorts } from "./data";
 
 export type BidFormState = { error?: ErrorCode };
@@ -56,8 +57,7 @@ export async function managerBidAction(_: BidFormState, data: FormData): Promise
       });
     }
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   revalidatePath(`/manager/${leagueId}/catalogue`);
   return {};
@@ -71,8 +71,7 @@ export async function closeMyMercatoAction(_: BidFormState, data: FormData): Pro
   try {
     await closeMyManagerMercato(ports).execute({ leagueId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   revalidatePath(`/manager/${leagueId}`);
   revalidatePath(`/manager/${leagueId}/catalogue`);
@@ -88,8 +87,7 @@ export async function finishRoundAction(_: BidFormState, data: FormData): Promis
   try {
     await finishManagerRound(ports).execute({ leagueId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   revalidatePath(`/manager/${leagueId}`);
   revalidatePath(`/manager/${leagueId}/catalogue`);
@@ -109,8 +107,7 @@ export async function validateDraftAction(_: BidFormState, data: FormData): Prom
   try {
     ({ setAside } = await validateManagerDraft(ports).execute({ leagueId }));
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   revalidatePath(`/manager/${leagueId}`);
   revalidatePath(`/manager/${leagueId}/catalogue`);

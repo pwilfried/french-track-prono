@@ -292,18 +292,29 @@ describe("league jokers", () => {
     expect(calls).toEqual(["set amis double,all_or_nothing,sabotage,mirror,chrono"]);
   });
 
-  it("refuses a hand of 4 jokers without asking the database (#2043)", async () => {
+  it("refuses a card sent twice without asking the database (#2043)", async () => {
     const { repository, calls } = jokersOf();
 
     expect(
       await codeOf(
         changeLeagueJokers({ jokers: repository }).execute({
           leagueId: "amis",
-          jokers: ["double", "spy", "chrono", "mirror"],
+          jokers: ["double", "double", "spy", "chrono", "mirror"],
         }),
       ),
     ).toBe("LEAGUE_JOKERS_INVALID");
     expect(calls).toEqual([]);
+  });
+
+  it("sends fewer than 5 cards: the database knows how many are left (#2549)", async () => {
+    const { repository, calls } = jokersOf();
+
+    await changeLeagueJokers({ jokers: repository }).execute({
+      leagueId: "amis",
+      jokers: ["spy", "double"],
+    });
+
+    expect(calls).toEqual(["set amis double,spy"]);
   });
 
   it("says why the jokers did not change: not the creator, or the league started (#2043)", async () => {

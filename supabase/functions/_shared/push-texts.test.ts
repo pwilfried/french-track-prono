@@ -162,6 +162,13 @@ const WORST: Due[] = [
   },
   // #1262: « Sabotage », with the longest event and league.
   { kind: "sabotaged", evening: "e", ref: "l1:e1:u1", payload: { ...league, event: finalOf } },
+  // #1326: a league with a new admin, told to them and to the former one.
+  ...[true, false].map((named) => ({
+    kind: "league_admin",
+    evening: "e",
+    ref: "a1",
+    payload: { ...league, pseudo: PSEUDO, named },
+  })),
   // #1284: the admin alert, in its three cases, with the longest event and competition.
   ...[
     { no_start_list: true, no_odds: true },
@@ -456,7 +463,7 @@ describe("what each notification says (#1093, #1982)", () => {
       evening: "2026-11-11",
       payload: { points: 9, finals: 2, rank: 4, players: 120, competition_slug: "meeting-paris", ...p },
     });
-    expect(notificationOf(recap({}))).toMatchObject({ url: "/mes-points?competition=meeting-paris", tag: "recap-2026-11-11" });
+    expect(notificationOf(recap({}))).toMatchObject({ url: "/", tag: "recap-2026-11-11" });
     expect(texts(recap({}))[0]).toBe("À l'affichage : 4e, 9 pts | 4e sur 120, 2 finales. Les séries, pas encore la finale");
     for (const t of texts(recap({}))) expect(t).toMatch(/9 pts.*\| 4e sur 120, 2 finales\. /);
     for (const t of texts(recap({ points: 12, rank: 1 }))) expect(t).toMatch(/12 pts.*\| 1er sur 120/);
@@ -534,6 +541,19 @@ describe("what each notification says (#1093, #1982)", () => {
     }
   });
 
+  it("tells the new admin of a league and the former one, with the league (#1326)", () => {
+    const payload = { ...league, league_name: "Les Lièvres", pseudo: "Gazelle", named: true };
+    const named = { kind: "league_admin", evening: "e", ref: "a1", payload };
+    expect(notificationOf(named, now)).toMatchObject({ url: "/ligues/l1", tag: "league_admin-a1" });
+    for (const t of texts(named)) {
+      expect(t).toMatch(/ · Les Lièvres$/);
+      expect(t).not.toContain("Gazelle");
+    }
+    const former = { ...named, payload: { ...payload, named: false } };
+    expect(notificationOf(former, now)).toMatchObject({ url: "/ligues/l1" });
+    for (const t of texts(former)) expect(t).toMatch(/Gazelle.* · Les Lièvres$/);
+  });
+
   it("tells the opening of the mercato with the end of the first round and the catalogue link (#1437)", () => {
     const due = { kind: "mercato_open", evening: "e", ref: "l1", manager_leagues: 2, payload: { ...league, league_name: "Les Lièvres", ends_at: "2026-11-11T20:00:00Z" } };
     expect(notificationOf(due, now)).toMatchObject({ url: "/manager/l1/catalogue", tag: "mercato_open-l1" });
@@ -560,7 +580,7 @@ describe("what each notification says (#1093, #1982)", () => {
       },
       prediction_leagues: 2,
     });
-    expect(notificationOf(recap({}))).toMatchObject({ url: "/ligues/l1/epreuves/800m-h", tag: "recap-2026-11-11" });
+    expect(notificationOf(recap({}))).toMatchObject({ url: "/", tag: "recap-2026-11-11" });
     for (const t of texts(recap({}))) expect(t).toMatch(/9 pts.*\| 2e sur 8 ce soir.* · Les Lièvres$/);
     expect(texts(recap({})).some((t) => t.includes("Médaille d'argent"))).toBe(true);
     for (const t of texts(recap({}))) expect(t).not.toContain("40e");
@@ -576,16 +596,16 @@ describe("what each notification says (#1093, #1982)", () => {
     expect(texts(recap({ points: 0, league_rank: 1 }))[0]).toMatch(/^NM : aucune marque \| .*aucun essai mesuré/);
     for (const { body } of notificationVariants({ ...recap({}), prediction_leagues: 1 }, now).variants)
       expect(body).not.toContain("Les Lièvres");
-    expect(notificationOf(recap({ league_event_slug: null })).url).toBe("/ligues/l1");
   });
 
-  it("keeps the place in the competition and « Mes points » without a league (#1156)", () => {
+  it("keeps the place in the competition without a league, and opens the home (#1156, #2319)", () => {
     const due = {
       kind: "recap",
       evening: "e",
       payload: { points: 9, finals: 2, rank: 4, players: 120, competition_slug: "m", league_id: null, league_name: null, league_event_slug: null, league_rank: null, league_players: null },
     };
-    expect(notificationOf(due).url).toBe("/mes-points?competition=m");
+    // The home holds « Partager ma soirée ».
+    expect(notificationOf(due).url).toBe("/");
     for (const t of texts(due)) expect(t).toMatch(/\| 4e sur 120, 2 finales\. /);
   });
 

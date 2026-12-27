@@ -58,4 +58,17 @@ test("a player turns notifications on for this device, then off", async ({ page 
   await toggle.click();
   await expect(toggle).not.toBeChecked();
   await expect.poll(devices).toBe("0");
+
+  // Removed on the server only, as when the admin signs the player out everywhere (#2381): the
+  // browser still has its subscription, the switch says off and turns it on again.
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  sql(`delete from push_subscriptions s using auth.users u
+       where u.id = s.user_id and u.email = '${player.email}'`);
+  await page.reload();
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  expect(devices()).toBe("1");
 });

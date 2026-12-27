@@ -85,6 +85,7 @@ export function LeagueRanking({ rows, meId }: { rows: LeaderboardRow[]; meId: st
                     club={row.club ?? null}
                     rank={row.rank}
                     total={rows.length}
+                    me={me}
                   />
                 }
                 className={cn(

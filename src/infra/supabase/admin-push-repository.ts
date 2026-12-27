@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { AdminPushRepository } from "@/application/admin-push";
+import type { AdminPushRepository, PushOpenRepository } from "@/application/admin-push";
 import { UseCaseError } from "@/application/errors";
 import type { PushHistoryEntry, PushTarget } from "@/domain/admin-push";
 
@@ -19,6 +19,7 @@ type HistoryRow = {
   cancelled: boolean;
   received: number;
   failed: number;
+  opened: number;
 };
 
 /** The free pushes of the admin: the admin_ functions check the admin, the limit and the delay. */
@@ -107,8 +108,19 @@ export function createSupabaseAdminPushRepository(client: SupabaseClient): Admin
           cancelled: row.cancelled,
           received: row.received,
           failed: row.failed,
+          opened: row.opened,
         }),
       );
+    },
+  };
+}
+
+/** The openings reported by the devices: the client must be the public one, without a session. */
+export function createSupabasePushOpenRepository(client: SupabaseClient): PushOpenRepository {
+  return {
+    async record(token) {
+      const { error } = await client.rpc("record_push_open", { p_token: token });
+      if (error) throw new UseCaseError("PUSH_UNAVAILABLE");
     },
   };
 }

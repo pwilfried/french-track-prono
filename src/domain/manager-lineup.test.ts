@@ -29,13 +29,28 @@ const athlete = (athleteId: string, family: DisciplineFamily, entered = true): L
 });
 
 const DISCIPLINES: Record<string, LineupDiscipline> = {
-  "100 m": { name: "100 m", family: "sprint", unit: "time" },
-  "200 m": { name: "200 m", family: "sprint", unit: "time" },
-  "110 m haies": { name: "110 m haies", family: "hurdles", unit: "time" },
-  "800 m": { name: "800 m", family: "middle", unit: "time" },
-  "5000 m": { name: "5000 m", family: "long", unit: "time" },
-  "Lancer du poids": { name: "Lancer du poids", family: "throws", unit: "distance" },
-  "Saut en longueur": { name: "Saut en longueur", family: "horizontal_jumps", unit: "distance" },
+  "100 m": { name: "100 m", family: "sprint", unit: "time", markRange: { min: 9, max: 14 } },
+  "200 m": { name: "200 m", family: "sprint", unit: "time", markRange: { min: 18.5, max: 28 } },
+  "110 m haies": {
+    name: "110 m haies",
+    family: "hurdles",
+    unit: "time",
+    markRange: { min: 12.5, max: 18 },
+  },
+  "800 m": { name: "800 m", family: "middle", unit: "time", markRange: { min: 95, max: 160 } },
+  "5000 m": { name: "5000 m", family: "long", unit: "time", markRange: { min: 720, max: 1200 } },
+  "Lancer du poids": {
+    name: "Lancer du poids",
+    family: "throws",
+    unit: "distance",
+    markRange: { min: 12, max: 25 },
+  },
+  "Saut en longueur": {
+    name: "Saut en longueur",
+    family: "horizontal_jumps",
+    unit: "distance",
+    markRange: { min: 5, max: 9.5 },
+  },
 };
 const DEFAULT_DISCIPLINE: Partial<Record<DisciplineFamily, string>> = {
   sprint: "100 m",

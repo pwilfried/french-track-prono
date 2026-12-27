@@ -198,7 +198,7 @@ export function getAdminAgenda(ports: AdminAgendaPorts) {
       const lines: TodoLine[] = [
         ...line("results", "urgent", counters.results),
         ...(entries ? windowLines(entries) : []),
-        ...line("reports", "info", counters.leagues),
+        ...line("reports", "info", counters.reports),
         ...line("athletes", "info", toLink?.length ?? null),
         ...(gaps === null
           ? []

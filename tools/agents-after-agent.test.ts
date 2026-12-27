@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import { expect, it } from "vitest";
 
@@ -13,6 +13,7 @@ function afterAgent({
   open = [],
   doorbell = "",
   comments = [],
+  noPr = "",
 }: {
   message: string;
   prBody: string;
@@ -21,6 +22,8 @@ function afterAgent({
   doorbell?: string;
   /** Comments on the issue, as the REST API returns them. */
   comments?: { user: { login: string }; body: string }[];
+  /** What open-pr.sh left when GitHub kept it from opening the PR. */
+  noPr?: string;
 }) {
   const dir = mkdtempSync(join(tmpdir(), "agents-after-"));
   writeFileSync(join(dir, "pr.txt"), prBody);
@@ -40,7 +43,9 @@ esac
 `,
   );
   chmodSync(join(dir, "gh"), 0o755);
-  const run = spawnSync("bash", ["ci/agents/after-agent.sh"], {
+  if (noPr) writeFileSync(join(dir, "agents-no-pr"), noPr);
+  const run = spawnSync("bash", [resolve("ci/agents/after-agent.sh")], {
+    cwd: dir, // not this repository: push-left.sh would look at its commits
     encoding: "utf8",
     env: {
       ...process.env,
@@ -53,7 +58,8 @@ esac
       PAT_TOKEN: "pat",
       STATUS: "success",
       MESSAGE: message,
-      PR: "1638",
+      PR: noPr ? "" : "1638",
+      RUNNER_TEMP: dir,
       NUMBER: "1305",
       KIND: "issue",
       AUTO: "true",
@@ -193,4 +199,28 @@ it("ignores the comment of an earlier run, of another person or a quoted line (#
   });
   expect(writes).not.toContain("Part of");
   expect(writes).not.toContain("a besoin d'une réponse");
+});
+
+it("links the pushed branch when GitHub kept its PR from being opened (#2261)", () => {
+  const writes = afterAgent({
+    message: "Résumé.",
+    prBody: "",
+    noPr: "main...claude/issue-1305",
+  });
+  expect(writes).toContain("/owner/repo/tree/claude/issue-1305)");
+  expect(writes).toContain("/owner/repo/compare/main...claude/issue-1305?quick_pull=1)");
+  expect(writes).toContain("`Closes #1305`");
+  expect(writes).toContain("labels[]=agent:needs-answer");
+  expect(writes).not.toContain("sans modification ni PR");
+});
+
+it("keeps the question and the work left when there is no PR to carry them (#2261)", () => {
+  const writes = afterAgent({
+    message: "RESTE À FAIRE : la suite.\nNEEDS-ANSWER: Quel format ?",
+    prBody: "",
+    noPr: "main...claude/issue-1305",
+  });
+  expect(writes).toContain("a besoin d'une réponse : Quel format ?");
+  expect(writes).toContain("/owner/repo/tree/claude/issue-1305)");
+  expect(writes).toContain("`Part of #1305`");
 });

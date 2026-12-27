@@ -34,6 +34,9 @@ profil complet. Un moment ne se lit que par les membres de la ligue.
 - Un joueur peut **signaler** une réaction ou un message sous un moment.
 - L'**admin** voit les signalements dans le back-office et **masque** ce qui doit l'être ; un
   élément masqué disparaît pour tous. Les joueurs ne masquent rien eux-mêmes.
+- Depuis la v0.71 (#1925), masquer peut s'accompagner d'un avertissement ou d'une suspension de
+  l'auteur, avec un motif qu'il lit (`docs/decisions/profils.md`, « File des signalements »). Un
+  joueur suspendu ne réagit ni ne signale.
 - Les annonces et sondages viennent de l'admin seul ; il peut les retirer.
 
 ## « Le saviez-vous ? » (#766)
@@ -50,7 +53,7 @@ L'admin gère les faits et peut éteindre la carte.
 - Réactions (#672) : les six moments de « La tribune » depuis #1728 (avant : 🔥 👏 😮 😂) et cinq messages (« Bien joué ! », « Quel flair ! »,
   « Revanche ? », « Pas de chance », « Je te rattrape »), stockés comme des codes. « Signaler » est
   proposé sous chaque message (la base accepte aussi un emoji, l'interface ne le propose pas) ;
-  l'admin traite les « Signalements du fil » depuis la page « Ligues » du back-office. Le joueur concerné reçoit une notification
+  l'admin les traite dans la file des signalements du back-office (#1925). Le joueur concerné reçoit une notification
   regroupée (famille « Ma ligue » de ses rappels, son interrupteur arrive avec #903).
 - « Battez FrenchTrack » (#674, #877) : posé par l'admin depuis l'épreuve, calculé avec le même
   barème que les joueurs (sans joker de ligue), classement `/classement/frenchtrack` par saison d'athlé (#1225) ; un

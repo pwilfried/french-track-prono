@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { JOKER_SETTINGS, VALUED_JOKERS, jokerRuleKey } from "@/domain/joker-values";
+import { SCALE_KEYS, scaleBounds } from "@/domain/scale";
 
 import { createTestCompetition, sql } from "./contract/database";
 import { scoringRuleRepositoryContract } from "./contract/scoring-rule-repository.contract";
@@ -54,17 +55,19 @@ if (url && key) {
       },
     };
   });
-  describe("the joker values of the database (#1311)", () => {
-    it("have the bounds of the app", () => {
+  describe("the scale of the database (#1311, #2550)", () => {
+    it("has the bounds of the app", () => {
       const rows = sql(`select json_object_agg(key, json_build_object('min', min_value,
           'max', max_value, 'step', step)) from scoring_rules where step is not null`);
-      const bounds = Object.fromEntries(
-        VALUED_JOKERS.map((joker) => {
-          const { min, max, step } = JOKER_SETTINGS[joker];
-          return [jokerRuleKey(joker), { min, max, step }];
-        }),
-      );
-      expect(JSON.parse(rows)).toEqual(bounds);
+      const jokers = VALUED_JOKERS.map((joker) => {
+        const { min, max, step } = JOKER_SETTINGS[joker];
+        return [jokerRuleKey(joker), { min, max, step }];
+      });
+      const rules = SCALE_KEYS.map((key) => {
+        const { min, max, unit } = scaleBounds(key)!;
+        return [key, { min, max, step: unit }];
+      });
+      expect(JSON.parse(rows)).toEqual(Object.fromEntries([...jokers, ...rules]));
     });
   });
 } else {

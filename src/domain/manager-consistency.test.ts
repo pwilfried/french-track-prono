@@ -15,7 +15,7 @@ const rules: ManagerRules = {
   quotas: MANAGER_FAMILIES.map((family) => ({ family, min: 3, minPerSex: 1, maxPerSex: 4 })),
   lineup: { max: 8, perFamily: 2, bench: 4 },
   tablesDivisor: 10,
-  rounds: { firstHours: 48, longRounds: 2, nextHours: 24 },
+  rounds: { firstHours: 48, longRounds: 1, nextHours: 24 },
   bonuses: {
     first: 10,
     second: 6,
@@ -110,6 +110,13 @@ describe("changedRules", () => {
 
   it("is empty when nothing changes", () => {
     expect(changedRules(rules, structuredClone(rules))).toEqual([]);
+  });
+
+  it("tells a new round duration, never the number of first rounds, always 1 (#2509)", () => {
+    const after = { ...rules, rounds: { firstHours: 24, longRounds: 2, nextHours: 24 } };
+    expect(changedRules(rules, after)).toEqual([
+      { key: "rounds.firstHours", before: 48, after: 24 },
+    ]);
   });
 
   it("reads a lineup without a family count as four families", () => {

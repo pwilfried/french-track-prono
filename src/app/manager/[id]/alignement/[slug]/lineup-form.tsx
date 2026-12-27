@@ -6,6 +6,7 @@ import { messages } from "@/app/messages.fr";
 import { LineupBoard } from "@/components/manager/lineup-board";
 
 import { saveLineupAction } from "../../../lineup-actions";
+import { PlayFieldset } from "@/components/sanctions/suspension";
 
 /** The match sheet of one competition, wired to the database (#427, #1035). */
 export function LineupForm({
@@ -20,14 +21,16 @@ export function LineupForm({
 }) {
   const [error, setError] = useState<string>();
   return (
-    <LineupBoard
-      {...board}
-      error={error}
-      onValidate={async (sheet) => {
-        const result = await saveLineupAction({ leagueId, competitionId, slug, sheet });
-        setError(result.error ? messages.errors[result.error] : undefined);
-        return !result.error;
-      }}
-    />
+    <PlayFieldset>
+      <LineupBoard
+        {...board}
+        error={error}
+        onValidate={async (sheet) => {
+          const result = await saveLineupAction({ leagueId, competitionId, slug, sheet });
+          setError(result.error ? messages.errors[result.error] : undefined);
+          return !result.error;
+        }}
+      />
+    </PlayFieldset>
   );
 }

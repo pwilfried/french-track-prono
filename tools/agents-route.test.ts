@@ -14,12 +14,14 @@ function route({
   prs = [],
   pullRequest = false,
   prFiles = [],
+  body = "@claude Décision : garde la règle.",
 }: {
   labels: { name: string }[];
   issues?: { number: number; labels: { name: string }[] }[];
   prs?: { number: number; labels: { name: string }[]; body: string; files?: { path: string }[] }[];
   pullRequest?: boolean;
   prFiles?: string[];
+  body?: string;
 }) {
   const dir = mkdtempSync(join(tmpdir(), "agents-route-"));
   for (const f of ["route.sh", "lib.sh"]) copyFileSync(`ci/agents/${f}`, join(dir, f));
@@ -59,7 +61,7 @@ esac
       PAT_TOKEN: "pat",
       EVENT: "issue_comment",
       ACTION: "created",
-      BODY: "@claude Décision : garde la règle.",
+      BODY: body,
       SENDER: "owner",
       NUMBER: "90",
     },
@@ -127,9 +129,45 @@ it("asks for a local database for a PR that adds a migration without the label (
   expect(out).toContain("database=true");
 });
 
+it.each(["feature", "zone:app"])(
+  "asks for a local database for a %s issue or PR, which may write an end-to-end spec (#2635)",
+  (name) => {
+    expect(route({ labels: label(name) })).toContain("database=true");
+    expect(route({ labels: label(name), pullRequest: true })).toContain("database=true");
+  },
+);
+
+it("asks for a local database for a PR that touches the end-to-end tests (#2635)", () => {
+  const out = route({
+    labels: label("bug"),
+    pullRequest: true,
+    prFiles: ["src/domain/scoring.ts", "e2e/final-result.spec.ts"],
+  });
+  expect(out).toContain("database=true");
+});
+
 it("starts no local database for the other issues and PRs (#2221)", () => {
   expect(route({ labels: label("bug") })).toContain("database=false");
-  const pr = route({ labels: label("bug"), pullRequest: true, prFiles: ["src/domain/scoring.ts"] });
+  const pr = route({
+    labels: label("bug", "zone:ci"),
+    pullRequest: true,
+    prFiles: ["src/domain/scoring.ts", "tools/e2e-fixtures.test.ts"],
+  });
   expect(pr).toContain("database=false");
   expect(pr).not.toContain("database=true");
+});
+
+it("runs a security review on Sonnet, without a database, and on Opus for a p1 PR (#1360)", () => {
+  const review = (...names: string[]) =>
+    route({
+      labels: label(...names),
+      pullRequest: true,
+      body: "@claude 🔐 Relecture sécurité\n<!-- agents:security-review diff=abc -->",
+    });
+  const out = review("zone:db", "p2");
+  expect(out).toContain("model=claude-sonnet-5-6");
+  expect(out).toContain("database=false");
+  expect(out).toContain("claude=true");
+  expect(out).not.toContain("Il ouvrira une PR");
+  expect(review("zone:db", "p1")).toContain("model=claude-opus-5-6");
 });

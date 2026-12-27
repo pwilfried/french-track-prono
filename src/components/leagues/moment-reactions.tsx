@@ -14,6 +14,8 @@ import {
   type PresetMessage,
 } from "@/domain/moment-reactions";
 import type { Reaction } from "@/domain/reveal";
+import { useSuspended } from "@/components/sanctions/suspension";
+import { noticeNewVersion } from "@/lib/new-version";
 
 const text = messages.leagues.feed.reactions;
 const names = messages.reactions;
@@ -45,6 +47,8 @@ export function MomentReactions({
   actions: MomentReactionActions;
 }) {
   const [pending, start] = useTransition();
+  // A suspended player may only take their own reaction back.
+  const suspended = useSuspended();
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ error?: ErrorCode; sent?: boolean }>({});
 
@@ -67,7 +71,8 @@ export function MomentReactions({
       let result: Result;
       try {
         result = await work();
-      } catch {
+      } catch (error) {
+        noticeNewVersion(error);
         result = { error: "REACTION_UNAVAILABLE" };
       }
       setFeedback(result.error ? { error: result.error } : { sent });
@@ -81,7 +86,7 @@ export function MomentReactions({
             <button
               key={code}
               type="button"
-              disabled={pending}
+              disabled={pending || (suspended && !mine)}
               aria-pressed={mine}
               aria-label={names.label(names.names[code], count)}
               onClick={() =>
@@ -113,7 +118,7 @@ export function MomentReactions({
         </div>
         <button
           type="button"
-          disabled={pending}
+          disabled={pending || suspended}
           aria-label={text.messageLabel}
           onClick={() => setOpen(true)}
           className="inline-flex min-h-11 items-center justify-center gap-1 self-start rounded-2xl border border-border bg-background px-2.5 text-sm font-bold disabled:opacity-60"
@@ -150,7 +155,7 @@ export function MomentReactions({
                 ) : (
                   <button
                     type="button"
-                    disabled={pending}
+                    disabled={pending || suspended}
                     aria-label={text.reportLabel(m.pseudo)}
                     onClick={() => run(() => actions.report(leagueId, m.id))}
                     className="inline-flex min-h-11 shrink-0 items-center px-1 text-xs font-bold text-muted-foreground underline disabled:opacity-60"

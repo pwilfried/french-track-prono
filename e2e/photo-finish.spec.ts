@@ -26,10 +26,10 @@ async function setUp(page: import("@playwright/test").Page, tag: string, lastIsO
   const { c, first, last } = evening(tag, competition);
   const ids = ["Alpha", "Bravo", "Charlie"].map((name, n) =>
     sql(`insert into athletes (slug, name, country_code, gender)
-         values ('photo-${n}-${tag}', '${name} Photo ${tag}', 'FRA', 'F') returning id`),
+         values ('e2e-photo-${n}-${tag}', '${name} Photo ${tag}', 'FRA', 'F') returning id`),
   );
   sql(`insert into entries (event_id, athlete_id)
-       select '${last}', id from athletes where slug like 'photo-_-${tag}'`);
+       select '${last}', id from athletes where slug like 'e2e-photo-_-${tag}'`);
   const owner = newPlayer("photo-owner");
   await page.goto("/profil");
   await signUp(page, owner);
@@ -64,9 +64,9 @@ async function setUp(page: import("@playwright/test").Page, tag: string, lastIsO
   }
   // The first final is settled: the friend leads the evening by 2 points.
   sql(`insert into entries (event_id, athlete_id) select '${first}', id from athletes
-       where slug = 'photo-0-${tag}'`);
+       where slug = 'e2e-photo-0-${tag}'`);
   sql(`insert into results (event_id, athlete_id, rank) select '${first}', id, 1 from athletes
-       where slug = 'photo-0-${tag}'`);
+       where slug = 'e2e-photo-0-${tag}'`);
   sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
        values ('${friendId}', '${c}', '${first}', 'prediction', 9, 'prediction', '{"reasons":[]}'),
               ('${ownerId}', '${c}', '${first}', 'prediction', 7, 'prediction', '{"reasons":[]}')`);
@@ -76,7 +76,7 @@ async function setUp(page: import("@playwright/test").Page, tag: string, lastIsO
 function clean(tag: string, competition: string) {
   sql(`delete from auth.users where email = 'e2e-photo-${tag}@example.test'`);
   sql(`delete from competitions where slug = '${competition}'`);
-  sql(`delete from athletes where slug like 'photo-_-${tag}'`);
+  sql(`delete from athletes where slug like 'e2e-photo-_-${tag}'`);
 }
 
 test("after the lock of the last final, a player sees the gap to the one ahead and a sentence", async ({

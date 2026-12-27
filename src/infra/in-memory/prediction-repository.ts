@@ -1,7 +1,6 @@
 import { eventPhase } from "@/domain/countdown";
-import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
-import { isInRange, markRange } from "@/domain/mark-range";
-import { OTHER_ATHLETE } from "@/domain/podium-draft";
+import { isInRange, type MarkRange } from "@/domain/mark-range";
+import { keptMark, OTHER_ATHLETE } from "@/domain/podium-draft";
 import type { Prediction, PredictionRepository } from "@/application/save-prediction";
 
 /** What the fake needs to know about an event to apply the same rules as the database. */
@@ -14,8 +13,8 @@ export type PredictionEventFixture = {
   predictable?: boolean;
   /** With odds: the proposed athletes; the player may also put « autre athlète » on one place. */
   proposed?: string[];
-  /** How its discipline measures a mark: a predicted mark must be plausible (#702). */
-  discipline?: { unit: MarkUnit; family: DisciplineFamily; name?: string };
+  /** The plausible marks of its discipline: a predicted mark is one of them (#702). */
+  markRange?: MarkRange;
 };
 
 /**
@@ -54,10 +53,13 @@ export function createInMemoryPredictionRepository(options: {
       if (proposed ? !athletes.every((id) => proposed.includes(id)) : athletes.length < 3) {
         return "athlete_not_proposed";
       }
-      const marks = Object.values(prediction.marks ?? {}).filter((m) => m !== null);
-      const d = event.discipline;
-      const range = d && markRange(d.unit, d.family, d.name);
-      if (range && !marks.every((m) => isInRange(m, range))) return "mark_out_of_range";
+      const range = event.markRange;
+      const saved = stored.get(key(prediction.userId, prediction.eventId)) ?? null;
+      const refused = picks.some((id) => {
+        const mark = keptMark(prediction, id);
+        return range && mark !== null && !isInRange(mark, range) && mark !== keptMark(saved, id);
+      });
+      if (refused) return "mark_out_of_range";
       stored.set(key(prediction.userId, prediction.eventId), prediction);
       return "saved";
     },

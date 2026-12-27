@@ -8,6 +8,7 @@ import type { JokerStats } from "@/domain/joker-stats";
 
 import { leaguePlaysOf, type LeaguePlayRow } from "./league-plays";
 import { slotFromRow } from "./podium-slot";
+import { throwIfSuspended } from "./suspended-player";
 
 /** A row of `league_spy_trend` (#1493, #1643): a place (1 to 3), its most picked athlete. */
 type SpyTrendRow = { place: number; athlete: string | null };
@@ -46,8 +47,10 @@ export function createSupabaseLeagueJokerRepository(client: SupabaseClient): Lea
   const fail = (): never => {
     throw new UseCaseError("JOKERS_UNAVAILABLE");
   };
-  const outcomeOf = (error: { code: string } | null): JokerOutcome =>
-    !error ? "done" : (OUTCOMES[error.code] ?? fail());
+  const outcomeOf = (error: { code: string } | null): JokerOutcome => {
+    throwIfSuspended(error);
+    return !error ? "done" : (OUTCOMES[error.code] ?? fail());
+  };
 
   return {
     async catalogue(game) {

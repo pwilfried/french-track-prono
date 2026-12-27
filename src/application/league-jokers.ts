@@ -1,5 +1,5 @@
 import type { SpyLeader } from "@/domain/consensus";
-import { inCatalogueOrder, isNewJoker, validateJokerChoice } from "@/domain/league-joker-choice";
+import { checkJokerCards, inCatalogueOrder, isNewJoker } from "@/domain/league-joker-choice";
 import {
   PREDICTION_JOKERS,
   isPredictionJoker,
@@ -139,15 +139,6 @@ const CODES = {
 } as const;
 
 const known = (jokers: string[]) => jokers.filter(isPredictionJoker);
-
-/** The catalogue of a game, as the back-office and the screen that creates a league show it. */
-export function listJokerCatalogue(ports: { jokers: Pick<LeagueJokerRepository, "catalogue"> }) {
-  return {
-    async execute(input: { game: JokerGame }): Promise<CatalogueJoker[]> {
-      return ports.jokers.catalogue(input.game);
-    },
-  };
-}
 
 /**
  * A joker of the back-office (#1312): its state, its figures, whether it is rarely played, and its
@@ -304,7 +295,7 @@ export function changeLeagueJokers(ports: {
 }) {
   return {
     async execute(input: { leagueId: string; jokers: string[] }): Promise<void> {
-      const choice = validateJokerChoice(input.jokers, PREDICTION_JOKERS);
+      const choice = checkJokerCards(input.jokers, PREDICTION_JOKERS);
       if (!choice.ok) throw new UseCaseError(choice.code);
       const outcome = await ports.jokers.setLeagueJokers(input.leagueId, choice.jokers);
       if (outcome !== "saved") throw new UseCaseError(CHANGE_CODES[outcome]);

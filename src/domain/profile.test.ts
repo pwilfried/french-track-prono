@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { suggestedPseudo, validatePseudo } from "./profile";
+import { validatePseudo } from "./profile";
 
 describe("validatePseudo", () => {
   it("accepts a simple pseudo", () => {
@@ -77,17 +77,4 @@ describe("validatePseudo and banned words", () => {
     "refuses %j with PSEUDO_BANNED",
     (pseudo) => expect(validatePseudo(pseudo)).toEqual({ ok: false, code: "PSEUDO_BANNED" }),
   );
-});
-
-describe("suggestedPseudo", () => {
-  it("offers « Joueur » and four digits, a valid pseudo", () => {
-    expect(suggestedPseudo(() => 0)).toBe("Joueur1000");
-    expect(suggestedPseudo(() => 0.9999)).toBe("Joueur9999");
-    fc.assert(
-      fc.property(fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }), (r) => {
-        const pseudo = suggestedPseudo(() => r);
-        return /^Joueur\d{4}$/.test(pseudo) && validatePseudo(pseudo).ok;
-      }),
-    );
-  });
 });

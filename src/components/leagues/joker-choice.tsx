@@ -15,6 +15,8 @@ import {
   JOKER_SETS,
   JOKER_HAND_SIZE,
   excessCards,
+  handAtFirst,
+  jokerHandSize,
   jokerSetOf,
   missingCards,
   toggleJoker,
@@ -169,8 +171,9 @@ export function LeagueJokerList({
  * ready-made sets, the 5 cards chosen, then the 9 cards folded until « Voir et changer les cartes ».
  * The Manager (#2212, boards/2043/choix `Manager`, `ManagerClair`) proposes one selection and shows
  * its 8 cards, with « Remettre la sélection proposée » once changed. A sixth card is refused on the
- * card itself. Sends one `joker` field per card chosen; tells the form how many are missing. A
- * public league shows its fixed cards only. A joker the admin turned on recently says « Nouveau »;
+ * card itself. With 5 active jokers or fewer, they are all chosen at first, the only hand possible
+ * (#2549); with none, it says so. Sends one `joker` field per card chosen; tells the form how many
+ * are missing. A public league shows its fixed cards only. A joker the admin turned on recently says « Nouveau »;
  * it is never chosen by itself.
  */
 export function JokerChoicePicker({
@@ -204,21 +207,23 @@ export function JokerChoicePicker({
 }) {
   const deck = DECKS[game];
   const [chosen, setChosen] = useState<readonly string[]>(() =>
-    (initial ?? deck.initial).filter((j) => available.includes(j)),
+    handAtFirst(initial ?? deck.initial, available),
   );
   // Unfolded when there is something to do: a card too many, or one to pick (#2378).
   const [open, setOpen] = useState(
-    () => !deck.sets || excessCards(chosen) > 0 || missingCards(chosen) > 0,
+    () => !deck.sets || excessCards(chosen) > 0 || missingCards(chosen, available) > 0,
   );
   const [refused, setRefused] = useState<string | null>(null);
   const hand = deck.order.filter((j) => chosen.includes(j));
   const set = jokerSetOf(chosen);
-  const proposed = deck.initial.filter((j) => available.includes(j));
+  const proposed = handAtFirst(deck.initial, available);
+  const size = jokerHandSize(available);
+  const offered = (name: JokerSet) => JOKER_SETS[name].every((j) => available.includes(j));
 
   const choose = (next: readonly string[]) => {
     setChosen(next);
     setRefused(null);
-    onMissingChange?.(missingCards(next), excessCards(next));
+    onMissingChange?.(missingCards(next, available), excessCards(next));
   };
   const toggle = (joker: string) => {
     const next = toggleJoker(chosen, joker);
@@ -241,20 +246,21 @@ export function JokerChoicePicker({
           <LeagueJokerList jokers={publicJokers} game={game} values={values} />
           <p className="text-[13px] leading-snug text-game-ink-soft">{text.choose.leagueOnly}</p>
         </>
+      ) : size === 0 ? (
+        <p className="text-sm leading-snug text-game-ink-soft">{text.choose.none}</p>
       ) : (
         <>
-          <p className="text-sm leading-snug text-game-ink-soft">{text.choose.text}</p>
-          {deck.sets && (
+          <p className="text-sm leading-snug text-game-ink-soft">{text.choose.text(size)}</p>
+          {deck.sets && SETS.some(offered) && (
             <div role="group" aria-label={text.choose.sets} className="grid grid-cols-2 gap-2">
               {SETS.map((name) => {
                 const cards = JOKER_SETS[name];
-                const offered = cards.every((j) => available.includes(j));
                 return (
                   <button
                     key={name}
                     type="button"
                     aria-pressed={set === name}
-                    disabled={!offered}
+                    disabled={!offered(name)}
                     onClick={() => choose(cards)}
                     className={cn(
                       "relative flex min-h-[72px] flex-col items-start justify-center gap-0.5 rounded-2xl bg-game-card p-3 text-left ring-1 ring-game-edge focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none disabled:opacity-50",
@@ -297,7 +303,7 @@ export function JokerChoicePicker({
               <p role="status" aria-live="polite" className="text-sm font-bold">
                 {excessCards(chosen) > 0
                   ? text.choose.excess(excessCards(chosen))
-                  : text.choose.count(chosen.length)}
+                  : text.choose.count(chosen.length, size)}
               </p>
               {!deck.sets && proposed.length > 0 && !sameCards(chosen, proposed) && (
                 <button

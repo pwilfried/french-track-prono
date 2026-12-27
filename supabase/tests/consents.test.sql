@@ -11,6 +11,9 @@ insert into profiles (id, pseudo, age_confirmed_at, is_admin) values
   ('cccccccc-0000-0000-0000-000000001342', 'Ivo', now(), false),
   ('cccccccc-0000-0000-0000-000000001343', 'Admin1341', now(), true);
 
+-- A live session, asked by delete_my_account() (#2381).
+insert into auth.sessions (id, user_id) values ('cccccccc-0000-0000-0000-000000001341', 'cccccccc-0000-0000-0000-000000001341');
+
 set local role authenticated;
 
 -- Hana accepts both texts.
@@ -71,7 +74,7 @@ reset role;
 -- The consents go with the account.
 set local role authenticated;
 select set_config('request.jwt.claims',
-  '{"sub":"cccccccc-0000-0000-0000-000000001341","role":"authenticated","aal":"aal2"}', true);
+  '{"sub":"cccccccc-0000-0000-0000-000000001341","session_id":"cccccccc-0000-0000-0000-000000001341","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select delete_my_account()$$, 'the player deletes their account');
 reset role;
 select is((select count(*)::int from consents

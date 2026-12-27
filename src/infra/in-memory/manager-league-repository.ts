@@ -15,7 +15,12 @@ import {
   validateManagerJokerChoice,
 } from "@/domain/manager-joker-choice";
 import { MANAGER_JOKERS, type ManagerJoker } from "@/domain/manager-jokers";
-import { isManagerPlayerCount, mercatoRounds, seasonFormat } from "@/domain/manager-league";
+import {
+  automaticRounds,
+  isManagerPlayerCount,
+  mercatoRounds,
+  seasonFormat,
+} from "@/domain/manager-league";
 
 /**
  * Test double of the ManagerLeagueRepository port: one store, a session per player. `rules` is
@@ -202,12 +207,19 @@ export function createInMemoryManagerLeagueStore(
         async setMercato(id, settings) {
           const league = own(id);
           if (typeof league === "string") return league;
+          league.rules.rounds = mercatoRounds(
+            settings.rounds,
+            automaticRounds(
+              league.mercato.roundMode,
+              league.rules.rounds,
+              rules.current.rules.rounds,
+            ),
+          );
           league.mercato = {
             ...league.mercato,
             startsAt: settings.startsAt,
             roundMode: settings.rounds.mode,
           };
-          league.rules.rounds = mercatoRounds(settings.rounds, rules.current.rules.rounds);
           return "set";
         },
         async launchMercato(id) {

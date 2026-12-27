@@ -24,6 +24,10 @@ insert into profiles (id, pseudo, age_confirmed_at) values
   ('cdcdcdcd-0000-0000-0000-00000000000b', 'PushB', now()),
   ('cdcdcdcd-0000-0000-0000-00000000000c', 'PushC', now()),
   ('cdcdcdcd-0000-0000-0000-00000000000d', 'PushD', now());
+-- A live session, asked by save_push_subscription() (#2381).
+insert into auth.sessions (id, user_id) values
+  ('cdcdcdcd-0000-0000-0000-00000000000a', 'cdcdcdcd-0000-0000-0000-00000000000a'),
+  ('cdcdcdcd-0000-0000-0000-00000000000b', 'cdcdcdcd-0000-0000-0000-00000000000b');
 insert into predictions (user_id, event_id, p1, p2, p3)
 select u.id, f.id, a[1], a[2], a[3]
 from (select id from finals order by slug offset 1) f,
@@ -34,10 +38,10 @@ from (select id from finals order by slug offset 1) f,
 
 -- Devices, saved by each player for themself.
 set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"cdcdcdcd-0000-0000-0000-00000000000a","role":"authenticated","aal":"aal2"}', true);
+select set_config('request.jwt.claims', '{"sub":"cdcdcdcd-0000-0000-0000-00000000000a","session_id":"cdcdcdcd-0000-0000-0000-00000000000a","role":"authenticated","aal":"aal2"}', true);
 select lives_ok($$select save_push_subscription('https://push.example.test/a', 'key-a', 'auth-a')$$,
   'a player turns notifications on');
-select set_config('request.jwt.claims', '{"sub":"cdcdcdcd-0000-0000-0000-00000000000b","role":"authenticated","aal":"aal2"}', true);
+select set_config('request.jwt.claims', '{"sub":"cdcdcdcd-0000-0000-0000-00000000000b","session_id":"cdcdcdcd-0000-0000-0000-00000000000b","role":"authenticated","aal":"aal2"}', true);
 select save_push_subscription('https://push.example.test/b', 'key-b', 'auth-b');
 select is((select count(*)::int from push_subscriptions), 1, 'a player only sees their own devices');
 select lives_ok($$select delete_push_subscription('https://push.example.test/a')$$, 'deleting another player''s device does nothing');

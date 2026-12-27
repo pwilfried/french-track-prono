@@ -12,6 +12,7 @@ import { createSupabasePentathlonRepository } from "@/infra";
 
 import { messages } from "../../../messages.fr";
 import { getSessionClient } from "../../../session";
+import { refusalCode } from "../../../suspension";
 
 const ports = async () => ({
   pentathlons: createSupabasePentathlonRepository(await getSessionClient()),
@@ -29,8 +30,7 @@ export async function answerPentathlonAction(
       answer: String(answer),
     });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: messages.errors[error.code] };
-    throw error;
+    return { error: messages.errors[refusalCode(error)] };
   }
   // The card of the competition page counts the answers, also when the player goes back to it.
   revalidatePath(`/competitions/${String(slug)}`);

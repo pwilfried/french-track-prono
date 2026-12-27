@@ -7,11 +7,14 @@ import { UseCaseError } from "./errors";
 import {
   deleteReportedLeague,
   dismissLeagueReports,
-  getLeagueMembers,
+  getLeagueFile,
   listAdminLeagues,
   removeLeagueMember,
   renameReportedLeague,
+  setLeagueAdmin,
+  setOfficialLeague,
   type AdminLeague,
+  type AdminLeagueProfile,
   type LeagueModerationRepository,
 } from "./league-moderation";
 import type { RankingLine } from "./rankings";
@@ -25,12 +28,37 @@ const codeOf = async (promise: Promise<unknown>) => {
   }
 };
 
+const profile = (over: Partial<AdminLeagueProfile> = {}): AdminLeagueProfile => ({
+  name: "Les Foulées du jeudi",
+  isPublic: false,
+  isOfficial: false,
+  createdAt: "2026-11-08T10:00:00.000Z",
+  competitions: [],
+  closed: false,
+  reports: 0,
+  jokers: 5,
+  ownerId: "Bob",
+  activity: [],
+  ...over,
+});
+const lately = (userId: string, predictions = 1, over = {}) => ({
+  userId,
+  predictions,
+  lastActiveAt: "2026-12-18T10:00:00.000Z",
+  idle: false,
+  suspended: false,
+  ...over,
+});
+
 function repository(
   overrides: Partial<LeagueModerationRepository> = {},
 ): LeagueModerationRepository {
   return {
     list: async () => [],
     counting: async () => "unknown",
+    profile: async () => profile(),
+    setAdmin: async () => ({ line: "a1" }),
+    setOfficial: async () => "unchanged",
     dismissReports: async () => "done",
     removeMember: async () => "done",
     rename: async () => "done",
@@ -51,6 +79,8 @@ describe("league moderation", () => {
         memberCount: 12,
         reportCount: 3,
         competitions: ["Championnats d'Europe"],
+        ownerIdle: false,
+        isOfficial: false,
       },
     ];
 
@@ -83,8 +113,9 @@ describe("league moderation", () => {
     const ports = {
       ranking: { competitionLines: async (slug: string) => lines[slug] ?? [] },
       moderation: repository({
+        profile: async () =>
+          profile({ activity: ["Ana", "Bob", "Cleo", "Eve"].map((id) => lately(id)) }),
         counting: async () => ({
-          ownerId: "Bob",
           competitionSlugs: ["before", "winter"],
           members: [
             { userId: "Ana", pseudo: "Ana", bib },
@@ -102,8 +133,8 @@ describe("league moderation", () => {
       }),
     };
 
-    // when the admin opens its sheet in January
-    const members = await getLeagueMembers(ports).execute({
+    // when the admin opens its file in January
+    const { members, handover } = await getLeagueFile(ports).execute({
       leagueId: "l1",
       competitions: [
         { slug: "before", endsOn: "2026-08-20", withResults: 1 },
@@ -120,6 +151,73 @@ describe("league moderation", () => {
       ["Bob", 4, 4, true],
       ["Eve", 0, null, false],
     ]);
+    // and nobody has to take over: Bob is active
+    expect(handover).toBeNull();
+  });
+
+  it("proposes the most active member when the admin of the league is inactive", async () => {
+    // given Bob, gone for 52 days, Ana and Cleo, active, and Dan, suspended
+    const bib = { number: 7, color: "blue" as const };
+    const file = (over: Partial<AdminLeagueProfile> = {}) =>
+      getLeagueFile({
+        ranking: { competitionLines: async () => [] },
+        moderation: repository({
+          profile: async () =>
+            profile({
+              activity: [
+                lately("Ana", 12),
+                lately("Bob", 0, { idle: true }),
+                lately("Cleo", 41),
+                lately("Dan", 60, { suspended: true }),
+              ],
+              ...over,
+            }),
+          counting: async () => ({
+            competitionSlugs: [],
+            members: ["Ana", "Bob", "Cleo", "Dan"].map((id) => ({ userId: id, pseudo: id, bib })),
+            plays: [],
+          }),
+        }),
+      }).execute({
+        leagueId: "l1",
+        competitions: [],
+        today: "2027-01-10",
+        cutover: DEFAULT_CUTOVER,
+      });
+
+    // when the admin opens the file, then Cleo comes first and Dan is not proposed
+    const { handover } = await file();
+    expect(handover?.admin.pseudo).toBe("Bob");
+    expect(handover?.heirs.map((m) => m.pseudo)).toEqual(["Cleo", "Ana"]);
+    // and the official league keeps its admin
+    expect((await file({ isOfficial: true })).handover).toBeNull();
+  });
+
+  it("names a new admin and gives the line that undoes it, or says why not", async () => {
+    const named = (outcome: Awaited<ReturnType<LeagueModerationRepository["setAdmin"]>>) =>
+      setLeagueAdmin({ moderation: repository({ setAdmin: async () => outcome }) }).execute({
+        leagueId: "l1",
+        userId: "u2",
+      });
+    expect(await named({ line: "a1" })).toEqual({ line: "a1" });
+    expect(await codeOf(named("not_admin"))).toBe("NOT_ADMIN");
+    expect(await codeOf(named("unknown"))).toBe("LEAGUE_MEMBER_UNKNOWN");
+    expect(await codeOf(named("has_admin"))).toBe("LEAGUE_ADMIN_ACTIVE");
+    expect(await codeOf(named("refused"))).toBe("LEAGUE_HEIR_REFUSED");
+  });
+
+  it("makes a league official and names the one that lost the status, or says why not", async () => {
+    const switched = (outcome: Awaited<ReturnType<LeagueModerationRepository["setOfficial"]>>) =>
+      setOfficialLeague({ moderation: repository({ setOfficial: async () => outcome }) }).execute({
+        leagueId: "l1",
+        official: true,
+      });
+    const change = { line: "a1", former: "Les Lièvres" };
+    expect(await switched(change)).toEqual(change);
+    expect(await switched("unchanged")).toBeNull();
+    expect(await codeOf(switched("not_admin"))).toBe("NOT_ADMIN");
+    expect(await codeOf(switched("unknown"))).toBe("LEAGUE_NOT_FOUND");
+    expect(await codeOf(switched("refused"))).toBe("LEAGUE_OFFICIAL_REFUSED");
   });
 
   it("dismisses the reports of a league", async () => {
@@ -169,7 +267,7 @@ describe("league moderation", () => {
     expect(await codeOf(listAdminLeagues({ moderation }).execute())).toBe("NOT_ADMIN");
     expect(
       await codeOf(
-        getLeagueMembers({ moderation, ranking: { competitionLines: async () => [] } }).execute({
+        getLeagueFile({ moderation, ranking: { competitionLines: async () => [] } }).execute({
           leagueId: "l1",
           competitions: [],
           today: "2027-01-10",

@@ -1,4 +1,4 @@
-import { describe, it } from "vitest";
+import { afterAll, beforeAll, describe, it } from "vitest";
 
 import { sql } from "./contract/database";
 import { managerMercatoAdminContract } from "./contract/manager-mercato-admin.contract";
@@ -25,7 +25,20 @@ managerMercatoAdminContract("in-memory fake", async () => {
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+// The minute job (manager-rounds) closes the stuck round when it runs between the set-up and the
+// rerun: seen on 27 Dec 2026 at 03:07:00 UTC, in the CI of #2716. Paused here, as in
+// e2e/admin-manager-mercatos.spec.ts (#2457).
+const setRoundsJob = (active: boolean) =>
+  sql(`select cron.alter_job(jobid, active := ${active}) from cron.job
+       where jobname = 'manager-rounds'`);
+
 if (url && key) {
+  beforeAll(() => {
+    setRoundsJob(false);
+  });
+  afterAll(() => {
+    setRoundsJob(true);
+  });
   managerMercatoAdminContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
     await promoteToAdmin(admin);

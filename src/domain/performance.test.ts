@@ -159,6 +159,11 @@ describe("outOfRangeMarks", () => {
       line({ athleteId: "a5", mark: null }),
     ];
 
-    expect(outOfRangeMarks(lines, "distance", "horizontal_jumps")).toEqual(["a2", "a3"]);
+    expect(outOfRangeMarks(lines, "distance", { min: 11, max: 19 })).toEqual(["a2", "a3"]);
+    expect(outOfRangeMarks(lines, "distance", undefined)).toEqual([]);
+  });
+
+  it("checks the discipline, not its family: 15 s is no 100 m, though a 200 m sprint is slower", () => {
+    expect(outOfRangeMarks([line({ mark: "15.00" })], "time", { min: 9, max: 14 })).toHaveLength(1);
   });
 });

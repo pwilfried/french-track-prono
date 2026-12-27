@@ -31,14 +31,18 @@ export function currentSeason(now = new Date()): number {
   );
 }
 
-/** The lines of the run, and how many pages were read (#1294: job_runs). */
+/**
+ * The lines of the run, and how many pages were read (#1294: job_runs). `onRead` hears that count
+ * as it grows, for a run that stops in error.
+ */
 export async function updateAthletesFromWorldAthletics(
   client: SupabaseClient,
+  onRead?: (read: number) => void,
 ): Promise<{ lines: string[]; read: number }> {
   const summary = await updateFromWorldAthletics({
     worldAthletics: createWorldAthleticsSource(),
     wikidata: createWikidataSource(),
     athletes: createSupabaseWorldAthleticsAthleteStore(client),
-  }).execute({ season: currentSeason() });
+  }).execute({ season: currentSeason(), onRead });
   return { lines: summaryLines(summary), read: summary.read };
 }

@@ -45,7 +45,10 @@ export function FilterChips({
   selected,
   hrefOf,
   onSelect,
+  wrap = false,
 }: Common & {
+  /** Goes to the next line instead of scrolling sideways (#1323). */
+  wrap?: boolean;
   /** Links: the URL of each filter. */
   hrefOf?: (id: string) => string;
   /** Buttons, when there is no `hrefOf`: what pressing a chip does. */
@@ -58,9 +61,9 @@ export function FilterChips({
     <Row
       aria-label={label}
       role={hrefOf ? undefined : "group"}
-      className="-mx-1 overflow-x-auto px-1 py-0.5"
+      className={wrap ? undefined : "-mx-1 overflow-x-auto px-1 py-0.5"}
     >
-      <ul className="flex w-max gap-2">
+      <ul className={cn("flex gap-2", wrap ? "flex-wrap" : "w-max")}>
         {chips.map((chip) => {
           const active = chip.id === selected;
           const content = (

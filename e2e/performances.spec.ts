@@ -13,7 +13,7 @@ test("the admin saves one results sheet: prediction points and the Manager head-
   const [alpha, bravo, charlie, delta] = names as [string, string, string, string];
   const ids = names.map((name, n) =>
     sql(`insert into athletes (slug, name, country_code, gender, manager_price)
-         values ('sheet-${n}-${tag}', '${name}', 'FRA', 'F', 10) returning id`),
+         values ('e2e-sheet-${n}-${tag}', '${name}', 'FRA', 'F', 10) returning id`),
   );
   for (const id of ids) {
     sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
@@ -30,7 +30,7 @@ test("the admin saves one results sheet: prediction points and the Manager head-
     values ('${competition}', '${slug}', '100 m', 'F', now() + interval '1 day',
             now() + interval '1 day') returning id`);
   sql(`insert into entries (event_id, athlete_id)
-       select '${event}', id from athletes where slug like 'sheet-_-${tag}'`);
+       select '${event}', id from athletes where slug like 'e2e-sheet-_-${tag}'`);
 
   const admin = newPlayer("sheet-admin");
   await page.goto("/connexion");
@@ -146,6 +146,6 @@ test("the admin saves one results sheet: prediction points and the Manager head-
 
   sql(`delete from manager_leagues where id = '${league}'`);
   sql(`delete from competitions where id = '${competition}'`);
-  sql(`delete from athletes where slug like 'sheet-_-${tag}'`);
+  sql(`delete from athletes where slug like 'e2e-sheet-_-${tag}'`);
   sql(`delete from auth.users where id = '${rivalId}'`);
 });

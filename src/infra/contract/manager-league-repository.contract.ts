@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { ManagerLeagueRepository } from "@/application/manager-leagues";
+import type { RoundRules } from "@/domain/manager-round";
 
 /**
  * Two players, 10 competitions a league can be created with (first one first, far ahead; the first
  * one in Oslo, of level « continental-tour-gold », the others without city nor level), and a
- * way to change the budget of the rules in force (then put it back).
+ * way to change the budget or the rounds of the rules in force (then put it back).
  */
 export type ManagerLeagueWorld = {
   competitionIds: string[];
@@ -13,6 +14,8 @@ export type ManagerLeagueWorld = {
   creatorId: string;
   other: ManagerLeagueRepository;
   setBudget: (budget: number) => Promise<void>;
+  /** Changes the round durations of the rules in force (then put back by `restore`). */
+  setRounds: (rounds: RoundRules) => Promise<void>;
   /** Opens the mercato of a league, whatever its players: nobody joins any more. */
   openMercato: (leagueId: string) => Promise<void>;
   restore: () => Promise<void>;
@@ -337,6 +340,39 @@ export function managerLeagueRepositoryContract(
       expect(
         await w.creator.setMercato(created.id, { startsAt: null, rounds: { mode: "auto" } }),
       ).toBe("mercato_open");
+    });
+
+    it("keeps the rounds of an automatic league until its creator goes custom and back", async () => {
+      const w = await world();
+      const before = { firstHours: 48, longRounds: 1, nextHours: 24 };
+      const after = { firstHours: 12, longRounds: 1, nextHours: 6 };
+      try {
+        await w.setRounds(before);
+        const created = await w.creator.create(
+          "Les Tours Gardés",
+          false,
+          w.competitionIds.slice(0, 6),
+          4,
+        );
+        if (typeof created === "string") throw new Error("the league is created");
+        await w.setRounds(after);
+
+        // Only the start changes: the durations stay (#2627).
+        const startsAt = "2027-01-10T19:00:00.000Z";
+        await w.creator.setMercato(created.id, { startsAt, rounds: { mode: "auto" } });
+        const kept = await w.creator.find(created.id);
+        expect(kept?.mercato.startsAt).toBe(startsAt);
+        expect(kept?.rules.rounds).toEqual(before);
+
+        await w.creator.setMercato(created.id, {
+          startsAt,
+          rounds: { mode: "custom", firstHours: 72, nextHours: 72 },
+        });
+        await w.creator.setMercato(created.id, { startsAt, rounds: { mode: "auto" } });
+        expect((await w.creator.find(created.id))?.rules.rounds).toEqual(after);
+      } finally {
+        await w.restore();
+      }
     });
 
     it("lets a participant leave before the mercato, then come back with the code", async () => {

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # The pre-production e2e passes against a build on the GitHub runner, not the Vercel pre-production
-# (#2032). The Vercel team is on the free Hobby plan: production and pre-production share 4 h of
-# active CPU and 1,000,000 function invocations a month, and a team over its limits is paused
-# (21 Dec 2026: paused until 20 Jan 2027). A pass sends thousands of requests: here they stay on
+# (#2032). Production and pre-production share the Vercel team's monthly credit, and usage past it
+# is billed. A pass sends thousands of requests: here they stay on
 # the runner. The app is built and served on localhost, wired to the pre-production Supabase
 # project (same database, same demo set as the Vercel pre-production), then Playwright runs.
 # Usage: ci/preprod/e2e-local.sh [playwright test arguments…]   Exits with Playwright's status.
@@ -10,7 +9,8 @@
 #   SUPABASE_SERVICE_ROLE_KEY (server side only), PUBLIC_CACHE_FLUSH_SECRET, PREPROD_PROJECT_REF,
 #   SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN; optional SUPABASE_ANON_KEY (else read from the
 #   Supabase Management API, the public anon key only).
-#   PROBE_* (ci/preprod/db-probe.sh), PREPROD_DB_SLOW_FILE (preprod-db-slow).
+#   PROBE_* (ci/preprod/db-probe.sh), PREPROD_DB_SLOW_FILE (preprod-db-slow),
+#   PREPROD_DB_REFUSED_FILE (preprod-db-refused).
 #   E2E_SKIP_BUILD=1 reuses an existing build (tests only); E2E_SERVER_WAIT: seconds (60).
 set -euo pipefail
 
@@ -30,6 +30,15 @@ if [ "${NEXT_PUBLIC_SUPABASE_URL:-}" != "https://$ref.supabase.co" ]; then
 fi
 if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] || [ -z "${PUBLIC_CACHE_FLUSH_SECRET:-}" ]; then
   echo "::error::SUPABASE_SERVICE_ROLE_KEY and PUBLIC_CACHE_FLUSH_SECRET are needed: no test run."
+  exit 1
+fi
+
+# A starved database fails every test (#2084): wait for it first (ci/preprod/db-probe.sh), before
+# the Management API is read for the anon key, so a refused token is named (#2723). Still starved:
+# no build, no test, and a marker file that tells ci/preprod/regression-report.sh to file nothing
+# (no test ran). Refused: the probe leaves its own file, and the report tells the owner.
+if ! "$(dirname "$0")/db-probe.sh"; then
+  [ -f "${PREPROD_DB_REFUSED_FILE:-preprod-db-refused}" ] || : > "${PREPROD_DB_SLOW_FILE:-preprod-db-slow}"
   exit 1
 fi
 
@@ -72,14 +81,6 @@ while IFS= read -r name; do
     exit 1
   fi
 done < <(compgen -e | grep '^NEXT_PUBLIC_' || true)
-
-# A starved database fails every test (#2084): wait for it first (ci/preprod/db-probe.sh). Still
-# starved: no build, no test, and a marker file that tells ci/preprod/regression-report.sh to file
-# nothing (no test ran).
-if ! "$(dirname "$0")/db-probe.sh"; then
-  : > "${PREPROD_DB_SLOW_FILE:-preprod-db-slow}"
-  exit 1
-fi
 
 if [ "${E2E_SKIP_BUILD:-}" != 1 ]; then
   npm run build

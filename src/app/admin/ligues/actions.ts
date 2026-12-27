@@ -1,16 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import {
   deleteReportedLeague,
   dismissLeagueReports,
-  getLeagueMembers,
   removeLeagueMember,
   renameReportedLeague,
-  type AdminLeagueMember,
+  setLeagueAdmin,
+  setOfficialLeague,
 } from "@/application/league-moderation";
+import { closeLeague, reopenLeague } from "@/application/leagues";
+import type { UndoOutcome } from "@/application/list-admin-actions";
 import {
   deleteManagerLeague,
   getManagerLeagueMembers,
@@ -18,15 +21,14 @@ import {
   renameManagerLeague,
   type AdminManagerMember,
 } from "@/application/manager-league-moderation";
-import { dismissMomentReports, hideMomentReaction } from "@/application/moment-reactions";
+import { undoAdminAction } from "@/application/undo-admin-action";
 import {
+  createSupabaseAdminLogRepository,
   createSupabaseLeagueModerationRepository,
+  createSupabaseLeagueRepository,
   createSupabaseManagerLeagueModerationRepository,
-  createSupabaseMomentReactionRepository,
-  createSupabaseRankingRepository,
 } from "@/infra";
 
-import { currentCompetitionDay, loadCompetitions, loadSeasonCutover } from "../../competition";
 import { adminOnly } from "../guard";
 
 export type LeagueListResult = { error?: ErrorCode; count?: number };
@@ -39,12 +41,24 @@ async function moderation() {
 async function run(work: () => Promise<number>): Promise<LeagueListResult> {
   try {
     const count = await work();
-    revalidatePath("/admin/ligues");
+    revalidatePath("/admin/ligues", "layout");
     return { count };
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;
   }
+}
+
+/** An action of a file: `line`, the line of the Historique that « Annuler » undoes. */
+export type FileResult = { error?: ErrorCode; line?: string };
+
+async function onFile(work: () => Promise<{ line: string } | void>): Promise<FileResult> {
+  let line: string | undefined;
+  const { error } = await run(async () => {
+    line = (await work())?.line;
+    return 1;
+  });
+  return { error, line };
 }
 
 export async function renameLeagueAction(
@@ -88,53 +102,59 @@ export async function removeMemberAction(
   });
 }
 
-/** The members of a league with the points of its page (#1311), read when the admin opens its sheet. */
-export async function leagueMembersAction(
+/** Gives a league whose admin is inactive to one of its members (#1326). */
+export async function setLeagueAdminAction(leagueId: string, userId: string): Promise<FileResult> {
+  const repository = await moderation();
+  return onFile(() => setLeagueAdmin({ moderation: repository }).execute({ leagueId, userId }));
+}
+
+/** Makes a public league the official one, or stops it (#1327). `former`: who lost the status. */
+export async function setOfficialLeagueAction(
   leagueId: string,
-): Promise<{ members?: AdminLeagueMember[]; error?: ErrorCode }> {
-  const { client } = await adminOnly();
-  try {
-    const [{ coming, past }, cutover] = await Promise.all([
-      loadCompetitions(),
-      loadSeasonCutover(),
-    ]);
-    return {
-      members: await getLeagueMembers({
-        moderation: createSupabaseLeagueModerationRepository(client),
-        ranking: createSupabaseRankingRepository(client),
-      }).execute({
-        leagueId,
-        competitions: [...coming, ...past],
-        today: currentCompetitionDay(),
-        cutover,
-      }),
-    };
-  } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
-  }
+  official: boolean,
+): Promise<FileResult & { former?: string | null }> {
+  const repository = await moderation();
+  let former: string | null | undefined;
+  const result = await onFile(async () => {
+    const change = await setOfficialLeague({ moderation: repository }).execute({
+      leagueId,
+      official,
+    });
+    former = change?.former;
+    return change ?? undefined;
+  });
+  return { ...result, former };
 }
 
-/** The admin hides a reported reaction or message of a feed: gone for everyone (#672). */
-export async function hideMomentReactionAction(reactionId: string): Promise<LeagueListResult> {
+/** « Annuler », as from the Historique. */
+export async function undoFileAction(
+  line: string,
+): Promise<{ outcome?: UndoOutcome; error?: ErrorCode }> {
   const { client } = await adminOnly();
-  return run(async () => {
-    await hideMomentReaction({
-      reactions: createSupabaseMomentReactionRepository(client),
-    }).execute({ reactionId });
-    return 1;
+  let outcome: UndoOutcome | undefined;
+  const { error } = await onFile(async () => {
+    outcome = await undoAdminAction({ log: createSupabaseAdminLogRepository(client) }).execute({
+      id: line,
+    });
   });
+  return { outcome, error };
 }
 
-/** The reports were unfounded: the reaction stays (#672). */
-export async function dismissMomentReportsAction(reactionId: string): Promise<LeagueListResult> {
+/** Closes the season of a league from its file, or opens the league again; confirmed first. */
+export async function setLeagueClosedAction(
+  leagueId: string,
+  closed: boolean,
+): Promise<FileResult> {
   const { client } = await adminOnly();
-  return run(async () => {
-    await dismissMomentReports({
-      reactions: createSupabaseMomentReactionRepository(client),
-    }).execute({ reactionId });
-    return 1;
-  });
+  const leagues = createSupabaseLeagueRepository(client);
+  return onFile(() => (closed ? closeLeague : reopenLeague)({ leagues }).execute({ leagueId }));
+}
+
+/** Deletes the league of a file, confirmed first, then goes back to the list, which says so. */
+export async function deleteLeagueAction(leagueId: string): Promise<FileResult> {
+  const { error } = await deleteLeaguesAction([leagueId]);
+  if (error) return { error };
+  redirect("/admin/ligues?supprimee=1");
 }
 
 async function manager() {

@@ -13,7 +13,7 @@ test("each player closes their own mercato: the last one to close it starts the 
   const tag = `${Date.now() % 1000000}`;
   const league = `Chacun son mercato ${tag}`;
   const names = [`Clôture Une ${tag}`, `Clôture Deux ${tag}`, `Clôture Trois ${tag}`];
-  const slugs = names.map((_, i) => `cloture-${i + 1}-${tag}`);
+  const slugs = names.map((_, i) => `e2e-cloture-${i + 1}-${tag}`);
   names.forEach((name, i) => {
     sql(`insert into athletes (slug, name, country_code, gender, manager_price)
          values ('${slugs[i]}', '${name}', 'FRA', 'F', 10)`);

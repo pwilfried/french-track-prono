@@ -77,6 +77,7 @@ import { logReadFailure, readOr } from "../read-or";
 import { getCurrentUser, getSessionClient } from "../session";
 import { publicEventReader, publicRankingPages } from "../public-data";
 import { playerRanking } from "../player-ranking";
+import { withPseudoReports } from "../pseudo-reports";
 import { mySeasonElsewhere, playerRankingSeason } from "../season-places";
 import { mySeasonPlacesAction } from "../season-places-action";
 
@@ -90,7 +91,7 @@ import { mySeasonPlacesAction } from "../season-places-action";
  * A visitor sees « Général » alone, with a link to sign in (#573). Alone in a league, the player
  * is asked to invite friends instead of seeing a ranking of one (#710).
  */
-export default async function RankingPage({
+async function RankingPage({
   searchParams,
 }: {
   searchParams: Promise<{
@@ -773,3 +774,5 @@ export default async function RankingPage({
     </main>
   );
 }
+
+export default withPseudoReports(RankingPage);

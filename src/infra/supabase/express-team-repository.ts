@@ -9,6 +9,8 @@ import type {
 } from "@/application/manager-express-team";
 import type { ExpressPerformance } from "@/domain/manager-express-score";
 
+import { throwIfSuspended } from "./suspended-player";
+
 /** The error codes of save_express_team (20261224070000_manager_express_teams.sql). */
 const REFUSALS: Record<string, ExpressTeamRefusal> = {
   "42501": "sign_in",
@@ -174,6 +176,7 @@ export function createSupabaseExpressTeamRepository(
         p_picks: picks.map((p) => ({ event_id: p.eventId, athlete_id: p.athleteId })),
       });
       if (!error) return { spent: data as number };
+      throwIfSuspended(error);
       const refusal = REFUSALS[error.code];
       if (refusal) return refusal;
       throw new UseCaseError("EXPRESS_UNAVAILABLE");

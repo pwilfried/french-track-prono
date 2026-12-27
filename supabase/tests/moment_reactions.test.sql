@@ -118,7 +118,8 @@ select lives_ok($$ select report_moment_reaction((select reaction from ctx)) $$,
 select is((select count(*) from moment_reaction_reports r, ctx c where r.reaction_id = c.reaction),
   1::bigint,
   'a player reports the same item once');
-select throws_ok($$ select admin_hide_moment_reaction((select reaction from ctx)) $$,
+select throws_ok(
+  $$ select admin_decide_report('message', (select reaction from ctx), 'warn', 'Motif') $$,
   '42501', null, 'a player cannot hide a reaction');
 reset role;
 
@@ -126,10 +127,11 @@ reset role;
 select set_config('request.jwt.claims',
   json_build_object('sub', 'f6720000-0000-0000-0000-000000000004', 'role', 'authenticated', 'aal', 'aal2')::text, true);
 set local role authenticated;
-select is((select count(*) from admin_list_moment_reports(), ctx c
-           where reaction_id = c.reaction), 1::bigint,
-  'the admin sees the reported message');
-select lives_ok($$ select admin_hide_moment_reaction((select reaction from ctx)) $$,
+select is(
+  admin_next_report('f6720000-0000-0000-0000-000000000002') -> 'report' ->> 'id',
+  (select reaction::text from ctx), 'the admin sees the reported message');
+select lives_ok(
+  $$ select admin_decide_report('message', (select reaction from ctx), 'warn', 'Motif') $$,
   'the admin hides it');
 reset role;
 select set_config('request.jwt.claims',

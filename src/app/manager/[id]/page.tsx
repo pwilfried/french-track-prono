@@ -17,6 +17,7 @@ import {
   type ManagerLeagueFile,
   type SeasonCompetition,
 } from "@/application/manager-leagues";
+import { getManagerRules } from "@/application/manager-rules";
 import {
   getReplacementPlace,
   listReplaceable,
@@ -43,11 +44,13 @@ import { competitionDay, utcToParis } from "@/domain/competition";
 import type { FeedGroup } from "@/domain/league-moments";
 import { seasonName, seasonOf } from "@/domain/season";
 import {
+  automaticRounds,
   mercatoCalendar,
   mercatoDeadline,
   mercatoStatus,
   playersAwaited,
 } from "@/domain/manager-league";
+import type { RoundRules } from "@/domain/manager-round";
 import {
   createSupabaseEventReader,
   createSupabaseManagerBids,
@@ -55,6 +58,7 @@ import {
   createSupabaseManagerDuelRepository,
   createSupabaseManagerFeedRepository,
   createSupabaseManagerLineups,
+  createSupabaseManagerRuleRepository,
   createSupabaseManagerSeasonRepository,
 } from "@/infra";
 
@@ -66,6 +70,8 @@ import { DeleteManagerLeagueForm } from "../delete-form";
 import { LeaveManagerLeagueForm } from "../leave-form";
 import { ReplacementBlock } from "../replacement-block";
 import { CompetitionsForm, LaunchMercatoForm, MercatoSettingsForm } from "../mercato-form";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../suspension";
 
 const text = messages.manager;
 
@@ -87,7 +93,7 @@ function competitionChoices(league: SeasonCompetition[], available: SeasonCompet
  * saison » with the action of the moment (#606), its competitions and its mercato (set and
  * launched by its creator, #619, #644), what is inside, its frozen rules.
  */
-export default async function ManagerLeaguePage({
+async function ManagerLeaguePage({
   params,
   searchParams,
 }: {
@@ -170,6 +176,7 @@ export default async function ManagerLeaguePage({
           .execute()
           .catch(() => [])
       : [];
+  const frenchTrack = isOwner && !open ? await frenchTrackRounds() : "error";
   const short = !open && !seasonFits(league, new Date().toISOString());
   // The creator of a private league changes its jokers until the mercato opens (#2212); a joker
   // the admin turned on since is offered, never added by itself.
@@ -209,6 +216,7 @@ export default async function ManagerLeaguePage({
         back={{ href: "/manager", label: text.back }}
       />
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
+        <SuspensionBanner />
         {query.reprise !== undefined && (
           <p
             role="status"
@@ -302,21 +310,28 @@ export default async function ManagerLeaguePage({
                   players={mercato.target}
                   members={count}
                 />
-                <MercatoSettingsForm
-                  leagueId={league.id}
-                  competitions={league.competitions}
-                  startsAt={mercato.startsAt ? utcToParis(mercato.startsAt) : ""}
-                  rounds={
-                    mercato.roundMode === "custom"
-                      ? {
-                          mode: "custom",
-                          firstHours: rules.rounds.firstHours,
-                          nextHours: rules.rounds.nextHours,
-                        }
-                      : { mode: "auto" }
-                  }
-                  autoHours={rules.rounds.firstHours}
-                />
+                {frenchTrack === "error" ? (
+                  <ErrorNotice
+                    retryHref={`/manager/${id}`}
+                    message={messages.errors.MANAGER_RULES_UNAVAILABLE}
+                  />
+                ) : (
+                  <MercatoSettingsForm
+                    leagueId={league.id}
+                    competitions={league.competitions}
+                    startsAt={mercato.startsAt ? utcToParis(mercato.startsAt) : ""}
+                    rounds={
+                      mercato.roundMode === "custom"
+                        ? {
+                            mode: "custom",
+                            firstHours: rules.rounds.firstHours,
+                            nextHours: rules.rounds.nextHours,
+                          }
+                        : { mode: "auto" }
+                    }
+                    automatic={automaticRounds(mercato.roundMode, rules.rounds, frenchTrack)}
+                  />
+                )}
                 <LaunchMercatoForm leagueId={league.id} awaited={awaited} short={short} />
               </section>
             )}
@@ -629,6 +644,17 @@ async function seasonHead(
   }
 }
 
+/** The rounds of the rules in force (#2509); their own error does not hide the league. */
+async function frenchTrackRounds(): Promise<RoundRules | "error"> {
+  try {
+    const rules = createSupabaseManagerRuleRepository(await getSessionClient());
+    return (await getManagerRules({ rules }).execute()).rules.rounds;
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    return "error";
+  }
+}
+
 /** The season of the league (#774); its own error does not hide the league. */
 async function leagueSeason(
   ports: Awaited<ReturnType<typeof managerPorts>>,
@@ -648,3 +674,5 @@ async function leagueSeason(
     return "error";
   }
 }
+
+export default withSuspension(ManagerLeaguePage);

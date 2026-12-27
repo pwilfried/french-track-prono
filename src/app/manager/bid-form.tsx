@@ -6,6 +6,7 @@ import { BidSheet } from "@/components/manager/bid-sheet";
 
 import { managerBidAction } from "./bid-actions";
 import { BidOpener } from "./bid-opener";
+import { PlayFieldset } from "@/components/sanctions/suspension";
 
 /**
  * The player's secret bid on one athlete of the catalogue (#422): « Enchérir » or « Modifier »
@@ -33,7 +34,7 @@ export function BidForm({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <>
+    <PlayFieldset>
       <BidOpener name={name} current={current} draft={draft} onOpen={() => setOpen(true)} />
       <BidSheet
         open={open}
@@ -41,6 +42,6 @@ export function BidForm({
         action={managerBidAction}
         {...{ leagueId, athleteId, name, price, current, credits, draft }}
       />
-    </>
+    </PlayFieldset>
   );
 }

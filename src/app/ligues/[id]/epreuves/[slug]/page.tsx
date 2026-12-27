@@ -23,6 +23,8 @@ import { loadScale } from "../../../../scale";
 import { ScoredPredictionList } from "../../../../scored-predictions";
 import { getSessionClient } from "../../../../session";
 import { leaguePorts, loadLeagueEvents } from "../../../data";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../../../suspension";
 
 const text = messages.leagueResult;
 
@@ -71,7 +73,7 @@ async function load(
  * every member's prediction ranked by points in the league, each unfolding the detail of its
  * points, the members without a prediction last.
  */
-export default async function LeagueEventResultPage({
+async function LeagueEventResultPage({
   params,
 }: {
   params: Promise<{ id: string; slug: string }>;
@@ -113,6 +115,7 @@ export default async function LeagueEventResultPage({
       />
       {hasResult && <OfficialPodium results={event.results} />}
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
+        <SuspensionBanner />
         {!hasResult && (
           <p className="rounded-3xl bg-game-card p-4 text-game-ink-soft ring-1 ring-game-edge">
             {text.noResult}
@@ -157,3 +160,5 @@ export default async function LeagueEventResultPage({
     </main>
   );
 }
+
+export default withSuspension(LeagueEventResultPage);

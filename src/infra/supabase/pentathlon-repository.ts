@@ -29,7 +29,7 @@ type MyPentathlonRow = {
 
 /** The codes of the player's functions (supabase/migrations/…_pentathlon_answers.sql, …_ranking.sql). */
 const CODES: Record<string, ErrorCode> = {
-  FT014: "ACCOUNT_BLOCKED",
+  FT014: "ACCOUNT_SUSPENDED",
   FT108: "PENTATHLON_NOT_OPEN",
   FT109: "PENTATHLON_LOCKED",
   FT110: "PENTATHLON_ANSWER_INVALID",

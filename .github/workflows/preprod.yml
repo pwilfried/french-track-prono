@@ -63,6 +63,7 @@ jobs:
       contents: read
       # ci/preprod/demo-changed.sh reads the last green runs of this workflow.
       actions: read
+      issues: write # ci/preprod/advisors.sh
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -126,6 +127,16 @@ jobs:
           if [ "$(ci/preprod/demo-changed.sh)" = load ]; then
             ci/preprod/load-sql.sh supabase/seed.sql supabase/preprod/demo.sql $( [ -f ci/e2e-history-on ] && echo supabase/preprod/history.sql )
           fi
+
+      # #1360: one issue for the security warnings of Supabase that no earlier issue lists. A failure
+      # does not hold back the rest: the warning stays on the run.
+      - name: Report the new security warnings of Supabase
+        continue-on-error: true
+        env:
+          BOT_TOKEN: ${{ github.token }}
+          PAT_TOKEN: ${{ github.token }}
+          AGENTS_OWNER: ${{ vars.AGENTS_OWNER }}
+        run: ci/preprod/advisors.sh
 
   deploy:
     name: Deploy to Vercel pre-production

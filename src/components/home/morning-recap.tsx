@@ -102,7 +102,10 @@ export function MorningRecap({ card, animal }: { card: EveningCard; animal: Anim
           <p className="text-sm font-semibold break-words">
             {text.place(place.rank, place.league, place.rankBefore)}
           </p>
-          <MiniRace rank={place.rank} gap={place.ahead ? place.ahead.gap : null} />
+          {/* The race and the player in front are a league's: none in « Général » (#2319). */}
+          {place.league !== null ? (
+            <MiniRace rank={place.rank} gap={place.ahead ? place.ahead.gap : null} />
+          ) : null}
           {place.ahead ? (
             <p data-testid="morning-recap-ahead" className="mt-1.5 text-sm text-game-ink-soft">
               {text.ahead(place.ahead.pseudo, place.ahead.gap)}

@@ -6,7 +6,12 @@ import {
 import type { AthleteAdminRepository, AthleteQuality } from "./edit-athlete";
 import { safeWikidataLinks, type SafeLink } from "@/domain/wikidata-safe-link";
 import { UseCaseError } from "./errors";
-import { athletePriceSuggestion, participationOf, type PricingInput } from "./list-athletes";
+import {
+  athletePriceSuggestion,
+  listAthletes,
+  participationOf,
+  type PricingInput,
+} from "./list-athletes";
 
 /** The most athletes one "apply the proposed prices" action may touch (#2010). */
 export const MAX_PRICED_ATHLETES = 200;
@@ -96,20 +101,26 @@ export function undoDeducedDisciplines(ports: Ports) {
 }
 
 /**
- * The prices proposed for the athletes without one (#2010), at most MAX_PRICED_ATHLETES of them;
- * those with nothing to price them on (no mark) are counted in `withoutMark` and stay to fix by
- * hand. Nothing is written.
+ * The prices proposed for the athletes without one (#2010), at most MAX_PRICED_ATHLETES of them,
+ * and only those who ran a Diamond League, a championship or a Tour Gold (#2520): the others are
+ * left out before the limit, or they would fill it. Those with nothing to price them on (no mark)
+ * are counted in `withoutMark` and stay to fix by hand. Nothing is written.
  */
 export function proposePrices(ports: Ports) {
   return {
     async execute(
       input: PricingInput,
     ): Promise<{ prices: { athleteId: string; price: number }[]; withoutMark: number }> {
-      const [{ items }, rows, season] = await Promise.all([
-        ports.athletes.searchByQuality("no_price", MAX_PRICED_ATHLETES),
+      const [everyone, eligibleIds, rows, season] = await Promise.all([
+        listAthletes(ports).execute(),
+        ports.athletes.priceEligible(),
         ports.athletes.participation(null),
         ports.athletes.pricingSeason(),
       ]);
+      const eligible = new Set(eligibleIds);
+      const items = everyone
+        .filter((a) => a.managerPrice === null && !a.team && eligible.has(a.athleteId))
+        .slice(0, MAX_PRICED_ATHLETES);
       const prices: { athleteId: string; price: number }[] = [];
       let withoutMark = 0;
       for (const item of items) {

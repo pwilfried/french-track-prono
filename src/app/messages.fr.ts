@@ -7,6 +7,10 @@ import type { ThresholdSense } from "@/domain/manager-bench";
 import { MANAGER_JOKER_EXAMPLE } from "@/domain/manager-jokers";
 import { seasonRounds } from "@/domain/manager-schedule";
 import type { ManagerFamily } from "@/domain/manager-rules";
+import type { PlayerFilter } from "@/domain/player-search";
+import type { ReportDecision, ReportKind } from "@/domain/report-queue";
+import type { PseudoReportReason } from "@/domain/pseudo-report";
+import type { SuspensionLength } from "@/domain/player-suspension";
 
 /** « 1er », « 2e »… */
 const ordinal = (rank: number) => (rank === 1 ? "1er" : `${rank}e`);
@@ -34,6 +38,15 @@ const leaguesCount = (n: number) => `${bigNumber(n)} ${n <= 1 ? "ligue" : "ligue
 const signedDecimal = (n: number) =>
   `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}`;
 const credits = (n: number) => `${n} ${n <= 1 ? "crédit" : "crédits"}`;
+/**
+ * « 24 h », or « 1er tour 48 h, puis 24 h » when the next rounds last another time (#2509). A
+ * league created before may hold several first rounds (`long`): « 2 premiers tours 48 h… » (#2627).
+ */
+const roundDurations = (first: number, next: number, long = 1) =>
+  first === next
+    ? `${first} h`
+    : `${long === 1 ? "1er tour" : `${long} premiers tours`} ${first} h, puis ${next} h`;
+
 /** The format of a Manager season (#2100): « Aller simple » or « Aller-retour », and what it means. */
 const FORMAT_NAME = { 1: "Aller simple", 2: "Aller-retour" } as Record<1 | 2, string>;
 const seasonPhrase = (legs: 1 | 2, duelDays: number, bonusDays: number) =>
@@ -172,6 +185,23 @@ const BONUS_TAGS = {
 /** How a substitute came in for a place (#1036): « T » tactical, « R » a starter without a mark. */
 const SUBSTITUTION_MARK = { tactical: "T", forfeit: "R", bench: "R" } as const;
 type SubstitutionKind = keyof typeof SUBSTITUTION_MARK;
+/** « 1er janvier », « 29 décembre »: a moment as a day in Paris; `weekday` adds « mardi ». */
+const parisDayMonth = (at: Date, weekday = false) =>
+  at
+    .toLocaleDateString("fr-FR", {
+      ...(weekday ? { weekday: "long" } : {}),
+      day: "numeric",
+      month: "long",
+      timeZone: "Europe/Paris",
+    })
+    .replace(/(\d+) /, (_, day: string) => `${day === "1" ? "1er" : day}\u00a0`);
+/** « 18 h 40 », « 18 h »: the hour in Paris. */
+const parisHour = (at: Date) => {
+  const [hour, minute] = at
+    .toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })
+    .split(":");
+  return `${Number(hour)}\u00a0h${minute === "00" ? "" : `\u00a0${minute}`}`;
+};
 /** The contact address published on the site: written here only. */
 const CONTACT_EMAIL = "frenchtrackprono@gmail.com";
 /** Competition levels with a name of their own (#647). */
@@ -384,6 +414,56 @@ export const messages = {
         },
       ].filter((fact) => fact !== false);
     },
+  },
+  /** The yellow and red cards of a player (#2387, boards/2380). */
+  sanctions: {
+    reasonLabel: "Motif donné par l'équipe",
+    contact: "Écrire à l'équipe",
+    contactHref: `mailto:${CONTACT_EMAIL}`,
+    yellowTitle: "Carton jaune",
+    yellowIntro: "L'équipe te donne un avertissement.",
+    yellowText:
+      "Rien ne change pour tes pronos, tes points et tes ligues. La prochaine fois, ton compte peut être suspendu.",
+    understood: "J'ai compris",
+    /** The team replaced the pseudo (#2388): « En attendant, tu t'appelles Joueur_4821. » */
+    meanwhile: "En attendant, tu t'appelles",
+    choosePseudo: "Choisir un autre pseudo",
+    closing: "En cours…",
+    unfair: "Ce n'est pas juste ? Écris-nous",
+    suspendedFor: (days: number) => `Suspendu ${days}\u00a0${days <= 1 ? "jour" : "jours"}`,
+    suspendedForGood: "Compte suspendu",
+    /** « Jusqu'au mardi 29 décembre à 18 h 40 », Paris time. */
+    until: (end: Date) => `Jusqu'au ${parisDayMonth(end, true)} à\u00a0${parisHour(end)}`,
+    noEnd: "Sans date de fin",
+    day: (day: number, days: number) => `Jour ${day} sur ${days}`,
+    backIn: (daysLeft: number) =>
+      daysLeft <= 1 ? "Retour dans moins de 24\u00a0h" : `Retour dans ${daysLeft}\u00a0jours`,
+    effects: {
+      forDays: {
+        stops:
+          "Pas de nouveau prono, de joker, d'enchère ni de réaction, et pas de nouvelle ligue.",
+        stays: [
+          "Tes points et ta place restent. Les podiums déjà posés comptent.",
+          "Tu peux suivre les finales et tes ligues.",
+        ],
+      },
+      forGood: {
+        stops: "Tu ne peux plus jouer et tu sors des classements en cours.",
+        stays: ["Tes points restent dans les saisons terminées."],
+      },
+    },
+    mistake: "Tu penses que c'est une erreur ? Écris-nous, quelqu'un de l'équipe relit ton cas.",
+    deleteAccount: "Supprimer mon compte",
+    /** The banner of a final, a league or a mercato; `end` null: for good. */
+    short: (end: Date | null) =>
+      end ? `Suspendu jusqu'au ${parisDayMonth(end)}` : "Compte suspendu",
+    why: "Voir pourquoi",
+    predictionClosed: "Pronos fermés pour toi",
+    watchOnly: "Tu peux regarder l'épreuve, pas poser de podium.",
+    podiumKept: "Ton podium reste posé. Tu ne peux pas le changer pendant ta suspension.",
+    backTitle: "Te revoilà en piste",
+    backText: "Ta suspension est terminée. Tu peux de nouveau tout jouer.",
+    closeBack: "Fermer ce message",
   },
   clubNotices: {
     validated: (club: string) =>
@@ -1148,6 +1228,23 @@ export const messages = {
     noClub: "Club non renseigné",
     rank: "Rang",
     rankOf: (rank: number, total: number) => `${ordinal(rank)} sur ${playersCount(total)}`,
+    /** Reporting a pseudo from the card (#2388, boards/2380). */
+    report: {
+      open: "Signaler ce pseudo",
+      already: "Tu as déjà signalé ce pseudo.",
+      question: "Qu'est-ce qui ne va pas ?",
+      reasons: {
+        offensive: "Insultant ou choquant",
+        impersonation: "Se fait passer pour quelqu'un",
+        advertising: "Publicité",
+      } satisfies Record<PseudoReportReason, string>,
+      anonymous: "Ton nom n'est jamais montré à ce joueur.",
+      send: "Envoyer le signalement",
+      sending: "Envoi en cours…",
+      sentTitle: "Signalement envoyé",
+      sent: "Merci, c'est envoyé.",
+      sentText: "L'équipe regarde ce pseudo et décide.",
+    },
   },
   points: {
     line: (points: number) => gain(points),
@@ -1379,7 +1476,8 @@ export const messages = {
     startsAtHint:
       "Le mercato s'ouvre à cette heure si et seulement si tous les joueurs sont là. Laisse vide pour le lancer toi-même.",
     roundsLabel: "Durée des tours",
-    roundsAuto: (hours: number) => `Automatique, règles French Track (${hours} h)`,
+    roundsAuto: (first: number, next: number, long = 1) =>
+      `Automatique, règles French Track (${roundDurations(first, next, long)})`,
     roundsCustom: "Personnalisé",
     firstRoundLabel: "1er tour",
     nextRoundsLabel: "Tours suivants",
@@ -2758,8 +2856,12 @@ export const messages = {
     welcomeTextNoEvent: (rank: number) => `Tu es ${ordinal(rank)} avec 0 pt pour l'instant.`,
     welcomePredict: "Faire mon prono",
     officialBadge: "Officielle",
-    officialPitch: "Mesure-toi à toute la communauté FrenchTrack. Ouverte à tous, toute la saison.",
-    officialJoin: (name: string) => `Rejoindre la ${name}`,
+    /** Beside it, on the card at the top of « Découvrir » (#1327). */
+    pinnedBadge: "Épinglée",
+    officialPitch:
+      "Animée par l'équipe du podcast. Ouverte à tous, même en cours de saison : tes points comptent dès ton arrivée.",
+    officialMembers: (n: number) => (n <= 1 ? "membre" : "membres"),
+    officialJoin: (name: string) => `Rejoindre la ligue officielle : ${name}`,
     report: "Signaler",
     reportLabel: (name: string) => `Signaler la ligue ${name} à l'admin`,
     reporting: "…",
@@ -3085,6 +3187,9 @@ export const messages = {
     removedDone: (pseudo: string) => `${pseudo} a été retiré. Une place s'est libérée.`,
     memberGone: { left: "a quitté la ligue", removed: "retiré de la ligue" },
     ownerStays: "Tu es le créateur : confie d'abord la ligue à un membre pour pouvoir la quitter.",
+    /** To the player who created the official league, in place of the buttons (#2673). */
+    officialStays:
+      "C'est la ligue officielle : l'équipe de l'app la gère. Tant qu'elle a ce statut, tu ne peux ni retirer un joueur, ni la confier, ni la quitter. Si tu supprimes ton compte, elle passe au membre le plus ancien.",
     /** The creator changes the invite code (#1202). */
     newCode: "Changer le code",
     newCodeNote: "Un nouveau code remplace l'ancien, qui ne marche plus.",
@@ -3544,6 +3649,7 @@ export const messages = {
     historyTarget: { all: "Tous les joueurs", league: "Une ligue", competition: "Une compétition" },
     received: (n: number) => (n > 1 ? `${n} reçues` : `${n} reçue`),
     failed: (n: number) => (n > 1 ? `${n} ratées` : `${n} ratée`),
+    opened: (n: number) => (n > 1 ? `${n} ouvertes` : `${n} ouverte`),
   },
   adminCommunity: {
     tabsLabel: "Annonces, sondages et notifications",
@@ -4331,7 +4437,7 @@ export const messages = {
       set_start_list: "Liste de départ",
       set_results: "Résultat saisi",
       run_scoring: "Points calculés",
-      set_tolerance: "Tolérance ou marge Chrono modifiée",
+      set_tolerance: "Réglages d'une discipline modifiés",
       edit_athlete: "Athlète modifié",
       edit_competition: "Compétition modifiée",
       publish_competition: "Compétition publiée",
@@ -4340,6 +4446,7 @@ export const messages = {
       moderate_league: "Ligue modérée",
       moderate_player: "Joueur modéré",
       create_discipline: "Discipline créée",
+      delete_discipline: "Discipline supprimée",
       moderate_club: "Club modifié",
       set_manager_rules: "Règles Manager modifiées",
       set_performances: "Feuille de résultats saisie",
@@ -4365,6 +4472,7 @@ export const messages = {
       remove_admin: "Admin retiré",
       search_email: "Recherche par e-mail",
       export_personal_data: "Export des données (RGPD)",
+      sign_out_player: "Joueur déconnecté partout",
     } satisfies Record<AdminActionKind, string>,
     /** The detail of a line without values before and after; null: nothing more to say. */
     size: (kind: AdminActionKind, n: number): string | null => {
@@ -4394,6 +4502,7 @@ export const messages = {
         case "dismiss_podium_flag":
           return "podium à vérifier";
         case "create_discipline":
+        case "delete_discipline":
           return "discipline";
         case "rank_pentathlon":
           return "cinq réponses validées";
@@ -4425,12 +4534,27 @@ export const messages = {
     /** The name of a value that changed (its path when there is none). */
     field: {
       budget: "budget",
+      discipline: "discipline",
       teamSize: "taille d'équipe",
       competitions: "compétitions",
       excluded: "comptes exclus",
       program_events: "épreuves créées depuis le PDF",
       announced_on: "date de l'annonce",
       next_on: "prochaine annonce",
+      suspension: "suspension",
+      warnings: "avertissements",
+      pseudo: "pseudo",
+      league: "ligue",
+      league_admin: "admin de la ligue",
+      official_league: "ligue officielle",
+      reports: "signalements",
+      hidden: "message du fil",
+    } as Record<string, string>,
+    /** How long the suspension of a player lasts (#2380), by its code in the log. */
+    suspension: {
+      "7_days": "7 jours",
+      "30_days": "30 jours",
+      for_good: "sans fin",
     } as Record<string, string>,
     /** Who a publication of the real selection brought in or took out (#2343). */
     selected: (names: string[], more: number) =>
@@ -4440,13 +4564,23 @@ export const messages = {
     /** A right answer of the pentathlon (#2340), by the number of its question. */
     pentathlonAnswer: (n: string) => `question ${n}`,
     /** A rule of a discipline (#1320). */
-    disciplineRule: (discipline: string, rule: string) =>
-      `${discipline}, ${rule === "chrono_margin" ? "marge Chrono" : "tolérance"}`,
+    disciplineRule: (discipline: string, rule: string) => {
+      const names: Record<string, string> = {
+        tolerance: "tolérance",
+        chrono_margin: "marge Chrono",
+        mark_min: "borne basse",
+        mark_max: "borne haute",
+      };
+      return `${discipline}, ${names[rule] ?? rule}`;
+    },
     change: (field: string, before: string, after: string) => `${field} de ${before} à ${after}`,
     changed: (field: string) => `${field} modifié`,
     more: (n: number) => `+${n}`,
     yes: "actif",
     no: "retiré",
+    /** A reaction or a message of a feed (#1925). */
+    hidden: "masqué",
+    shown: "visible",
     none: "rien",
     /** The ready reasons, by code: an exclusion from a ranking (#1316), a joker stopped (#2378); others are shown as written. */
     reasons: {
@@ -4897,7 +5031,6 @@ export const messages = {
     usedOn: (event: string) => `sur ${event}`,
     /** The jokers of a league being created, read only. */
     createTitle: "Les jokers de la ligue",
-    createEmpty: "Aucun joker dans cette ligue.",
     /** #2043: each card's effect in one sentence, readable at 320 px. */
     effect: (v: JokerValues) => ({
       double: `Points de l'épreuve ${times(v.double)}.`,
@@ -4912,7 +5045,12 @@ export const messages = {
     }),
     /** #2043: the creator picks 5 cards; two ready-made sets. */
     choose: {
-      text: "Choisis 5 cartes. Chaque joueur reçoit les mêmes, à jouer une fois chacune.",
+      text: (size: number) =>
+        size > 1
+          ? `Choisis ${size} cartes. Chaque joueur reçoit les mêmes, à jouer une fois chacune.`
+          : "Choisis 1 carte. Chaque joueur reçoit la même, à jouer une fois.",
+      /** #2549: the admin turned every joker off. */
+      none: "Aucun joker n'est proposé en ce moment : la ligue se joue sans carte.",
       publicText:
         "Une ligue publique se joue toujours avec ces jokers, pour que ce soit simple entre inconnus.",
       sets: "Sélections toutes prêtes",
@@ -4921,7 +5059,7 @@ export const messages = {
       hand: "Les cartes choisies",
       open: "Voir et changer les cartes",
       close: "Replier les cartes",
-      count: (n: number) => `${n} carte${n > 1 ? "s" : ""} sur 5`,
+      count: (n: number, size: number) => `${n} carte${n > 1 ? "s" : ""} sur ${size}`,
       full: "Tes 5 places sont prises : retire d'abord une carte.",
       excess: (n: number) => `Garde 5 cartes : retires-en ${n}`,
       missing: (n: number) => `Choisis encore ${n} carte${n > 1 ? "s" : ""}`,
@@ -5567,11 +5705,21 @@ export const messages = {
     keep: (name: string) => `Retenir ${name}`,
     price: (name: string) => `Prix de ${name} (crédits)`,
     seasonBest: (mark: string) => `SB ${mark}`,
+    suggest: "Proposer les prix",
+    suggestHint:
+      "D'après les cotes de l'épreuve, sinon la SB puis la PB. Tu peux modifier chaque prix.",
+    suggested: (n: number) => `${n} prix ${n <= 1 ? "proposé" : "proposés"}.`,
+    typedKept: (n: number) => `${n} prix déjà ${n <= 1 ? "saisi, gardé" : "saisis, gardés"}.`,
+    replaceTyped: (n: number) => (n <= 1 ? "Le remplacer aussi" : "Les remplacer aussi"),
+    withoutMark: (n: number) => `${athletesCount(n)} sans marque : prix à saisir.`,
+    noMark: "Sans marque : prix à saisir",
     noEntrant: "Aucun engagé dans cette épreuve : importe d'abord sa liste de départ.",
     check: "Vérification",
     counts: (within: number, over: number, budget: number) =>
       `${teamsCount(within)} ${within <= 1 ? "tient" : "tiennent"} dans ${budget} crédits, ${over} ${over <= 1 ? "est trop chère" : "sont trop chères"}.`,
     ready: "Le choix est ouvert, tu peux publier.",
+    missingPrices: (n: number, { min, max }: { min: number; max: number }) =>
+      `${n} prix ${n <= 1 ? "manque" : "manquent"} : des crédits entiers, de ${min} à ${max}.`,
     lock: (time: string) =>
       `Verrou à ${time}, au départ de la première épreuve. Après la publication, les règles et les prix ne changent plus.`,
     save: "Enregistrer",
@@ -5676,9 +5824,9 @@ export const messages = {
     newLeaguesOnly:
       "Seules les nouvelles ligues prennent ces règles. Une ligue déjà créée garde les siennes jusqu'à la fin.",
     mercato: "Mercato",
-    firstHours: "Durée des premiers tours (heures)",
-    longRounds: "Nombre de premiers tours",
-    nextHours: "Durée des tours suivants (heures)",
+    firstHours: "1er tour",
+    nextHours: "Tours suivants",
+    hours: (n: number) => `${n} h`,
     points: "Points",
     tablesDivisor: "Diviseur des points des tables",
     bonusBlock: "Bonus",
@@ -5742,8 +5890,8 @@ export const messages = {
     blockSummary: {
       team: (budget: number, minTeam: number) => `${budget} crédits, ${minTeam} athlètes au moins`,
       lineup: (starters: number, bench: number) => `${starters} titulaires, ${bench} remplaçants`,
-      mercato: (first: number, long: number, next: number) =>
-        `${long} tours de ${first} h, puis ${next} h`,
+      mercato: (first: number, next: number) =>
+        first === next ? `Tours de ${first} h` : roundDurations(first, next),
       points: (divisor: number) => `Tables divisées par ${divisor}`,
       bonus: "Podium et records",
       pricing: "Courbe et coefficients du prix proposé",
@@ -5795,16 +5943,24 @@ export const messages = {
     seasons:
       "Participation : les trois saisons passées, la dernière compte 3, la précédente 2, la plus ancienne 1. La saison en cours ne compte pas.",
     views: "Athlètes affichés",
+    /** The button of the lists, with the one shown. */
+    filters: (list: string, n: number) => `Filtres : ${list} (${n})`,
+    /** One list in the sheet, with how many athletes it holds. */
+    filterChoice: (list: string, n: number) => `${list} (${n})`,
     all: "Toutes",
     changing: "Qui changent",
     frozen: "Achetées, figées",
     missing: "Sans marque",
+    ineligible: "Sans grande course",
+    ineligibleHint:
+      "Ces athlètes n'ont couru ni Ligue de diamant, ni grand championnat, ni Tour Gold : aucun prix ne leur est suggéré. Ils entrent dans la liste dès leur première course de ce niveau. Tu peux leur donner un prix à la main sur leur fiche.",
     current: "actuelle",
     suggested: "suggérée",
     none: "aucune",
     gap: (n: number) => (n > 0 ? `+${n}` : `−${-n}`),
     keptNote: "dans une ligue en cours, cote gardée",
     missingNote: "aucune marque : fiche à compléter",
+    ineligibleNote: "ni Ligue de diamant, ni championnat, ni Tour Gold",
     level: "Niveau",
     levelValue: (points: number) => `${points.toLocaleString("fr-FR")} pts`,
     participation: "Participation",
@@ -5852,7 +6008,7 @@ export const messages = {
   },
   disciplines: {
     title: "Disciplines",
-    subtitle: "Tolérance du prono de performance et marge du joker Chrono, par discipline.",
+    subtitle: "Tolérance du prono, marge du joker Chrono et marques plausibles, par discipline.",
     family: {
       sprint: "Sprint",
       hurdles: "Haies",
@@ -5881,7 +6037,8 @@ export const messages = {
     saved: "✓ Enregistré",
     /** The tolerance and the « Chrono » margin of a discipline (#1320). */
     rules: {
-      line: (tolerance: string, margin: string) => `Tolérance ${tolerance}, Chrono ${margin}`,
+      line: (tolerance: string, margin: string, min: string, max: string) =>
+        `Tolérance ${tolerance}, Chrono ${margin}, ${min} à ${max}`,
       tolerance: "Tolérance du prono",
       toleranceHint: "Écart maximal pour qu'une perf pronostiquée soit juste.",
       margin: "Marge du joker Chrono",
@@ -5890,15 +6047,57 @@ export const messages = {
         `Même tolérance et même marge pour toute la famille ${family} (${n} disciplines)`,
       from: (next: string | null) =>
         next
-          ? `Compte à partir de ${next}. Les compétitions déjà commencées gardent leurs valeurs.`
-          : "Compte à partir de la prochaine compétition. Celles déjà commencées gardent leurs valeurs.",
+          ? `Tolérance et marge comptent à partir de ${next}. Les compétitions déjà commencées gardent leurs valeurs.`
+          : "Tolérance et marge comptent à partir de la prochaine compétition. Celles déjà commencées gardent leurs valeurs.",
       saving: "Enregistrement en cours…",
       saved: (what: string, next: string | null) =>
         `Enregistré pour ${what}. Compte à partir de ${next ?? "la prochaine compétition"}.`,
+      /** The bounds alone, or with the tolerance and the margin (#2379). */
+      savedBounds: (what: string) => `Enregistré pour ${what}. Les bornes comptent tout de suite.`,
+      savedBoth: (what: string, next: string | null) =>
+        `Enregistré pour ${what}. Les bornes comptent tout de suite, la tolérance et la marge à partir de ${next ?? "la prochaine compétition"}.`,
       family: (family: string) => `toute la famille ${family}`,
       undo: "Annuler",
       undoing: "Annulation en cours…",
       undone: "Annulé : les valeurs d'avant sont revenues.",
+    },
+    /** The plausible marks of a discipline (#2379). */
+    bounds: {
+      title: "Marques plausibles",
+      hint: "Une marque hors des bornes est refusée dans un prono et signalée dans un résultat. Compte tout de suite, sans toucher aux marques déjà enregistrées.",
+      min: "Borne basse",
+      max: "Borne haute",
+      to: "à",
+      suggested: (count: number, min: string, max: string) =>
+        `Proposé d'après les ${count.toLocaleString("fr-FR")} marques en base : ${min} à ${max}.`,
+      take: "Prendre",
+    },
+    /** The results of the month out of the bounds. */
+    watch: {
+      title: "À regarder",
+      line: (name: string, n: number) =>
+        `${name} : ${n} ${n <= 1 ? "marque" : "marques"} hors des bornes ce mois-ci`,
+      advice: { below: "la borne basse est trop haute", above: "la borne haute est trop basse" },
+      ifTrue: (n: number, advice: string[]) =>
+        `${n <= 1 ? "Si elle est vraie" : "Si elles sont vraies"}, ${advice.join(" et ")}.`,
+      others: (n: number) =>
+        n === 1
+          ? "Une autre discipline est à regarder, signalée dans la liste."
+          : `${n} autres disciplines sont à regarder, signalées dans la liste.`,
+    },
+    /** Whether a discipline can go (#2379). */
+    use: {
+      events: (family: string, n: number) =>
+        `${family}, utilisée par ${n} ${n <= 1 ? "épreuve" : "épreuves"} : pas de suppression.`,
+      elsewhere: (family: string) =>
+        `${family}, sans épreuve mais utilisée ailleurs (athlètes, joueurs ou anecdotes) : pas de suppression.`,
+      never: (family: string) => `${family}, jamais utilisée.`,
+      remove: "Supprimer la discipline",
+      ask: (name: string) => `Supprimer ${name} ? C'est définitif.`,
+      confirm: "Oui, supprimer",
+      removing: "Suppression en cours…",
+      keep: "Garder",
+      removed: (name: string) => `${name} est supprimée.`,
     },
     /** The sheet of a discipline for a beginner (#1352). */
     sheet: {
@@ -6211,7 +6410,7 @@ export const messages = {
       apply: (n: number) =>
         n === 1 ? "Appliquer le prix proposé" : `Appliquer les ${n} prix proposés`,
       pending: "Application en cours…",
-      hint: "Calculés sur leurs records. Un athlète sans marque reste à fixer à la main.",
+      hint: "Calculés sur leurs records. Un athlète sans marque reste à fixer à la main, comme celui qui n'a couru ni Ligue de diamant, ni grand championnat, ni Tour Gold.",
       withoutMark: (n: number) =>
         n === 1
           ? "1 athlète sans marque reste à fixer."
@@ -6779,8 +6978,8 @@ export const messages = {
       todo: "Tableau de bord et soirées à saisir",
       competitions: "Épreuves, engagés et cotes",
       athletes: "Fiches, meetings et disciplines",
-      players: "Comptes, modération et clubs",
-      leagues: "Ligues et signalements",
+      players: "Comptes, signalements et clubs",
+      leagues: "Ligues Pronos et Manager",
       manager: "Les ligues Manager",
       messages: "Annonces, sondages, push et anecdotes",
       ideas: "Les suggestions des joueurs",
@@ -7432,9 +7631,12 @@ export const messages = {
     /** The total on the bib: « +23 », « 0 ». */
     total: (n: number) => (n > 0 ? `+${n}` : `${n}`),
     unit: "PTS",
-    /** « 3e de Les Pointes du Mardi, deux places de mieux qu'avant la soirée ». */
-    place: (rank: number, league: string, rankBefore: number | null) => {
-      const where = `${ordinal(rank)} de ${league}`;
+    /**
+     * « 3e de Les Pointes du Mardi, deux places de mieux qu'avant la soirée »; without a league,
+     * « 57e au Général » (#2319).
+     */
+    place: (rank: number, league: string | null, rankBefore: number | null) => {
+      const where = `${ordinal(rank)} ${league === null ? "au Général" : `de ${league}`}`;
       if (rankBefore === null) return where;
       const moved = rankBefore - rank;
       const places = (n: number) =>
@@ -7466,9 +7668,9 @@ export const messages = {
     /** The pill: « +23 pts ». */
     points: (n: number) => `+${n} ${n <= 1 ? "pt" : "pts"}`,
     zero: "0 pt",
-    /** « 2e de Bureau Athlé, une place gagnée ». */
-    place: (rank: number, league: string, rankBefore: number | null) => {
-      const where = `${ordinal(rank)} de ${league}`;
+    /** « 2e de Bureau Athlé, une place gagnée »; without a league, « 57e au Général » (#2319). */
+    place: (rank: number, league: string | null, rankBefore: number | null) => {
+      const where = `${ordinal(rank)} ${league === null ? "au Général" : `de ${league}`}`;
       if (rankBefore === null) return where;
       const moved = rankBefore - rank;
       const places = (n: number) => (n === 1 ? "une place" : `${n} places`);
@@ -7862,7 +8064,14 @@ export const messages = {
   globalError: {
     title: "Oups, la page est tombée",
     body: "Une erreur nous empêche de l'afficher. On est prévenus ; réessaie dans un instant.",
-    retry: "Réessayer",
+    reload: "Réessayer",
+    reloading: "Chargement en cours…",
+  },
+  newVersion: {
+    title: "Une nouvelle version est en ligne",
+    body: "Ta dernière action n'a pas été enregistrée. Recharge la page, puis refais-la.",
+    reload: "Recharger la page",
+    reloading: "Chargement en cours…",
   },
   notifications: {
     title: "Notifications",
@@ -8157,6 +8366,11 @@ export const messages = {
      * version here when CURRENT_VERSIONS changes (src/domain/consent.ts).
      */
     changes: {
+      "2026-12-26": [
+        "Suspension : l'équipe peut t'avertir, ou suspendre ton compte 7 jours, 30 jours ou sans date de fin.",
+        "Pendant une suspension, tu ne peux plus jouer ni rejoindre de ligue. Tu vois toujours le motif.",
+        "Notifications de l'équipe : on compte combien sont ouvertes, sans garder qui les a ouvertes.",
+      ],
       "2026-12-06": [
         "Nouvelles conditions d'utilisation : les règles du jeu, des fils et du chambrage, noir sur blanc.",
         "Ton accord est gardé avec sa date, visible dans Réglages › Compte › Mes consentements.",
@@ -8349,9 +8563,12 @@ export const messages = {
       if (value < 60) return keepUnits(`${value.toFixed(2).replace(".", ",")} s`);
       const hours = Math.floor(value / 3600);
       const minutes = Math.floor(value / 60) % 60;
-      const seconds = Math.round(value % 60);
+      // The hundredths only when a bound has some (#2379): « 1:02,50 ».
+      const hundredths = Math.round((value % 60) * 100);
+      const whole = String(Math.floor(hundredths / 100)).padStart(2, "0");
+      const rest = hundredths % 100 > 0 ? `,${String(hundredths % 100).padStart(2, "0")}` : "";
       const mm = hours > 0 ? String(minutes).padStart(2, "0") : String(minutes);
-      return `${hours > 0 ? `${hours}:` : ""}${mm}:${String(seconds).padStart(2, "0")}`;
+      return `${hours > 0 ? `${hours}:` : ""}${mm}:${whole}${rest}`;
     },
     tolerance: (value: number, unit: "time" | "distance" | "points") =>
       `±${unit === "points" ? Math.round(value) : value.toFixed(2).replace(".", ",")} ${{ time: "s", distance: "m", points: "pts" }[unit]}`,
@@ -8670,60 +8887,42 @@ export const messages = {
     lockedFoot: "Épreuve verrouillée : plus de changement.",
   },
   adminLeagues: {
-    feedReports: {
-      title: "Signalements du fil",
-      hint: "Réactions et messages signalés par les joueurs. Masquer les retire pour tous.",
-      empty: "Aucun signalement dans les fils.",
-      item: (pseudo: string, what: string) => `${what} de ${pseudo}`,
-      context: (league: string, moment: string, reports: number) =>
-        `${league}, ${moment}, ${reports} ${reports <= 1 ? "signalement" : "signalements"}`,
-      hide: "Masquer",
-      hideLabel: (what: string, pseudo: string) => `Masquer ${what} de ${pseudo}`,
-      dismiss: "Classer",
-      dismissLabel: (what: string, pseudo: string) =>
-        `Classer le signalement de ${what} de ${pseudo}`,
-      pending: "En cours…",
-      hidden: "Masqué pour tous.",
-      dismissed: "Signalement classé.",
-    },
     title: "Ligues",
-    subtitle: "Toutes les ligues ; chaque action est notée dans l'historique.",
-    summary: (total: number, publicCount: number, reported: number) =>
-      `${total} ${total <= 1 ? "ligue" : "ligues"}, ${publicCount} ${publicCount <= 1 ? "publique" : "publiques"}, ${reported} ${reported <= 1 ? "signalée" : "signalées"}`,
+    subtitle: "Toutes les ligues ; chaque action est notée dans l'Historique.",
+    summary: (total: number, publicCount: number) =>
+      `${total} ${total <= 1 ? "ligue" : "ligues"} de pronos, ${publicCount} ${publicCount <= 1 ? "publique" : "publiques"}`,
     listLabel: "Ligues",
     searchLabel: "Chercher une ligue",
-    searchPlaceholder: "Nom de la ligue ou créateur",
+    searchPlaceholder: "Nom de la ligue ou son admin",
     filter: {
       all: "Toutes",
+      idle: "Admin inactif",
       reported: "Signalées",
-      public: "Publiques",
-      private: "Privées",
-      empty: "Vides",
     },
+    /** Under the title: what « Admin inactif » means (#1326). */
+    idleHelp:
+      "« Admin inactif » : l'admin de la ligue garde son compte mais ne vient plus depuis 30 jours. Ouvre la ligue pour lui donner un nouvel admin.",
+    noLeague: "Aucune ligue avec ce filtre.",
     column: {
       name: "Ligue",
       kind: "Type",
-      owner: "Créateur",
+      owner: "Admin",
       members: "Membres",
-      reports: "Signalements",
+      status: "À voir",
       created: "Créée le",
     },
     public: "Publique",
     private: "Privée",
     noOwner: "Compte supprimé",
     members: (n: number, capacity: number) => `${n} / ${capacity} membres`,
-    reports: (n: number) => `${n} ${n <= 1 ? "signalement" : "signalements"}`,
-    noReport: "—",
-    created: (date: string, owner: string) => `Créée par ${owner} le ${date}`,
-    competitions: "Compétitions",
-    noCompetition: "Aucune compétition pour l'instant.",
-    moderationTitle: (n: number) => `${n} ${n <= 1 ? "signalement" : "signalements"} à traiter`,
-    renameLabel: "Nouveau nom",
-    rename: "Renommer",
-    renamed: "Ligue renommée.",
-    dismiss: "Ignorer",
-    dismissed: "Signalements effacés.",
-    remove: "Supprimer…",
+    /** « Privée, 11 membres », on the card of a phone. */
+    card: (isPublic: boolean, n: number) =>
+      `${isPublic ? "Publique" : "Privée"}, ${n} ${n <= 1 ? "membre" : "membres"}`,
+    idle: "Admin inactif",
+    reported: "Signalée",
+    official: "Officielle",
+    /** The official league has no limit. */
+    officialMembers: (n: number) => `${n} ${n <= 1 ? "membre" : "membres"}`,
     removeMany: "Supprimer",
     removeTitle: (count: number, name?: string) =>
       name
@@ -8736,18 +8935,84 @@ export const messages = {
     dismissMany: "Ignorer les signalements",
     dismissedCount: (n: number) =>
       n <= 1 ? "Signalements effacés." : `Signalements effacés sur ${n} ligues.`,
-    membersTitle: "Classement et membres",
-    membersLoading: "Chargement des membres…",
-    owner: "Créateur",
-    points: pts,
-    rank: (n: number) => ordinal(n),
-    /** Instead of the points of a member out of the ranking (#1316). */
-    excluded: "Exclu du classement",
-    removeMember: (pseudo: string) => `Retirer ${pseudo}`,
-    removeMemberTitle: (pseudo: string) => `Retirer ${pseudo} de la ligue ?`,
-    removeMemberBody: "Il pourra la rejoindre à nouveau s'il a le code ou si elle est publique.",
-    removeMemberSubmit: "Retirer",
-    memberRemoved: "Membre retiré.",
+    /** The file of a league (#1326, mock-up boards/1323). */
+    file: {
+      back: "Ligues",
+      kicker: (isPublic: boolean, created: string, closed: boolean) =>
+        `Ligue de pronos ${isPublic ? "publique" : "privée"}, créée le ${created}${closed ? ", clôturée" : ""}`,
+      stats: {
+        members: (n: number) => (n <= 1 ? "membre" : "membres"),
+        active: (n: number) => (n <= 1 ? "actif en 30 jours" : "actifs en 30 jours"),
+        jokers: (n: number) => (n <= 1 ? "joker" : "jokers"),
+      },
+      competitions: "Compétitions",
+      noCompetition: "Aucune compétition pour l'instant.",
+      membersTitle: "Membres, par points",
+      more: (n: number) => `Voir ${n} de plus`,
+      points: pts,
+      rank: ordinal,
+      /** Instead of the points of a member out of the ranking (#1316). */
+      excluded: "Exclu du classement",
+      admin: "admin de la ligue",
+      suspended: "suspendu",
+      /** « actif hier », « actif il y a 3 j ». */
+      active: (since: string) => `actif ${since.toLowerCase()}`,
+      inactive: (days: number) => `inactif depuis ${days} j`,
+      removeMember: (pseudo: string) => `Retirer ${pseudo}`,
+      removeMemberTitle: (pseudo: string) => `Retirer ${pseudo} de la ligue ?`,
+      removeMemberBody:
+        "Ses points et sa place restent dans la ligue. Retour possible avec le code, ou si la ligue est publique.",
+      removeMemberSubmit: "Retirer",
+      memberRemoved: "Membre retiré.",
+      actions: "Actions",
+      pending: "En cours…",
+      rename: "Renommer",
+      renameLabel: "Nouveau nom",
+      renameSubmit: "Enregistrer le nom",
+      renamed: "Ligue renommée.",
+      close: "Clôturer la saison",
+      closeTitle: (name: string) => `Clôturer « ${name} » ?`,
+      closeBody:
+        "Le classement est figé, plus aucun prono ni joker dans la ligue. Tu peux la rouvrir ensuite.",
+      closeSubmit: "Clôturer",
+      closed: "Saison clôturée.",
+      reopen: "Rouvrir la ligue",
+      reopenTitle: (name: string) => `Rouvrir « ${name} » ?`,
+      reopenBody:
+        "Les membres jouent à nouveau dans la ligue. Les trophées donnés à la clôture sont repris, puis redonnés à la prochaine.",
+      reopenSubmit: "Rouvrir",
+      reopened: "Ligue rouverte.",
+      remove: "Supprimer",
+      /** The admin of the league does not come any more: the machine proposes, one tap does it. */
+      handover: {
+        title: (days: number) => `Admin inactif depuis ${days} ${days <= 1 ? "jour" : "jours"}`,
+        body: (pseudo: string, since: string) =>
+          `${pseudo} ne vient plus depuis le ${since}. Dans la ligue, personne ne peut clôturer la saison ni changer le code d'invitation.`,
+        proposed: "Proposé : le membre le plus actif",
+        name: (pseudo: string, activity: string) => `Désigner ${pseudo} (${activity})`,
+        naming: "Désignation en cours…",
+        predictions: (n: number) => `${n} ${n <= 1 ? "prono" : "pronos"} en 30\u00a0jours`,
+        other: "Choisir un autre membre",
+        others: "Autres membres actifs",
+        note: (pseudo: string) =>
+          `Une notification prévient les deux, s'ils les ont activées. ${pseudo} reste membre de la ligue.`,
+        none: "Personne à proposer : aucun autre membre n'est venu depuis 30 jours, ou il est suspendu. Tu peux clôturer la saison ou supprimer la ligue ci-dessous.",
+        done: (pseudo: string) => `${pseudo} est admin de la ligue.`,
+        undone: "Désignation annulée.",
+      },
+      /** The switch of a public league (#1327): one official league at a time. */
+      official: {
+        title: "Ligue officielle",
+        help: "Épinglée en tête de Découvrir avec un badge, sans limite de membres, ouverte même entamée (les points comptent dès l'arrivée). Une seule à la fois.",
+        asPlayer: "Voir comme un joueur dans Découvrir",
+        on: (former: string | null) =>
+          former
+            ? `C'est la ligue officielle. « ${former} » perd ce statut et garde ses membres.`
+            : "C'est la ligue officielle.",
+        off: "Ce n'est plus la ligue officielle. Ses membres restent.",
+        undone: "Changement annulé.",
+      },
+    },
     /** The two games, in the URL (#1213). */
     tabsLabel: "Jeu",
     tabs: { predictions: "Pronos", manager: "Manager" },
@@ -8940,24 +9205,141 @@ export const messages = {
     backToMe: "Revenir à mon compte",
     goingBack: "Retour en cours…",
   },
+  /** The queue of the reports (#1925, mock-up boards/1323, « Signalements »). */
+  adminReports: {
+    title: "Signalements",
+    back: "Joueurs",
+    /** From the file of a player: only what waits on them. */
+    backToFile: "Fiche du joueur",
+    /** « 0 sur 3 ». */
+    progress: (done: number, total: number) => `${done} sur ${total}`,
+    progressLabel: "Signalements traités",
+    kind: {
+      league: (by: number) => `Nom de ligue signalé par ${playersCount(by)}`,
+      emoji: (by: number) => `Réaction signalée par ${playersCount(by)}`,
+      message: (by: number) => `Message signalé par ${playersCount(by)}`,
+      pseudo: (by: number) => `Pseudo signalé par ${playersCount(by)}`,
+    } satisfies Record<ReportKind, (by: number) => string>,
+    /** `at`: « hier à 22:14 ». */
+    inLeagues: (at: string) => `Liste des ligues publiques, ${at}`,
+    inFeed: (league: string, moment: string, at: string) =>
+      `Fil de la ligue « ${league} », sous « ${moment} », ${at}`,
+    forReason: (reason: string, at: string) => `${reason}, ${at}`,
+    file: "Sa fiche",
+    fileOf: (pseudo: string) => `Sa fiche : ${pseudo}`,
+    history: {
+      admin: "Admin : jamais sanctionné.",
+      clean: (joined: string) => `Jamais sanctionné. Inscrit le ${joined}.`,
+      /** « 1 avertissement, 1 suspension, dernière sanction le 3 déc. 2026. » */
+      sanctioned: (warnings: number, suspensions: number, last: string) =>
+        [
+          warnings > 0 && `${warnings} ${warnings === 1 ? "avertissement" : "avertissements"}`,
+          suspensions > 0 && `${suspensions} ${suspensions === 1 ? "suspension" : "suspensions"}`,
+          `dernière sanction le ${last}.`,
+        ]
+          .filter(Boolean)
+          .join(", "),
+      suspended: "Suspendu en ce moment.",
+      provisional: "Pseudo donné par l'équipe.",
+    },
+    proposed: "Proposé, d'après son historique",
+    /** A pseudo is replaced or left, whatever the history. */
+    proposedPseudo: "Proposé",
+    decide: {
+      league: {
+        warn: "Renommer et avertir",
+        suspend: "Renommer et suspendre 7 jours",
+        content: "Renommer la ligue",
+      },
+      emoji: {
+        warn: "Masquer et avertir",
+        suspend: "Masquer et suspendre 7 jours",
+        content: "Masquer la réaction",
+      },
+      message: {
+        warn: "Masquer et avertir",
+        suspend: "Masquer et suspendre 7 jours",
+        content: "Masquer le message",
+      },
+      pseudo: { warn: "Renommer et avertir", suspend: "", content: "" },
+    } satisfies Record<ReportKind, Record<Exclude<ReportDecision, "dismiss">, string>>,
+    dismiss: "Rien à reprocher",
+    pending: "En cours…",
+    /** The ready reason of a sanction: the player reads it, the Historique keeps it. */
+    reason: {
+      league: "Nom de ligue déplacé",
+      emoji: "Réaction déplacée dans un fil",
+      message: "Message déplacé dans un fil",
+    },
+    pseudoReason: {
+      offensive: "Pseudo insultant ou choquant",
+      impersonation: "Pseudo qui se fait passer pour quelqu'un",
+      advertising: "Pseudo publicitaire",
+    } satisfies Record<PseudoReportReason, string>,
+    recorded: (reason: string) =>
+      `Motif enregistré : « ${reason} ». Le joueur le voit avec la sanction.`,
+    /** What was done, with « Annuler ». */
+    done: (
+      kind: ReportKind,
+      decision: ReportDecision,
+      pseudo: string,
+      renamed: string | null,
+    ): string => {
+      if (decision === "dismiss") return "Signalement classé.";
+      const change =
+        kind === "league"
+          ? `Ligue renommée en «\u00a0${renamed}\u00a0»`
+          : kind === "pseudo"
+            ? `Pseudo changé en ${renamed}`
+            : kind === "emoji"
+              ? "Réaction masquée"
+              : "Message masqué";
+      if (decision === "content") return `${change}.`;
+      return `${change}, ${pseudo} ${decision === "warn" ? "averti" : "suspendu 7 jours"}.`;
+    },
+    undone: "Action annulée : le signalement attend de nouveau.",
+    emptyTitle: "Plus rien à traiter",
+    empty: "Le prochain signalement s'affichera dans le menu et sur le tableau de bord.",
+    toPlayers: "Voir les joueurs",
+    toFile: "Retour à sa fiche",
+  },
   adminPlayers: {
     title: "Joueurs",
     subtitle:
-      "Bloqué, un joueur ne pronostique plus, ne rejoint plus de ligue et sort des classements. Chaque action est notée dans l'historique.",
-    summary: (total: number, active: number, blocked: number) =>
-      `${total} inscrits, ${active} actifs cette semaine, ${blocked} ${blocked <= 1 ? "bloqué" : "bloqués"}`,
+      "Ouvre la fiche d'un joueur pour l'aider ou le modérer. Chaque action est notée dans l'Historique.",
+    summary: (total: number, active: number) =>
+      `${total} ${total <= 1 ? "inscrit" : "inscrits"}, ${active} ${active <= 1 ? "actif" : "actifs"} cette semaine`,
+    toHandle: "Signalements à traiter",
+    toHandleHelp: "Ligues, réactions et pseudos signalés par les joueurs.",
     listLabel: "Joueurs",
     searchLabel: "Chercher un joueur",
-    searchPlaceholder: "Pseudo",
+    searchPlaceholder: "Pseudo, ou e-mail complet",
+    /** Under the field as soon as an « @ » is typed (#1323). */
+    emailNote:
+      "Recherche par e-mail exact : seule une adresse complète trouve un compte. L'adresse ne s'affiche jamais, et la recherche est notée dans l'Historique.",
+    search: "Chercher cet e-mail",
+    searching: "Recherche en cours…",
     filter: {
       all: "Tous",
-      fresh: "Nouveaux",
+      reported: "Signalés",
+      blocked: "Suspendus",
+      fresh: "Nouveaux (7 jours)",
       idle: "Inactifs 30 j",
-      noPrediction: "Sans prono",
-      blocked: "Bloqués",
-    },
-    club: "Club",
-    clubAll: "Club : tous",
+      no_prediction: "Sans prono",
+    } satisfies Record<PlayerFilter, string>,
+    filters: "Filtres",
+    filtersActive: (filter: string) => `Filtres : ${filter}`,
+    /** What the list shows, above it. */
+    shown: (filter: string, query: string) =>
+      query ? `${filter}, pseudo avec « ${query} »` : `${filter}, du plus récent au plus ancien`,
+    foundByEmail: "Compte trouvé par e-mail exact",
+    noEmail:
+      "Aucun compte avec cette adresse exacte. Une adresse incomplète ne trouve rien, exprès.",
+    noPseudo: (query: string) => `Aucun pseudo ne contient « ${query} » avec ce filtre.`,
+    noPlayer: "Aucun joueur avec ce filtre.",
+    range: (shown: number, total: number) => `${shown} sur ${total}`,
+    more: (n: number) => `Voir ${n} de plus`,
+    loadingMore: "Chargement en cours…",
     column: {
       player: "Joueur",
       club: "Club",
@@ -8969,48 +9351,155 @@ export const messages = {
     },
     points: pts,
     predictions: (n: number) => `${n} ${n <= 1 ? "prono" : "pronos"}`,
-    blocked: "Bloqué",
+    suspended: "Suspendu",
+    reported: "Signalé",
     admin: "Admin",
     noClub: "Sans club",
     since: (date: string) => `Inscrit le ${date}`,
-    stat: { rank: "général", predictions: "pronos", leagues: "ligues" },
-    notRanked: "—",
-    leaguesTitle: "Ses ligues",
-    leagueRank: (name: string, rank: number, size: number) =>
-      `${name}, ${ordinal(rank)} sur ${size}`,
-    noLeague: "Aucune ligue.",
-    leaguesLoading: "Chargement des ligues…",
-    reportsTitle: "Signalements",
-    reports: (n: number) =>
-      n === 0
-        ? "Aucun"
-        : `${n} ${n <= 1 ? "signalement reçu" : "signalements reçus"} par ses ligues publiques`,
-    block: "Bloquer",
-    unblock: "Débloquer",
-    blockedCount: (n: number) => (n <= 1 ? "Joueur bloqué." : `${n} joueurs bloqués.`),
-    unblockedCount: (n: number) => (n <= 1 ? "Joueur débloqué." : `${n} joueurs débloqués.`),
-    remove: "Supprimer…",
-    removeMany: "Supprimer",
-    removeTitle: (count: number, pseudo?: string) =>
-      pseudo
-        ? `Supprimer le compte de ${pseudo} ?`
-        : `Supprimer ${count <= 1 ? "ce compte" : `ces ${count} comptes`} ?`,
-    removeBody: "Pronos, points et ligues créées partent avec le compte. C'est définitif.",
-    removeSubmit: "Supprimer",
-    removedCount: (n: number) => (n <= 1 ? "Compte supprimé." : `${n} comptes supprimés.`),
-    adminNote: "Un admin ne se bloque, ne se renomme ni ne se supprime.",
-    renameTitle: "Pseudo",
-    renameLabel: "Nouveau pseudo",
-    renameHint: "Mêmes règles qu'à l'inscription. Le joueur en est prévenu dans l'appli.",
-    rename: "Renommer…",
-    renameConfirmTitle: (from: string, to: string) => `Renommer ${from} en ${to} ?`,
-    renameConfirmBody:
-      "Le nouveau pseudo s'affiche partout, classements compris. Le joueur voit un message à sa prochaine visite.",
-    renameSubmit: "Renommer",
-    renamed: "Pseudo changé.",
+    /** A stolen account (#2381). The access token already issued lives an hour at most. */
+    stolenTitle: "Compte volé ?",
+    stolenHelp:
+      "Déconnecte-le de tous ses appareils et coupe ses notifications. Il se reconnecte avec un nouveau lien envoyé à son adresse.",
+    signOutConfirmTitle: (pseudo: string) => `Déconnecter ${pseudo} partout ?`,
+    signOutConfirmBody:
+      "L'appli se ferme tout de suite sur tous ses appareils. Un pirate qui a copié sa connexion peut encore lire et jouer à sa place hors de l'appli pendant une heure au plus, sans pouvoir changer l'adresse ni supprimer le compte. Ça ne s'annule pas.",
+    signOutSubmit: "Déconnecter partout",
+    signedOut: "Joueur déconnecté de tous ses appareils.",
+    /** On the list, once the account of the file is deleted. */
+    deleted: "Compte supprimé. Le motif est dans l'Historique.",
     today: "Aujourd'hui",
     yesterday: "Hier",
     daysAgo: (n: number) => `Il y a ${n} j`,
+    /** The file of a player (#1324, mock-up boards/1323). */
+    file: {
+      back: "Joueurs",
+      /** From « Exclure d'un classement », opened from the file. */
+      backTo: "Fiche du joueur",
+      /** « Inscrit le 2 nov. 2026, AC Rivemont, actif hier ». */
+      kicker: (joined: string, club: string | null, active: string) =>
+        `Inscrit le ${joined}, ${club ?? "sans club"}, actif ${active.toLowerCase()}`,
+      points: ptsUnit,
+      rank: ordinal,
+      noRank: "Pas classé",
+      rankLabel: "général",
+      predictions: (n: number) => (n <= 1 ? "prono" : "pronos"),
+      suspendedUntil: (day: string) => `Suspendu jusqu'au ${day}`,
+      suspendedForGood: "Suspendu sans date de fin",
+      tabs: "Parties de la fiche",
+      tab: { activite: "Activité", support: "Support", moderation: "Modération" },
+      reportsBadge: (n: number) => `${n} ${n <= 1 ? "signalement" : "signalements"}`,
+      more: (n: number) => `Voir ${n} de plus`,
+      leagues: "Ses ligues",
+      noLeague: "Dans aucune ligue de pronos.",
+      place: (rank: number, size: number) => `${ordinal(rank)} sur ${size}`,
+      owner: "admin de la ligue",
+      manager: "Ses équipes Manager",
+      noManager: "Dans aucune ligue Manager.",
+      players: playersCount,
+      athletes: athletesCount,
+      latest: "Derniers pronos",
+      noPrediction: "Aucun prono pour le moment.",
+      gain: (n: number) => (n > 0 ? `+${n}` : `${n}`),
+      waiting: "en attente",
+      trophies: "Ses trophées",
+      noTrophy: "Aucun trophée pour le moment.",
+      season: (season: string) => `Saison ${season}`,
+      support: {
+        lastSignIn: "Dernière connexion",
+        never: "jamais connecté",
+        /** « hier à 21:40 ». */
+        at: (day: string, time: string) => `${day} à ${time}`,
+        signIn: "Connexion",
+        byEmail: (confirmed: boolean) =>
+          `code par e-mail, adresse ${confirmed ? "confirmée" : "pas encore confirmée"}`,
+        notifications: "Notifications",
+        notificationsOff: "activées sur aucun appareil",
+        on: (families: string[]) => `activées (${families.join(", ")})`,
+        off: (families: string[]) => `coupées (${families.join(", ")})`,
+        account: "Compte",
+        real: "réel",
+        demo: "de démonstration",
+      },
+      moderation: {
+        title: "Signalements et sanctions",
+        none: "Aucun signalement en attente, aucune sanction.",
+        handle: "Traiter les signalements",
+        /** « Ligue « Team » signalée par 2 joueurs ». */
+        league: (name: string, by: number) => `Ligue « ${name} » signalée par ${playersCount(by)}`,
+        reaction: (what: string, by: number) => `${what} signalé par ${playersCount(by)}`,
+        pseudo: (by: number) => `Pseudo signalé par ${playersCount(by)}`,
+        pseudoReason: (reason: PseudoReportReason, day: string) =>
+          `${messages.playerCard.report.reasons[reason]}, ${day}`,
+        inLeague: (league: string, day: string) => `Fil de ${league}, ${day}`,
+        warning: "Averti",
+        suspension: (days: number | null) =>
+          days === null ? "Suspendu sans date de fin" : `Suspendu ${days} jours`,
+        state: { running: "en cours", lifted: "levée", over: "terminée" },
+        detail: (day: string, state: string | null, reason: string) =>
+          `${day}${state ? `, ${state}` : ""}, motif : ${reason}`,
+        actions: "Actions",
+        rename: "Renommer et avertir",
+        suspend: "Suspendre",
+        lift: "Lever la suspension",
+        exclude: "Exclure d'un classement",
+        remove: "Supprimer le compte",
+        pending: "En cours…",
+        /** The banner in place of a confirmation, with « Annuler ». */
+        suspended: {
+          "7_days": "Suspendu 7 jours.",
+          "30_days": "Suspendu 30 jours.",
+          for_good: "Suspendu sans date de fin.",
+        } satisfies Record<SuspensionLength, string>,
+        lifted: "Suspension levée.",
+        undo: "Annuler",
+        undone: "Action annulée.",
+        renamed: "Pseudo changé, joueur averti.",
+        adminNote: "Un admin ne se suspend, ne se renomme, ne se déconnecte ni ne se supprime.",
+      },
+    },
+    /** The sheet of a suspension, of a pseudo replaced or of a deletion: its reason in one tap or typed (#1324). */
+    sanction: {
+      suspendTitle: (pseudo: string) => `Suspendre ${pseudo}`,
+      renameTitle: (pseudo: string) => `Renommer ${pseudo}`,
+      renameBody:
+        "Son pseudo devient « Joueur_ » suivi de chiffres, partout. Il en choisit ensuite un autre, jamais le même.",
+      removeTitle: (pseudo: string) => `Supprimer le compte de ${pseudo}`,
+      removeBody:
+        "Pronos, points et ligues créées partent avec le compte. C'est définitif, sans « Annuler ».",
+      length: "Durée",
+      lengths: {
+        "7_days": "7 jours",
+        "30_days": "30 jours",
+        for_good: "Définitif",
+      } satisfies Record<SuspensionLength, string>,
+      reasons: "Motifs tout prêts",
+      readyReasons: [
+        "Propos insultants",
+        "Triche ou multi-compte",
+        "Pseudo inapproprié",
+        "Spam",
+      ] as const,
+      reason: "Motif",
+      suspendHint: "Le joueur le voit, l'Historique le garde. Pas de donnée personnelle.",
+      removeHint: "L'Historique le garde. Pas de donnée personnelle.",
+      previewTitle: "Ce qu'il verra en se connectant",
+      preview: (until: string | null, reason: string) =>
+        until
+          ? `Ton compte est suspendu jusqu'au ${until}. Motif : ${reason}. Tu ne peux plus jouer ni rejoindre de ligue ; tes points et ta place restent.`
+          : `Ton compte est suspendu sans date de fin. Motif : ${reason}. Tu ne peux plus jouer et tu sors des classements en cours ; tes points restent dans les saisons terminées.`,
+      renamePreview: (reason: string) =>
+        `L'équipe te donne un avertissement. Motif : ${reason}. En attendant de choisir un autre pseudo, tu t'appelles Joueur_ suivi de chiffres.`,
+      noReason: "Choisis ou écris un motif.",
+      cancel: "Annuler",
+      suspend: {
+        "7_days": "Suspendre 7\u00a0jours",
+        "30_days": "Suspendre 30\u00a0jours",
+        for_good: "Suspendre",
+      } satisfies Record<SuspensionLength, string>,
+      rename: "Renommer et avertir",
+      remove: "Supprimer",
+      pending: "En cours…",
+    },
   },
   errors: {
     EVENTS_UNAVAILABLE: "Impossible de charger les épreuves pour le moment.",
@@ -9120,11 +9609,21 @@ export const messages = {
     CAPTCHA_FAILED: "La vérification anti-robot n'a pas abouti. Coche-la à nouveau puis réessaie.",
     CAPTCHA_UNAVAILABLE:
       "La vérification anti-robot ne s'affiche pas. Réessaie ; si ça bloque encore, recharge la page.",
-    ACCOUNT_BLOCKED:
-      "Ton compte est bloqué par l'équipe : tu ne peux plus pronostiquer ni rejoindre de ligue. Écris-nous pour en savoir plus.",
+    ACCOUNT_SUSPENDED:
+      "Ton compte est suspendu : tu ne peux pas faire ça pour le moment. Le motif et la durée sont sur l'accueil.",
     PLAYER_UNKNOWN: "Ce joueur n'existe plus (ou c'est un admin).",
+    EMAIL_SEARCH_LIMIT:
+      "Tu as fait 10 recherches par e-mail en une minute. Attends un peu, puis réessaie.",
+    REPORT_ALREADY_HANDLED:
+      "Ce signalement est déjà traité, ou ce qui était signalé n'existe plus.",
+    REPORTS_UNAVAILABLE:
+      "Impossible de joindre les signalements pour le moment. Réessaie dans un instant.",
+    PLAYER_ALREADY_SUSPENDED:
+      "Ce joueur est déjà suspendu. Pour changer la durée, lève d'abord la suspension.",
+    PLAYER_NOT_SUSPENDED: "La suspension est déjà terminée ou levée.",
+    SANCTION_REASON_INVALID: "Donne un motif de 200 caractères au plus.",
     PLAYERS_UNAVAILABLE:
-      "La liste des joueurs est indisponible pour le moment. Réessaie dans un instant.",
+      "Impossible de joindre les données des joueurs pour le moment. Réessaie dans un instant.",
     EMAIL_UNCHANGED: "C'est déjà ton adresse de connexion.",
     EMAIL_TAKEN: "Cette adresse est déjà utilisée par un autre compte.",
     AGE_NOT_CONFIRMED: "Tu dois avoir 15 ans ou plus pour jouer.",
@@ -9142,7 +9641,7 @@ export const messages = {
     ADMIN_CONFIRM_REQUIRED: "Coche la case pour confirmer que tu donnes l'accès au back-office.",
     ADMIN_PLAYER_UNKNOWN: "Aucun joueur n'a ce pseudo : il doit d'abord créer son compte.",
     ADMIN_ALREADY: "Ce joueur est déjà admin.",
-    ADMIN_PLAYER_BLOCKED: "Ce joueur est bloqué : débloque-le d'abord dans Joueurs.",
+    ADMIN_PLAYER_SUSPENDED: "Ce joueur est suspendu : lève d'abord sa suspension sur sa fiche.",
     ADMIN_UNKNOWN: "Cet admin n'est plus dans l'équipe.",
     OWNER_NOT_REMOVABLE: "Le propriétaire ne peut pas être retiré.",
     SUGGESTION_INVALID: "Ton message doit faire entre 10 et 1 000 caractères.",
@@ -9154,6 +9653,9 @@ export const messages = {
     PSEUDO_TAKEN: "Ce pseudo est déjà pris, essaie-en un autre.",
     PSEUDO_BANNED:
       "Ce pseudo n'est pas possible (insulte, nom officiel ou lien). Choisis-en un autre.",
+    PSEUDO_REPLACED: "L'équipe a remplacé ce pseudo : choisis-en un autre.",
+    PSEUDO_ALREADY_REPLACED: "Ce pseudo est déjà celui que l'équipe a donné au joueur.",
+    PSEUDO_UNKNOWN: "Ce joueur vient de changer de pseudo. Recharge la page.",
     BIB_NUMBER_INVALID: "Ton numéro de dossard : de 0 à 999, sans zéro devant.",
     BIB_COLOR_INVALID: "Choisis une des six couleurs de dossard.",
     PROFILE_EXISTS: "Tu as déjà un profil.",
@@ -9177,7 +9679,7 @@ export const messages = {
     LEAGUE_FAMILY_INVALID: "Cette famille d'épreuves n'existe pas.",
     LEAGUE_ALL_EVENTS: "Cette ligue compte déjà toutes les épreuves.",
     LEAGUE_JOKERS_INVALID:
-      "Une ligue se joue avec 5 jokers différents, parmi ceux proposés. Vérifie ta sélection.",
+      "Une ligue se joue avec 5 jokers différents parmi ceux proposés, ou tous s'il y en a moins. Vérifie ta sélection.",
     LEAGUE_JOKERS_FROZEN:
       "Une épreuve de la ligue est déjà verrouillée : ses jokers ne changent plus.",
     LEAGUE_CODE_UNKNOWN: "Ce code ne correspond à aucune ligue. Vérifie-le auprès de ton ami.",
@@ -9190,6 +9692,8 @@ export const messages = {
     LEAGUE_NOT_FOUND: "Cette ligue n'existe pas ou tu n'en fais pas partie.",
     LEAGUE_OWNER_MUST_HAND_OVER:
       "Tu as créé cette ligue : confie-la d'abord à un autre membre avant de la quitter.",
+    LEAGUE_OFFICIAL:
+      "C'est la ligue officielle : son créateur ne peut pas la quitter tant qu'elle a ce statut.",
     NOT_LEAGUE_OWNER: "Seul le créateur de la ligue peut faire ça.",
     LEAGUE_IN_PROGRESS:
       "Une épreuve de la ligue est en cours : tu pourras agir une fois les résultats saisis.",
@@ -9209,6 +9713,11 @@ export const messages = {
     CLUB_UNDO_CHANGED: "Trop tard pour annuler : le club a changé depuis. Défais-le à la main.",
     MERCATO_RERUN_FAILED:
       "La clôture du tour a échoué : rien n'a changé dans la ligue. Transmets le code ci-dessous.",
+    LEAGUE_ADMIN_ACTIVE: "Rien à faire : l'admin de cette ligue est actif.",
+    LEAGUE_HEIR_REFUSED:
+      "Ce membre est suspendu ou ne vient plus depuis 30 jours. Choisis-en un autre.",
+    LEAGUE_OFFICIAL_REFUSED:
+      "Seule une ligue publique et non clôturée peut devenir la ligue officielle.",
     LEAGUE_OWNER_STAYS:
       "Le créateur ne se retire pas : il passe la main, ou supprime la ligue entière.",
     RANKING_UNAVAILABLE:
@@ -9225,6 +9734,8 @@ export const messages = {
     MOMENT_REACTION_REFUSED: "Seuls les membres de la ligue réagissent à ses moments.",
     REACTION_UNKNOWN: "Cette réaction n’est plus là.",
     REACTION_UNAVAILABLE: "Ta réaction n’a pas pu être envoyée. Réessaie.",
+    REPORT_REASON_INVALID: "Choisis un des trois motifs.",
+    REPORT_UNAVAILABLE: "Le signalement n'est pas parti. Réessaie dans un instant.",
     REPORT_LIMIT:
       "Tu as déjà envoyé 20 signalements en 24 heures : l’équipe les examine. Réessaie demain.",
     REVEAL_UNAVAILABLE:
@@ -9293,6 +9804,9 @@ export const messages = {
     ATHLETE_NOT_FOUND: "Cet athlète n'existe pas.",
     TOLERANCE_INVALID:
       "Tolérance invalide : de 0,01 à 300 s, 5 m ou 500 points selon l'unité, au centième près.",
+    MARK_RANGE_INVALID:
+      "Bornes invalides : deux marques au-dessus de zéro, au centième, la basse sous la haute.",
+    DISCIPLINE_IN_USE: "Cette discipline est utilisée : elle ne peut pas être supprimée.",
     CHRONO_MARGIN_INVALID:
       "Marge Chrono invalide : de 0,01 à 300 s, 5 m ou 500 points selon l'unité, au centième près.",
     ODDS_INVALID:
@@ -9616,7 +10130,7 @@ export const messages = {
         {
           heading: "Suspension",
           body: [
-            "Si ces règles ne sont pas respectées, l'équipe peut bloquer un compte : il ne peut alors plus pronostiquer ni rejoindre de ligue. Dans les cas graves ou répétés, le compte peut être supprimé.",
+            "Si ces règles ne sont pas respectées, l'équipe peut t'avertir, suspendre ton compte 7 ou 30 jours, ou le suspendre sans date de fin. Pendant une suspension, tu ne peux plus jouer ni rejoindre de ligue. Tu vois toujours le motif. Dans les cas graves ou répétés, le compte peut être supprimé.",
             `Tu peux nous écrire à ${CONTACT_EMAIL} pour en savoir plus ou contester.`,
           ],
         },
@@ -9653,6 +10167,7 @@ export const messages = {
             "La date à laquelle tu as confirmé avoir 15 ans ou plus.",
             "La version des conditions d'utilisation et de cette politique que tu as acceptée, et quand : c'est la preuve de ton accord. Tu la vois dans Réglages › Compte › Mes consentements ; elle est effacée avec ton compte.",
             "Si tu actives les notifications : l'adresse d'envoi que ton navigateur nous donne pour cet appareil, supprimée dès que tu les désactives. Les notifications passent par le service de ton navigateur (Google, Apple ou Mozilla), qui les transmet chiffrées sans pouvoir les lire.",
+            "Quand tu ouvres une notification envoyée par l'équipe, on ajoute 1 au total des ouvertures de cet envoi. On ne garde pas qui l'a ouverte.",
           ],
         },
         {

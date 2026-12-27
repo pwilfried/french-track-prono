@@ -1,4 +1,5 @@
 import type { DisciplineRules } from "./discipline-rules";
+import type { MarkRange } from "./mark-range";
 
 /** How a discipline measures a performance. */
 export type MarkUnit = "time" | "distance" | "points";
@@ -36,6 +37,8 @@ export type Discipline = DisciplineRules & {
   unit: MarkUnit;
   /** Races: a lower time wins. Jumps, throws, combined events: a higher value wins. */
   lowerIsBetter: boolean;
+  /** The plausible marks (#2379): they bound what is typed and change no point. */
+  markRange: MarkRange;
 };
 
 /**

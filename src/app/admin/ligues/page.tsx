@@ -4,20 +4,20 @@ import {
   listAdminManagerLeagues,
   type AdminManagerLeague,
 } from "@/application/manager-league-moderation";
-import { listMomentReports, type MomentReport } from "@/application/moment-reactions";
+import { getNextReport, type ReportQueue } from "@/application/report-queue";
 import { ErrorNotice } from "@/components/error-notice";
 import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 import { TIME_ZONE } from "@/domain/competition";
 import {
   createSupabaseLeagueModerationRepository,
   createSupabaseManagerLeagueModerationRepository,
-  createSupabaseMomentReactionRepository,
+  createSupabaseReportQueueRepository,
 } from "@/infra";
 
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
-import { FeedReports } from "./feed-reports";
+import { ReportsCard } from "../signalements/reports-card";
 import { LeaguesAdmin, type LeagueRow } from "./leagues-admin";
 import { ManagerLeaguesAdmin, type ManagerLeagueRow } from "./manager-leagues-admin";
 
@@ -59,17 +59,18 @@ const stateLabel = (league: AdminManagerLeague) => {
 };
 
 /**
- * Back-office « Ligues » (#321, #383): two tabs in the URL (#1213). Pronos: every league, the
- * reported ones first; above them, the reported reactions and messages of the feeds (#672).
+ * Back-office « Ligues » (#321, #383): two tabs in the URL (#1213). Pronos: every league, those
+ * whose admin is inactive a chip away (#1326); above them, the queue of the reports (#1925).
  * Manager: every Manager league with where its mercato or season stands.
  */
 export default async function AdminLeaguesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ jeu?: string }>;
+  searchParams: Promise<{ jeu?: string; supprimee?: string }>;
 }) {
   const { client } = await adminOnly();
-  const tab = (await searchParams).jeu === "manager" ? "manager" : "predictions";
+  const search = await searchParams;
+  const tab = search.jeu === "manager" ? "manager" : "predictions";
   const tabs = [
     { id: "predictions", label: text.tabs.predictions, href: "/admin/ligues" },
     { id: "manager", label: text.tabs.manager, href: "/admin/ligues?jeu=manager" },
@@ -92,7 +93,17 @@ export default async function AdminLeaguesPage({
         {tab === "manager" ? (
           <ManagerPanel client={client} />
         ) : (
-          <PredictionsPanel client={client} />
+          <>
+            {search.supprimee === "1" && (
+              <p
+                role="status"
+                className="rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
+              >
+                {text.removedCount(1)}
+              </p>
+            )}
+            <PredictionsPanel client={client} />
+          </>
         )}
       </div>
     </AdminShell>
@@ -102,16 +113,14 @@ export default async function AdminLeaguesPage({
 type Client = Awaited<ReturnType<typeof adminOnly>>["client"];
 
 async function PredictionsPanel({ client }: { client: Client }) {
-  const [leagues, feedReports] = await Promise.all([
+  const [leagues, queue] = await Promise.all([
     attempt<AdminLeague[]>(() =>
       listAdminLeagues({
         moderation: createSupabaseLeagueModerationRepository(client),
       }).execute(),
     ),
-    attempt<MomentReport[]>(() =>
-      listMomentReports({
-        reactions: createSupabaseMomentReactionRepository(client),
-      }).execute(),
+    attempt<ReportQueue>(() =>
+      getNextReport({ reports: createSupabaseReportQueueRepository(client) }).execute(),
     ),
   ]);
   const rows: LeagueRow[] =
@@ -127,21 +136,20 @@ async function PredictionsPanel({ client }: { client: Client }) {
       <p className="text-sm text-muted-foreground">
         {leagues === "error"
           ? text.subtitle
-          : text.summary(
-              rows.length,
-              rows.filter((l) => l.isPublic).length,
-              rows.filter((l) => l.reportCount > 0).length,
-            )}
+          : text.summary(rows.length, rows.filter((l) => l.isPublic).length)}
       </p>
-      {feedReports === "error" ? (
-        <ErrorNotice retryHref="/admin/ligues" message={messages.errors.LEAGUES_UNAVAILABLE} />
+      {queue === "error" ? (
+        <ErrorNotice retryHref="/admin/ligues" message={messages.errors.REPORTS_UNAVAILABLE} />
       ) : (
-        <FeedReports reports={feedReports} />
+        <ReportsCard count={queue.left} />
       )}
       {leagues === "error" ? (
         <ErrorNotice retryHref="/admin/ligues" message={messages.errors.LEAGUES_UNAVAILABLE} />
       ) : (
-        <LeaguesAdmin leagues={rows} />
+        <>
+          <p className="text-sm text-muted-foreground">{text.idleHelp}</p>
+          <LeaguesAdmin leagues={rows} />
+        </>
       )}
     </>
   );

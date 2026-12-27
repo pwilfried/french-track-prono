@@ -2,13 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
-import { UseCaseError } from "@/application/errors";
 import { sendSuggestion } from "@/application/suggestions";
 import type { SuggestionFormState } from "@/components/suggestions/suggestion-form";
 import { createSupabaseSuggestionRepository } from "@/infra";
 
 import { formText } from "../../form-data";
 import { getCurrentUser, getSessionClient } from "../../session";
+import { refusalCode } from "../../suspension";
 
 /** Sends the player's suggestion (#1349); what they typed comes back with an error. */
 export async function sendSuggestionAction(
@@ -27,8 +27,7 @@ export async function sendSuggestionAction(
       suggestions: createSupabaseSuggestionRepository(await getSessionClient()),
     }).execute({ userId: user.userId, ...values });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code, values };
-    throw error;
+    return { error: refusalCode(error), values };
   }
   revalidatePath("/profil/suggestions");
   return { sent: true, values };

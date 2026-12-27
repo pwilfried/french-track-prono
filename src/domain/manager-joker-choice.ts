@@ -1,12 +1,12 @@
-import { JOKER_HAND_SIZE } from "./league-joker-choice";
+import { validateJokerHand } from "./league-joker-choice";
 import { MANAGER_JOKERS, type ManagerJoker } from "./manager-jokers";
 
 /**
  * The jokers of a Manager league (#2212, mock-up boards/2043/choix validated on 23 Dec 2026): the
- * creator of a private league picks exactly 5 cards among the active ones, a selection proposed
+ * creator of a private league picks 5 cards among the active ones (all when fewer are left, #2549), a selection proposed
  * from the start; a public league plays the cards of its fixed simple set the admin left on. Same
  * rules as `create_manager_league` and `set_manager_league_jokers`
- * (supabase/migrations/20261224100000_manager_league_joker_choice.sql). The leagues created before
+ * (supabase/migrations/20261225192549_joker_hand_size.sql). The leagues created before
  * keep their eight.
  */
 
@@ -32,20 +32,6 @@ export function managerPublicHand(active: readonly string[]): ManagerJoker[] {
   return PUBLIC_MANAGER_JOKERS.filter((joker) => active.includes(joker));
 }
 
-/** Five distinct jokers among the active ones (`active`), or LEAGUE_JOKERS_INVALID. */
-export function validateManagerJokerChoice(
-  jokers: readonly string[],
-  active: readonly string[],
-): { ok: true; jokers: ManagerJoker[] } | { ok: false; code: "LEAGUE_JOKERS_INVALID" } {
-  const valid =
-    jokers.length === JOKER_HAND_SIZE &&
-    new Set(jokers).size === JOKER_HAND_SIZE &&
-    jokers.every(
-      (joker) => MANAGER_JOKERS.includes(joker as ManagerJoker) && active.includes(joker),
-    );
-  if (!valid) return { ok: false, code: "LEAGUE_JOKERS_INVALID" };
-  return {
-    ok: true,
-    jokers: MANAGER_JOKERS.filter((joker) => jokers.includes(joker)),
-  };
-}
+/** The hand of a private Manager league. */
+export const validateManagerJokerChoice = (jokers: readonly string[], active: readonly string[]) =>
+  validateJokerHand(jokers, active, MANAGER_JOKERS);

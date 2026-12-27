@@ -195,3 +195,56 @@ it("files nothing when the pass stopped on a starved database before any test (#
   expect(opened(out)).toBeNull();
   expect(comments(out)).toBeNull();
 });
+
+const refusedFile = () => {
+  const file = join(mkdtempSync(join(tmpdir(), "preprod-refused-")), "preprod-db-refused");
+  writeFileSync(file, "HTTP 401: SUPABASE_ACCESS_TOKEN is refused (expired or revoked)\n");
+  return file;
+};
+const access = "accès à la base de préprod";
+
+it("tells the owner in an issue when the access to the database is refused (#2723)", () => {
+  const out = report(null, [{ number: 12, body: marker(broken) }], {
+    PREPROD_DB_REFUSED_FILE: refusedFile(),
+  });
+  expect(opened(out)).toHaveLength(1);
+  expect(out).toContain("@boss");
+  expect(out).toContain("HTTP 401: SUPABASE_ACCESS_TOKEN is refused");
+  expect(out).toContain("labels[]=needs-human");
+  expect(out).toContain(marker(access));
+  expect(out).not.toContain("milestone=");
+  expect(comments(out)).toBeNull();
+});
+
+it("comments the open issue when the access is still refused", () => {
+  const out = report(null, [{ number: 12, body: marker(access) }], {
+    PREPROD_DB_REFUSED_FILE: refusedFile(),
+  });
+  expect(opened(out)).toBeNull();
+  expect(out).toContain("repos/owner/repo/issues/12/comments");
+});
+
+it("closes the refused access issue once a pass runs its tests again", () => {
+  const out = report(results([]), [{ number: 12, body: marker(access) }]);
+  expect(out).toContain("De nouveau vert");
+});
+
+it("leaves the refused access issue open when a pass left no report", () => {
+  const out = report(null, [{ number: 12, body: marker(access) }]);
+  expect(out).not.toContain("De nouveau vert");
+});
+
+// Break check of v0.72.1.
+it("closes the refused access issue when the next pass runs, even if a test fails", () => {
+  const out = report(results([broken]), [{ number: 12, body: marker(access) }]);
+  expect(out).toContain("Green again: #12");
+  expect(opened(out)).toHaveLength(1);
+});
+
+it("leaves the refused access issue alone when the next pass finds a starved database", () => {
+  const slow = join(mkdtempSync(join(tmpdir(), "preprod-slow-")), "preprod-db-slow");
+  writeFileSync(slow, "");
+  const out = report(null, [{ number: 12, body: marker(access) }], { PREPROD_DB_SLOW_FILE: slow });
+  expect(comments(out)).toBeNull();
+  expect(out).not.toContain("state=closed");
+});

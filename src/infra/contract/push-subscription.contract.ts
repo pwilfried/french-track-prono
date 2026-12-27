@@ -20,12 +20,15 @@ export function pushSubscriptionContract(
       const endpoint = `https://push.example.test/${crypto.randomUUID()}`;
       await w.player.save({ endpoint, p256dh: "key", auth: "secret" });
       expect(await w.endpoints()).toEqual({ player: [endpoint], other: [] });
+      expect(await w.player.has(endpoint)).toBe(true);
+      expect(await w.other.has(endpoint)).toBe(false);
 
       await w.other.remove(endpoint);
       expect((await w.endpoints()).player).toEqual([endpoint]);
 
       await w.player.remove(endpoint);
       expect(await w.endpoints()).toEqual({ player: [], other: [] });
+      expect(await w.player.has(endpoint)).toBe(false);
     });
 
     it("moves a shared device to whoever turned notifications on last", async () => {

@@ -1,4 +1,5 @@
 import type { DisciplineFamily, MarkUnit } from "./discipline";
+import type { MarkRange } from "./mark-range";
 import type { Round } from "./rounds";
 
 export type EventGender = "F" | "M" | "X";
@@ -49,9 +50,10 @@ export type EventDetail = EventSummary & {
   oddsRequired?: boolean;
   /** The competition it belongs to (event slugs are unique across competitions). */
   competitionSlug?: string;
-  /** How its discipline measures a mark, and its family. */
+  /** How its discipline measures a mark, its family and its plausible marks (#2379). */
   markUnit?: MarkUnit;
   markFamily?: DisciplineFamily;
+  markRange?: MarkRange;
 };
 
 /** A round leading to an event, as its page shows it. */

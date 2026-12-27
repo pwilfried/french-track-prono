@@ -33,7 +33,7 @@ type TeamRow = { pseudo: string; bib_number: number; bib_color: string; picks: A
 
 /** The codes of the player's functions (…_national_team_picks.sql, …_national_team_ranking.sql). */
 const CODES: Record<string, ErrorCode> = {
-  FT014: "ACCOUNT_BLOCKED",
+  FT014: "ACCOUNT_SUSPENDED",
   FT118: "NATIONAL_TEAM_NOT_OPEN",
   FT119: "NATIONAL_TEAM_LOCKED",
   FT120: "NATIONAL_TEAM_ATHLETE_INVALID",

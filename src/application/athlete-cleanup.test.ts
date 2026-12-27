@@ -21,6 +21,7 @@ const disciplines: Discipline[] = [
     lowerIsBetter: true,
     tolerance: 0.05,
     chronoMargin: 0.1,
+    markRange: { min: 9, max: 14 },
   },
 ];
 
@@ -63,6 +64,7 @@ function fakeAthletes(
     linkSafeWikidata: no,
     undoSafeWikidata: no,
     find: no,
+    pricingFiles: no,
     update: no,
     create: no,
     setDiscipline: no,
@@ -71,6 +73,7 @@ function fakeAthletes(
     participation: no,
     pricingSeason: no,
     frozen: no,
+    priceEligible: no,
     applyPrices: no,
     applyProposedPrices: no,
     undoProposedPrices: no,

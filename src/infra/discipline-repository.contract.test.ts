@@ -6,24 +6,29 @@ import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryDisciplineStore, createSupabaseDisciplineRepository } from "./index";
 
 disciplineRepositoryContract("in-memory fake", async () => {
-  const store = createInMemoryDisciplineStore([
-    ...["100 m", "200 m"].map((name) => ({
-      name,
-      family: "sprint" as const,
-      unit: "time" as const,
-      lowerIsBetter: true,
-      tolerance: 0.05,
-      chronoMargin: 0.1,
-    })),
-    {
-      name: "Saut en hauteur",
-      family: "vertical_jumps",
-      unit: "distance",
-      lowerIsBetter: false,
-      tolerance: 0.02,
-      chronoMargin: 0.05,
-    },
-  ]);
+  const store = createInMemoryDisciplineStore(
+    [
+      ...["100 m", "200 m"].map((name) => ({
+        name,
+        family: "sprint" as const,
+        unit: "time" as const,
+        lowerIsBetter: true,
+        tolerance: 0.05,
+        chronoMargin: 0.1,
+        markRange: { min: 9, max: 14 },
+      })),
+      {
+        name: "Saut en hauteur",
+        family: "vertical_jumps",
+        unit: "distance",
+        lowerIsBetter: false,
+        tolerance: 0.02,
+        chronoMargin: 0.05,
+        markRange: { min: 1.5, max: 2.6 },
+      },
+    ],
+    { "100 m": { events: 2, used: true, marks: { count: 12, lowest: 9.8, highest: 12 } } },
+  );
   return {
     admin: store.session({ isAdmin: true }),
     player: store.session({ isAdmin: false }),
@@ -40,13 +45,15 @@ if (url && key) {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
     await promoteToAdmin(admin);
     const before = sql(`select jsonb_agg(jsonb_build_object('name', name, 'tolerance', tolerance,
-      'chrono_margin', chrono_margin)) from disciplines where family = 'sprint'`);
+      'chrono_margin', chrono_margin, 'mark_min', mark_min, 'mark_max', mark_max)) from disciplines where family = 'sprint'`);
     return {
       admin: createSupabaseDisciplineRepository(admin.client),
       player: createSupabaseDisciplineRepository(player.client),
       restore: async () =>
-        void sql(`update disciplines d set tolerance = b.tolerance, chrono_margin = b.chrono_margin
-          from jsonb_to_recordset('${before}') b(name text, tolerance numeric, chrono_margin numeric)
+        void sql(`update disciplines d set tolerance = b.tolerance, chrono_margin = b.chrono_margin,
+            mark_min = b.mark_min, mark_max = b.mark_max
+          from jsonb_to_recordset('${before}') b(name text, tolerance numeric, chrono_margin numeric,
+            mark_min numeric, mark_max numeric)
           where d.name = b.name`),
     };
   });

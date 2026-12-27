@@ -19,7 +19,13 @@ import {
   type PredictionJoker,
 } from "@/domain/league-jokers";
 import { DEFAULT_JOKER_VALUES, type JokerValues } from "@/domain/joker-values";
-import { MARK_MAX_LENGTH, markExample, markInputMode, readMark } from "@/domain/mark-range";
+import {
+  MARK_MAX_LENGTH,
+  markExample,
+  markInputMode,
+  readMark,
+  type MarkRange,
+} from "@/domain/mark-range";
 import { cn } from "@/lib/utils";
 
 import { BottomSheet } from "../ui/bottom-sheet";
@@ -220,6 +226,8 @@ export type JokerEvent = {
     unit: MarkUnit;
     family: DisciplineFamily;
     margin: number;
+    /** The plausible marks (#2379). */
+    range: MarkRange;
   } | null;
   /**
    * Why the cocorico is greyed (null: playable), the French athletes of my podium, and whether
@@ -652,6 +660,7 @@ function ChronoAsk({
   discipline,
   unit,
   family,
+  range,
   margin,
   pending,
   onPut,
@@ -660,6 +669,7 @@ function ChronoAsk({
   discipline: string;
   unit: MarkUnit;
   family: DisciplineFamily;
+  range: MarkRange;
   margin: string;
   pending: boolean;
   onPut: (mark: number) => void;
@@ -669,7 +679,7 @@ function ChronoAsk({
   const [typed, setTyped] = useState("");
   const [wrong, setWrong] = useState(false);
   const put = () => {
-    const value = readMark(typed, unit, family, discipline);
+    const value = readMark(typed, unit, range);
     if (typeof value !== "number") return setWrong(true);
     setWrong(false);
     onPut(value);
@@ -690,7 +700,7 @@ function ChronoAsk({
           id={id}
           type="text"
           inputMode={markInputMode(unit, family)}
-          placeholder={markExample(unit, family, discipline)}
+          placeholder={markExample(unit, range, family, discipline)}
           autoComplete="off"
           maxLength={MARK_MAX_LENGTH}
           aria-label={jokerText.chronoLabel}

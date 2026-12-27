@@ -122,7 +122,7 @@ export const ONE_ATHLETE_TEAM = JSON.stringify({
  */
 export function spareAthlete(tag: string): string {
   // A slug ci/preprod/cleanup-e2e.sql knows, should a test leave it behind.
-  const slug = `enchere-reserve-${tag}`;
+  const slug = `e2e-enchere-reserve-${tag}`;
   sql(`insert into athletes (slug, name, country_code, gender, manager_price)
        values ('${slug}', 'Réserve ${tag}', 'FRA', 'M', 50)`);
   sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)

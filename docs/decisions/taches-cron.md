@@ -13,7 +13,7 @@ empilés. La prod a les mêmes tâches.
 | `manager-rounds` | chaque minute | `private.close_manager_rounds()` |
 | `manager-lineup-carry-over` | toutes les 5 minutes | `private.manager_carry_over_lineups()` |
 | `joker-cuts` (#2378) | chaque minute | `private.apply_joker_cuts()` |
-| `cron-history-purge` | toutes les 10 minutes | `private.purge_cron_history()` |
+| `cron-history-purge` | toutes les 10 minutes | `private.purge_cron_history()`, `private.purge_job_runs()`, `private.purge_push_tokens()` (#2106) |
 
 - **Un passage à la fois** : chaque tâche passe par `private.cron_run('<tâche>')`, qui prend
   `pg_try_advisory_xact_lock` ; si le passage précédent tourne encore, il renvoie `busy` et ne

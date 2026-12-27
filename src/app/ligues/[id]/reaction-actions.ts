@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { UseCaseError, type ErrorCode } from "@/application/errors";
+import type { ErrorCode } from "@/application/errors";
 import {
   reactToMoment,
   reportMomentReaction,
@@ -12,6 +12,7 @@ import {
 import { createSupabaseMomentReactionRepository } from "@/infra";
 
 import { getCurrentUser, getSessionClient } from "../../session";
+import { refusalCode } from "../../suspension";
 
 type Result = { error?: ErrorCode };
 
@@ -28,8 +29,7 @@ async function asMember(
   try {
     await work({ reactions: createSupabaseMomentReactionRepository(await getSessionClient()) });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   revalidatePath(`/ligues/${leagueId}`);
   return {};

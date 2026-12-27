@@ -7,6 +7,8 @@ import { messages } from "@/app/messages.fr";
 import type { ReactState } from "@/app/epreuves/[slug]/react-action";
 import { ReactionPicto } from "@/components/game/reaction-picto";
 import { REACTIONS, isReaction, withTappedReaction, type Reaction } from "@/domain/reveal";
+import { useSuspended } from "@/components/sanctions/suspension";
+import { noticeNewVersion } from "@/lib/new-version";
 
 function ReactionButton({
   reaction,
@@ -20,12 +22,14 @@ function ReactionButton({
   row: 0 | 1;
 }) {
   const { pending } = useFormStatus();
+  // A suspended player may only take their own reaction back.
+  const suspended = useSuspended();
   return (
     <button
       type="submit"
       name="reaction"
       value={reaction}
-      disabled={pending}
+      disabled={pending || (suspended && !pressed)}
       aria-pressed={pressed}
       aria-label={messages.reactions.label(messages.reactions.names[reaction], count)}
       className={`flex min-h-[72px] min-w-11 flex-col items-center justify-center gap-0.5 border-b-[3px] border-game-card px-0.5 py-1.5 text-game-ink disabled:opacity-60 ${
@@ -87,7 +91,8 @@ export function ReactionBar({
     if (isReaction(tapped)) tap(tapped);
     try {
       return await react(previous, data);
-    } catch {
+    } catch (error) {
+      noticeNewVersion(error);
       return { error: "REACTION_UNAVAILABLE" };
     }
   }, {});

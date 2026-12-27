@@ -1,9 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { UseCaseError } from "@/application/errors";
 import { createInMemoryAdminPushStore } from "./index";
 
-import { cancelPush, schedulePush, sendPushNow } from "@/application/admin-push";
+import { cancelPush, recordPushOpen, schedulePush, sendPushNow } from "@/application/admin-push";
 
 const input = {
   title: "Finale",
@@ -42,5 +42,24 @@ describe("the free push of the admin", () => {
     await expect(schedulePush({ push: store.as() }).execute(input)).rejects.toBeInstanceOf(
       UseCaseError,
     );
+  });
+});
+
+describe("the opening of a free push (#2106)", () => {
+  it("adds one to the openings of the send, once per device", async () => {
+    const store = createInMemoryAdminPushStore();
+    const push = store.as({ admin: true });
+    const id = await schedulePush({ push }).execute({ ...input, test: true });
+    const token = store.giveToken(id);
+    await recordPushOpen({ opens: store.opens }).execute(token);
+    await recordPushOpen({ opens: store.opens }).execute(token);
+    expect(await push.history(1)).toMatchObject([{ id, opened: 1 }]);
+  });
+
+  it("never asks the database about something that is not a token", async () => {
+    const record = vi.fn(async () => {});
+    for (const text of ["", "abc", "z".repeat(64), "a".repeat(65), `${"a".repeat(64)}\n`])
+      await recordPushOpen({ opens: { record } }).execute(text);
+    expect(record).not.toHaveBeenCalled();
   });
 });

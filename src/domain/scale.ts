@@ -15,8 +15,11 @@ export type ScaleVersion = ScaleValue & {
 /**
  * The scale a competition is scored with (#1309): for each rule, the last value saved before its
  * first lock (`firstLockAt`; null without an event: the last one saved), unless a correction was
- * made for it. A rule created after that lock counts with its first value. `versions` go from the
- * oldest to the latest. The database applies the same rule (`competition_scale()`).
+ * made for it. The first lock follows the events until it has passed, then stays (#2548): moving,
+ * deleting or adding an event no longer changes the scale. A lock typed once its time was over is
+ * never kept (#2565): left as is, it counts all along if it was typed before the first lock typed in
+ * time (#2604); corrected or deleted, it leaves its place to that one. A rule created after that lock counts with its first value. `versions` go
+ * from the oldest to the latest. The database applies the same rule (`competition_scale()`).
  */
 export function scaleOfCompetition(
   versions: readonly ScaleVersion[],
@@ -53,6 +56,10 @@ const RULE_NAMES: Record<string, keyof ScoringRules> = {
 /** The rules in the order they are shown: the podium, the coup de flair, the odds, the marks. */
 export const SCALE_KEYS: readonly string[] = Object.keys(RULE_NAMES);
 
+/** The values of `rules` by stored key, the reverse of `scoringRulesOf`. */
+export const storedScaleOf = (rules: ScoringRules): Record<string, number> =>
+  Object.fromEntries(Object.entries(RULE_NAMES).map(([key, name]) => [key, rules[name]]));
+
 /** Whether the calculation of the points uses this rule. */
 export const isScoringRule = (key: string): boolean => Object.hasOwn(RULE_NAMES, key);
 
@@ -72,7 +79,10 @@ export type ScaleBounds = { min: number; max: number; step: number; unit: number
 
 const upTo = (max: number, min = 0): ScaleBounds => ({ min, max, step: 1, unit: 1 });
 
-/** #1310: 0 switches a bonus off; the flair threshold is a share of the players, by whole percent. */
+/**
+ * #1310: 0 switches a bonus off; the flair threshold is a share of the players, by whole percent.
+ * The database checks the same (`scoring_rules`, #2550).
+ */
 const BOUNDS: Record<string, ScaleBounds> = {
   exact_slot: upTo(10),
   wrong_place: upTo(5),

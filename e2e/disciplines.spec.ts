@@ -59,6 +59,82 @@ test("an admin sets the tolerance and the Chrono margin of a discipline, and und
   }
 });
 
+test("an admin takes the suggested bounds of a discipline, then deletes one never used (#2379)", async ({
+  page,
+}) => {
+  const tag = `${Date.now() % 1000000}`;
+  const name = `Bornes E2E ${tag}`;
+  const unused = `Inutile E2E ${tag}`;
+  const competition = `e2e-bounds-${tag}`;
+  // A results sheet of today: ten athletes from 50 to 59 s, the last one out of the bounds.
+  sql(`insert into disciplines (name, family, unit, lower_is_better, tolerance, mark_min, mark_max)
+         values ('${name}', 'hurdles', 'time', true, 0.05, 45, 58.5),
+                ('${unused}', 'hurdles', 'time', true, 0.05, 45, 58.5);
+       insert into competitions (slug, name, starts_on, ends_on)
+         values ('${competition}', 'Test bornes ${tag}', current_date - 1, current_date + 1);
+       insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+         select id, '${competition}', '${name}', 'F', now(), now() from competitions
+         where slug = '${competition}';
+       insert into athletes (slug, name, country_code, gender)
+         select '${competition}-' || n, 'Bornes ' || n, 'FRA', 'F' from generate_series(1, 10) n;
+       insert into entries (event_id, athlete_id)
+         select e.id, a.id from events e, athletes a
+         where e.slug = '${competition}' and a.slug like '${competition}-%';
+       insert into event_performances (event_id, athlete_id, status, place, mark)
+         select e.id, a.id, 'ok', n, (49 + n) || '.00'
+         from events e, generate_series(1, 10) n join athletes a on a.slug = '${competition}-' || n
+         where e.slug = '${competition}'`);
+  try {
+    const player = newPlayer("bounds");
+    await page.goto("/profil");
+    await signUp(page, player);
+    await page.waitForURL(/\/profil$/);
+    sql(`update profiles set is_admin = true
+         where id = (select id from auth.users where email = '${player.email}')`);
+    await passSecondFactor(page);
+
+    await page.goto("/admin/disciplines");
+    const row = page.getByRole("listitem").getByRole("button", { name: `${name} Tolérance` });
+    await expect(row).toContainText("45,00 s à 58,50 s");
+    await expect(row).toContainText("À regarder");
+
+    await row.click();
+    const sheet = page.getByRole("dialog", { name });
+    await expect(sheet).toContainText("utilisée par 1 épreuve : pas de suppression");
+    await expect(sheet).toContainText("Proposé d'après les 10 marques en base");
+    await sheet.getByRole("button", { name: "Prendre" }).click();
+    await expect(sheet.getByLabel("Borne basse")).toHaveValue("47,50");
+    await expect(sheet.getByLabel("Borne haute")).toHaveValue("1:05,00");
+    await sheet.getByRole("button", { name: "Enregistrer", exact: true }).click();
+    await expect(
+      sheet.getByRole("status").filter({ hasText: "Les bornes comptent tout de suite" }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(row).toContainText("47,50 s à 1:05");
+    await expect(row).not.toContainText("À regarder");
+
+    await page.getByRole("button", { name: unused }).click();
+    const other = page.getByRole("dialog", { name: unused });
+    await other.getByRole("button", { name: "Supprimer la discipline" }).click();
+    await other.getByRole("button", { name: "Oui, supprimer" }).click();
+    await expect(
+      other.getByRole("status").filter({ hasText: `${unused} est supprimée` }),
+    ).toBeVisible();
+    await page.reload();
+    await expect(row).toBeVisible();
+    await expect(page.getByRole("button", { name: unused })).toHaveCount(0);
+
+    // Both are in the history, the bounds before and after.
+    await page.goto("/admin/historique");
+    await expect(page.getByText(`${name}, borne haute de 58,5 à 65`)).toBeVisible();
+    await expect(page.getByText(`discipline de ${unused} à rien`)).toBeVisible();
+  } finally {
+    sql(`delete from competitions where slug = '${competition}';
+         delete from athletes where slug like '${competition}-%';
+         delete from disciplines where name in ('${name}', '${unused}')`);
+  }
+});
+
 test("an admin creates a discipline, then uses it for an event", async ({ page }) => {
   const tag = `${Date.now() % 1000000}`;
   const name = `Mile E2E ${tag}`;

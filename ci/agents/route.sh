@@ -78,18 +78,29 @@ plan() {
 remove_label "$NUMBER" agent:waiting-quota
 remove_label "$NUMBER" agent:needs-answer
 add_label "$NUMBER" agent:working-claude
-model=$(model_for "$(labels_of "$NUMBER")")
+labels=$(labels_of "$NUMBER")
+# A security review asked by the chain (#1360): its own model, and no database, it only reads.
+review=false
+[ "$EVENT" = issue_comment ] && grep -qF "$security_review_mark" <<< "${BODY:-}" && review=true
+if [ "$review" = true ]; then model=$(review_model_for "$labels"); else model=$(model_for "$labels"); fi
 echo "Model for #$NUMBER: $model"
 out model "$model"
-# A database issue, a break check (its attacks are pgTAP tests), or a PR that touches the database: the runner gets a local Supabase (#2221).
+# The runner gets a local Supabase for the runs that write database tests (zone:db, a break check,
+# whose attacks are pgTAP tests, #2221) or may write an end-to-end spec (feature, zone:app, #2635),
+# and for a PR that touches either.
 database=false
-if has_label "$NUMBER" zone:db || has_label "$NUMBER" break-check; then database=true
+if [ "$review" = true ]; then :
+elif grep -qE ',(zone:db|break-check|feature|zone:app),' <<< ",$labels,"; then database=true
 elif [ "$(as_bot gh api "repos/$repo/issues/$NUMBER" --jq '.pull_request != null')" = true ] &&
-  grep -qE '^supabase/(migrations|tests)/' <<< "$(as_bot gh api --paginate "repos/$repo/pulls/$NUMBER/files" --jq '.[].filename')"; then
+  grep -qE '^(supabase/(migrations|tests)|e2e)/' <<< "$(as_bot gh api --paginate "repos/$repo/pulls/$NUMBER/files" --jq '.[].filename')"; then
   database=true
 fi
 out database "$database"
 out claude true
+if [ "$review" = true ]; then
+  comment as_bot "$NUMBER" "🔐 Relecture sécurité en cours par une autre session de **Claude**, qui n'a pas écrit ce code. ([run]($run_url))"
+  exit 0
+fi
 comment as_bot "$NUMBER" "**Claude** prend cette tâche.
 
 $(plan)

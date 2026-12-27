@@ -6,8 +6,6 @@ import { getAdminTodo, type AdminTodoPorts } from "./admin-todo";
 import type { BacklogEvent } from "./result-backlog";
 import type { WikidataReview } from "./edit-athlete";
 import type { AdminClub } from "./club-admin";
-import type { AdminLeague } from "./league-moderation";
-import type { MomentReport } from "./moment-reactions";
 import type { InboxSuggestion } from "./suggestions";
 
 const NOW = new Date("2026-08-10T12:00:00Z");
@@ -37,29 +35,6 @@ const club = (id: string, validated: boolean): AdminClub => ({
   validated,
   playerCount: 1,
   createdAt: "2026-11-08T10:00:00.000Z",
-});
-
-const league = (id: string, reportCount: number): AdminLeague => ({
-  id,
-  name: id,
-  isPublic: true,
-  owner: "Patronne",
-  createdAt: "2026-11-08T10:00:00.000Z",
-  memberCount: 3,
-  reportCount,
-  competitions: [],
-});
-
-const feedReport = (id: string): MomentReport => ({
-  id,
-  kind: "message",
-  code: "bravo",
-  pseudo: "Fusee92",
-  leagueId: "l2",
-  leagueName: "l2",
-  momentKind: "perfect_podium",
-  reports: 1,
-  lastReportedAt: "2026-11-08T10:00:00.000Z",
 });
 
 const suggestion = (status: InboxSuggestion["status"]): InboxSuggestion => ({
@@ -101,15 +76,7 @@ function ports(overrides: Partial<AdminTodoPorts> = {}): AdminTodoPorts {
       merges: async () => [],
       undo: async () => "unknown",
     },
-    moderation: {
-      list: async () => [league("l1", 2), league("l2", 0)],
-      counting: async () => "unknown",
-      dismissReports: async () => "unknown",
-      removeMember: async () => "unknown",
-      rename: async () => "unknown",
-      remove: async () => "unknown",
-    },
-    feedReports: { reports: async () => [] },
+    reports: { next: async () => ({ left: 3, report: null }) },
     suggestions: { listAll: async () => [suggestion("received"), suggestion("done")] },
     athletes: { listToReview: async () => [review("a1"), review("a2"), review("a3")] },
     ...overrides,
@@ -117,12 +84,12 @@ function ports(overrides: Partial<AdminTodoPorts> = {}): AdminTodoPorts {
 }
 
 describe("admin to-do counters", () => {
-  it("counts locked events without a result of every competition, clubs to validate and reported leagues", async () => {
+  it("counts locked events without a result of every competition, clubs to validate and reports", async () => {
     // given an admin with work waiting in each section, and a result left on a finished meeting
     // when the counters are read
     const todo = await getAdminTodo(ports()).execute({ now: NOW });
     // then each section gets its count
-    expect(todo).toEqual({ results: 2, clubs: 2, leagues: 1, ideas: 1, athletes: 3 });
+    expect(todo).toEqual({ results: 2, clubs: 2, reports: 3, ideas: 1, athletes: 3 });
   });
 
   it("counts the suggestions received and not yet looked at (#1349)", async () => {
@@ -143,40 +110,14 @@ describe("admin to-do counters", () => {
     expect(todo.ideas).toBe(3);
   });
 
-  it("adds the reported reactions and messages of the feeds to the reported leagues", async () => {
-    // given one reported league and two reported feed items
-    const todo = await getAdminTodo(
-      ports({ feedReports: { reports: async () => [feedReport("r1"), feedReport("r2")] } }),
-    ).execute({ now: NOW });
-    // then the leagues counter adds both
-    expect(todo.leagues).toBe(3);
-  });
-
-  it("still counts the feed reports when the leagues cannot be read", async () => {
-    // given the leagues are down but a feed item is reported
-    const todo = await getAdminTodo(
-      ports({
-        moderation: { ...ports().moderation, list: async () => "not_admin" },
-        feedReports: { reports: async () => [feedReport("r1")] },
-      }),
-    ).execute({ now: NOW });
-    // then the counter shows the feed report
-    expect(todo.leagues).toBe(1);
-  });
-
   it("leaves a counter out when its section cannot be read", async () => {
-    // given the league moderation is not reachable and clubs answer "not admin"
+    // given the reports are not reachable and clubs answer "not admin"
     const todo = await getAdminTodo(
       ports({
-        moderation: {
-          list: async () => {
+        reports: {
+          next: async () => {
             throw new Error("down");
           },
-          counting: async () => "unknown",
-          dismissReports: async () => "unknown",
-          removeMember: async () => "unknown",
-          rename: async () => "unknown",
-          remove: async () => "unknown",
         },
         clubs: {
           list: async () => "not_admin",
@@ -187,7 +128,6 @@ describe("admin to-do counters", () => {
           merges: async () => [],
           undo: async () => "unknown",
         },
-        feedReports: { reports: async () => "not_admin" },
         suggestions: { listAll: async () => "not_admin" },
         athletes: {
           listToReview: async () => {
@@ -197,6 +137,6 @@ describe("admin to-do counters", () => {
       }),
     ).execute({ now: NOW });
     // then the other counters still show
-    expect(todo).toEqual({ results: 2, clubs: null, leagues: null, ideas: null, athletes: null });
+    expect(todo).toEqual({ results: 2, clubs: null, reports: null, ideas: null, athletes: null });
   });
 });

@@ -2,6 +2,7 @@
 // keeps a bank of facts; some are tied to a competition, a discipline or a date range and come
 // first on those days. Facts about the game itself are computed from the real scale, never typed.
 import { isDay } from "./competition";
+import { scoringRulesOf } from "./scale";
 import { DEFAULT_RULES, scorePrediction, type ScoringRules } from "./scoring";
 
 export const FUN_FACT_TAGS = ["predictions", "oddity", "bar"] as const;
@@ -124,20 +125,8 @@ export type GameFigures = {
 
 /** The scale read from `scoring_rules` (snake case keys), the defaults for a missing one. */
 export function rulesFromScale(scale: Record<string, number>): ScoringRules {
-  const pick = (key: string, fallback: number) => scale[key] ?? fallback;
-  return {
-    exactSlot: pick("exact_slot", DEFAULT_RULES.exactSlot),
-    wrongPlace: pick("wrong_place", DEFAULT_RULES.wrongPlace),
-    perfectPodium: pick("perfect_podium", DEFAULT_RULES.perfectPodium),
-    flairBonus: pick("flair_bonus", DEFAULT_RULES.flairBonus),
-    flairThreshold: pick("flair_threshold", DEFAULT_RULES.flairThreshold),
-    flairMinPlayers: pick("flair_min_players", DEFAULT_RULES.flairMinPlayers),
-    oddsExact: pick("odds_exact", DEFAULT_RULES.oddsExact),
-    oddsOneOff: pick("odds_one_off", DEFAULT_RULES.oddsOneOff),
-    oddsTwoOff: pick("odds_two_off", DEFAULT_RULES.oddsTwoOff),
-    markExact: pick("mark_exact", DEFAULT_RULES.markExact),
-    markNear: pick("mark_near", DEFAULT_RULES.markNear),
-  };
+  const values = Object.entries(scale).map(([key, value]) => ({ key, value }));
+  return { ...DEFAULT_RULES, ...scoringRulesOf(values) };
 }
 
 const OFFICIAL = [

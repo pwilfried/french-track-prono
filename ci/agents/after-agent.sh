@@ -1,16 +1,24 @@
 #!/usr/bin/env bash
-# After Claude's run: releases its claim, then asks the owners when needed.
+# After Claude's run: pushes the commits left on the runner (push-left.sh), releases its claim, then
+# asks the owners when needed.
 #   NEEDS-ANSWER: line in its message      -> mention the owners, label agent:needs-answer;
 #   RESTE À FAIRE line in its message      -> its PR no longer closes the issue (Part of);
 #   failed on its plan's quota             -> wait (agent:waiting-quota), retried every hour;
 #   failed otherwise                       -> mention the owners;
-#   autonomous run that changed nothing    -> mention the owners.
+#   autonomous run that changed nothing    -> mention the owners;
+#   branch whose PR GitHub failed to open  -> mention the owners with its link (open-pr.sh);
+#   commits that could not be pushed       -> mention the owners, whatever the outcome.
 # Env: STATUS (success|failure), LOG (file to scan), MESSAGE (its final message), PR (number it
 # opened, may be empty), NUMBER, KIND (issue|pr), AUTO (true when started by a label).
 set -euo pipefail
 here=$(dirname "$0")
 # shellcheck source=ci/agents/lib.sh
 . "$here/lib.sh"
+
+# Before the claim is released: the PR must not be merged without them.
+not_pushed=""
+"$here/push-left.sh" ||
+  not_pushed="Des commits de Claude sont restés sur le runner et n'ont pas pu être poussés : ce travail est perdu, à refaire (voir le run)."
 
 remove_label "$NUMBER" agent:working-claude
 
@@ -68,9 +76,24 @@ $rest"
   done
 fi
 
+# GitHub kept open-pr.sh from opening the PR (#2261): the work is on the branch, not lost.
+no_pr=""
+if [ -n "${RUNNER_TEMP:-}" ] && [ -f "$RUNNER_TEMP/$no_pr_marker" ]; then
+  range=$(< "$RUNNER_TEMP/$no_pr_marker")
+  branch=${range#*...}
+  closes=Closes
+  if unfinished <<< "${MESSAGE:-}"; then closes="Part of"; fi
+  web="${GITHUB_SERVER_URL:-https://github.com}/$repo"
+  no_pr="GitHub a échoué : la PR de la branche [\`$branch\`]($web/tree/$branch) n'a pas été ouverte. [Ouvrir la PR]($web/compare/$range?quick_pull=1) avec \`$closes #$NUMBER\` dans le texte, le milestone et les labels de l'issue."
+fi
+# Commits lost: no link to a branch that is missing, or lacks them.
+[ -z "$not_pushed" ] || no_pr=$not_pushed
+
 question=$(grep -m1 -E '^[[:space:]]*NEEDS-ANSWER:' <<< "${MESSAGE:-}" | sed -E 's/^[[:space:]]*NEEDS-ANSWER:[[:space:]]*//' || true)
 if [ -n "$question" ]; then
-  ask_owner "$NUMBER" "**Claude** a besoin d'une réponse : $question"
+  ask_owner "$NUMBER" "**Claude** a besoin d'une réponse : $question${no_pr:+
+
+$no_pr}"
   exit 0
 fi
 
@@ -78,11 +101,18 @@ if [ "$STATUS" != success ]; then
   # Only the end of the log: the start holds the files Claude read, which may contain any word.
   if [ -f "${LOG:-}" ] && tail -n 60 "$LOG" | grep -Eiq "$quota_re"; then
     add_label "$NUMBER" agent:waiting-quota
-    comment as_bot "$NUMBER" "**Claude** n'a plus de quota au milieu de cette tâche ([run]($run_url)). Nouvel essai automatique toutes les heures ; il reprendra la branche \`claude/…\` déjà poussée, s'il y en a une.
+    comment as_bot "$NUMBER" "**Claude** n'a plus de quota au milieu de cette tâche ([run]($run_url)). Nouvel essai automatique toutes les heures ; il reprendra la branche \`claude/…\` déjà poussée, s'il y en a une.${not_pushed:+
+
+$mention_owners $not_pushed}
 <!-- agents:quota claude -->"
   else
-    ask_owner "$NUMBER" "**Claude** a échoué sur cette tâche (voir le run)."
+    ask_owner "$NUMBER" "**Claude** a échoué sur cette tâche (voir le run).${no_pr:+ $no_pr}"
   fi
+  exit 0
+fi
+
+if [ -n "$no_pr" ]; then
+  ask_owner "$NUMBER" "**Claude** a terminé. $no_pr"
   exit 0
 fi
 

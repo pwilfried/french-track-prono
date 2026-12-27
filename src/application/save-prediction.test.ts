@@ -67,6 +67,7 @@ describe("SavePrediction", () => {
       ...input,
       marks: { first: "10,85", second: "", third: "1:01.20" },
       markUnit: "time",
+      markRange: { min: 9, max: 62 },
     });
 
     expect(saved[0]?.marks).toEqual({ first: 10.85, second: null, third: 61.2 });
@@ -79,6 +80,7 @@ describe("SavePrediction", () => {
       ...input,
       marks: { first: "", second: " ", third: "" },
       markUnit: "time",
+      markRange: { min: 9, max: 14 },
     });
 
     expect(saved[0]).not.toHaveProperty("marks");
@@ -98,6 +100,7 @@ describe("SavePrediction", () => {
           second: OTHER_ATHLETE,
           marks,
           markUnit,
+          markRange: { min: 9, max: 14 },
         }),
       ),
     ).toBe("MARK_INVALID");
@@ -113,7 +116,7 @@ describe("SavePrediction", () => {
           ...input,
           marks: { first: "15.10", second: `8${"0".repeat(297)}989`, third: "" },
           markUnit: "distance",
-          markFamily: "horizontal_jumps",
+          markRange: { min: 5, max: 20 },
         }),
       ),
     ).toBe("MARK_OUT_OF_RANGE");
@@ -129,6 +132,7 @@ describe("SavePrediction", () => {
           ...input,
           marks: { first: "10.85", second: "", third: "" },
           markUnit: "time",
+          markRange: { min: 9, max: 14 },
         }),
       ),
     ).toBe("MARK_OUT_OF_RANGE");
@@ -141,7 +145,7 @@ describe("SavePrediction", () => {
       ...input,
       marks: { first: "15,10", second: "", third: "" },
       markUnit: "distance",
-      markFamily: "horizontal_jumps",
+      markRange: { min: 5, max: 20 },
     });
 
     expect(saved[0]?.marks).toEqual({ first: 15.1, second: null, third: null });
@@ -154,8 +158,7 @@ describe("SavePrediction", () => {
       ...input,
       marks: { first: "4,02", second: "3'58\"50", third: "" },
       markUnit: "time",
-      markFamily: "middle",
-      markDiscipline: "1500 m",
+      markRange: { min: 200, max: 330 },
     });
 
     expect(saved[0]?.marks).toEqual({ first: 242, second: 238.5, third: null });
@@ -170,12 +173,56 @@ describe("SavePrediction", () => {
           ...input,
           marks: { first: "2:00.00", second: "", third: "" },
           markUnit: "time",
-          markFamily: "middle",
-          markDiscipline: "1500 m",
+          markRange: { min: 200, max: 330 },
         }),
       ),
     ).toBe("MARK_OUT_OF_RANGE");
     expect(saved).toEqual([]);
+  });
+
+  describe("with a mark saved before the discipline got new bounds (#2552)", () => {
+    const newBounds = { markUnit: "time", markRange: { min: 9, max: 13 } } as const;
+    async function savedBefore() {
+      const { repo, saved } = repository();
+      await savePrediction({ predictions: repo }).execute({
+        ...input,
+        marks: { first: "14.00", second: "", third: "" },
+        markUnit: "time",
+        markRange: { min: 9, max: 14 },
+      });
+      return { repo, saved };
+    }
+
+    it("saves another podium, the mark following its athlete", async () => {
+      const { repo, saved } = await savedBefore();
+
+      await savePrediction({ predictions: repo }).execute({
+        ...input,
+        first: "a4",
+        second: "a1",
+        marks: { first: "", second: "14.00", third: "" },
+        ...newBounds,
+      });
+
+      expect(saved[1]).toMatchObject({
+        podium: { first: "a4", second: "a1", third: "a3" },
+        marks: { first: null, second: 14, third: null },
+      });
+    });
+
+    it.each([
+      ["a changed mark", { first: "14.10", second: "", third: "" }],
+      ["the same mark for another athlete", { first: "14.00", second: "14.00", third: "" }],
+    ])("refuses %s with MARK_OUT_OF_RANGE, saving nothing", async (_, marks) => {
+      const { repo, saved } = await savedBefore();
+
+      expect(
+        await codeOf(
+          savePrediction({ predictions: repo }).execute({ ...input, marks, ...newBounds }),
+        ),
+      ).toBe("MARK_OUT_OF_RANGE");
+      expect(saved).toHaveLength(1);
+    });
   });
 
   it("saves a podium with « autre athlète » on one place", async () => {

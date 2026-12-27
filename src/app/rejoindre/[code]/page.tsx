@@ -12,6 +12,8 @@ import { jokerSetOf } from "@/domain/league-joker-choice";
 import { leaguePorts } from "../../ligues/data";
 import { messages } from "../../messages.fr";
 import { loadScale } from "../../scale";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../suspension";
 
 /**
  * Invite link `/rejoindre/K7M2QX`: a visitor signs in first and comes back here; a player joins with
@@ -20,7 +22,7 @@ import { loadScale } from "../../scale";
  * league's jokers come before the button (#2043), a code typed by hand leads here too; never its
  * name nor its players.
  */
-export default async function InviteLinkPage({ params }: { params: Promise<{ code: string }> }) {
+async function InviteLinkPage({ params }: { params: Promise<{ code: string }> }) {
   const { code: raw } = await params;
   const code = normalizeInviteCode(decodeURIComponent(raw));
   const { leagues } = await leaguePorts(`/rejoindre/${raw}`);
@@ -36,6 +38,7 @@ export default async function InviteLinkPage({ params }: { params: Promise<{ cod
     <main id="main" className="flex flex-1 flex-col">
       <LeagueHero title={messages.leagues.inviteTitle} subtitle={messages.leagues.inviteSubtitle} />
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
+        <SuspensionBanner />
         {code && (status === "open" || status === "member") ? (
           <>
             <p className="rounded-card bg-muted p-4">
@@ -89,3 +92,5 @@ export default async function InviteLinkPage({ params }: { params: Promise<{ cod
     </main>
   );
 }
+
+export default withSuspension(InviteLinkPage);

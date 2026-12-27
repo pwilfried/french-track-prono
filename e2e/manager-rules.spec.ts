@@ -60,6 +60,14 @@ test("the admin sets the French Track Manager rules and its eligible competition
     await families.getByText("3, avec les concours réunis").click();
     await places.getByText("2", { exact: true }).click();
     await expect(page.getByText("6 titulaires et 4 remplaçants")).toBeVisible();
+    // Two bounded round durations (#2509); the number of first rounds is no longer a setting.
+    await openBlock("Mercato");
+    await expect(page.getByText("Nombre de premiers tours")).toHaveCount(0);
+    const firstRound = page.getByRole("group", { name: "1er tour" });
+    const nextRounds = page.getByRole("group", { name: "Tours suivants" });
+    await expect(firstRound.getByRole("radio")).toHaveCount(5);
+    await firstRound.getByText("72 h", { exact: true }).click();
+    await nextRounds.getByText("6 h", { exact: true }).click();
     await openBlock("Points");
     await expect(page.getByLabel("Diviseur des points des tables")).toHaveValue("10");
     await openBlock("Compétitions éligibles");
@@ -71,6 +79,10 @@ test("the admin sets the French Track Manager rules and its eligible competition
       sql(`select q ->> 'maxPerSex' from manager_rules, jsonb_array_elements(rules -> 'quotas') q
            where q ->> 'family' = 'sprint'`),
     ).toBe("3");
+    expect(
+      sql(`select concat_ws('/', rules #>> '{rounds,firstHours}', rules #>> '{rounds,longRounds}',
+                            rules #>> '{rounds,nextHours}') from manager_rules`),
+    ).toBe("72/1/6");
     expect(sql("select rules -> 'lineup' ->> 'max' from manager_rules")).toBe("6");
     expect(sql("select rules -> 'lineup' ->> 'families' from manager_rules")).toBe("3");
     expect(

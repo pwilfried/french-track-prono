@@ -11,7 +11,7 @@ test("a result entered tells « podium parfait » in the feed of the player's le
   const names = ["Alpha", "Bravo", "Charlie"].map((n) => `${n} Fil ${tag}`);
   const ids = names.map((name, n) =>
     sql(`insert into athletes (slug, name, country_code, gender)
-         values ('feed-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
+         values ('e2e-feed-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
   );
   for (const id of ids) {
     sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
@@ -27,7 +27,7 @@ test("a result entered tells « podium parfait » in the feed of the player's le
     values ('${competition}', '${slug}', '100 m', 'F', now() + interval '1 day',
             now() + interval '1 day') returning id`);
   sql(`insert into entries (event_id, athlete_id)
-       select '${event}', id from athletes where slug like 'feed-_-${tag}'`);
+       select '${event}', id from athletes where slug like 'e2e-feed-_-${tag}'`);
 
   const player = newPlayer("feed");
   await page.goto("/connexion");
@@ -110,6 +110,6 @@ test("a result entered tells « podium parfait » in the feed of the player's le
 
   sql(`delete from leagues where id = '${league}'`);
   sql(`delete from competitions where id = '${competition}'`);
-  sql(`delete from athletes where slug like 'feed-_-${tag}'`);
+  sql(`delete from athletes where slug like 'e2e-feed-_-${tag}'`);
   sql(`delete from auth.users where id = '${friendId}'`);
 });

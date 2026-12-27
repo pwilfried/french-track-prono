@@ -11,6 +11,7 @@ import type {
   AthleteSeasonParticipation,
   AthleteFile,
   AthleteListItem,
+  AthletePricingFile,
   AthleteSearch,
 } from "./edit-athlete";
 import { UseCaseError } from "./errors";
@@ -80,20 +81,23 @@ export function getAthleteParticipation(ports: { athletes: AthleteAdminRepositor
   };
 }
 
+const mainDisciplineOf = (file: Pick<AthletePricingFile, "disciplines">) =>
+  file.disciplines.find((d) => d.isPrimary)?.discipline ?? null;
+
 /**
  * The Manager price the back-office suggests for an athlete (#1028, #1265), from the PB and SB of
  * their main discipline and their participation; null when there is nothing to price them on.
  * The admin keeps their own price.
  */
 export function athletePriceSuggestion(input: {
-  file: AthleteFile;
+  file: Pick<AthletePricingFile, "gender" | "disciplines" | "records" | "condition">;
   disciplines: Discipline[];
   pricing: ManagerPricing;
   participation: Participation;
   today: string;
 }): PriceSuggestion | null {
   const { file } = input;
-  const main = file.disciplines.find((d) => d.isPrimary)?.discipline;
+  const main = mainDisciplineOf(file);
   const discipline = input.disciplines.find((d) => d.name === main) ?? null;
   return suggestManagerPrice(
     {
@@ -124,54 +128,46 @@ export type ManagerPriceRow = {
   gender: AthleteListItem["gender"];
   /** The price in the catalogue; null keeps them out of it. */
   current: number | null;
-  /** Null when there is nothing to price them on (no mark): the admin completes the page. */
+  /** Null when there is nothing to price them on (no mark), or when they are not `eligible`. */
   suggestion: PriceSuggestion | null;
   /** Bought in a Manager league still running: the bulk apply keeps their price. */
   frozen: boolean;
+  /** Ran a Diamond League, a championship or a Tour Gold: without one, no price is suggested (#2520). */
+  eligible: boolean;
 };
 
-const FILES_AT_ONCE = 20;
-
-/** Every athlete by name, priced on their own page and participation (#1265). */
+/** Every athlete by name, priced on their own marks and participation (#1265), read in bulk (#2653). */
 async function priceEveryAthlete(
   athletes: AthleteAdminRepository,
   input: PricingInput,
   frozen: string[],
 ): Promise<ManagerPriceRow[]> {
-  const [items, rows, season] = await Promise.all([
-    listAthletes({ athletes }).execute(),
+  const [files, rows, season, eligibleIds] = await Promise.all([
+    athletes.pricingFiles(),
     athletes.participation(null),
     athletes.pricingSeason(),
+    athletes.priceEligible(),
   ]);
   const kept = new Set(frozen);
-  const files: (AthleteFile | null)[] = [];
-  // A few pages at a time: the screen reads every athlete without waiting for each in turn.
-  for (let i = 0; i < items.length; i += FILES_AT_ONCE) {
-    files.push(
-      ...(await Promise.all(
-        items.slice(i, i + FILES_AT_ONCE).map((item) => athletes.find(item.slug)),
-      )),
-    );
-  }
-  const priced: ManagerPriceRow[] = [];
-  for (const [index, item] of items.entries()) {
-    const file = files[index];
-    const participation = participationOf(
-      rows.filter((r) => r.athleteId === item.athleteId),
-      season,
-    );
-    priced.push({
-      athleteId: item.athleteId,
-      slug: item.slug,
-      name: item.name,
-      discipline: item.mainDiscipline,
-      gender: item.gender,
-      current: file?.managerPrice ?? item.managerPrice,
-      suggestion: file ? athletePriceSuggestion({ file, participation, ...input }) : null,
-      frozen: kept.has(item.athleteId),
+  const priceable = new Set(eligibleIds);
+  const rowsOf = Map.groupBy(rows, (r) => r.athleteId);
+  return files
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((file) => {
+      const eligible = priceable.has(file.athleteId);
+      const participation = participationOf(rowsOf.get(file.athleteId) ?? [], season);
+      return {
+        athleteId: file.athleteId,
+        slug: file.slug,
+        name: file.name,
+        discipline: mainDisciplineOf(file),
+        gender: file.gender,
+        current: file.managerPrice,
+        suggestion: eligible ? athletePriceSuggestion({ file, participation, ...input }) : null,
+        frozen: kept.has(file.athleteId),
+        eligible,
+      };
     });
-  }
-  return priced;
 }
 
 /** The Manager prices of every athlete, current and suggested, for the admin (#1265). */
@@ -186,6 +182,26 @@ export function listManagerPrices(ports: { athletes: AthleteAdminRepository }) {
 /** The athletes the bulk apply would change: a suggestion other than their price, not kept. */
 export const changedPrices = (rows: ManagerPriceRow[]) =>
   rows.filter((r) => !r.frozen && r.suggestion !== null && r.suggestion.price !== r.current);
+
+/** The lists of the back-office screen: the athletes who are not eligible have their own (#2520). */
+export type PriceView = "all" | "changing" | "frozen" | "missing" | "ineligible";
+
+/** The athletes of one list of the screen. */
+export function pricesInView(rows: ManagerPriceRow[], view: PriceView): ManagerPriceRow[] {
+  const eligible = rows.filter((r) => r.eligible);
+  switch (view) {
+    case "changing":
+      return changedPrices(eligible);
+    case "frozen":
+      return eligible.filter((r) => r.frozen);
+    case "missing":
+      return eligible.filter((r) => r.suggestion === null);
+    case "ineligible":
+      return rows.filter((r) => !r.eligible);
+    case "all":
+      return eligible;
+  }
+}
 
 /**
  * The admin applies the suggested Manager price to every athlete at once (#1265). It overwrites

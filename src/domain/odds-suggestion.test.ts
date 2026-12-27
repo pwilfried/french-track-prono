@@ -17,6 +17,7 @@ const sprint: Discipline = {
   lowerIsBetter: true,
   tolerance: 0.1,
   chronoMargin: 0.1,
+  markRange: { min: 9, max: 14 },
 };
 const longJump: Discipline = {
   name: "Saut en longueur",
@@ -25,6 +26,7 @@ const longJump: Discipline = {
   lowerIsBetter: false,
   tolerance: 0.1,
   chronoMargin: 0.1,
+  markRange: { min: 9, max: 14 },
 };
 
 const entrant = (athleteId: string, sb: string | null, pr: string | null = null): OddsEntrant => ({

@@ -3,9 +3,10 @@ import Link from "next/link";
 import { listDisciplines } from "@/application/disciplines";
 import { UseCaseError } from "@/application/errors";
 import {
-  changedPrices,
   listManagerPrices,
+  pricesInView,
   type ManagerPriceRow,
+  type PriceView,
 } from "@/application/list-athletes";
 import { getManagerRules } from "@/application/manager-rules";
 import { ErrorNotice } from "@/components/error-notice";
@@ -26,28 +27,23 @@ import { ApplyPrices } from "./apply-prices";
 /** Athletes listed at once; « Voir … de plus » shows the next ones. */
 const PAGE = 50;
 
-const VIEWS = ["toutes", "changent", "figees", "sans"] as const;
-type View = (typeof VIEWS)[number];
+/** The lists of the screen, with their name in the address (`?vue=`). */
+const VIEWS = {
+  all: "toutes",
+  changing: "changent",
+  frozen: "figees",
+  missing: "sans",
+  ineligible: "sans-course",
+} as const satisfies Record<PriceView, string>;
+const VIEW_KEYS = Object.keys(VIEWS) as PriceView[];
 
-const inView = (view: View, changing: Set<string>) => (row: ManagerPriceRow) => {
-  switch (view) {
-    case "changent":
-      return changing.has(row.athleteId);
-    case "figees":
-      return row.frozen;
-    case "sans":
-      return row.suggestion === null;
-    default:
-      return true;
-  }
-};
-
-const href = (view: View, shown = PAGE) =>
-  `/admin/manager/cotes?vue=${view}${shown > PAGE ? `&n=${shown}` : ""}`;
+const href = (view: PriceView, shown = PAGE) =>
+  `/admin/manager/cotes?vue=${VIEWS[view]}${shown > PAGE ? `&n=${shown}` : ""}`;
 
 /**
  * Manager › Cotes (#1265): the curve that prices the athletes, then each athlete's current and
- * suggested price with the detail (level, participation); the admin applies them all at once.
+ * suggested price with the detail (level, participation); the admin applies them all at once. An
+ * athlete without a big race has no suggested price: « Filtres » shows them apart (#2520).
  */
 export default async function ManagerPricesPage({
   searchParams,
@@ -56,7 +52,7 @@ export default async function ManagerPricesPage({
 }) {
   const { client } = await adminOnly();
   const search = await searchParams;
-  const view: View = VIEWS.find((v) => v === search.vue) ?? "toutes";
+  const view = VIEW_KEYS.find((v) => VIEWS[v] === search.vue) ?? "all";
   const shown = /^\d{1,5}$/.test(search.n ?? "") ? Math.max(PAGE, Number(search.n)) : PAGE;
   const t = messages.adminManagerPrices;
 
@@ -99,25 +95,12 @@ function Prices({
 }: {
   pricing: ManagerPricing;
   rows: ManagerPriceRow[];
-  view: View;
+  view: PriceView;
   shown: number;
 }) {
   const t = messages.adminManagerPrices;
-  const changing = changedPrices(rows);
-  const changingIds = new Set(changing.map((r) => r.athleteId));
-  const counts: Record<View, number> = {
-    toutes: rows.length,
-    changent: changing.length,
-    figees: rows.filter((r) => r.frozen).length,
-    sans: rows.filter((r) => r.suggestion === null).length,
-  };
-  const labels: Record<View, string> = {
-    toutes: t.all,
-    changent: t.changing,
-    figees: t.frozen,
-    sans: t.missing,
-  };
-  const listed = rows.filter(inView(view, changingIds));
+  const count = (v: PriceView) => pricesInView(rows, v).length;
+  const listed = pricesInView(rows, view);
 
   return (
     <>
@@ -151,23 +134,32 @@ function Prices({
         <p className="text-sm text-muted-foreground">{t.seasons}</p>
       </section>
 
-      <nav aria-label={t.views} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-        {VIEWS.map((v) => (
-          <Link
-            key={v}
-            href={href(v)}
-            aria-current={v === view ? "page" : undefined}
-            className={cn(
-              "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-4 font-bold",
-              v === view
-                ? "border-brand bg-brand text-brand-foreground"
-                : "border-border text-foreground",
-            )}
-          >
-            {labels[v]} <span className="font-mono tabular-nums">{counts[v]}</span>
-          </Link>
-        ))}
-      </nav>
+      <details className="rounded-card border border-border bg-card">
+        <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold">
+          {t.filters(t[view], listed.length)}
+        </summary>
+        <nav aria-label={t.views} className="border-t border-border p-3">
+          <ul className="flex flex-wrap gap-2">
+            {VIEW_KEYS.map((v) => (
+              <li key={v}>
+                <Link
+                  href={href(v)}
+                  aria-current={v === view ? "page" : undefined}
+                  className={cn(
+                    "inline-flex min-h-11 items-center rounded-full border-2 px-4 text-sm font-semibold",
+                    v === view
+                      ? "border-brand bg-brand text-brand-foreground"
+                      : "border-border text-foreground",
+                  )}
+                >
+                  {t.filterChoice(t[v], count(v))}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </details>
+      {view === "ineligible" && <p className="text-sm text-muted-foreground">{t.ineligibleHint}</p>}
 
       {listed.length === 0 ? (
         <p className="rounded-card border border-border bg-card p-3.5 text-sm text-muted-foreground">
@@ -189,7 +181,7 @@ function Prices({
         </Link>
       )}
 
-      <ApplyPrices count={changing.length} frozen={counts.figees} />
+      <ApplyPrices count={count("changing")} frozen={count("frozen")} />
     </>
   );
 }
@@ -198,7 +190,13 @@ function PriceRow({ row }: { row: ManagerPriceRow }) {
   const t = messages.adminManagerPrices;
   const suggested = row.suggestion?.price ?? null;
   const gap = suggested !== null && row.current !== null ? suggested - row.current : 0;
-  const note = row.frozen ? t.keptNote : suggested === null ? t.missingNote : null;
+  const note = !row.eligible
+    ? t.ineligibleNote
+    : row.frozen
+      ? t.keptNote
+      : suggested === null
+        ? t.missingNote
+        : null;
   const sub = [row.discipline && `${row.discipline} ${row.gender}`, note]
     .filter(Boolean)
     .join(", ");

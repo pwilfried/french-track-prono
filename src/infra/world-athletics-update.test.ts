@@ -256,4 +256,39 @@ describe("updateFromWorldAthletics", () => {
       worldAthleticsId: "14000100",
     });
   });
+
+  it("tells how many pages it has read, even when it stops in error", async () => {
+    // Given two linked athletes, the second page failing
+    const pages = createInMemoryWorldAthleticsSource([page()]);
+    const worldAthletics = {
+      readPage: async (id: string) => {
+        if (id !== "14000001") throw new UseCaseError("WORLD_ATHLETICS_UNAVAILABLE");
+        return pages.readPage(id);
+      },
+    };
+    const athletes = createInMemoryWorldAthleticsAthleteStore({
+      athletes: [
+        { ...ines, status: "linked", worldAthleticsId: "14000001" },
+        {
+          athleteId: "next",
+          name: "Suivante",
+          countryCode: "FRA",
+          status: "linked",
+          worldAthleticsId: "14000002",
+        },
+      ],
+    });
+    const counts: number[] = [];
+    const update = updateFromWorldAthletics({
+      worldAthletics,
+      wikidata: createInMemoryWikidataSource([]),
+      athletes,
+    });
+
+    // When the run goes, then it fails having told of the one page read
+    await expect(
+      update.execute({ season: SEASON, onRead: (read) => counts.push(read) }),
+    ).rejects.toMatchObject({ code: "WORLD_ATHLETICS_UNAVAILABLE" });
+    expect(counts).toEqual([1]);
+  });
 });

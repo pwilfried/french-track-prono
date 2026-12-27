@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AthleteAdminRepository } from "@/application/edit-athlete";
+import type { RaceLevel } from "@/domain/race-history";
 
 /** An athlete of its own (slug, id) that the test may change, and two sessions. */
 export type AthleteAdminWorld = {
@@ -15,6 +16,8 @@ export type AthleteAdminWorld = {
     value: number;
     date: string;
   }): Promise<void>;
+  /** The athlete ran a past meeting of this level (#2520). */
+  addRace(level: RaceLevel): Promise<void>;
   /** Leaves a page World Athletics proposes for the athlete, as the script would (#1392). */
   proposeWorldAthleticsPage(page: { worldAthleticsId: string; name: string }): Promise<void>;
 };
@@ -146,6 +149,7 @@ export function athleteAdminRepositoryContract(
 
     it("lets an admin apply many Manager prices at once, not a player (#1265)", async () => {
       const w = await world();
+      await w.addRace("tour_gold");
       expect(await w.player.applyPrices([{ athleteId: w.athleteId, price: 9 }])).toBe("not_admin");
       expect(await w.admin.applyPrices([{ athleteId: w.athleteId, price: 9 }])).toEqual({
         updated: 1,
@@ -158,6 +162,23 @@ export function athleteAdminRepositoryContract(
       });
     });
 
+    it("prices an athlete in bulk only after a Diamond League, a championship or a Tour Gold (#2520)", async () => {
+      const w = await world();
+      const prices = [{ athleteId: w.athleteId, price: 9 }];
+      await w.addRace("france_elite");
+      await w.addRace("other");
+      expect(await w.admin.priceEligible()).not.toContain(w.athleteId);
+      await expect(w.player.priceEligible()).rejects.toThrow();
+      expect(await w.admin.applyPrices(prices)).toEqual({ updated: 0, frozen: 0 });
+      expect(await w.admin.applyProposedPrices(prices)).toEqual({ batch: null, applied: 0 });
+      expect((await w.admin.find(w.slug))?.managerPrice).toBeNull();
+
+      await w.addRace("diamond_league");
+      expect(await w.admin.priceEligible()).toContain(w.athleteId);
+      expect(await w.admin.applyProposedPrices(prices)).toMatchObject({ applied: 1 });
+      expect((await w.admin.find(w.slug))?.managerPrice).toBe(9);
+    });
+
     it("reads the participation, the pricing season and the frozen athletes for an admin (#1265)", async () => {
       const w = await world();
       const rows = await w.admin.participation(w.athleteId);
@@ -167,6 +188,41 @@ export function athleteAdminRepositoryContract(
       expect(season.gamesPlayed).toBeGreaterThanOrEqual(0);
       expect(await w.admin.frozen()).not.toContain(w.athleteId);
       await expect(w.player.frozen()).rejects.toThrow();
+    });
+
+    it("reads what prices every athlete in bulk, the same as their file, for an admin only (#2653)", async () => {
+      const w = await world();
+      await w.admin.setDiscipline(w.athleteId, "100 m", true);
+      await w.admin.setDiscipline(w.athleteId, "200 m", false);
+      await w.admin.setPrice(w.athleteId, 12);
+      await w.admin.setManagerProfile(w.athleteId, { condition: "doubtful" });
+      const pr = { discipline: "100 m", kind: "pr", mark: "10.95", date: "2026-06-01" } as const;
+      const sb = { discipline: "100 m", kind: "sb", mark: "11.02", date: null } as const;
+      await w.admin.setRecord(w.athleteId, { ...pr, value: 10.95 });
+      await w.admin.setRecord(w.athleteId, { ...sb, value: 11.02 });
+
+      const read = (await w.admin.pricingFiles()).filter((a) => a.athleteId === w.athleteId);
+
+      const { name, countryCode, gender } = (await w.admin.find(w.slug))!;
+      expect(read).toEqual([
+        {
+          athleteId: w.athleteId,
+          slug: w.slug,
+          name,
+          countryCode,
+          gender,
+          managerPrice: 12,
+          condition: "doubtful",
+          disciplines: expect.arrayContaining([
+            { discipline: "100 m", isPrimary: true },
+            { discipline: "200 m", isPrimary: false },
+          ]),
+          records: expect.arrayContaining([pr, sb]),
+        },
+      ]);
+      expect(read[0]!.disciplines).toHaveLength(2);
+      expect(read[0]!.records).toHaveLength(2);
+      expect(await w.player.pricingFiles()).toEqual([]);
     });
 
     it("lets an admin set the condition, not a player", async () => {

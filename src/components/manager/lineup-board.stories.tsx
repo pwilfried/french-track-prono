@@ -304,6 +304,7 @@ const d = (name: string, family: BoardAthlete["family"], unit: "time" | "distanc
   name,
   family,
   unit,
+  markRange: { min: 9, max: 28 },
 });
 
 /** A full team of the default rules (#1017): two per family on the stadium, four on the bench. */

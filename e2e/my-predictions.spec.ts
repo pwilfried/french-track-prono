@@ -14,7 +14,7 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
   const names = ["Alpha", "Bravo", "Charlie"].map((n) => `${n} Pronos ${tag}`);
   const ids = names.map((name, n) =>
     sql(`insert into athletes (slug, name, country_code, gender)
-         values ('my-predictions-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
+         values ('e2e-my-predictions-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
   );
   // A competition of its own: two finals of one evening, played by a league of the test's own
   // (below). « À jouer » then holds the finals of the player's leagues only, whatever the other
@@ -31,7 +31,7 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
               ${lock} + interval '10 minutes', ${lock})
       returning id`);
     sql(`insert into entries (event_id, athlete_id)
-         select '${event}', id from athletes where slug like 'my-predictions-_-${tag}'`);
+         select '${event}', id from athletes where slug like 'e2e-my-predictions-_-${tag}'`);
     return event;
   };
   const slug100 = `my-predictions-100-${tag}`;
@@ -163,6 +163,6 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
   } finally {
     if (league) sql(`delete from leagues where id = '${league}'`);
     deleteCompetition(competitionSlug);
-    sql(`delete from athletes where slug like 'my-predictions-_-${tag}'`);
+    sql(`delete from athletes where slug like 'e2e-my-predictions-_-${tag}'`);
   }
 });

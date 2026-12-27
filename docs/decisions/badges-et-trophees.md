@@ -104,12 +104,12 @@ Le propriétaire a validé la proposition sans trancher ces points ; ils valent 
 - **Témoin d'or** : finir strictement devant le compte FrenchTrack au classement d'une compétition,
   une fois par saison ; si le compte n'a pas joué la compétition, personne ne le gagne.
 - **Pentathlon du championnat** (#2341, sorte `pentathlon`) : l'or au premier du classement final, à
-  tous les premiers en cas d'égalité, jamais sans point ni à un joueur bloqué. Il porte le nom du
+  tous les premiers en cas d'égalité, jamais sans point ni à un joueur suspendu sans fin. Il porte le nom du
   championnat (`league_id` et `league_name` tiennent la compétition : deux championnats d'une saison
   donnent deux trophées). « Calculer le classement final », ou une correction ensuite, relance le
   tirage de la saison aussitôt. Pas de moment dans un fil : ce n'est pas une ligue.
 - **Ma sélection** (#2344, sorte `national_team`) : mêmes règles que le pentathlon (or partagé à égalité,
-  jamais sans point ni à un joueur bloqué, au nom du championnat, pas de moment). Donné par le tirage
+  jamais sans point ni à un joueur suspendu sans fin, au nom du championnat, pas de moment). Donné par le tirage
   du lendemain du dernier jour ; un résultat corrigé ensuite est repris au tirage suivant.
 - **Qui voit** : le joueur et les membres de ses ligues (pronos et Manager), sécurité par ligne.
 

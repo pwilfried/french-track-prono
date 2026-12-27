@@ -91,8 +91,24 @@ function loadTwice(): [Counts, Counts, Counts, Counts] {
 }
 
 // The pre-production history (#1400), loaded after the demo set: a second load adds nothing.
+// `rowsWritten` counts the writes of this transaction only. The size of the tables cannot tell: it
+// also grows with the rows the other test files commit between the two loads.
 const history = readFileSync("supabase/preprod/history.sql", "utf8");
 const historyBody = history.replace(/^begin;$/m, "").replace(/^commit;$/m, "");
+
+// Test athletes left in pre-production, priced and with a discipline of the set: neither script may
+// pick one (#2400). A prediction or a result needs an entry, so the entries tell for them all.
+const testAthletes = `
+  with a as (
+    insert into athletes (slug, name, country_code, gender, manager_price) values
+      ('e2e-demo-f-100m-1', 'Oubliée Une', 'FRA', 'F', 10),
+      ('e2e-left-0-240000', 'Oubliée Deux', 'FRA', 'F', 9),
+      ('result-0-240000', 'Oubliée Trois', 'FRA', 'F', 8)
+    returning id
+  )
+  insert into athlete_disciplines (athlete_id, discipline, is_primary) select id, '100 m', true from a;`;
+const testAthleteIds = `(select id from athletes
+  where slug in ('e2e-demo-f-100m-1', 'e2e-left-0-240000', 'result-0-240000'))`;
 
 const histPlayer = "'00000000-0000-4000-9c00-%'";
 const historyCounts = `select json_build_object(
@@ -117,6 +133,10 @@ const historyCounts = `select json_build_object(
   'currentSeasonRows', (select count(*) from competitions c
                         where c.slug like 'hist-%'
                           and season_of(c.ends_on) >= season_of((now() at time zone 'Europe/Paris')::date)),
+  'testAthletesPicked', (select count(*) from entries where athlete_id in ${testAthleteIds})
+                        + (select count(*) from manager_awards where athlete_id in ${testAthleteIds}),
+  'rowsWritten', (select sum(n_tup_ins + n_tup_upd + n_tup_del) from pg_stat_xact_user_tables
+                  where schemaname = 'public'),
   'bytes', (select sum(pg_total_relation_size(c.oid)) from pg_class c
             join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'public' and c.relkind = 'r')
@@ -127,7 +147,7 @@ type HistoryCounts = Record<string, number>;
 function loadHistoryTwice(): { first: HistoryCounts; second: HistoryCounts; seconds: number } {
   const started = Date.now();
   const output = sqlScript(
-    `begin;\n${body}\n${historyBody}\n${historyCounts}\n${historyBody}\n${historyCounts}\nrollback;\n`,
+    `begin;\n${testAthletes}\n${body}\n${historyBody}\n${historyCounts}\n${historyBody}\n${historyCounts}\nrollback;\n`,
   );
   const seconds = (Date.now() - started) / 1000;
   const [first, second] = output
@@ -185,15 +205,11 @@ if (url && key) {
     });
   });
   describe("pre-production history", () => {
-    it("adds nothing when it is loaded a second time, in time and size", () => {
+    it("adds nothing when it is loaded a second time, and stays fast and small", () => {
       const { first, second, seconds } = loadHistoryTwice();
       const { bytes: firstBytes, ...firstRows } = first;
-      const { bytes: secondBytes, ...secondRows } = second;
 
-      expect(secondRows).toEqual(firstRows);
-      // Random uuid keys split index pages differently on each load: a few pages of noise are
-      // fine, a second load that really added rows would add megabytes.
-      expect(secondBytes! - firstBytes!).toBeLessThan(512 * 1024);
+      expect(second).toEqual({ ...firstRows, bytes: expect.any(Number) as number });
       expect(firstRows).toMatchObject({
         players: 300,
         clubs: 12,
@@ -202,7 +218,9 @@ if (url && key) {
         competitions: 8,
         events: 48,
         currentSeasonRows: 0,
+        testAthletesPicked: 0,
       });
+      expect(firstRows.rowsWritten).toBeGreaterThan(0);
       expect(firstRows.predictions).toBeGreaterThan(5000);
       expect(firstRows.points).toBe(firstRows.predictions);
       expect(firstRows.frozenRankings).toBe(12);

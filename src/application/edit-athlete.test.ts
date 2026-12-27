@@ -25,6 +25,7 @@ import {
   listAthletes,
   changedPrices,
   listManagerPrices,
+  pricesInView,
   type ManagerPriceRow,
 } from "./list-athletes";
 import { setAthleteRecord } from "./set-athlete-record";
@@ -95,6 +96,7 @@ function repository(isAdmin = true) {
             suggestedDisciplines: [],
           }
         : null,
+    pricingFiles: async () => [],
     create: async (fields) => {
       calls.push(["create", fields]);
       return isAdmin ? { athleteId: "9", slug: `${fields.slug}-2` } : "not_admin";
@@ -112,6 +114,10 @@ function repository(isAdmin = true) {
     frozen: async () => {
       if (!isAdmin) throw new UseCaseError("NOT_ADMIN");
       return [];
+    },
+    priceEligible: async () => {
+      if (!isAdmin) throw new UseCaseError("NOT_ADMIN");
+      return ["1", "2"];
     },
     applyProposedPrices: async () => "not_admin",
     undoProposedPrices: async () => "not_admin",
@@ -153,6 +159,7 @@ const sprint: Discipline = {
   lowerIsBetter: true,
   tolerance: 0.05,
   chronoMargin: 0.1,
+  markRange: { min: 9, max: 14 },
 };
 
 describe("athletes in the back-office", () => {
@@ -470,8 +477,10 @@ describe("applySuggestedPrices", () => {
       worldAthleticsId: null,
       suggestedDisciplines: [],
     };
-    athletes.find = async (slug) =>
-      slug === "a" ? withRecord : { ...withRecord, athleteId: "2", slug: "b", records: [] };
+    athletes.pricingFiles = async () => [
+      { ...withRecord, athleteId: "2", slug: "b", name: "Sha'Carri Richardson", records: [] },
+      withRecord,
+    ];
     return { athletes, calls };
   }
 
@@ -490,12 +499,9 @@ describe("applySuggestedPrices", () => {
 
   it("prices each athlete on their own participation", async () => {
     const { athletes, calls } = catalogue();
-    const often = athletes.find;
-    athletes.find = async (slug) => ({
-      ...(await often("a"))!,
-      athleteId: slug === "a" ? "1" : "2",
-      slug,
-    });
+    const files = await athletes.pricingFiles();
+    const { records } = files.find((f) => f.athleteId === "1")!;
+    athletes.pricingFiles = async () => files.map((f) => ({ ...f, records }));
 
     await applySuggestedPrices({ athletes }).execute({
       disciplines: [hundred],
@@ -506,6 +512,20 @@ describe("applySuggestedPrices", () => {
     const [[, prices]] = calls as [[string, { athleteId: string; price: number }[]]];
     const priceOf = (id: string) => prices.find((p) => p.athleteId === id)!.price;
     expect(priceOf("2")).toBeLessThan(priceOf("1"));
+  });
+
+  it("sends no price for an athlete without a race that makes them eligible (#2520)", async () => {
+    const { athletes, calls } = catalogue();
+    athletes.priceEligible = async () => ["2"];
+
+    const result = await applySuggestedPrices({ athletes }).execute({
+      disciplines: [hundred],
+      pricing,
+      today: "2026-11-16",
+    });
+
+    expect(result.updated).toBe(0);
+    expect(calls).toEqual([["applyPrices", []]]);
   });
 
   it("refuses a non-admin", async () => {
@@ -561,10 +581,36 @@ describe("listManagerPrices", () => {
       worldAthleticsId: null,
       suggestedDisciplines: [],
     };
-    athletes.find = async (slug) =>
-      slug === "a" ? file : { ...file, athleteId: "2", slug: "b", records: [], managerPrice: 7 };
+    const other = { athleteId: "2", slug: "b", name: "Sha'Carri Richardson", managerPrice: 7 };
+    athletes.pricingFiles = async () => [{ ...file, ...other, records: [] }, file];
     return { athletes, calls };
   }
+
+  it("reads 1,600 athletes in a few calls, never one per athlete, to list and to apply (#2653)", async () => {
+    const { athletes } = catalogue();
+    const [, file] = await athletes.pricingFiles();
+    const many = Array.from({ length: 1600 }, (_, i) => ({
+      ...file!,
+      athleteId: `${i}`,
+      slug: `s${i}`,
+    }));
+    athletes.pricingFiles = async () => many;
+    let calls = 0;
+    const counted = new Proxy(athletes, {
+      get(target, key, receiver) {
+        calls += 1;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const input = { disciplines: [hundred], pricing, today: "2026-11-16" };
+
+    expect(await listManagerPrices({ athletes: counted }).execute(input)).toHaveLength(1600);
+    expect(calls).toBeLessThanOrEqual(5);
+
+    calls = 0;
+    await applySuggestedPrices({ athletes: counted }).execute(input);
+    expect(calls).toBeLessThanOrEqual(5);
+  });
 
   it("lists each athlete with their current price, the suggested one and whether it is kept", async () => {
     const { athletes, calls } = catalogue();
@@ -582,6 +628,22 @@ describe("listManagerPrices", () => {
     ]);
     expect(rows[0]).toMatchObject({ slug: "a", discipline: "100 m", gender: "F" });
     expect(calls).toEqual([]);
+  });
+
+  it("suggests no price to an athlete who is not eligible, and keeps the one typed by hand (#2520)", async () => {
+    const { athletes } = catalogue();
+    athletes.priceEligible = async () => ["2"];
+
+    const rows = await listManagerPrices({ athletes }).execute({
+      disciplines: [hundred],
+      pricing,
+      today: "2026-11-16",
+    });
+
+    expect(rows.map((r) => [r.athleteId, r.eligible, r.suggestion, r.current])).toEqual([
+      ["1", false, null, 3],
+      ["2", true, null, 7],
+    ]);
   });
 
   it("prices the list as the bulk apply does", async () => {
@@ -618,6 +680,7 @@ describe("changedPrices", () => {
     current: 10,
     suggestion: null,
     frozen: false,
+    eligible: true,
     ...over,
   });
   const suggestion = (price: number) =>
@@ -633,6 +696,25 @@ describe("changedPrices", () => {
     ];
 
     expect(changedPrices(rows).map((r) => r.athleteId)).toEqual(["up", "new"]);
+  });
+
+  it("shows the athletes who are not eligible in their own view only (#2520)", () => {
+    const rows = [
+      row({ athleteId: "same", suggestion: suggestion(10) }),
+      row({ athleteId: "up", suggestion: suggestion(12) }),
+      row({ athleteId: "kept", suggestion: suggestion(30), frozen: true }),
+      row({ athleteId: "no-mark" }),
+      row({ athleteId: "no-race", eligible: false }),
+      row({ athleteId: "no-race-bought", eligible: false, frozen: true }),
+    ];
+    const ids = (view: Parameters<typeof pricesInView>[1]) =>
+      pricesInView(rows, view).map((r) => r.athleteId);
+
+    expect(ids("all")).toEqual(["same", "up", "kept", "no-mark"]);
+    expect(ids("changing")).toEqual(["up"]);
+    expect(ids("frozen")).toEqual(["kept"]);
+    expect(ids("missing")).toEqual(["no-mark"]);
+    expect(ids("ineligible")).toEqual(["no-race", "no-race-bought"]);
   });
 });
 

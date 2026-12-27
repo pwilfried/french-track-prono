@@ -111,6 +111,7 @@ export function RaceLanes({
                     club={item.club ?? null}
                     rank={item.rank}
                     total={total}
+                    me={me}
                   />
                 }
                 className={cn(

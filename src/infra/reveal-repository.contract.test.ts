@@ -8,6 +8,7 @@ import {
   createTestCompetition,
   deleteFictionalPlayers,
   sql,
+  sqlBulk,
 } from "./contract/database";
 import { revealRepositoryContract } from "./contract/reveal-repository.contract";
 import { signedInPlayer } from "./contract/test-player";
@@ -98,13 +99,19 @@ if (url && key) {
       const { events } = createTestCompetition({ open: 1 });
       const { eventId, athleteIds } = events[0]!;
       const [a, b, c] = athleteIds as [string, string, string];
-      sql(`insert into predictions (user_id, event_id, p1, p2, p3)
-        select id, '${eventId}', '${a}', '${b}', '${c}' from (${players}) p`);
+      sqlBulk(
+        `insert into predictions (user_id, event_id, p1, p2, p3)
+        select id, '${eventId}', '${a}', '${b}', '${c}' from (${players}) p`,
+        ["predictions"],
+      );
       sql(`update events set lock_at = now() - interval '1 minute' where id = '${eventId}'`);
-      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
+      sqlBulk(
+        `insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
         select p.id, e.competition_id, e.id, 'prediction', 12, 'prediction',
                '{"reasons":[{"kind":"perfect_podium"}]}'::jsonb
-        from (${players}) p, events e where e.id = '${eventId}'`);
+        from (${players}) p, events e where e.id = '${eventId}'`,
+        ["score_events"],
+      );
 
       // when another player opens the reveal
       const reveal = await createSupabaseRevealRepository(reader.client).listForEvent(eventId);
@@ -123,13 +130,19 @@ if (url && key) {
       const { events } = createTestCompetition({ open: 1 });
       const { eventId, athleteIds } = events[0]!;
       const [a, b, c] = athleteIds as [string, string, string];
-      sql(`insert into predictions (user_id, event_id, p1, p2, p3)
-        select id, '${eventId}', '${a}', '${b}', '${c}' from (${players}) p`);
+      sqlBulk(
+        `insert into predictions (user_id, event_id, p1, p2, p3)
+        select id, '${eventId}', '${a}', '${b}', '${c}' from (${players}) p`,
+        ["predictions"],
+      );
       sql(`update events set lock_at = now() - interval '1 minute' where id = '${eventId}'`);
-      sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
+      sqlBulk(
+        `insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
         select p.id, e.competition_id, e.id, 'prediction', 12, 'prediction',
                '{"reasons":[{"kind":"perfect_podium"}]}'::jsonb
-        from (${players}) p, events e where e.id = '${eventId}'`);
+        from (${players}) p, events e where e.id = '${eventId}'`,
+        ["score_events"],
+      );
       const { data } = await reader.client.auth.getSession();
       let pages = 0;
       const client = createClient(url, key, {

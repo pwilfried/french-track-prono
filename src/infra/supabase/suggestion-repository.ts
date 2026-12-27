@@ -8,6 +8,8 @@ import type {
 } from "@/application/suggestions";
 import { isSuggestionKind, isSuggestionStatus } from "@/domain/suggestion";
 
+import { throwIfSuspended } from "./suspended-player";
+
 const fail = (): never => {
   throw new UseCaseError("SUGGESTIONS_UNAVAILABLE");
 };
@@ -53,6 +55,7 @@ export function createSupabaseSuggestionRepository(client: SupabaseClient): Sugg
         p_body: suggestion.text,
         p_page: suggestion.page,
       });
+      throwIfSuspended(error);
       if (error?.code === "FT065") throw new UseCaseError("SUGGESTION_LIMIT");
       if (error?.code === "22023") throw new UseCaseError("SUGGESTION_INVALID");
       if (error) fail();

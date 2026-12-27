@@ -29,11 +29,17 @@ expressEveningRepositoryContract("in-memory fake", async () => {
           discipline: FAMILIES[i]!.discipline,
           gender: "F",
           family: FAMILIES[i]!.family,
+          unit: i === 2 ? "distance" : "time",
+          lowerIsBetter: i !== 2,
+          otherOdds: i === 0 ? 8 : null,
           startsAt: e.startsAt,
-          entrants: athleteIds.map((athleteId) => ({
+          entrants: athleteIds.map((athleteId, n) => ({
             athleteId,
             name: athleteId,
             seasonBest: null,
+            odds: i === 0 && n === 0 ? 1.5 : null,
+            outdoor: { sb: null, pb: i === 0 && n === 0 ? "10.90" : null },
+            indoor: { sb: null, pb: i === 0 && n === 0 ? "11.00" : null },
           })),
         })),
       },
@@ -62,7 +68,10 @@ if (url && key) {
     const ids = sql(
       `select string_agg(id::text, ',' order by id) from (${seedAthletes} limit 7) a`,
     ).split(",");
-    const athleteIds = ids.slice(0, 6);
+    // Its own athlete first, so that its records are no other test's.
+    const own = sql(`insert into athletes (slug, name, country_code, gender)
+      values ('${slug}', 'Athlète ${slug}', 'FRA', 'F') returning id`);
+    const athleteIds = [own, ...ids.slice(0, 5)];
     const competitionId = sql(`insert into competitions (slug, name, starts_on, ends_on)
       values ('${slug}', 'Meeting Express', current_date + 10, current_date + 10) returning id`);
     const events = FAMILIES.map((f, i) => {
@@ -83,6 +92,12 @@ if (url && key) {
       );
       return { eventId: eventId!, startsAt: startsAt!, athleteIds };
     });
+    // What prices the first athlete of the first event (#2513): odds and marks of the discipline.
+    sql(`insert into event_odds (event_id, athlete_id, odds)
+      values ('${events[0]!.eventId}', '${athleteIds[0]}', 1.5), ('${events[0]!.eventId}', null, 8)`);
+    sql(`insert into athlete_records (athlete_id, discipline, kind, surface, mark, mark_value, source)
+      values ('${athleteIds[0]}', '100 m', 'pr', 'outdoor', '10.90', 10.9, 'wikidata'),
+             ('${athleteIds[0]}', '100 m', 'pr', 'indoor', '11.00', 11, 'wikidata')`);
     return {
       admin: createSupabaseExpressEveningRepository(admin.client),
       player: createSupabaseExpressEveningRepository(player.client),
@@ -90,7 +105,8 @@ if (url && key) {
       events,
       outsiderId: ids[6]!,
       restore: async () => {
-        sql(`delete from competitions where slug = '${slug}'`);
+        sql(`delete from competitions where slug = '${slug}';
+             delete from athletes where slug = '${slug}'`);
       },
     };
   });

@@ -9,7 +9,13 @@ import type { ScoringRule } from "./scoring-rules";
 
 const NOW = new Date("2027-08-20T12:00:00Z");
 
-type Fake = { slug: string; days: [string, string]; locks?: string[]; draft?: boolean };
+type Fake = {
+  slug: string;
+  days: [string, string];
+  locks?: string[];
+  keptLock?: string;
+  draft?: boolean;
+};
 
 function world(
   fakes: Fake[],
@@ -19,8 +25,15 @@ function world(
     competitions: {
       list: async () =>
         fakes.map(
-          ({ slug, days: [startsOn, endsOn], draft = false }) =>
-            ({ slug, name: `Nom de ${slug}`, startsOn, endsOn, draft }) as CompetitionSummary,
+          ({ slug, days: [startsOn, endsOn], keptLock: firstLockAt = null, draft = false }) =>
+            ({
+              slug,
+              name: `Nom de ${slug}`,
+              startsOn,
+              endsOn,
+              firstLockAt,
+              draft,
+            }) as CompetitionSummary,
         ),
     },
     events: {
@@ -75,6 +88,19 @@ describe("scaleTargets", () => {
     expect(await world([meeting, today]).targets()).toMatchObject({
       next: { slug: "today" },
       underway: [],
+    });
+  });
+
+  it("keeps a competition under way when its events were all put off after the first lock", async () => {
+    const putOff: Fake = {
+      ...running,
+      locks: ["2027-08-21T18:00:00Z"],
+      keptLock: "2027-08-19T18:00:00Z",
+    };
+
+    expect(await world([putOff, meeting]).targets()).toMatchObject({
+      next: { slug: "meeting" },
+      underway: [{ slug: "running" }],
     });
   });
 

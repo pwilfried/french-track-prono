@@ -14,7 +14,7 @@ test("a result saved before the lock locks the event: predictions are refused an
   const names = ["Alpha", "Bravo", "Charlie"].map((n) => `${n} Verrou ${tag}`);
   const ids = names.map((name, n) =>
     sql(`insert into athletes (slug, name, country_code, gender)
-         values ('early-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
+         values ('e2e-early-${n}-${tag}', '${name}', 'FRA', 'F') returning id`),
   );
 
   // A competition of its own: one 100 m, its predictions open until tomorrow.
@@ -26,7 +26,7 @@ test("a result saved before the lock locks the event: predictions are refused an
     values ('${competition}', '${slug}', '100 m', 'F', now() + interval '1 day',
             now() + interval '1 day') returning id`);
   sql(`insert into entries (event_id, athlete_id)
-       select '${event}', id from athletes where slug like 'early-_-${tag}'`);
+       select '${event}', id from athletes where slug like 'e2e-early-_-${tag}'`);
 
   // A rival predicted while the event was open.
   const rivalPseudo = `Rival Verrou ${tag}`;
@@ -104,6 +104,6 @@ test("a result saved before the lock locks the event: predictions are refused an
   await expect(page.getByText(rivalPseudo)).toHaveCount(0);
 
   sql(`delete from competitions where id = '${competition}'`);
-  sql(`delete from athletes where slug like 'early-_-${tag}'`);
+  sql(`delete from athletes where slug like 'e2e-early-_-${tag}'`);
   sql(`delete from auth.users where id = '${rivalId}'`);
 });
