@@ -2,10 +2,9 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import type { RankingLine } from "@/application/rankings";
-
 import { createTestEvent, sql } from "./contract/database";
 import { rankingPageContract, type RankingPageWorld } from "./contract/ranking-page.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import { createInMemoryRankingPageRepository, createSupabaseRankingPageRepository } from "./index";
 
 const newPseudo = () => `Joueur ${crypto.randomUUID().slice(0, 8)}`;
@@ -26,7 +25,7 @@ rankingPageContract("in-memory fake", async () => {
         lines[competitions[i]!]!.push({
           userId,
           pseudo,
-          bib: { number: 7, color: "blue" },
+          outfit: TEST_OUTFIT,
           ...(options.clubId ? { clubId: options.clubId, club: clubs.get(options.clubId) } : {}),
           points: p,
           reasons: options.perfect && i === 0 ? [{ kind: "perfect_podium" }] : [],
@@ -54,7 +53,7 @@ describe("the in-memory ranking page", () => {
   ): RankingLine => ({
     userId,
     pseudo: userId.toUpperCase(),
-    bib: { number: 7, color: "blue" },
+    outfit: TEST_OUTFIT,
     points,
     reasons: perfect ? [{ kind: "perfect_podium" }] : [],
     eventId,

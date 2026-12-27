@@ -1,11 +1,27 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+import type { Outfit } from "@/domain/outfit";
+
 import { sql } from "./database";
 import { latestCodeFromMailbox } from "./mailbox";
 import { totpCode } from "./totp";
 
 /**
- * A real player of the local Supabase: signs in with the e-mail code and gets a profile.
+ * What every test player wears (#2583), in the fakes too: not the default outfit, so that a read that
+ * loses the outfit is seen. Nothing in it has to be won.
+ */
+export const TEST_OUTFIT: Outfit = {
+  animal: "lievre",
+  pattern: "band",
+  color: "red",
+  patternColor: "gold",
+  number: 77,
+  accessory: "none",
+};
+
+/**
+ * A real player of the local Supabase: signs in with the e-mail code and gets a profile,
+ * dressed in TEST_OUTFIT.
  * Returns the client that carries their session.
  */
 export async function signedInPlayer(
@@ -24,6 +40,12 @@ export async function signedInPlayer(
     id: data.user.id,
     pseudo: `Joueur ${crypto.randomUUID().slice(0, 8)}`,
     age_confirmed_at: new Date().toISOString(),
+    animal: TEST_OUTFIT.animal,
+    singlet_pattern: TEST_OUTFIT.pattern,
+    bib_color: TEST_OUTFIT.color,
+    pattern_color: TEST_OUTFIT.patternColor,
+    bib_number: TEST_OUTFIT.number,
+    accessory: TEST_OUTFIT.accessory,
   });
   if (profile.error) throw new Error(`could not create the test profile: ${profile.error.message}`);
   return { userId: data.user.id, client };

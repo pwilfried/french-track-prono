@@ -2,7 +2,6 @@ import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
 
 import type { RevealedPrediction } from "@/application/reveal";
-
 import {
   createFictionalPlayers,
   createTestCompetition,
@@ -11,7 +10,7 @@ import {
   sqlBulk,
 } from "./contract/database";
 import { revealRepositoryContract } from "./contract/reveal-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import { createInMemoryRevealRepository, createSupabaseRevealRepository } from "./index";
 
 revealRepositoryContract("in-memory fake", async () => {
@@ -20,7 +19,7 @@ revealRepositoryContract("in-memory fake", async () => {
     predictionId: `${userId}-p`,
     userId,
     pseudo: userId.toUpperCase(),
-    bib: { number: 7, color: "blue" },
+    outfit: TEST_OUTFIT,
     podium: { first, second, third: "c" },
     reactions: [],
     score: null,

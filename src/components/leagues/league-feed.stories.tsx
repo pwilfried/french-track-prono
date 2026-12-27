@@ -4,6 +4,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { messages } from "@/app/messages.fr";
 import { feedGroups, type FeedMoment } from "@/domain/league-moments";
 import { mercatoMoments, type MercatoWinFact } from "@/domain/manager-moments";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { LeagueFeed } from "./league-feed";
 
@@ -15,7 +16,7 @@ const moment = (key: string, kind: FeedMoment["kind"], happenedAt: string): Feed
   kind,
   happenedAt,
   pseudo: "Flèche du Nord",
-  bib: { number: 23, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 23, color: "blue" },
   competitionName: "Meeting de Paris",
   event: { discipline: "100 m", gender: "F" },
   length: 5,

@@ -83,8 +83,12 @@ export function canWear(outfit: Outfit, unlocks: OutfitUnlocks): boolean {
   );
 }
 
-/** An outfit read from storage, or the default one when it breaks the rules. */
-export function outfitOf(stored: Record<keyof Outfit, unknown>): Outfit {
+/**
+ * An outfit read from storage (the `outfit` column of the profiles, #2583), or the default one when
+ * it is missing or breaks the rules: a read never fails because of an outfit.
+ */
+export function outfitOf(value: unknown): Outfit {
+  const stored = (value ?? {}) as Partial<Record<keyof Outfit, unknown>>;
   const result = validateOutfit({
     animal: String(stored.animal),
     pattern: String(stored.pattern),

@@ -56,7 +56,7 @@ export default async function NationalTeamMatePage({
           <ChampionshipHeader
             back={back}
             title={mate.pseudo}
-            bib={<Bib number={String(mate.bib.number)} band={mate.bib.color} size="lg" />}
+            bib={<Bib number={String(mate.outfit.number)} band={mate.outfit.color} size="lg" />}
           />
           <NationalTeamMate {...mate} />
         </>

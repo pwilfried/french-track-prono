@@ -53,8 +53,8 @@ function MyDuel({ duel, href, userId }: { duel: MatchdayDuel; href: string; user
   const side = (who: typeof a, score: number | null, me: boolean, dim: boolean) => (
     <span className="flex min-w-0 flex-col items-center gap-1">
       <Bib
-        number={String(who.bib.number)}
-        band={who.bib.color}
+        number={String(who.outfit.number)}
+        band={who.outfit.color}
         size="sm"
         tone={me ? "me" : "plain"}
       />

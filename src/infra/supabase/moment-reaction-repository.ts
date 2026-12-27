@@ -2,8 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { MomentReactionRepository } from "@/application/moment-reactions";
-import { bibOf } from "@/domain/bib";
 import type { MomentResponse } from "@/domain/moment-reactions";
+import { outfitOf } from "@/domain/outfit";
 
 import { throwIfSuspended } from "./suspended-player";
 
@@ -13,8 +13,7 @@ type ReactionRow = {
   kind: "emoji" | "message";
   code: string;
   pseudo: string;
-  bib_number: number;
-  bib_color: string;
+  outfit: unknown;
   mine: boolean;
   reported: boolean;
 };
@@ -52,7 +51,7 @@ export function createSupabaseMomentReactionRepository(
           kind: row.kind,
           code: row.code,
           pseudo: row.pseudo,
-          bib: bibOf(row.bib_number, row.bib_color),
+          outfit: outfitOf(row.outfit),
           mine: row.mine,
           reported: row.reported,
         }),

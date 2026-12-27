@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { managerStandings } from "@/domain/manager-championship";
 import type { ManagerHonours } from "@/domain/manager-honours";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { UseCaseError } from "./errors";
 import {
@@ -14,7 +15,7 @@ import type { ManagerLeagueFile, ManagerLeagueRepository } from "./manager-leagu
 const participant = (userId: string, number: number) => ({
   userId,
   pseudo: `Joueur ${userId}`,
-  bib: { number, color: "blue" as const },
+  outfit: { ...DEFAULT_OUTFIT, number, color: "blue" as const },
 });
 
 const duel = (round: number, home: string, away: string, homeScore: number, awayScore: number) => ({

@@ -1,9 +1,9 @@
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 
 import { UseCaseError, type ErrorCode } from "./errors";
 
 /** A player found by the start of their pseudo: never an identifier nor an e-mail. */
-export type ReplacementCandidate = { pseudo: string; bib: Bib; member: boolean };
+export type ReplacementCandidate = { pseudo: string; outfit: Outfit; member: boolean };
 
 /** What anyone about to take a team may know of it: never its athletes nor its lineup. */
 export type ReplacementNumbers = {
@@ -19,13 +19,13 @@ export type ReplacementNumbers = {
 /** A place of a league as the one who hands it over reads it, with the invitation pending. */
 export type ReplacementPlace = {
   leagueName: string;
-  leaving: { pseudo: string; bib: Bib };
+  leaving: { pseudo: string; outfit: Outfit };
   leavingIsOwner: boolean;
   mercatoOpen: boolean;
   numbers: ReplacementNumbers;
   pending: {
     id: string;
-    invitee: { pseudo: string; bib: Bib };
+    invitee: { pseudo: string; outfit: Outfit };
     expiresAt: string;
     /** When the invitee may take the team (ISO 8601): null without notice (#2263). */
     takesOverAt: string | null;
@@ -37,7 +37,7 @@ export type ReplacementInvitation = {
   id: string;
   leagueId: string;
   leagueName: string;
-  leaving: { pseudo: string; bib: Bib };
+  leaving: { pseudo: string; outfit: Outfit };
   leavingIsOwner: boolean;
   numbers: ReplacementNumbers;
   /** ISO 8601. */
@@ -54,7 +54,7 @@ export type ReplacementNotice = {
   id: string;
   leagueId: string;
   leagueName: string;
-  invitee: { pseudo: string; bib: Bib };
+  invitee: { pseudo: string; outfit: Outfit };
   /** The end of the notice (ISO 8601). */
   noticeUntil: string;
 };

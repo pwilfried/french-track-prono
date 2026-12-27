@@ -1,4 +1,4 @@
-import type { Bib } from "./bib";
+import type { Outfit } from "./outfit";
 import { isReaction, REACTIONS, type Reaction } from "./reveal";
 
 /**
@@ -28,9 +28,9 @@ export type MomentResponse = {
   momentKey: string;
   kind: "emoji" | "message";
   code: string;
-  /** Who sent it: their pseudo and bib, nothing else (decision of 14 Nov 2026). */
+  /** Who sent it: their pseudo and outfit, nothing else (decision of 14 Nov 2026). */
   pseudo: string;
-  bib?: Bib;
+  outfit?: Outfit;
   mine: boolean;
   /** I reported it already. */
   reported: boolean;
@@ -40,7 +40,7 @@ export type ShownMessage = {
   id: string;
   code: PresetMessage;
   pseudo: string;
-  bib?: Bib;
+  outfit?: Outfit;
   mine: boolean;
   reported: boolean;
 };
@@ -81,7 +81,7 @@ export function momentReactions(responses: MomentResponse[]): Record<string, Mom
         id: r.id,
         code: r.code,
         pseudo: r.pseudo,
-        ...(r.bib ? { bib: r.bib } : {}),
+        ...(r.outfit ? { outfit: r.outfit } : {}),
         mine: r.mine,
         reported: r.reported,
       });

@@ -152,7 +152,7 @@ select is(pg_temp.lines(), array['Gus 1 14', 'Ana 2 13', 'Bob 2 13', 'Fay 4 0'],
 select is((select array_agg(k order by k) from (
     select jsonb_object_keys(to_jsonb(r)) k
     from (select * from national_team_ranking('rank-locked') limit 1) r) x),
-  array['bib_color', 'bib_number', 'is_me', 'line_no', 'player_id', 'players', 'points', 'pseudo',
+  array['bib_color', 'bib_number', 'is_me', 'line_no', 'outfit', 'player_id', 'players', 'points', 'pseudo',
         'rank'], 'a line gives no athlete');
 select is((select count(player_id) from national_team_ranking('rank-locked')), 0::bigint,
   'the ranking of every player gives no account');

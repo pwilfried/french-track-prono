@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { EveningRankingRepository } from "@/application/rankings";
 
+import { TEST_OUTFIT } from "./test-player";
+
 /**
  * A competition of its own with one final on `day`: Ana 12 (perfect podium), Bob 3 (winner found),
- * read by Bob. Their bibs are blue 7.
+ * read by Bob. Both wear TEST_OUTFIT.
  */
 export type EveningWorld = {
   competitionSlug: string;
@@ -35,7 +37,7 @@ export function eveningRankingRepositoryContract(name: string, world: () => Prom
           {
             userId: w.ana.userId,
             pseudo: w.ana.pseudo,
-            bib: { number: 7, color: "blue" },
+            outfit: TEST_OUTFIT,
             club: null,
             points: 12,
             perfectPodiums: 1,
@@ -46,7 +48,7 @@ export function eveningRankingRepositoryContract(name: string, world: () => Prom
           {
             userId: w.bob.userId,
             pseudo: w.bob.pseudo,
-            bib: { number: 7, color: "blue" },
+            outfit: TEST_OUTFIT,
             club: null,
             points: 3,
             perfectPodiums: 0,

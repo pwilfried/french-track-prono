@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
-import { DEFAULT_BIB } from "@/domain/bib";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { NationalTeamMate } from "./national-team-mate";
 import { ATHLETES } from "./story-team";
@@ -11,7 +11,7 @@ const meta = {
   component: NationalTeamMate,
   args: {
     pseudo: "Agile Puma",
-    bib: DEFAULT_BIB,
+    outfit: DEFAULT_OUTFIT,
     common: ATHLETES.slice(0, 9),
     theirs: ATHLETES.slice(9, 15),
     mine: ATHLETES.slice(15, 21),

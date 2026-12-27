@@ -3,6 +3,7 @@ import { expect, within } from "storybook/test";
 
 import type { ChampionshipRankedLine } from "@/application/championship-ranking";
 import type { FollowedQuestion } from "@/application/pentathlon";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { PentathlonFollow } from "./pentathlon-follow";
 
@@ -68,12 +69,16 @@ const line = (over: Partial<ChampionshipRankedLine>): ChampionshipRankedLine => 
   line: 1,
   rank: 1,
   pseudo: "Agile Puma",
-  bib: { number: 7, color: "gold" },
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "gold" },
   points: 1000,
   isMe: false,
   ...over,
 });
-const ME = { pseudo: "Moi Même", bib: { number: 88, color: "red" as const }, isMe: true };
+const ME = {
+  pseudo: "Moi Même",
+  outfit: { ...DEFAULT_OUTFIT, number: 88, color: "red" as const },
+  isMe: true,
+};
 
 const meta = {
   title: "Pentathlon/PentathlonFollow",
@@ -94,7 +99,7 @@ const meta = {
           line: 3,
           rank: 3,
           pseudo: "Rapide Bison",
-          bib: { number: 31, color: "blue" },
+          outfit: { ...DEFAULT_OUTFIT, number: 31, color: "blue" },
           points: 0,
         }),
       ],
@@ -260,7 +265,7 @@ export const LongText: Story = {
       lines: [
         line({
           pseudo: "UnPseudoTrèsTrèsLong",
-          bib: { number: 999, color: "night" },
+          outfit: { ...DEFAULT_OUTFIT, number: 999, color: "night" },
           points: 50000,
         }),
         line({ line: 10412, rank: 10412, points: 3800, ...ME }),

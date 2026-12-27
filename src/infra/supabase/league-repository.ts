@@ -2,7 +2,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { JoinOutcome, League, LeagueMember, LeagueRepository } from "@/application/leagues";
-import { bibOf } from "@/domain/bib";
 import {
   LEAGUE_FAMILIES,
   inScreenOrder,
@@ -10,6 +9,7 @@ import {
   type LeagueFamilyRule,
 } from "@/domain/league-families";
 import { isPredictionJoker } from "@/domain/league-jokers";
+import { outfitOf } from "@/domain/outfit";
 
 import { throwIfSuspended } from "./suspended-player";
 
@@ -136,7 +136,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
         client
         .from("league_memberships")
         .select(
-          "user_id, joined_at, left_at, removed, profiles!inner(pseudo, bib_number, bib_color, club:clubs(name)), league_predictions(event_id), league_member_absences(left_at, back_at)",
+          "user_id, joined_at, left_at, removed, profiles!inner(pseudo, outfit, club:clubs(name)), league_predictions(event_id), league_member_absences(left_at, back_at)",
         )
         .eq("league_id", leagueId)
         .returns<
@@ -149,8 +149,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
             league_member_absences: { left_at: string; back_at: string }[];
             profiles: {
               pseudo: string;
-              bib_number: number;
-              bib_color: string;
+              outfit: unknown;
               club: { name: string } | null;
             };
           }[]
@@ -171,7 +170,7 @@ export function createSupabaseLeagueRepository(client: SupabaseClient): LeagueRe
         (row): LeagueMember => ({
           userId: row.user_id,
           pseudo: row.profiles.pseudo,
-          bib: bibOf(row.profiles.bib_number, row.profiles.bib_color),
+          outfit: outfitOf(row.profiles.outfit),
           club: row.profiles.club?.name ?? null,
           joinedAt: iso(row.joined_at),
           // Only the predictions they added to the league count in it (#1068).

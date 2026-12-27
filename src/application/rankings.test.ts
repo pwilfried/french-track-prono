@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import { rankPlayers, totalsOf } from "@/domain/ranking";
 
 import { UseCaseError } from "./errors";
@@ -28,7 +29,7 @@ const line = (
 ): RankingLine => ({
   userId,
   pseudo: userId.toUpperCase(),
-  bib: { number: 7, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" },
   points,
   reasons: perfect ? [{ kind: "perfect_podium" }] : [],
   eventId,
@@ -70,7 +71,7 @@ const leagues = (members: LeagueMember[] | null): LeagueRepository => ({
 const member = (userId: string): LeagueMember => ({
   userId,
   pseudo: userId.toUpperCase(),
-  bib: { number: 7, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" },
 });
 
 describe("reading several competitions", () => {

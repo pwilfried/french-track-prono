@@ -4,10 +4,10 @@ import { UseCaseError } from "@/application/errors";
 import type { LeagueMomentRepository, MomentLeague } from "@/application/league-moments";
 import { BADGE_LEVELS, BADGES, type Badge, type BadgeLevel } from "@/domain/badges";
 import { ANIMALS, type Animal } from "@/domain/band";
-import { bibOf } from "@/domain/bib";
 import { inScreenOrder, type LeagueFamily } from "@/domain/league-families";
 import { isPredictionJoker } from "@/domain/league-jokers";
 import { isMomentKind, type FeedMoment, type FeedTrophy } from "@/domain/league-moments";
+import { outfitOf } from "@/domain/outfit";
 
 import { leaguePlaysOf, type LeaguePlayRow } from "./league-plays";
 import { periodsOf, type MemberPeriodsJson } from "./member-periods";
@@ -29,8 +29,7 @@ export type FeedRow = {
   kind: string;
   happened_at: string;
   pseudo: string;
-  bib_number: number;
-  bib_color: string;
+  outfit: unknown;
   other_pseudo?: string | null;
   competition_name?: string | null;
   discipline?: string | null;
@@ -127,7 +126,7 @@ export function momentOf(row: FeedRow): FeedMoment | null {
     kind: row.kind,
     happenedAt: iso(row.happened_at),
     pseudo: row.pseudo,
-    bib: bibOf(row.bib_number, row.bib_color),
+    outfit: outfitOf(row.outfit),
     ...(row.other_pseudo ? { otherPseudo: row.other_pseudo } : {}),
     ...(row.competition_name ? { competitionName: row.competition_name } : {}),
     ...(row.discipline && isGender(row.gender)

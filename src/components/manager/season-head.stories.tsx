@@ -7,16 +7,33 @@ import { messages } from "@/app/messages.fr";
 import { ErrorNotice } from "@/components/error-notice";
 import { SkeletonCard } from "@/components/shell/game-skeleton";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { SeasonHeadBlocks } from "./season-head";
 
 const text = messages.seasonHead;
 const NOW = new Date("2026-11-13T12:00:00.000Z");
 
-const zoe = { userId: "u1", pseudo: "Flèche", bib: { number: 7, color: "gold" as const } };
-const max = { userId: "u2", pseudo: "Comète", bib: { number: 12, color: "blue" as const } };
-const ana = { userId: "u3", pseudo: "Gazelle", bib: { number: 3, color: "green" as const } };
-const leo = { userId: "u4", pseudo: "Fusée", bib: { number: 9, color: "red" as const } };
+const zoe = {
+  userId: "u1",
+  pseudo: "Flèche",
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "gold" as const },
+};
+const max = {
+  userId: "u2",
+  pseudo: "Comète",
+  outfit: { ...DEFAULT_OUTFIT, number: 12, color: "blue" as const },
+};
+const ana = {
+  userId: "u3",
+  pseudo: "Gazelle",
+  outfit: { ...DEFAULT_OUTFIT, number: 3, color: "green" as const },
+};
+const leo = {
+  userId: "u4",
+  pseudo: "Fusée",
+  outfit: { ...DEFAULT_OUTFIT, number: 9, color: "red" as const },
+};
 
 const calendar: SeasonHead["calendar"] = [
   {

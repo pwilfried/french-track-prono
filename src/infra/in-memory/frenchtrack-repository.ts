@@ -1,6 +1,6 @@
 import type { ChallengeSummary, FrenchTrackRepository } from "@/application/frenchtrack";
-import type { Bib } from "@/domain/bib";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
+import { DEFAULT_OUTFIT, type Outfit } from "@/domain/outfit";
 import { DEFAULT_CUTOVER } from "@/domain/season";
 import type { Podium } from "@/domain/podium-draft";
 
@@ -19,7 +19,7 @@ export type FrenchTrackEventFixture = Omit<
  */
 export function createInMemoryFrenchTrackStore(
   events: FrenchTrackEventFixture[],
-  players: Record<string, { pseudo: string; bib: Bib }> = {},
+  players: Record<string, { pseudo: string; outfit: Outfit }> = {},
   now: () => Date = () => new Date(),
 ) {
   const picks = new Map<
@@ -89,7 +89,7 @@ export function createInMemoryFrenchTrackStore(
                 eventId: e.eventId,
                 userId,
                 pseudo: players[userId]?.pseudo ?? userId,
-                bib: players[userId]?.bib ?? { number: 1, color: "blue" as const },
+                outfit: players[userId]?.outfit ?? DEFAULT_OUTFIT,
                 points,
                 frenchTrackPoints: computed(e.eventId)!,
               })),

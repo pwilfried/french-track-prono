@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { RevealRepository } from "@/application/reveal";
 
+import { TEST_OUTFIT } from "./test-player";
+
 /**
  * Two events of their own: `openEventId` still open and `lockedEventId` locked, each predicted by
  * Anna (a b c) and Bob (b a c). `bob` reads as Bob; on the locked event, Bob reacted « Record » to
@@ -39,6 +41,7 @@ export function revealRepositoryContract(name: string, world: () => Promise<Reve
       const anna = locked.predictions.find((p) => p.userId === w.annaId)!;
       expect(anna.podium).toEqual({ first: a, second: b, third: c });
       expect(anna.pseudo).not.toBe("");
+      expect(anna.outfit).toEqual(TEST_OUTFIT);
       expect(anna.reactions).toEqual([{ userId: w.bobId, reaction: "record" }]);
       expect(anna.score).toEqual({
         points: 7,

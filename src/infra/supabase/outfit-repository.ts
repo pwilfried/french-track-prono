@@ -5,21 +5,17 @@ import type { OutfitRepository } from "@/application/save-outfit";
 import { ANIMALS } from "@/domain/band";
 import { outfitOf } from "@/domain/outfit";
 
-/** The columns of an outfit, under the names of the domain; the singlet wears the bib's colour. */
-const COLUMNS =
-  "animal, pattern:singlet_pattern, color:bib_color, patternColor:pattern_color, number:bib_number, accessory";
-
 /** The client must carry the player's session: a player only changes their own outfit. */
 export function createSupabaseOutfitRepository(client: SupabaseClient): OutfitRepository {
   return {
     async find(userId) {
       const { data, error } = await client
         .from("profiles")
-        .select(COLUMNS)
+        .select("outfit")
         .eq("id", userId)
-        .maybeSingle<Parameters<typeof outfitOf>[0]>();
+        .maybeSingle<{ outfit: unknown }>();
       if (error) throw new UseCaseError("PROFILE_UNAVAILABLE");
-      return data && outfitOf(data);
+      return data && outfitOf(data.outfit);
     },
 
     async myUnlocks() {

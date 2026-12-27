@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { createTestCompetition, sql } from "./contract/database";
 import { frenchTrackRepositoryContract } from "./contract/frenchtrack-repository.contract";
-import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import { createInMemoryFrenchTrackStore, createSupabaseFrenchTrackRepository } from "./index";
 
 frenchTrackRepositoryContract("in-memory fake", async () => {
@@ -17,7 +17,10 @@ frenchTrackRepositoryContract("in-memory fake", async () => {
     startList: ["a", "b", "c", "d"],
     locked: false,
   });
-  const store = createInMemoryFrenchTrackStore([event("e1"), event("e2")]);
+  const store = createInMemoryFrenchTrackStore([event("e1"), event("e2")], {
+    admin: { pseudo: "Admin", outfit: TEST_OUTFIT },
+    bob: { pseudo: "Bob", outfit: TEST_OUTFIT },
+  });
   return {
     eventId: "e1",
     otherEventId: "e2",

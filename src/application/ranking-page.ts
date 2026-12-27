@@ -1,5 +1,5 @@
 import type { Animal } from "@/domain/band";
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import { MIN_CLUB_PLAYERS, type ClubRank, type RankedClub } from "@/domain/club-ranking";
 import { familyRankingShown } from "@/domain/family-ranking";
 
@@ -15,7 +15,7 @@ export type RankedLine = {
   line: number;
   rank: number;
   pseudo: string;
-  bib: Bib;
+  outfit: Outfit;
   club: string | null;
   clubId: string | null;
   points: number;
@@ -86,7 +86,7 @@ const keyOf = (line: { pseudo: string; isMe: boolean }, userId: string | undefin
 const rowOf = (line: RankedLine, userId: string | undefined): PagedRow => ({
   userId: keyOf(line, userId),
   pseudo: line.pseudo,
-  bib: line.bib,
+  outfit: line.outfit,
   club: line.club,
   points: line.points,
   perfectPodiums: line.perfectPodiums,

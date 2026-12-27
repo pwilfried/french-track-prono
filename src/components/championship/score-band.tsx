@@ -14,7 +14,7 @@ export function ScoreBand({
 }) {
   return (
     <div className="-mx-4 flex items-center gap-4 border-y-[6px] border-double border-white/55 bg-game-tartan px-4 py-5 text-white">
-      {me && <Bib number={String(me.bib.number)} band={me.bib.color} size="lg" />}
+      {me && <Bib number={String(me.outfit.number)} band={me.outfit.color} size="lg" />}
       <div className="min-w-0">
         <p className="font-game text-[40px] leading-none font-black max-[374px]:text-[32px]">
           {score}

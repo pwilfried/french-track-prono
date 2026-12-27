@@ -5,7 +5,7 @@ import type { PickableAthlete } from "@/domain/national-team-picks";
 
 import { sql } from "./contract/database";
 import { nationalTeamRepositoryContract } from "./contract/national-team-repository.contract";
-import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import {
   createInMemoryNationalTeamStore,
   createSupabaseNationalSelectionRepository,
@@ -38,6 +38,7 @@ nationalTeamRepositoryContract("in-memory fake", async () => {
       };
     }),
     players: { ana: "Ana", bob: "Bob", cleo: "Cleo" },
+    outfit: TEST_OUTFIT,
     leagues: [{ id: "potes", name: "Les Potes Démo", members: ["ana", "bob"] }],
   });
   const ids = new Map(

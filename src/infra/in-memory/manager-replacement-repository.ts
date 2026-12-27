@@ -3,9 +3,15 @@ import type {
   ReplacementNumbers,
   Takeover,
 } from "@/application/manager-replacement";
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 
-type Player = { userId: string; pseudo: string; bib: Bib; blocked?: boolean; admin?: boolean };
+type Player = {
+  userId: string;
+  pseudo: string;
+  outfit: Outfit;
+  blocked?: boolean;
+  admin?: boolean;
+};
 type League = {
   id: string;
   name: string;
@@ -78,7 +84,7 @@ export function createInMemoryManagerReplacementStore(players: Player[], now = (
   const iso = (time: number | null) => (time === null ? null : new Date(time).toISOString());
   const face = (id: string) => {
     const p = player(id)!;
-    return { pseudo: p.pseudo, bib: p.bib };
+    return { pseudo: p.pseudo, outfit: p.outfit };
   };
 
   return {
@@ -121,7 +127,7 @@ export function createInMemoryManagerReplacementStore(players: Player[], now = (
             .slice(0, 5)
             .map((p) => ({
               pseudo: p.pseudo,
-              bib: p.bib,
+              outfit: p.outfit,
               member: league!.members.includes(p.userId),
             }));
         },

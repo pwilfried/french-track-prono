@@ -2,12 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { ManagerFeedRepository } from "@/application/manager-feed";
-import { bibOf } from "@/domain/bib";
 import type { DuelSide, ManagerFacts } from "@/domain/manager-moments";
+import { outfitOf } from "@/domain/outfit";
 
 import { momentOf, type FeedRow } from "./league-moment-repository";
 
-type Player = { user_id: string; pseudo: string; bib_number: number; bib_color: string };
+type Player = { user_id: string; pseudo: string; outfit: unknown };
 
 type FeedFacts = {
   published: FeedRow[];
@@ -44,7 +44,7 @@ const iso = (value: string) => new Date(value).toISOString();
 const sideOf = (side: Player & { score: number }): DuelSide => ({
   userId: side.user_id,
   pseudo: side.pseudo,
-  bib: bibOf(side.bib_number, side.bib_color),
+  outfit: outfitOf(side.outfit),
   score: side.score,
 });
 
@@ -64,7 +64,7 @@ export function createSupabaseManagerFeedRepository(client: SupabaseClient): Man
           price: w.price,
           userId: w.user_id,
           pseudo: w.pseudo,
-          bib: bibOf(w.bib_number, w.bib_color),
+          outfit: outfitOf(w.outfit),
           closedAt: iso(w.closed_at),
         })),
         duels: facts.duels.map((d) => ({
@@ -80,14 +80,14 @@ export function createSupabaseManagerFeedRepository(client: SupabaseClient): Man
           athlete: r.athlete,
           userId: r.user_id,
           pseudo: r.pseudo,
-          bib: bibOf(r.bib_number, r.bib_color),
+          outfit: outfitOf(r.outfit),
           ...(r.competition_name ? { competitionName: r.competition_name } : {}),
           scoredAt: iso(r.scored_at),
         })),
         transfers: (facts.transfers ?? []).map((t) => ({
           userId: t.user_id,
           pseudo: t.pseudo,
-          bib: bibOf(t.bib_number, t.bib_color),
+          outfit: outfitOf(t.outfit),
           athlete: t.athlete,
           released: t.released,
           signedAt: iso(t.signed_at),

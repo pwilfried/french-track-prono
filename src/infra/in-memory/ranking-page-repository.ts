@@ -1,8 +1,8 @@
 import type { FamilyRankingRepository } from "@/application/family-ranking";
 import type { RankedLine, RankingPageRepository } from "@/application/ranking-page";
 import type { RankingLine } from "@/application/rankings";
-import { DEFAULT_BIB } from "@/domain/bib";
 import { rankClubs } from "@/domain/club-ranking";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import { movesSinceCompetitions, rankPlayers, totalsOf } from "@/domain/ranking";
 
 /** The most lines a page holds, as the database (ranking_page). */
@@ -45,7 +45,7 @@ export function createInMemoryRankingPageRepository(
           line: i + 1,
           rank: p.rank,
           pseudo: p.pseudo,
-          bib: byUser.get(p.userId)?.bib ?? DEFAULT_BIB,
+          outfit: byUser.get(p.userId)?.outfit ?? DEFAULT_OUTFIT,
           club: club?.club ?? null,
           clubId: club?.clubId ?? null,
           points: p.points,

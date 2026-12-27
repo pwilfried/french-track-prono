@@ -3,6 +3,7 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 import type { LeaderboardRow } from "@/components/leaderboard/ranking-row";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { LeagueRanking } from "./league-ranking";
 
@@ -15,7 +16,7 @@ const row = (
 ): LeaderboardRow => ({
   userId,
   pseudo: userId,
-  bib: { number: 10 + rank, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 10 + rank, color: "blue" },
   rank,
   points,
   perfectPodiums: 0,

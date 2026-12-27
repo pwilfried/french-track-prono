@@ -55,7 +55,7 @@ async function ReplacementInvitationPage({ params }: { params: Promise<{ invitat
         {invitation ? (
           <>
             <RelayHandover
-              from={{ name: invitation.leaving.pseudo, bib: invitation.leaving.bib }}
+              from={{ name: invitation.leaving.pseudo, bib: invitation.leaving.outfit }}
               to={{ name: text.you, bib: me?.bib ?? DEFAULT_BIB }}
             />
             <p className="text-base">{text.invitationIntro(invitation.leagueName)}</p>

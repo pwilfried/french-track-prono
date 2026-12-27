@@ -1,5 +1,5 @@
 import type { Badge, BadgeLevel } from "./badges";
-import type { Bib } from "./bib";
+import type { Outfit } from "./outfit";
 import { unpublished, type FeedMoment } from "./league-moments";
 
 /**
@@ -17,12 +17,12 @@ export type MercatoWinFact = {
   price: number;
   userId: string;
   pseudo: string;
-  bib?: Bib;
+  outfit?: Outfit;
   /** ISO 8601: when the round closed, that is when it was revealed. */
   closedAt: string;
 };
 
-export type DuelSide = { userId: string; pseudo: string; bib?: Bib; score: number };
+export type DuelSide = { userId: string; pseudo: string; outfit?: Outfit; score: number };
 
 /** A head-to-head whose matchday has its Manager scores. */
 export type DuelFact = {
@@ -41,7 +41,7 @@ export type RecordFact = {
   athlete: string;
   userId: string;
   pseudo: string;
-  bib?: Bib;
+  outfit?: Outfit;
   competitionName?: string;
   /** ISO 8601: when the scores of the matchday were computed. */
   scoredAt: string;
@@ -51,7 +51,7 @@ export type RecordFact = {
 export type TransferFact = {
   userId: string;
   pseudo: string;
-  bib?: Bib;
+  outfit?: Outfit;
   athlete: string | null;
   released: string | null;
   /** ISO 8601: when the transfer was signed. */
@@ -101,7 +101,7 @@ export function mercatoMoments(wins: MercatoWinFact[]): FeedMoment[] {
       kind: "mercato_win",
       happenedAt: w.closedAt,
       pseudo: w.pseudo,
-      ...(w.bib ? { bib: w.bib } : {}),
+      ...(w.outfit ? { outfit: w.outfit } : {}),
       round: w.round,
       price: 0,
       athletes: [],
@@ -131,7 +131,7 @@ export function duelMoments(duels: DuelFact[]): FeedMoment[] {
         kind: "duel_result",
         happenedAt: d.scoredAt,
         pseudo: first.pseudo,
-        ...(first.bib ? { bib: first.bib } : {}),
+        ...(first.outfit ? { outfit: first.outfit } : {}),
         otherPseudo: second.pseudo,
         ...(d.competitionName ? { competitionName: d.competitionName } : {}),
         scores: [first.score, second.score],
@@ -154,7 +154,7 @@ export function recordMoments(records: RecordFact[]): FeedMoment[] {
         kind: "personal_best",
         happenedAt: r.scoredAt,
         pseudo: r.pseudo,
-        ...(r.bib ? { bib: r.bib } : {}),
+        ...(r.outfit ? { outfit: r.outfit } : {}),
         athlete: r.athlete,
         ...(r.competitionName ? { competitionName: r.competitionName } : {}),
       })),
@@ -169,7 +169,7 @@ export function transferMoments(transfers: TransferFact[]): FeedMoment[] {
       kind: "express_transfer",
       happenedAt: t.signedAt,
       pseudo: t.pseudo,
-      ...(t.bib ? { bib: t.bib } : {}),
+      ...(t.outfit ? { outfit: t.outfit } : {}),
       ...(t.athlete ? { athlete: t.athlete } : {}),
       ...(t.released ? { released: t.released } : {}),
     }))

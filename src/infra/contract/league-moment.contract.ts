@@ -4,6 +4,7 @@ import type { LeagueJokerPlay } from "@/application/league-jokers";
 import type { LeagueMomentRepository } from "@/application/league-moments";
 
 import { expectRankingPlays } from "./league-plays";
+import { TEST_OUTFIT } from "./test-player";
 
 /**
  * A league counting the competition `competitionSlug`, with its members `memberId` and `otherId`;
@@ -70,6 +71,7 @@ export function leagueMomentContract(name: string, world: () => Promise<LeagueMo
         key: perfect(w).key,
         kind: "perfect_podium",
         pseudo: w.memberPseudo,
+        outfit: TEST_OUTFIT,
         competitionName: w.competitionName,
         event: { discipline: "100 m", gender: "F" },
       });

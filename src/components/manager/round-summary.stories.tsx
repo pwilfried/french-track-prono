@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { RoundSummary, type RoundSummaryAthlete } from "./round-summary";
 
@@ -16,7 +17,7 @@ const offer = (
 ): RoundSummaryAthlete["offers"][number] => ({
   userId,
   pseudo,
-  bib: { number: Number(userId.slice(1)) * 7, color: mine ? "gold" : "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: Number(userId.slice(1)) * 7, color: mine ? "gold" : "blue" },
   amount,
   won,
   mine,

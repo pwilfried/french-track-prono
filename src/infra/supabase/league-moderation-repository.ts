@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { LeagueModerationRepository, OfficialChange } from "@/application/league-moderation";
-import { bibOf } from "@/domain/bib";
+import { outfitOf } from "@/domain/outfit";
 
 import { leagueOf, type LeagueRow } from "./league-moment-repository";
 import { readAll } from "./read-all";
@@ -11,8 +11,7 @@ import { readAll } from "./read-all";
 type CountingRow = Omit<LeagueRow, "members"> & {
   members: (NonNullable<LeagueRow["members"]>[number] & {
     pseudo: string;
-    bib_number: number;
-    bib_color: string;
+    outfit: unknown;
   })[];
   excluded: { user_id: string; competition_slug: string }[];
 };
@@ -91,14 +90,14 @@ export function createSupabaseLeagueModerationRepository(
         ...(league.families ? { families: league.families } : {}),
         // Same members, in the same order, with who they are.
         members: league.members.map((member, i) => {
-          const { pseudo, bib_number, bib_color } = row.members[i]!;
+          const { pseudo, outfit } = row.members[i]!;
           const excludedFrom = row.excluded
             .filter((x) => x.user_id === member.userId)
             .map((x) => x.competition_slug);
           return {
             ...member,
             pseudo,
-            bib: bibOf(bib_number, bib_color),
+            outfit: outfitOf(outfit),
             ...(excludedFrom.length > 0 ? { excludedFrom } : {}),
           };
         }),

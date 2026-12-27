@@ -1,4 +1,5 @@
 import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_RULES } from "@/domain/scoring";
@@ -8,7 +9,7 @@ import { getPhotoFinish, type PhotoFinishInput } from "./photo-finish";
 import type { RankingLine, RankingRepository } from "./rankings";
 import type { RevealedPrediction, RevealRepository } from "./reveal";
 
-const bib = { number: 7, color: "blue" } as const;
+const outfit = { ...DEFAULT_OUTFIT, number: 7, color: "blue" } as const;
 const earlier = "2026-12-20T17:00:00.000Z";
 const last = "2026-12-20T19:30:00.000Z";
 const lock = "2026-12-20T19:25:00.000Z";
@@ -16,7 +17,7 @@ const lock = "2026-12-20T19:25:00.000Z";
 const line = (userId: string, points: number, eventId = "e1"): RankingLine => ({
   userId,
   pseudo: userId.toUpperCase(),
-  bib,
+  outfit,
   points,
   reasons: [],
   eventId,
@@ -28,7 +29,7 @@ const prediction = (userId: string, first: string, second: string, third: string
     predictionId: `p-${userId}`,
     userId,
     pseudo: userId.toUpperCase(),
-    bib,
+    outfit,
     podium: { first, second, third },
     reactions: [],
     score: null,
@@ -44,7 +45,7 @@ const createInMemoryRevealRepository = (
       : { locked: false, predictions: [] };
   },
 });
-const member = (userId: string): LeagueMember => ({ userId, pseudo: userId.toUpperCase(), bib });
+const member = (userId: string): LeagueMember => ({ userId, pseudo: userId.toUpperCase(), outfit });
 const leagues = (members: LeagueMember[] | null): LeagueRepository =>
   ({ members: async () => members }) as unknown as LeagueRepository;
 

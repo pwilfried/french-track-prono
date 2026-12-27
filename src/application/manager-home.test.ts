@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
+
 import type { ManagerSeasonData, ManagerSeasonRepository } from "./manager-championship";
 import { getManagerSeason, listMySeasons } from "./manager-home";
 import type { ManagerLeague, ManagerLeagueFile, ManagerLeagueRepository } from "./manager-leagues";
@@ -12,7 +14,7 @@ const inDays = (n: number) => new Date(Date.parse(NOW) + n * DAY).toISOString();
 const participant = (userId: string, number: number) => ({
   userId,
   pseudo: `Joueur ${userId}`,
-  bib: { number, color: "blue" as const },
+  outfit: { ...DEFAULT_OUTFIT, number, color: "blue" as const },
 });
 
 const competition = (n: number, lockInDays: number, lineup: string[] | null = null) =>

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
+
 import { UseCaseError } from "./errors";
 import { getLeagueEventResult, leagueSheet } from "./league-event-result";
 import type { LeagueJokerPlay } from "./league-jokers";
@@ -7,12 +9,12 @@ import type { LeagueMember, LeagueRepository } from "./leagues";
 import type { RankingLine } from "./rankings";
 import type { RevealedPrediction } from "./reveal";
 
-const bib = { number: 7, color: "blue" } as const;
+const outfit = { ...DEFAULT_OUTFIT, number: 7, color: "blue" } as const;
 const prediction = (userId: string, score: RevealedPrediction["score"]): RevealedPrediction => ({
   predictionId: `p-${userId}`,
   userId,
   pseudo: userId,
-  bib,
+  outfit,
   podium: { first: "a", second: "b", third: "c" },
   reactions: [],
   score,
@@ -20,7 +22,7 @@ const prediction = (userId: string, score: RevealedPrediction["score"]): Reveale
 const member = (userId: string, countedEvents = ["e1"]): LeagueMember => ({
   userId,
   pseudo: userId,
-  bib,
+  outfit,
   countedEvents,
 });
 const leagues = (members: LeagueMember[] | null) =>
@@ -50,7 +52,7 @@ function world(input: {
 const scoreLine = (userId: string, eventId: string, points: number, day: string): RankingLine => ({
   userId,
   pseudo: userId,
-  bib,
+  outfit,
   points,
   reasons: [],
   eventId,

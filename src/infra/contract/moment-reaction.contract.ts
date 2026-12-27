@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { MomentReactionRepository } from "@/application/moment-reactions";
 
+import { TEST_OUTFIT } from "./test-player";
+
 /**
  * A league `leagueId` with two members, and one perfect podium moment
  * (`momentKey`). `member` and `friend` as the members, `outsider` as a
@@ -29,7 +31,11 @@ export function momentReactionContract(name: string, world: () => Promise<Moment
         ["emoji", "clap", false],
         ["emoji", "record", false],
       ]);
-      expect(listed[0]).toMatchObject({ momentKey: w.momentKey, pseudo: w.friendPseudo });
+      expect(listed[0]).toMatchObject({
+        momentKey: w.momentKey,
+        pseudo: w.friendPseudo,
+        outfit: TEST_OUTFIT,
+      });
 
       expect(await w.friend.removeReaction(w.leagueId, w.momentKey, "record")).toBe("done");
       expect((await w.friend.list(w.leagueId)).map((r) => [r.code, r.mine])).toEqual([

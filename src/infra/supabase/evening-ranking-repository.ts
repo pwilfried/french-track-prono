@@ -2,13 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { EveningRankingRepository } from "@/application/rankings";
-import { bibOf } from "@/domain/bib";
+import { outfitOf } from "@/domain/outfit";
 
 type Row = {
   user_id: string;
   pseudo: string;
-  bib_number: number;
-  bib_color: string;
+  outfit: unknown;
   club_name: string | null;
   points: number;
   perfect_podiums: number;
@@ -39,7 +38,7 @@ export function createSupabaseEveningRankingRepository(
         rows: rows.map((row) => ({
           userId: row.user_id,
           pseudo: row.pseudo,
-          bib: bibOf(row.bib_number, row.bib_color),
+          outfit: outfitOf(row.outfit),
           club: row.club_name,
           points: row.points,
           perfectPodiums: row.perfect_podiums,
