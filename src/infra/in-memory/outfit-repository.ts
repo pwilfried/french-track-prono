@@ -1,6 +1,12 @@
 import type { OutfitRepository } from "@/application/save-outfit";
 import { ANIMALS } from "@/domain/band";
-import { canWear, DEFAULT_OUTFIT, type Outfit, type OutfitUnlocks } from "@/domain/outfit";
+import {
+  canWear,
+  DEFAULT_OUTFIT,
+  ownedWith,
+  type Outfit,
+  type OutfitUnlocks,
+} from "@/domain/outfit";
 
 /**
  * Test double of the OutfitRepository port, for the signed-in player `userId`. Same rules as the
@@ -24,11 +30,7 @@ export function createInMemoryOutfitRepository(
     async save(id, outfit) {
       if (id !== userId) return "saved";
       // What is already worn stays, won or not.
-      const worn: OutfitUnlocks = {
-        animals: [...unlocks.animals, mine.animal],
-        laurel: unlocks.laurel || mine.accessory === "laurel",
-      };
-      if (!canWear(outfit, worn)) return "locked";
+      if (!canWear(outfit, ownedWith(unlocks, mine))) return "locked";
       mine = outfit;
       return "saved";
     },

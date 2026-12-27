@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import type { Profile, ProfileRepository } from "@/application/create-profile";
-import type { Bib } from "@/domain/bib";
 
 export type Player = { userId: string; profiles: ProfileRepository };
 
@@ -81,28 +80,23 @@ export function profileRepositoryContract(name: string, newPlayer: () => Promise
       expect(await player.profiles.create(profileOf(player))).toBe("profile_exists");
     });
 
-    it("changes my pseudo and bib, but not to a pseudo already taken", async () => {
+    it("changes my pseudo, keeps my bib, but refuses a pseudo already taken", async () => {
       const player = await newPlayer();
       const other = await newPlayer();
       const taken = pseudo();
       await player.profiles.create(profileOf(player));
       await other.profiles.create(profileOf(other, taken));
+      const before = await player.profiles.find(player.userId);
 
       const fresh = pseudo();
-      const gold: Bib = { number: 999, color: "gold" };
-      expect(await player.profiles.update(player.userId, { pseudo: fresh, bib: gold })).toBe(
-        "updated",
+      expect(await player.profiles.update(player.userId, { pseudo: fresh })).toBe("updated");
+      expect(await player.profiles.find(player.userId)).toMatchObject({
+        pseudo: fresh,
+        bib: before!.bib,
+      });
+      expect(await player.profiles.update(player.userId, { pseudo: taken.toUpperCase() })).toBe(
+        "pseudo_taken",
       );
-      expect(await player.profiles.find(player.userId)).toMatchObject({ pseudo: fresh, bib: gold });
-      expect(
-        await player.profiles.update(player.userId, { pseudo: taken.toUpperCase(), bib: gold }),
-      ).toBe("pseudo_taken");
-      expect(
-        await player.profiles.update(player.userId, {
-          pseudo: fresh,
-          bib: { number: 0, color: "night" },
-        }),
-      ).toBe("updated");
     });
 
     it("lets two players wear the same bib", async () => {

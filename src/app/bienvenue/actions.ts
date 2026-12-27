@@ -19,6 +19,8 @@ export type WelcomeState = {
   pseudo: string;
   bibNumber: string;
   bibColor: string;
+  pattern: string;
+  patternColor: string;
   ageConfirmed: boolean;
   termsAccepted: boolean;
   error?: ErrorCode;
@@ -29,6 +31,8 @@ export async function createProfileAction(_: WelcomeState, data: FormData): Prom
     pseudo: formText(data, "pseudo"),
     bibNumber: formText(data, "bibNumber"),
     bibColor: formText(data, "bibColor"),
+    pattern: formText(data, "pattern"),
+    patternColor: formText(data, "patternColor"),
     ageConfirmed: data.get("age") === "on",
     // Checked here, not only in the form: no profile without the box ticked.
     termsAccepted: data.get("terms") === "on",

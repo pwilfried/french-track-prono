@@ -25,9 +25,9 @@ test("a player without a club is asked to complete their profile, puts it off, t
   await expect(sheet).toBeHidden();
   await card.getByRole("button", { name: "Compléter" }).click();
   await expect(sheet).toBeVisible();
-  // Step 1, « Mon club »: the player's bib, the club search; the animals wait for step 2.
+  // Step 1, « Mon club »: the player in their outfit, the club search; the animals wait for step 2.
   await expect(sheet.getByRole("heading", { name: /Mon club/ })).toBeVisible();
-  await expect(sheet.getByRole("img", { name: /^Dossard \d+/ })).toBeVisible();
+  await expect(sheet.getByRole("img", { name: /^Lièvre en maillot, dossard \d+/ })).toBeVisible();
   await expect(sheet.getByRole("checkbox")).toHaveCount(0);
   await sheet.getByRole("button", { name: "Suivant" }).click();
   // Step 2, « Mes épreuves »: one animal per family, named under it.
@@ -74,7 +74,7 @@ test("a player without a club is asked to complete their profile, puts it off, t
   await card.getByRole("button", { name: "Compléter" }).click();
   await sheet.getByLabel("Cherche ton club").fill("songeville");
   await sheet.getByRole("button", { name: /Stade Imaginaire Athlétisme/ }).click();
-  // The club prints at once on the bib.
+  // The club prints at once under the player.
   await expect(sheet.getByRole("img", { name: /Stade Imaginaire Athlétisme/ })).toBeVisible();
   await sheet.getByRole("button", { name: "Suivant" }).click();
   await sheet.getByText("Sprint", { exact: true }).click();

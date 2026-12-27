@@ -3,6 +3,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import type { Club } from "@/application/clubs";
 import { messages } from "@/app/messages.fr";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import { profileFamilyAnimal } from "@/domain/profile-reminder";
 
 import {
@@ -28,7 +29,7 @@ const meta = {
   component: CompleteProfileCard,
   args: {
     firstPodium: false,
-    bib: { number: 42, color: "blue" },
+    outfit: { ...DEFAULT_OUTFIT, number: 42 },
     pseudo: "Testeur",
     initial: EMPTY_COMPLETE_PROFILE,
     search: fn(async () => [club]),
@@ -78,12 +79,14 @@ export const Compact: Story = {
   },
 };
 
-/** Step 1, nothing chosen: the bib with the pseudo alone, the club search. */
+/** Step 1, nothing chosen: the player with the pseudo alone, the club search. */
 export const Empty: Story = {
   play: async ({ canvasElement }) => {
     const sheet = await openSheet(canvasElement);
     await expect(sheet.getByRole("heading", { name: new RegExp(text.clubTitle) })).toBeVisible();
-    await expect(sheet.getByRole("img", { name: "Dossard 42, Testeur" })).toBeVisible();
+    await expect(
+      sheet.getByRole("img", { name: "Lièvre en maillot, dossard 42, Testeur" }),
+    ).toBeVisible();
     await expect(sheet.getByLabelText(messages.clubPicker.searchLabel)).toBeVisible();
     await expect(sheet.getByRole("button", { name: text.laterLabel })).toBeVisible();
     await expect(sheet.queryByRole("heading", { name: new RegExp(text.familiesTitle) })).toBeNull();
@@ -107,7 +110,7 @@ export const ClubPrinted: Story = {
     await userEvent.type(sheet.getByLabelText(messages.clubPicker.searchLabel), "test");
     await userEvent.click(await sheet.findByRole("button", { name: new RegExp(club.name) }));
     await expect(
-      sheet.getByRole("img", { name: `Dossard 42, Testeur, ${club.name}` }),
+      sheet.getByRole("img", { name: `Lièvre en maillot, dossard 42, Testeur, ${club.name}` }),
     ).toBeVisible();
   },
 };

@@ -3,17 +3,16 @@
 import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
 
-import { BibPicker } from "@/components/account/bib-picker";
 import { ClubPicker } from "@/components/account/club-picker";
 import { DisciplinePicker } from "@/components/account/discipline-picker";
 import { FamilyRankingSwitch } from "@/components/account/family-ranking-switch";
 import { Field } from "@/components/account/field";
 import { SexPicker } from "@/components/account/sex-picker";
 import { SubmitButton } from "@/components/account/submit-button";
-import { BibPreview } from "@/components/profile/bib-preview";
-import { DEFAULT_BIB, isBibColor, validateBib, type Bib as BibValue } from "@/domain/bib";
+import { FigurePreview } from "@/components/profile/figure-preview";
 import type { Discipline } from "@/domain/discipline";
 import { animalsOfDisciplines } from "@/domain/family-ranking";
+import type { Outfit } from "@/domain/outfit";
 
 import { messages } from "../../messages.fr";
 import type { Club } from "@/application/clubs";
@@ -22,14 +21,6 @@ import type { EditProfileState } from "./actions";
 import { SECTION_TITLE } from "@/components/game/section-title";
 
 const text = messages.editProfile;
-
-const startBib = (state: EditProfileState): BibValue => {
-  const valid = validateBib(state.bibNumber, DEFAULT_BIB.color);
-  return {
-    number: valid.ok ? valid.bib.number : 0,
-    color: isBibColor(state.bibColor) ? state.bibColor : DEFAULT_BIB.color,
-  };
-};
 
 const SEX_LABEL: Record<string, string> = {
   F: messages.welcome.sexF,
@@ -48,6 +39,7 @@ export function EditProfileForm({
   initial,
   disciplines,
   clubValidated,
+  outfit,
   save,
   searchClubs,
   openPrivate = false,
@@ -55,6 +47,8 @@ export function EditProfileForm({
   /** The server action; a story passes a stand-in. */
   save: (state: EditProfileState, data: FormData) => Promise<EditProfileState>;
   searchClubs: (query: string) => Promise<Club[]>;
+  /** Shown in the preview; it is changed on « Ma tenue ». */
+  outfit: Outfit;
   initial: EditProfileState;
   disciplines: Pick<Discipline, "name" | "family">[];
   /** Whether the club on file is validated (null: no club). */
@@ -65,7 +59,6 @@ export function EditProfileForm({
   const [state, action] = useActionState<EditProfileState, FormData>(save, initial);
   const form = useRef<HTMLFormElement>(null);
   const [pseudo, setPseudo] = useState(initial.pseudo);
-  const [bib, setBib] = useState<BibValue>(() => startBib(initial));
   const [clubName, setClubName] = useState(initial.club?.name ?? initial.newClubName);
   const [privateOpen, setPrivateOpen] = useState(openPrivate);
   const [summary, setSummary] = useState(() => summarise(initial.sex, initial.disciplines));
@@ -79,17 +72,12 @@ export function EditProfileForm({
     error === "PSEUDO_REPLACED"
       ? message
       : undefined;
-  const bibNumberError = error === "BIB_NUMBER_INVALID" ? message : undefined;
-  const bibColorError = error === "BIB_COLOR_INVALID" ? message : undefined;
   const sexError = error === "SEX_INVALID" ? message : undefined;
   const clubError =
     error === "CLUB_NAME_INVALID" || error === "CLUB_NAME_BANNED" || error === "CLUB_UNKNOWN"
       ? message
       : undefined;
-  const generalError =
-    message && !pseudoError && !bibNumberError && !bibColorError && !sexError && !clubError
-      ? message
-      : undefined;
+  const generalError = message && !pseudoError && !sexError && !clubError ? message : undefined;
   // The private box opens by itself when it carries the error.
   const privateShown = privateOpen || Boolean(sexError);
   const statusShown = clubName !== "" && clubName === initial.club?.name && clubValidated !== null;
@@ -97,8 +85,8 @@ export function EditProfileForm({
   return (
     <form ref={form} action={action} noValidate className="flex flex-col gap-4">
       <section aria-label={text.previewLabel} className="flex justify-center py-2">
-        <BibPreview
-          bib={bib}
+        <FigurePreview
+          outfit={outfit}
           pseudo={pseudo.trim() === "" ? text.emptyPseudo : pseudo}
           club={clubName || undefined}
           className="max-w-65"
@@ -106,7 +94,7 @@ export function EditProfileForm({
       </section>
 
       <section className="flex flex-col gap-4 rounded-card border border-border bg-card p-4">
-        <h2 className={SECTION_TITLE}>{text.bibCard}</h2>
+        <h2 className={SECTION_TITLE}>{text.identityCard}</h2>
         <Field
           id="pseudo"
           name="pseudo"
@@ -117,13 +105,6 @@ export function EditProfileForm({
           onChange={(event) => setPseudo(event.target.value)}
           autoComplete="nickname"
           maxLength={40}
-        />
-        <BibPicker
-          chosen={{ number: state.bibNumber, color: state.bibColor }}
-          hidePreview
-          numberError={bibNumberError}
-          colorError={bibColorError}
-          onPreview={setBib}
         />
       </section>
 
