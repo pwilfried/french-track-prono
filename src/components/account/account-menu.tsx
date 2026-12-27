@@ -2,12 +2,18 @@ import Link from "next/link";
 
 import { messages } from "@/app/messages.fr";
 import { isAdmin } from "@/app/landing";
-import { getCurrentUser, getSessionClient, getSessionProfiles } from "@/app/session";
+import {
+  getCurrentUser,
+  getSessionClient,
+  getSessionOutfit,
+  getSessionProfiles,
+} from "@/app/session";
 import { lookUpProfile } from "@/application/get-profile";
-import { Bib } from "@/components/game/bib";
+import { figureOf } from "@/components/game/figure-outfit";
+import { PlayerFigure } from "@/components/game/player-figure";
 import { buttonVariants } from "@/components/ui/button";
 
-/** Right side of the top bar: sign-in link for a visitor, pseudo and bib for a player, plus a way
+/** Right side of the top bar: sign-in link for a visitor, pseudo and head for a player, plus a way
  * back to the back-office for an admin. */
 export async function AccountMenu({ returnTo }: { returnTo: string }) {
   const user = await getCurrentUser();
@@ -30,6 +36,7 @@ export async function AccountMenu({ returnTo }: { returnTo: string }) {
     isAdmin(client, user.userId),
   ]);
   if (profile === null || profile === "unavailable") return null;
+  const outfit = await getSessionOutfit(profile);
 
   return (
     <div className="flex min-w-0 items-center gap-2">
@@ -58,10 +65,10 @@ export async function AccountMenu({ returnTo }: { returnTo: string }) {
       <Link
         href="/profil"
         aria-label={messages.account.myProfile}
-        className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-border bg-card py-1 pl-4 pr-2 text-sm font-bold text-card-foreground"
+        className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-border bg-card py-1 pl-4 pr-1 text-sm font-bold text-card-foreground"
       >
         <span className="truncate">{profile.pseudo}</span>
-        <Bib number={String(profile.bib.number)} band={profile.bib.color} size="sm" />
+        <PlayerFigure outfit={figureOf(outfit)} view="head" size={36} decorative />
       </Link>
     </div>
   );
