@@ -65,6 +65,18 @@ it("reports only the warnings no earlier issue lists (#1360)", () => {
   expect(next).not.toContain("Detail of a");
 });
 
+it("does not tell the functions open to signed-in players, only those open to visitors (#1360)", () => {
+  const players = {
+    ...lint("players"),
+    name: "authenticated_security_definer_function_executable",
+  };
+  expect(advisors(lints(players)).out).not.toContain("DRY bot");
+  const visitors = { ...lint("visitors"), name: "anon_security_definer_function_executable" };
+  const { out } = advisors(lints(players, visitors));
+  expect(out).toContain("Detail of visitors");
+  expect(out).not.toContain("Detail of players");
+});
+
 it("opens nothing when there is no warning (#1360)", () => {
   const { status, out } = advisors(lints());
   expect(status).toBe(0);

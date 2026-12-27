@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { onPreprod, sql } from "../src/infra/contract/database";
+import { accountsLeft } from "./accounts-left";
 import { writeTimingsSummary } from "./timings";
 import { deleteCompetitionsOfTheRun, expectNothingLeft } from "./leftovers";
 import { expectKnownAthletes } from "./test-athletes";
@@ -32,8 +33,7 @@ export default function deleteTestData() {
     });
     sql(readFileSync(join(__dirname, "../supabase/seed.sql"), "utf8"), { idempotent: true });
   }
-  const left = sql(`select count(*) from auth.users
-    where email like 'e2e-%@example.test' or email like 'moved-e2e-%@example.test'`);
+  const left = sql(accountsLeft(onPreprod()));
   if (left !== "0") throw new Error(`${left} e2e account(s) left after the cleanup`);
   expectNothingLeft();
   expectKnownAthletes();
