@@ -1163,8 +1163,9 @@ ou retirée rend le PB et le SB qu'elle avait remplacés (#2304) : le record gar
 (`result_event_id`) et ce qui existait avant nos résultats (`before_results`), puis les autres
 résultats saisis ou corrigés depuis comptent à nouveau. Une marque de World Athletics lue pendant
 qu'un de nos résultats tient le record attend dans `before_results` et revient si ce résultat est
-corrigé (#2765). Un record écrit depuis par une autre source ne bouge pas,
-ni un record tiré d'un résultat avant #2304. WR et WB se saisissent à la main.
+corrigé (#2765). « Rouvrir » un écart pris remet le record remplacé, sauf une marque que son
+résultat ne porte plus : c'est alors le record d'avant qui revient (#2766). Un record écrit depuis
+par une autre source ne bouge pas, ni un record tiré d'un résultat avant #2304. WR et WB se saisissent à la main.
 
 Fiche athlète (v0.18, #679) : `/athletes/[slug]`, ouverte depuis le podium d'une épreuve, le
 catalogue du mercato ou une équipe Manager, montre **seulement les records** (décision du
