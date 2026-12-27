@@ -24,7 +24,7 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    transmettre une décision sans lancer Claude, écris-la dans le corps de l'issue, sans `@claude`.
 3. `agents.yml` lance Claude Code : il travaille sur une branche `claude/…`, la pousse, et le
    workflow ouvre la PR (`Closes #n`, labels et milestone de l'issue). Si GitHub échoue, `open-pr.sh`
-   réessaie 3 fois ; en dernier recours, les propriétaires reçoivent le lien pour ouvrir la PR à la
+   réessaie 3 fois, puis cherche la PR une dernière fois (#2724) ; en dernier recours, les propriétaires reçoivent le lien pour ouvrir la PR à la
    main, la branche restant poussée (#2261). Le modèle suit les labels
    (`model_for`, `lib.sh`, #1012) : Opus pour `p1`, `p2`, `zone:db`, `c:scoring`,
    `milestone-plan`, `break-check` ou `model:opus`, Sonnet pour le reste. Pour forcer Opus sur une issue `p3`,
