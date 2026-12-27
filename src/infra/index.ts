@@ -174,6 +174,8 @@ export { createInMemoryReminderSettingsStore } from "./in-memory/reminder-settin
 export { createSupabaseReminderSettingsRepository } from "./supabase/reminder-settings-repository";
 export { createInMemoryReadinessStore } from "./in-memory/readiness-reader";
 export { createSupabaseReadinessReader } from "./supabase/readiness-reader";
+export { createInMemoryEventCancellationRepository } from "./in-memory/event-cancellation-repository";
+export { createSupabaseEventCancellationRepository } from "./supabase/event-cancellation-repository";
 export { createInMemoryResultBacklog } from "./in-memory/result-backlog";
 export { createSupabaseResultBacklog } from "./supabase/result-backlog";
 export { createInMemoryEventPredictionCounter } from "./in-memory/event-prediction-counter";

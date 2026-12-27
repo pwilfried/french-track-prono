@@ -3,7 +3,7 @@
 -- event 2 (locked, same evening, scored for player 1), event 3 (open), event 4 (open, locks in half
 -- an hour, « prono oublié » of player 1), event 5 (a heat). Rolled back at the end.
 begin;
-select plan(61);
+select plan(62);
 
 create function pg_temp.id(p_kind text, p_n int) returns uuid language sql immutable as $$
   select ('c2302000-0000-0000-000' || p_kind || '-00000000000' || p_n)::uuid
@@ -78,6 +78,10 @@ alter table manager_lineup_entries enable trigger trg_manager_lineup_entry_lock;
 insert into event_performances (event_id, athlete_id, status, mark)
 values (pg_temp.id('2', 5), pg_temp.id('3', 2), 'ok', '11.20');
 insert into results (event_id, athlete_id, rank) values (pg_temp.id('2', 5), pg_temp.id('3', 2), 1);
+
+-- « Battez FrenchTrack » on event 1.
+insert into frenchtrack_picks (event_id, p1, p2, p3)
+values (pg_temp.id('2', 1), pg_temp.id('3', 1), pg_temp.id('3', 2), pg_temp.id('3', 3));
 
 -- Event 2 was run and scored.
 insert into results (event_id, athlete_id, rank)
@@ -180,6 +184,8 @@ select is((select count(*)::int from score_events where event_id = pg_temp.id('2
 select is(pg_temp.recap(1), '9/1', 'the recap leaves, with the final that was run');
 select is(pg_temp.recap(2), null, 'an evening with only cancelled finals has no recap');
 select is(pg_temp.due('sabotaged'), '{}', 'a sabotage given back is not told');
+select is((select count(*)::int from frenchtrack_challenges(season_of(current_date))
+           where slug = 'cancel2302-e1'), 0, 'nor is it a challenge of FrenchTrack any more');
 reset role;
 select is(private.league_in_progress(pg_temp.id('4', 1)), false, 'the league waits no more');
 select is(private.event_scored(pg_temp.id('2', 1)), true, 'a cancelled final counts as scored');

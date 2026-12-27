@@ -5,6 +5,7 @@ import { Animal } from "@/components/band/animal";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { ChipStatus } from "@/components/ui/chip-status";
 import type { DisciplineFamily } from "@/domain/discipline";
+import type { Cancellation } from "@/domain/event-cancellation";
 import { animalOrHare } from "@/domain/band";
 
 const text = messages.leagues;
@@ -22,8 +23,9 @@ export type LeagueEventItem = {
   /** ISO 8601: predictions close then. */
   lockAt?: string;
   counts: boolean;
-  /** Where it stands (#1155): result published, predictions closed, or still to come. */
-  phase?: "finished" | "locked" | "upcoming";
+  /** Where it stands (#1155): result published, cancelled (#2302), predictions closed, or to come. */
+  phase?: "finished" | "cancelled" | "locked" | "upcoming";
+  cancellation?: Cancellation | null;
   /** The winner of the final, once its result is published. */
   winner?: string | null;
 };
@@ -153,7 +155,10 @@ function LeagueEventsSummary({
       n: closed ? 0 : (toPlay ?? upcoming.filter((e) => !predicted.has(e.id)).length),
     },
     { label: s.upcoming, n: closed ? 0 : upcoming.length },
-    { label: s.finished, n: counting.filter((e) => e.phase === "finished").length },
+    {
+      label: s.finished,
+      n: counting.filter((e) => e.phase === "finished" || e.phase === "cancelled").length,
+    },
   ];
   const next = closed ? undefined : upcoming[0];
   const outside = events.length - counting.length;

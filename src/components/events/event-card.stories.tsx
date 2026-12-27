@@ -171,6 +171,25 @@ export const FinishedWithoutResult: Story = {
   },
 };
 
+/** Cancelled (#2302): « annulée » and why, even before its lock, whether I predicted it or not. */
+export const Cancelled: Story = {
+  args: {
+    event: {
+      ...baseEvent,
+      status: "finished",
+      lockAt: inSeconds(3600),
+      cancellation: { reason: "weather", note: null },
+    },
+    mine: { predicted: true, podium: [null, null, null] },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("annulée")).toBeInTheDocument();
+    await expect(canvas.getByText("Orage ou météo")).toBeInTheDocument();
+    await expect(canvas.queryByText(/Posé|Modifiable|Jouer/)).toBeNull();
+  },
+};
+
 /** Finished and scored: my result in one line, my points in green (#546). */
 export const FinishedWithPoints: Story = {
   args: {

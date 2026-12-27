@@ -256,6 +256,37 @@ language sql stable security definer set search_path = public as $$
   order by d.user_id, d.kind, d.evening
 $$;
 
+-- « Battez FrenchTrack »: a cancelled final is not a challenge any more.
+create or replace function public.frenchtrack_challenges(p_year integer)
+returns TABLE(event_id uuid, slug text, discipline text, gender character, starts_at timestamp with time zone, lock_at timestamp with time zone, points integer, mine integer, scored_at timestamp with time zone, scores integer[])
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if auth.uid() is null then
+    raise exception 'sign in first' using errcode = '42501';
+  end if;
+  return query
+    select e.id, e.slug, e.discipline, e.gender, e.starts_at, e.lock_at,
+           case when e.lock_at <= now() then f.points end,
+           case when e.lock_at <= now() and f.points is not null then
+             (select s.points from score_events s
+              where s.event_id = e.id and s.source = 'prediction' and s.user_id = auth.uid())
+           end,
+           case when e.lock_at <= now() and f.points is not null then f.scored_at end,
+           case when e.lock_at <= now() and f.points is not null then
+             array(select s.points from score_events s
+                   where s.event_id = e.id and s.source = 'prediction'
+                     and not private.is_blocked(s.user_id)
+                   order by s.points)
+           else '{}'::int[] end
+    from frenchtrack_picks f
+    join events e on e.id = f.event_id
+    join competitions c on c.id = e.competition_id
+    where season_of((e.starts_at at time zone 'Europe/Paris')::date) = p_year
+      and not c.is_draft
+      and e.cancelled_at is null
+    order by e.starts_at, e.id;
+end $$;
+
 -- Manager › Points: a cancellation changes the scores as a results sheet does.
 create or replace function public.admin_manager_score_runs()
 returns TABLE(competition_slug text, competition_name text, computed_at timestamp with time zone, teams integer, results_after integer)

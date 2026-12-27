@@ -164,7 +164,8 @@ function headlineText(headline: ScoreHeadline): string {
 /**
  * « Corrigés » (#1347, #1445): my scored podiums by evening (« Compétition · date ») with the
  * total of each, the latest first. One line per event: the animal, the event, how each pick turned
- * out and why, the points in a pill, green when some were won.
+ * out and why, the points in a pill, green when some were won. A cancelled final says « annulée »,
+ * why, and the joker given back (#2302).
  */
 export function ScoredList({
   evenings,
@@ -198,28 +199,42 @@ export function ScoredList({
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="font-semibold break-words">{eventName(line)}</span>
                       <span className="text-xs text-game-ink-soft">
-                        {line.picks.map((pick, slot) => (
-                          <HitMark key={slot} hit={pick.hit} />
-                        ))}
-                        <span className="ml-1">{headlineText(line.headline)}</span>
+                        {line.cancellation ? (
+                          messages.cancellation.why(line.cancellation)
+                        ) : (
+                          <>
+                            {line.picks.map((pick, slot) => (
+                              <HitMark key={slot} hit={pick.hit} />
+                            ))}
+                            <span className="ml-1">{headlineText(line.headline)}</span>
+                          </>
+                        )}
                       </span>
                       {line.jokers.map(({ joker, points }) => (
                         <span key={joker} className="text-xs font-bold text-game-gold-text">
-                          {text.scored.joker(messages.leagueJokers.name[joker], points)}
+                          {line.cancellation
+                            ? messages.cancellation.jokerReturned(messages.leagueJokers.name[joker])
+                            : text.scored.joker(messages.leagueJokers.name[joker], points)}
                         </span>
                       ))}
                     </span>
-                    <span
-                      className={cn(
-                        gameNumber,
-                        "inline-flex h-8 min-w-12 shrink-0 items-center justify-center rounded-full px-2.5 text-base font-extrabold whitespace-nowrap",
-                        line.points > 0
-                          ? "bg-game-win text-game-night"
-                          : "bg-game-tile text-game-ink",
-                      )}
-                    >
-                      {messages.points.line(line.points)}
-                    </span>
+                    {line.cancellation ? (
+                      <span className="shrink-0 text-sm font-bold text-game-ink-soft">
+                        {messages.cancellation.label}
+                      </span>
+                    ) : (
+                      <span
+                        className={cn(
+                          gameNumber,
+                          "inline-flex h-8 min-w-12 shrink-0 items-center justify-center rounded-full px-2.5 text-base font-extrabold whitespace-nowrap",
+                          line.points > 0
+                            ? "bg-game-win text-game-night"
+                            : "bg-game-tile text-game-ink",
+                        )}
+                      >
+                        {messages.points.line(line.points)}
+                      </span>
+                    )}
                   </Link>
                 </li>
               ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { SubmitButton } from "@/components/account/submit-button";
@@ -49,19 +50,28 @@ export function EventSettings({
   locked,
   hasResult,
   error,
+  asked = false,
 }: {
   event: EventDetail;
   locked: boolean;
   hasResult: boolean;
   error: string | null;
+  /** The address asks for the settings (`?reglages=1`): a postponed event (#2302). */
+  asked?: boolean;
 }) {
+  const router = useRouter();
   const t = messages.adminCompetitions;
   const text = messages.adminEvent;
-  const [open, setOpen] = useState(error !== null);
+  const [open, setOpen] = useState(asked || error !== null);
   const [correcting, setCorrecting] = useState(false);
   const [reopen, setReopen] = useState(false);
   const lock = Math.round((Date.parse(event.startsAt) - Date.parse(event.lockAt)) / 60000);
   const frozen = locked && !correcting;
+  const close = () => {
+    setOpen(false);
+    // So that the same link opens them again.
+    if (asked) router.replace(`/admin/${event.slug}`, { scroll: false });
+  };
 
   return (
     <>
@@ -74,7 +84,7 @@ export function EventSettings({
       >
         <Gear />
       </button>
-      <BottomSheet open={open} onClose={() => setOpen(false)} title={text.settings}>
+      <BottomSheet open={open} onClose={close} title={text.settings}>
         <form action={editEventAction} className="flex flex-col gap-3">
           <input type="hidden" name="eventSlug" value={event.slug} />
           <p className="rounded-2xl bg-muted px-3.5 py-3 text-sm">{text.settingsNote}</p>

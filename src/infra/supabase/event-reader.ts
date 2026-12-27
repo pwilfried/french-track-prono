@@ -14,9 +14,10 @@ import {
 } from "@/domain/event";
 import { compareRounds, type Round } from "@/domain/rounds";
 
+import { CANCELLATION_COLUMNS, toCancellation, type CancellationRow } from "./cancellation-row";
 import { toMarkRange, type MarkRangeRow } from "./mark-range-row";
 
-type EventRow = {
+type EventRow = CancellationRow & {
   id: string;
   slug: string;
   discipline: string;
@@ -44,7 +45,7 @@ type EntryRow = {
 
 type ResultRow = { athlete_id: string; rank: number; mark: string | null };
 
-const EVENT_COLUMNS = "id, slug, discipline, gender, starts_at, lock_at, is_featured, status, round";
+const EVENT_COLUMNS = `id, slug, discipline, gender, starts_at, lock_at, is_featured, status, round, ${CANCELLATION_COLUMNS}` as const;
 
 function toSummary(row: EventRow): EventSummary {
   return {
@@ -57,6 +58,7 @@ function toSummary(row: EventRow): EventSummary {
     isFeatured: row.is_featured,
     status: row.status,
     round: row.round,
+    cancellation: toCancellation(row),
   };
 }
 

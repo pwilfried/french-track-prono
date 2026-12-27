@@ -95,12 +95,18 @@ function Row({ row, now }: { row: EveningRow; now: Date }) {
           </span>
         )}
       </div>
-      <ul aria-label={text.steps} className="flex flex-wrap gap-1.5">
-        <StepPill label={checks.startList} step={steps.startList} />
-        <StepPill label={checks.odds} step={steps.odds} />
-        <StepPill label={checks.frenchTrack} step={steps.frenchTrack} />
-        <StepPill label={checks.result} step={steps.result} />
-      </ul>
+      {event.cancellation ? (
+        <p className="text-sm font-bold break-words text-gold-ink">
+          {text.cancelled(messages.cancellation.why(event.cancellation))}
+        </p>
+      ) : (
+        <ul aria-label={text.steps} className="flex flex-wrap gap-1.5">
+          <StepPill label={checks.startList} step={steps.startList} />
+          <StepPill label={checks.odds} step={steps.odds} />
+          <StepPill label={checks.frenchTrack} step={steps.frenchTrack} />
+          <StepPill label={checks.result} step={steps.result} />
+        </ul>
+      )}
       {row.qualify && (
         <p className="text-sm font-bold text-primary-ink">
           <span aria-hidden="true">! </span>

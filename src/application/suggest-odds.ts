@@ -1,6 +1,5 @@
-import { eventPhase } from "@/domain/countdown";
 import type { Discipline } from "@/domain/discipline";
-import type { EventDetail } from "@/domain/event";
+import { isOpenEvent, type EventDetail } from "@/domain/event";
 import { suggestOdds, type OddsSuggestion } from "@/domain/odds-suggestion";
 
 import type { ReadinessReader } from "./competition-readiness";
@@ -56,7 +55,7 @@ export function applySuggestedOdds(ports: {
           e.round === "final" &&
           startLists.has(e.id) &&
           !withOdds.has(e.id) &&
-          eventPhase(input.now, e.lockAt) === "open",
+          isOpenEvent(e, input.now),
       );
       let priced = 0;
       let withoutMark = 0;

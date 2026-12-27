@@ -120,6 +120,26 @@ export const ManyFinals: Story = {
   },
 };
 
+/** A cancelled final (#2302): why, « annulée », and the page of the event, which has no result. */
+export const Cancelled: Story = {
+  args: {
+    finished: [
+      final("m-pole", "Saut à la perche hommes", -60, {
+        cancellation: { reason: "weather", note: null },
+      }),
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByText(text.finished(1)));
+    await expect(canvas.getByText(messages.cancellation.label)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: /Saut à la perche hommes/ })).toHaveAttribute(
+      "href",
+      "/epreuves/m-pole?ligue=l1",
+    );
+  },
+};
+
 /** Nothing to predict, nothing played: the tab says so. */
 export const Empty: Story = {
   args: { first: [], live: [], finished: [] },

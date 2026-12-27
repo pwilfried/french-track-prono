@@ -22,6 +22,7 @@ export type Prediction = {
 export type SaveOutcome =
   | "saved"
   | "locked"
+  | "cancelled"
   | "round_not_ready"
   | "athlete_not_in_event"
   | "athlete_not_proposed"
@@ -78,6 +79,7 @@ function readMarks(
 
 const CODES = {
   locked: "PREDICTION_LOCKED",
+  cancelled: "EVENT_CANCELLED",
   round_not_ready: "ROUND_NOT_READY",
   athlete_not_in_event: "ATHLETE_NOT_IN_EVENT",
   athlete_not_proposed: "ATHLETE_NOT_PROPOSED",

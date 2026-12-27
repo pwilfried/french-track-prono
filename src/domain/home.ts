@@ -1,6 +1,6 @@
 // The signed-in player's home (#346): the next final to predict and the next ones after it.
 import { competitionDay, daysBetween, daysUntil, utcToParis, parisDay } from "./competition";
-import { compareEvents, type EventSummary } from "./event";
+import { compareEvents, isOpenEvent, type EventSummary } from "./event";
 import type { EveningRecap } from "./ranking";
 
 export type OpenFinal = EventSummary & { predicted: boolean };
@@ -15,7 +15,7 @@ export function openFinals(
   now: Date,
 ): OpenFinal[] {
   return events
-    .filter((event) => event.round === "final" && Date.parse(event.lockAt) > now.getTime())
+    .filter((event) => event.round === "final" && isOpenEvent(event, now))
     .sort(compareEvents)
     .map((event) => ({ ...event, predicted: predictedEventIds.has(event.id) }));
 }

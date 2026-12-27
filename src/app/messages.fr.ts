@@ -1,5 +1,6 @@
 // Every visible UI string lives here (French only in v1, no i18n library).
 
+import type { CancelReason, Cancellation } from "@/domain/event-cancellation";
 import type { AdminActionKind } from "@/domain/admin-log";
 import { eventLabel, keepUnits } from "@/domain/event-label";
 import { valuedJokerOf, type JokerValues, type ValuedJoker } from "@/domain/joker-values";
@@ -3436,6 +3437,8 @@ export const messages = {
     toEnter: (n: number) => `${n} à saisir`,
     toPrepare: (n: number) => `${n} à préparer`,
     steps: "Étapes",
+    /** Under a cancelled event, in place of its steps (#2302). */
+    cancelled: (why: string) => `Annulée : ${why}`,
     step: (label: string, state: "done" | "missing" | "later" | "none") =>
       `${label} : ${{ done: "fait", missing: "manquant", later: "pas encore", none: "sans objet" }[state]}`,
     qualify: {
@@ -4453,6 +4456,8 @@ export const messages = {
       run_manager_scoring: "Points Manager calculés",
       lock_event: "Épreuve verrouillée par le résultat",
       reopen_event: "Pronos rouverts",
+      cancel_event: "Épreuve annulée",
+      restore_event: "Épreuve rétablie",
       set_season_cutover: "Début de saison modifié",
       set_club_min_players: "Minimum de joueurs du classement des clubs modifié",
       set_race_history: "Courses des athlètes",
@@ -4586,6 +4591,10 @@ export const messages = {
     reasons: {
       multi_account: "multi-compte",
       copied_predictions: "pronos copiés",
+      // A cancelled event (#2302).
+      weather: "orage ou météo",
+      no_finisher: "aucun classé",
+      withdrawn: "retirée du programme",
       // The stop of a joker (#2378).
       bug: "bug dans le calcul",
       too_strong: "trop fort",
@@ -6862,6 +6871,28 @@ export const messages = {
     failed: "L'action n'a pas abouti. Réessaie.",
   },
   /** The page of one event in the back-office: a checklist before the lock (#1302). */
+  /** A cancelled final, as the players read it (#2302). */
+  cancellation: {
+    label: "annulée",
+    /** The reason, without a full stop: « Orage ou météo », or as the admin wrote it. */
+    why: ({ reason, note }: Cancellation): string =>
+      reason === "other"
+        ? (note ?? "").replace(/[.\s]+$/, "")
+        : {
+            weather: "Orage ou météo",
+            no_finisher: "Aucun athlète classé",
+            withdrawn: "Retirée du programme",
+          }[reason],
+    title: "Finale annulée",
+    nobody: "Personne ne marque de points sur cette finale.",
+    podium: "Ton podium",
+    notCounted: "ne compte pas",
+    jokerReturned: (name: string) => `Joker ${name} rendu`,
+    jokerBack: (name: string) => `Ton joker ${name} est de retour`,
+    jokerReplay: (league: string) => `Rejoue-le dans la ligue ${league}.`,
+    jokerReplayed: (league: string) => `Tu l'as déjà rejoué dans la ligue ${league}.`,
+    next: "Voir la prochaine finale",
+  },
   adminEvent: {
     back: "Soirées",
     settings: "Réglages de l'épreuve",
@@ -6906,6 +6937,53 @@ export const messages = {
       done: "✓ Saisi",
     },
     unavailable: "Pas chargé pour l'instant : ouvre la page de l'étape.",
+    /** A final that did not take place (#2302). */
+    cancellation: {
+      open: "L'épreuve n'a pas eu lieu",
+      title: "Annuler l'épreuve",
+      /** « Perche hommes, 19:35 ». */
+      subtitle: (event: string, time: string) => `${event}, ${time}`,
+      why: "Pourquoi",
+      reasons: {
+        weather: "Orage ou météo",
+        no_finisher: "Aucun classé",
+        withdrawn: "Retirée du programme",
+        other: "Autre motif",
+      } satisfies Record<CancelReason, string>,
+      note: "Motif, lu par les joueurs",
+      noteHint: (max: number) => `${max} caractères au plus.`,
+      effects: "Ce qui change",
+      /** Each after its number, set apart. */
+      effect: {
+        players: (n: number) =>
+          n <= 1
+            ? "joueur a 0 point, son podium reste visible avec la mention « annulée »"
+            : "joueurs ont 0 point, leur podium reste visible avec la mention « annulée »",
+        jokers: (n: number) =>
+          n <= 1 ? "joker rendu à son joueur" : "jokers rendus à leurs joueurs",
+        teams: (n: number) =>
+          n <= 1
+            ? "équipe Manager fait entrer un remplaçant, comme pour un forfait"
+            : "équipes Manager font entrer un remplaçant, comme pour un forfait",
+      },
+      pick: "Choisis un motif",
+      cancelling: "Annulation en cours…",
+      postponed: "Elle est reportée, changer l'heure",
+      undoable: "Tu pourras la rétablir. Noté dans l'Historique.",
+      cancelled: "Épreuve annulée",
+      /** « 0 point pour les 219 joueurs, 34 jokers rendus. ». */
+      summary: (players: number, jokers: number) =>
+        `${
+          players === 0
+            ? "Aucun joueur ne l'avait pronostiquée"
+            : players === 1
+              ? "0 point pour le joueur qui l'a pronostiquée"
+              : `0 point pour les ${players} joueurs`
+        }, ${jokers} ${jokers <= 1 ? "joker rendu" : "jokers rendus"}.`,
+      restore: "Rétablir l'épreuve",
+      restoring: "Rétablissement en cours…",
+      noResult: "Un résultat ne peut plus être saisi tant que l'épreuve est annulée.",
+    },
     settingsNote:
       "Ces champs se bloquent au verrou. Après, seul « Corriger une erreur » les rouvre, avec un motif.",
     correct: "Corriger une erreur",
@@ -9826,6 +9904,9 @@ export const messages = {
       "Le résultat de cette épreuve est saisi : ses pronos ne peuvent plus rouvrir. L'horaire se corrige, le verrouillage reste.",
     EVENT_IN_EXPRESS:
       "Cette épreuve fait partie d'une soirée Manager express publiée : elle ne se supprime qu'après le verrouillage de la soirée.",
+    EVENT_CANCELLED: "Cette épreuve est annulée : rien ne s'y joue ni ne s'y saisit.",
+    CANCELLATION_INVALID: "Choisis un motif. Un autre motif s'écrit en 80 caractères au plus.",
+    CANCELLATION_HAS_RESULT: "Le résultat de cette épreuve est saisi : elle ne s'annule plus.",
     EVENT_LOCKED:
       "L'épreuve est verrouillée : horaire, tour et verrou ne changent qu'avec « Corriger une erreur » et un motif.",
     EVENT_INVALID: "Il faut une discipline, une catégorie, un tour, un horaire et un verrouillage.",

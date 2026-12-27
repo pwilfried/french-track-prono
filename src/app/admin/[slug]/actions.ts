@@ -10,9 +10,11 @@ import { setEventOdds } from "@/application/set-event-odds";
 import { parseOdds } from "@/domain/odds";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { importStartList, type ImportEntry } from "@/application/import-start-list";
+import { cancelEvent, restoreEvent } from "@/application/cancel-event";
 import { recomputeResultSheet } from "@/application/save-result-sheet";
 import { setStartList, type StartListEntry } from "@/application/set-start-list";
 import {
+  createSupabaseEventCancellationRepository,
   createSupabaseEventReader,
   createSupabaseFrenchTrackRepository,
   createSupabaseOddsRepository,
@@ -63,6 +65,57 @@ export async function computePointsAction(
   publicDataChanged("result");
   revalidatePath("/admin");
   redirect(`/admin/${slug}`);
+}
+
+/** « Annuler l'épreuve » and « Rétablir l'épreuve » (#2302), then back on the page of the event. */
+async function changeCancellation(
+  slug: string,
+  change: (
+    ports: Parameters<typeof cancelEvent>[0],
+    event: { eventSlug: string; competitionSlug: string | null },
+  ) => Promise<void>,
+): Promise<AdminActionState> {
+  const { client } = await adminOnly();
+  try {
+    const event = await getEvent({
+      events: createSupabaseEventReader(client),
+    }).execute({ competitionSlug: null, eventSlug: slug });
+    await change(
+      {
+        cancellations: createSupabaseEventCancellationRepository(client),
+        scores: sheetPorts(client).scores,
+      },
+      { eventSlug: slug, competitionSlug: event.competitionSlug ?? null },
+    );
+  } catch (error) {
+    if (error instanceof UseCaseError) return { error: error.code };
+    throw error;
+  }
+  publicDataChanged("result");
+  revalidatePath("/admin");
+  redirect(`/admin/${slug}`);
+}
+
+export async function cancelEventAction(
+  _: AdminActionState,
+  data: FormData,
+): Promise<AdminActionState> {
+  return changeCancellation(formText(data, "slug"), (ports, event) =>
+    cancelEvent(ports).execute({
+      ...event,
+      reason: formText(data, "reason"),
+      note: formText(data, "note"),
+    }),
+  );
+}
+
+export async function restoreEventAction(
+  _: AdminActionState,
+  data: FormData,
+): Promise<AdminActionState> {
+  return changeCancellation(formText(data, "slug"), (ports, event) =>
+    restoreEvent(ports).execute(event),
+  );
 }
 
 /** Reads the start list the form sends as JSON; anything malformed becomes an empty list. */

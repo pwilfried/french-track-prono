@@ -29,6 +29,8 @@ export type StepFacts = {
   frenchTrack: boolean;
   /** A round leading to it is still without a result: its start list cannot be set yet. */
   roundsLeft: boolean;
+  /** The admin cancelled it (#2302): nothing is left to do. */
+  cancelled?: boolean;
 };
 
 /**
@@ -36,6 +38,15 @@ export type StepFacts = {
  * final has them; after the lock they can no longer be set.
  */
 export function eventSteps(e: StepFacts): Steps {
+  if (e.cancelled) {
+    const set = (done: boolean): Step => (done ? "done" : "none");
+    return {
+      startList: set(e.startList),
+      odds: set(e.odds),
+      frenchTrack: set(e.frenchTrack),
+      result: "none",
+    };
+  }
   const startList: Step = e.startList || e.result ? "done" : e.roundsLeft ? "later" : "missing";
   const forFinal = (set: boolean): Step =>
     !e.final

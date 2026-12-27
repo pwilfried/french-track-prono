@@ -1,5 +1,5 @@
 import { TIME_ZONE } from "./competition";
-import type { EventSummary } from "./event";
+import { isOpenEvent, type EventSummary } from "./event";
 
 export type EventDay<T extends { startsAt: string } = EventSummary> = {
   /** Calendar day in Paris time, YYYY-MM-DD. */
@@ -26,7 +26,7 @@ export function groupEventsByDay<T extends { startsAt: string }>(events: T[]): E
 /** The events still open to predictions at `now`, the soonest lock first, at most `count`. */
 export function openEvents(events: EventSummary[], now: Date, count: number): EventSummary[] {
   return events
-    .filter((e) => Date.parse(e.lockAt) > now.getTime())
+    .filter((e) => isOpenEvent(e, now))
     .sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt) || a.slug.localeCompare(b.slug))
     .slice(0, count);
 }

@@ -74,6 +74,24 @@ const run = (world: World) =>
   listAdminEvenings(ports(world)).execute({ now: NOW, cutover: DEFAULT_CUTOVER });
 
 describe("listAdminEvenings", () => {
+  it("files an evening whose events left are cancelled under « Terminées » (#2302)", async () => {
+    const cancelled = (slug: string, paris: string): UpcomingEvent => ({
+      ...event(slug, paris, "a", { status: "finished" }),
+      cancellation: { reason: "weather", note: null },
+    });
+    const evenings = await run({
+      events: [
+        cancelled("locked", "2026-08-10T17:00"),
+        cancelled("before-lock", "2026-08-10T19:00"),
+      ],
+    });
+    expect(evenings.enter).toBeNull();
+    expect(evenings.tabs.todo).toEqual([]);
+    expect(evenings.tabs.upcoming).toEqual([]);
+    expect(evenings.tabs.done[0]).toMatchObject({ toEnter: 0, toPrepare: 0 });
+    expect(evenings.tabs.done[0]!.rows.map((r) => r.urgent)).toEqual([false, false]);
+  });
+
   it("shows two competitions of the same evening as two blocks, and chains the evening's results across them", async () => {
     // Given two meetings last night, each with a final locked without a result
     const world: World = {

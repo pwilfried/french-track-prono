@@ -6,6 +6,7 @@ import {
   type WorldEvent,
 } from "./contract/my-predictions-reader.contract";
 import { signedInPlayer } from "./contract/test-player";
+import type { FakeMyEvent } from "./in-memory/my-predictions-reader";
 import { createInMemoryMyPredictionsStore, createSupabaseMyPredictionsReader } from "./index";
 
 myPredictionsReaderContract("in-memory fake", async () => {
@@ -30,13 +31,14 @@ myPredictionsReaderContract("in-memory fake", async () => {
   });
   const world = (id: string): WorldEvent => ({ eventId: id, athleteIds });
   const podium = { first: "a1", second: "a2", third: "a3" };
+  const events: FakeMyEvent[] = [
+    event("to-do", hour),
+    event("placed", hour),
+    event("scored", -hour, [2, 1, 0, 3]),
+    { ...event("heat", hour), final: false },
+  ];
   const store = createInMemoryMyPredictionsStore({
-    events: [
-      event("to-do", hour),
-      event("placed", hour),
-      event("scored", -hour, [2, 1, 0, 3]),
-      { ...event("heat", hour), final: false },
-    ],
+    events,
     predictions: [
       ...["placed", "scored"].map((eventId) => ({ userId: "me", eventId, podium })),
       ...["to-do", "placed", "scored"].map((eventId) => ({ userId: "them", eventId, podium })),
@@ -64,6 +66,9 @@ myPredictionsReaderContract("in-memory fake", async () => {
     placed: world("placed"),
     scored: world("scored"),
     myLeagueName: "Ligue de test",
+    async cancel(id) {
+      events.find((e) => e.eventId === id)!.cancellation = { reason: "weather", note: null };
+    },
   };
 });
 
@@ -111,6 +116,10 @@ if (url && key) {
       placed,
       scored,
       myLeagueName: "Ligue de test",
+      async cancel(id) {
+        sql(`update events set status = 'finished', cancelled_at = now(), cancel_reason = 'weather'
+             where id = '${id}'`);
+      },
     };
   });
 } else {

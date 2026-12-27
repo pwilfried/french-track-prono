@@ -3,7 +3,7 @@ import { missingPerformances, type Performance } from "@/domain/performance";
 import { UseCaseError } from "./errors";
 import type { ManagerScoreRepository } from "./manager-scores";
 
-export type PerformanceOutcome = "saved" | "not_admin" | "athlete_not_in_event";
+export type PerformanceOutcome = "saved" | "not_admin" | "athlete_not_in_event" | "cancelled";
 
 /**
  * Port: the results sheet of an event (#429, #665), the performances of every athlete. Real adapter

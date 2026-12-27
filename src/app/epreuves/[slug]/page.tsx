@@ -27,7 +27,7 @@ import { eveningChainNext, type ChainNext } from "@/components/my-predictions/hr
 import { animalOrHare } from "@/domain/band";
 import { competitionDay, TIME_ZONE } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
-import type { EventDetail } from "@/domain/event";
+import { isOpenEvent, type EventDetail } from "@/domain/event";
 import { formatMark, tidyMark } from "@/domain/discipline";
 import { disciplineRulesOf } from "@/domain/discipline-rules";
 import { jokerValuesOf } from "@/domain/joker-values";
@@ -55,6 +55,7 @@ import { logReadFailure } from "../../read-or";
 import { paramText } from "../../search-params";
 import { getCurrentUser, getSessionClient } from "../../session";
 import { playLeagueJokerAction, savePredictionLeaguesAction } from "./actions";
+import { CancelledSection } from "./cancelled-section";
 import { ChallengeSection } from "./challenge-section";
 import { ForgetPodium } from "./forget-podium";
 import { PredictionForm } from "./prediction-form";
@@ -549,11 +550,12 @@ async function EventPage({
     currentCompetition(event.competitionSlug),
     loadChoices(event),
   ]);
-  const open = eventPhase(new Date(), event.lockAt) === "open";
+  const open = isOpenEvent(event, new Date());
+  const cancelled = !!event.cancellation;
   // The picker already lists the athletes of an open event for a signed-in player. Their leagues,
   // and prediction do not depend on one another: read together.
   const readsPrediction =
-    !!choices && !(open && !canPredictRound(event.round, event.previousRounds));
+    !cancelled && !!choices && !(open && !canPredictRound(event.round, event.previousRounds));
   const [leagues, mine] = await Promise.all([
     user && open ? loadMyLeagues() : [],
     user && readsPrediction ? loadMyPrediction(user.userId, event.id) : null,
@@ -677,7 +679,7 @@ async function EventPage({
           </span>
         </div>
       </div>
-      {user && (
+      {user && !cancelled && (
         <PhotoFinishSection event={event} userId={user.userId} requested={paramText(duel)} />
       )}
       <header className="px-4 pt-4">
@@ -703,7 +705,7 @@ async function EventPage({
             {/* The animal of its family (#800), the hare for a relay; decorative. */}
             <Animal kind={animalOrHare(event.markFamily)} className="size-[72px] shrink-0" />
           </div>
-          {event.status === "upcoming" ? (
+          {cancelled ? null : event.status === "upcoming" ? (
             <LockBanner lockAt={event.lockAt} />
           ) : (
             <span className="self-start rounded-full bg-game-inset px-3 py-1 text-xs font-bold">
@@ -747,31 +749,36 @@ async function EventPage({
 
           <section className="mx-auto w-full max-w-md pt-6" aria-label={messages.picker.podium}>
             {user && !open && <ForgetPodium eventId={event.id} />}
-            <PredictionSection
-              event={event}
-              slug={slug}
-              user={user}
-              open={open}
-              choices={choices}
-              competitionSlug={competition.slug}
-              competitionName={competition.name}
-              leagues={leagues}
-              mine={mine}
-              predictionLeagues={predictionLeagues}
-              requestedLeague={requestedLeague}
-              national={competition.scope === "france"}
-              chainNext={chainNext}
-              suspended={suspended}
-            />
+            {event.cancellation ? (
+              <CancelledSection event={event} cancellation={event.cancellation} user={user} />
+            ) : (
+              <PredictionSection
+                event={event}
+                slug={slug}
+                user={user}
+                open={open}
+                choices={choices}
+                competitionSlug={competition.slug}
+                competitionName={competition.name}
+                leagues={leagues}
+                mine={mine}
+                predictionLeagues={predictionLeagues}
+                requestedLeague={requestedLeague}
+                national={competition.scope === "france"}
+                chainNext={chainNext}
+                suspended={suspended}
+              />
+            )}
           </section>
 
-          {user && (
+          {user && !cancelled && (
             <div className="mx-auto w-full max-w-md pt-6 empty:hidden">
               <ChallengeSection event={event} slug={slug} user={user} />
             </div>
           )}
 
-          {user && (
+          {/* A final cancelled before its lock keeps the podiums of the others hidden. */}
+          {user && !(cancelled && eventPhase(new Date(), event.lockAt) === "open") && (
             <section id={REVEAL_ANCHOR} className="mx-auto w-full max-w-md scroll-mt-4 pt-6">
               {open ? (
                 <RevealHidden />
