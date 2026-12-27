@@ -18,7 +18,7 @@ test("a player predicts a podium with a mark for each of his three athletes", as
   // An open 400 m, flat or hurdles (run `npm run db:open-events` first): marks of 44 to 65 s.
   const slug = openFinal(`d.name in ('400 m', '400 m haies')`);
   expect(slug, "no open race: run npm run db:open-events").not.toBe("");
-  const player = newPlayer("perf");
+  const player = newPlayer("marks");
 
   await page.goto(`/epreuves/${slug}`);
   await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
