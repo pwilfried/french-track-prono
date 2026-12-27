@@ -33,7 +33,7 @@ test("an admin treats two athlete cards in a row, then undoes the last one", asy
 
   try {
     // The queue opens on our own card: the shared database holds other cards before ours.
-    const open = (i: number) => page.goto(`/admin/athletes/a-traiter?athlete=file-e2e-${tag}-${i}`);
+    const open = (i: number) => page.goto(`/admin/athletes/a-traiter?athlete=e2e-file-${tag}-${i}`);
     await open(0);
     // Proves the page is the queue (not the login or 2FA page) before looking for the card.
     await expect(page.getByRole("progressbar")).toBeVisible();
