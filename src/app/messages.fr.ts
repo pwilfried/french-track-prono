@@ -9810,6 +9810,9 @@ export const messages = {
     PSEUDO_UNKNOWN: "Ce joueur vient de changer de pseudo. Recharge la page.",
     BIB_NUMBER_INVALID: "Ton numéro de dossard : de 0 à 999, sans zéro devant.",
     BIB_COLOR_INVALID: "Choisis une des six couleurs de dossard.",
+    OUTFIT_INVALID: "Cette tenue n'existe pas : choisis parmi celles proposées.",
+    OUTFIT_COLORS_SAME: "Le motif et le maillot ont la même couleur : change l'une des deux.",
+    OUTFIT_LOCKED: "Tu n'as pas encore gagné cet animal ou ce laurier.",
     PROFILE_EXISTS: "Tu as déjà un profil.",
     PROFILE_UNAVAILABLE: "Le profil n'est pas disponible pour le moment. Réessaie dans un instant.",
     BADGES_UNAVAILABLE:

@@ -88,9 +88,11 @@ select '00000000-0000-0000-0000-000000000000'::uuid,
        '{}'::jsonb
 from demo;
 
-insert into profiles (id, pseudo, bib_number, bib_color, age_confirmed_at)
+-- The triggers are off here: the colour of the pattern, drawn by one of them, is given.
+insert into profiles (id, pseudo, bib_number, bib_color, singlet_pattern, pattern_color,
+                      age_confirmed_at)
 select ('00000000-0000-4000-9000-' || lpad(n::text, 12, '0'))::uuid, pseudo, bib_number, bib_color,
-       now()
+       'plain', bib_color, now()
 from demo;
 
 -- 3. Predictions on every event of the championship: each player picks one of twelve podium

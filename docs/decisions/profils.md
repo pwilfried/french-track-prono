@@ -37,6 +37,26 @@ Décisions du propriétaire du 8 novembre 2026 (atelier #278, inscription #328, 
 Toucher un pseudo dans un classement ouvre une **fiche minimale** : pseudo, dossard, club et
 rang. Jamais l'e-mail, ni le sexe, ni les disciplines.
 
+L'animal porté est public ; ce que le joueur a gagné ne l'est pas.
+
+## La tenue (#2579)
+
+Règles validées par le propriétaire le 26 déc. 2026.
+
+- Une tenue : animal (les 7 de `src/domain/band.ts`), motif (uni, bande, écharpe, côtés), couleur du
+  maillot (celle du dossard), couleur du motif (les 6 couleurs du dossard), numéro, accessoire
+  (rien, bandeau, lunettes, laurier). Les deux couleurs diffèrent, sauf en uni.
+- **Gagner un animal** : le lièvre est à tous ; un autre vient avec le premier point dans sa famille
+  (`score_events`, les relais n'ont pas d'animal), et reste les saisons suivantes.
+- **Gagner le laurier** : le trophée d'or d'une ligue de pronos (4 joueurs au moins, comme tous les
+  podiums de ligue). Une ligue Manager ne compte pas.
+- La base ne vérifie que ce qui change : un animal ou un laurier porté reste, même si un résultat
+  corrigé reprend le point ou le trophée. Une fois enlevé, il faut l'avoir gagné pour le remettre.
+- **Lièvre par défaut**, même pour qui a marqué des points : l'app ne révèle pas à sa place la
+  meilleure famille d'un joueur. `my_outfit_unlocks()` ne répond qu'au joueur lui-même.
+- Joueurs d'avant la tenue : maillot uni de la couleur de leur dossard, même numéro, sans accessoire.
+- Changer la seule couleur du maillot (« Modifier mon profil ») pour celle du motif échange les deux.
+
 ## Classement par famille (#1342)
 
 Décision du 6 déc. 2026 : un classement par **famille de la bande** (les 7 animaux de
