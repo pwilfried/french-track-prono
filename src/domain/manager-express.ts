@@ -14,6 +14,17 @@ export const EXPRESS_BOUNDS = {
   price: { min: 1, max: 100 },
 } as const;
 
+/** Whether an athlete has a price: whole credits within the bounds. */
+export function isExpressPrice(price: number): boolean {
+  const { min, max } = EXPRESS_BOUNDS.price;
+  return Number.isInteger(price) && price >= min && price <= max;
+}
+
+/** How many kept athletes have no price yet: nothing is counted or published until none does. */
+export function expressMissingPrices(catalogue: number[][]): number {
+  return catalogue.flat().filter((price) => !isExpressPrice(price)).length;
+}
+
 /** An event of the evening: its discipline family, its start and the price of each kept athlete. */
 type ExpressDraftEvent = { family: DisciplineFamily; startsAt: string; prices: number[] };
 

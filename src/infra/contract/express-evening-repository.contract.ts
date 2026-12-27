@@ -5,6 +5,8 @@ import type { ExpressEveningRepository } from "@/application/manager-express-adm
 /**
  * An admin session, a player session, and a competition with a sprint, a distance race and a
  * field event in the future, in that order, each with six entrants; an athlete entered in none.
+ * The sprint has odds (1.5 for its first athlete, 8 for another) and that athlete a PB of 10.90,
+ * 11.00 indoors.
  */
 type ExpressEveningWorld = {
   admin: ExpressEveningRepository;
@@ -35,6 +37,17 @@ export function expressEveningRepositoryContract(
         expect(draft).toMatchObject({ budget: 30, eventCount: 3, publishedAt: null, events: [] });
         expect(draft?.candidates.map((c) => c.eventId)).toEqual(w.events.map((e) => e.eventId));
         expect(await w.player.get(created.id)).toBeNull();
+        // What prices an athlete (#2513).
+        const sprint = draft!.candidates[0]!;
+        expect(sprint).toMatchObject({ unit: "time", lowerIsBetter: true, otherOdds: 8 });
+        expect(draft!.candidates[2]).toMatchObject({ unit: "distance", otherOdds: null });
+        expect(
+          sprint.entrants.find((a) => a.athleteId === w.events[0]!.athleteIds[0]),
+        ).toMatchObject({
+          odds: 1.5,
+          outdoor: { sb: null, pb: "10.90" },
+          indoor: { sb: null, pb: "11.00" },
+        });
 
         const events = w.events.map((e) => ({
           eventId: e.eventId,

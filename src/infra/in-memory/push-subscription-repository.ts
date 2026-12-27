@@ -14,6 +14,7 @@ export function createInMemoryPushSubscriptionStore() {
         async remove(endpoint) {
           if (devices.get(endpoint)?.playerId === playerId) devices.delete(endpoint);
         },
+        has: async (endpoint) => devices.get(endpoint)?.playerId === playerId,
       };
     },
   };

@@ -7,6 +7,8 @@ import type {
 } from "@/application/manager-replacement";
 import { bibOf } from "@/domain/bib";
 
+import { throwIfSuspended } from "./suspended-player";
+
 /**
  * The refusals of the replacement functions (migrations 20261223130000_manager_replacement and
  * 20261223160000_manager_replacement_inactive, 20261224020000_manager_refusal_protection).
@@ -28,6 +30,7 @@ const REFUSALS = {
 type Refusal = (typeof REFUSALS)[keyof typeof REFUSALS];
 
 function refusal<T extends Refusal>(error: { code?: string }, allowed: readonly T[]): T {
+  throwIfSuspended(error);
   const outcome = REFUSALS[error.code as keyof typeof REFUSALS] as T | undefined;
   if (outcome && allowed.includes(outcome)) return outcome;
   throw new UseCaseError("LEAGUES_UNAVAILABLE");
@@ -216,16 +219,7 @@ export function createSupabaseManagerReplacementRepository(
         p_accept: accept,
       });
       if (!error) return { leagueId: data as string };
-      // A blocked account (FT081) has no right to a team.
-      const outcome = refusal(error, [
-        "not_allowed",
-        "expired",
-        "member",
-        "season_over",
-        "unknown_player",
-        "notice",
-      ]);
-      return outcome === "unknown_player" ? "not_allowed" : outcome;
+      return refusal(error, ["not_allowed", "expired", "member", "season_over", "notice"]);
     },
 
     async takeovers(leagueId) {

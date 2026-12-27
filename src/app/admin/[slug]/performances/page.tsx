@@ -99,7 +99,7 @@ export default async function PerformancesPage({ params }: { params: Promise<{ s
             slug={slug}
             manager={loaded.sheet.manager}
             unit={loaded.event.markUnit ?? "time"}
-            family={loaded.event.markFamily}
+            range={loaded.event.markRange}
             initial={rows}
           />
         </div>

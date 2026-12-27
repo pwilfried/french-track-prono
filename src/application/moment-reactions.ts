@@ -1,4 +1,3 @@
-import type { MomentKind } from "@/domain/league-moments";
 import {
   isPresetMessage,
   momentReactions,
@@ -10,24 +9,7 @@ import { isReaction, type Reaction } from "@/domain/reveal";
 
 import { UseCaseError } from "./errors";
 
-/** A reported reaction or message, as the admin sees it in the back-office. */
-export type MomentReport = {
-  id: string;
-  kind: "emoji" | "message";
-  code: string;
-  /** Who sent it. */
-  pseudo: string;
-  leagueId: string;
-  leagueName: string;
-  momentKind: MomentKind;
-  /** How many players reported it. */
-  reports: number;
-  /** ISO 8601. */
-  lastReportedAt: string;
-};
-
 type Outcome = "done" | "refused";
-type AdminOutcome = "done" | "not_admin" | "unknown";
 
 /**
  * Port: the reactions to the moments of the leagues (#672). Real adapter = Supabase (the database
@@ -43,12 +25,6 @@ export interface MomentReactionRepository {
   sendMessage(leagueId: string, momentKey: string, message: PresetMessage): Promise<Outcome>;
   /** Reports a reaction or a message; twice changes nothing. */
   report(reactionId: string): Promise<"done" | "unknown" | "too_many">;
-  /** The reported items still shown, the most reported first. Admin only. */
-  reports(): Promise<MomentReport[] | "not_admin">;
-  /** Hides an item for everyone. Admin only. */
-  hide(reactionId: string): Promise<AdminOutcome>;
-  /** The reports were unfounded: the item stays. Admin only. */
-  dismiss(reactionId: string): Promise<AdminOutcome>;
 }
 
 type Ports = { reactions: MomentReactionRepository };
@@ -56,11 +32,6 @@ type MomentInput = { leagueId: string; momentKey: string };
 
 const refused = (outcome: Outcome) => {
   if (outcome === "refused") throw new UseCaseError("MOMENT_REACTION_REFUSED");
-};
-
-const handled = (outcome: AdminOutcome) => {
-  if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
-  if (outcome === "unknown") throw new UseCaseError("REACTION_UNKNOWN");
 };
 
 /** What each moment of a league shows under it, by moment key. */
@@ -104,32 +75,6 @@ export function reportMomentReaction(ports: Ports) {
       const outcome = await ports.reactions.report(input.reactionId);
       if (outcome === "unknown") throw new UseCaseError("REACTION_UNKNOWN");
       if (outcome === "too_many") throw new UseCaseError("REPORT_LIMIT");
-    },
-  };
-}
-
-export function listMomentReports(ports: Ports) {
-  return {
-    async execute(): Promise<MomentReport[]> {
-      const reports = await ports.reactions.reports();
-      if (reports === "not_admin") throw new UseCaseError("NOT_ADMIN");
-      return reports;
-    },
-  };
-}
-
-export function hideMomentReaction(ports: Ports) {
-  return {
-    async execute(input: { reactionId: string }): Promise<void> {
-      handled(await ports.reactions.hide(input.reactionId));
-    },
-  };
-}
-
-export function dismissMomentReports(ports: Ports) {
-  return {
-    async execute(input: { reactionId: string }): Promise<void> {
-      handled(await ports.reactions.dismiss(input.reactionId));
     },
   };
 }

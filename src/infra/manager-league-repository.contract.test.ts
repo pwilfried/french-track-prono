@@ -66,6 +66,9 @@ managerLeagueRepositoryContract("in-memory fake", async () => {
     setBudget: async (budget) => {
       rules.current = { ...rules.current, rules: { ...rules.current.rules, budget } };
     },
+    setRounds: async (rounds) => {
+      rules.current = { ...rules.current, rules: { ...rules.current.rules, rounds } };
+    },
     openMercato: async (id) => store.openMercato(id),
     restore: async () => {},
   };
@@ -82,10 +85,21 @@ if (url && key) {
       signedInPlayer(url, key),
     ]);
     // The rules are one row, also changed by the Manager rule tests: the first change takes it
-    // (and notes the budget to put back), restore() frees it.
-    let held: { budget: string; unlock: () => void } | null = null;
-    const write = (value: number | string) =>
-      void sql(`update manager_rules set rules = jsonb_set(rules, '{budget}', '${value}')`);
+    // (and notes the values to put back), restore() frees it.
+    let held: { budget: string; rounds: string; unlock: () => void } | null = null;
+    const write = (key: "budget" | "rounds", value: string) =>
+      void sql(`update manager_rules set rules = jsonb_set(rules, '{${key}}', '${value}')`);
+    const change = async (key: "budget" | "rounds", value: string) => {
+      if (!held) {
+        const unlock = await lockSharedRow("manager_rules");
+        held = {
+          budget: sql("select rules -> 'budget' from manager_rules"),
+          rounds: sql("select rules -> 'rounds' from manager_rules"),
+          unlock,
+        };
+      }
+      write(key, value);
+    };
     // The Manager rule tests replace the eligible competitions for a while: make them eligible
     // again right before each choice.
     const eligibleAgain = (repo: ManagerLeagueRepository): ManagerLeagueRepository => ({
@@ -99,19 +113,15 @@ if (url && key) {
       creator: eligibleAgain(createSupabaseManagerLeagueRepository(creator.client)),
       creatorId: creator.userId,
       other: createSupabaseManagerLeagueRepository(other.client),
-      setBudget: async (value) => {
-        if (!held) {
-          const unlock = await lockSharedRow("manager_rules");
-          held = { budget: sql("select rules ->> 'budget' from manager_rules"), unlock };
-        }
-        write(value);
-      },
+      setBudget: (budget) => change("budget", String(budget)),
+      setRounds: (rounds) => change("rounds", JSON.stringify(rounds)),
       openMercato: async (id) =>
         void sql(`update manager_leagues set mercato_opened_at = now() where id = '${id}'`),
       restore: async () => {
         if (!held) return;
         try {
-          write(held.budget);
+          write("budget", held.budget);
+          write("rounds", held.rounds);
         } finally {
           held.unlock();
           held = null;

@@ -124,7 +124,6 @@ function flatRules(rules: ManagerRules): Map<string, number> {
   add("lineup.bench", rules.lineup.bench);
   add("tablesDivisor", rules.tablesDivisor);
   add("rounds.firstHours", rules.rounds.firstHours);
-  add("rounds.longRounds", rules.rounds.longRounds);
   add("rounds.nextHours", rules.rounds.nextHours);
   for (const [bonus, value] of Object.entries(rules.bonuses)) add(`bonus.${bonus}`, value);
   const { curve, participation } = rules.pricing;

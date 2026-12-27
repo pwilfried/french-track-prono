@@ -28,6 +28,8 @@ import { getCurrentUser, getSessionClient } from "../session";
 import { readOr } from "../read-or";
 import { managerPorts, replacementPorts } from "./data";
 import { JoinPublicManagerLeagueForm, JoinWithCodeForm } from "./join-forms";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../suspension";
 
 const text = messages.manager;
 
@@ -41,7 +43,7 @@ const TUTORIAL_HREF = "/manager?tutoriel=1";
  * steps. The presentation in three screens opens over it at the first visit of a player without a
  * Manager league, then on demand (#616, #802, #988). A visitor sees what the Manager is, an example and « Se connecter » (#934).
  */
-export default async function ManagerPage({
+async function ManagerPage({
   searchParams,
 }: {
   searchParams: Promise<{
@@ -105,6 +107,7 @@ export default async function ManagerPage({
         <p className="text-sm text-game-ink-soft">{text.slogan}</p>
       </header>
       <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 py-6">
+        <SuspensionBanner />
         {refusee !== undefined && (
           <p
             role="status"
@@ -253,3 +256,5 @@ async function mySeasons(
     return "error";
   }
 }
+
+export default withSuspension(ManagerPage);

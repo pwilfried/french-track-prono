@@ -48,6 +48,7 @@ import { loadFamilies } from "./event-cards";
 import { loadMyScope, myPredictionsReader } from "./my-predictions-data";
 import { gameFunFacts } from "./fun-facts";
 import { readOr } from "./read-or";
+import { loadJokersInPlay } from "./jokers-in-play";
 import { loadScale } from "./scale";
 import { getSessionClient, getSessionProfiles } from "./session";
 import { publicEventReader } from "./public-data";
@@ -199,6 +200,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
   });
 
   const day = competitionDay(now.toISOString());
+  const jokers = await loadJokersInPlay();
   const funFacts = await safely(() =>
     getFunFacts({ facts: createSupabaseFunFactRepository(client) }).execute({
       today: {
@@ -208,7 +210,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
           .filter((e) => competitionDay(e.startsAt) === day)
           .map((e) => e.discipline),
       },
-      gameFacts: gameFunFacts(scale),
+      gameFacts: gameFunFacts(scale, jokers),
     }),
   );
 

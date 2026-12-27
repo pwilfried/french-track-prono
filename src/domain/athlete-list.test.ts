@@ -146,6 +146,8 @@ describe("athlete level", () => {
     unit: "time",
     lowerIsBetter: true,
     tolerance: 0.1,
+    chronoMargin: 0.1,
+    markRange: { min: 9, max: 14 },
   } as const;
 
   it("reads the World Athletics points of the personal best", () => {

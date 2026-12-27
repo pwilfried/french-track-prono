@@ -10,7 +10,14 @@ import { Flag } from "@/components/game/icons";
 import type { Bib as BibValue } from "@/domain/bib";
 import { LEAGUE_NAME_MAX } from "@/domain/league";
 import type { LeagueFamily } from "@/domain/league-families";
-import { PUBLIC_LEAGUE_JOKERS, excessCards, missingCards } from "@/domain/league-joker-choice";
+import type { JokerValues } from "@/domain/joker-values";
+import {
+  JOKER_SETS,
+  PUBLIC_LEAGUE_JOKERS,
+  excessCards,
+  handAtFirst,
+  missingAtFirst,
+} from "@/domain/league-joker-choice";
 import type { PredictionJoker } from "@/domain/league-jokers";
 import type { PickableCompetition } from "@/domain/season-picker";
 
@@ -35,6 +42,7 @@ import {
   changeLeagueJokersAction,
   type LeagueFormState,
 } from "@/app/ligues/actions";
+import { PlayFieldset } from "@/components/sanctions/suspension";
 
 /** The name of the league, in a field of the Jeu direction: 40 characters at most. */
 export function LeagueNameField({
@@ -126,6 +134,7 @@ export function CreateLeagueForm({
   isPublic = false,
   jokers = [],
   freshJokers = [],
+  jokerValues,
 }: {
   /** The competitions a league can count: not finished. */
   competitions: PickableCompetition[];
@@ -137,6 +146,8 @@ export function CreateLeagueForm({
   jokers?: readonly PredictionJoker[];
   /** Among them, the ones turned on recently: « Nouveau » (#2043). */
   freshJokers?: readonly PredictionJoker[];
+  /** The joker values in force, on the cards (#1311). */
+  jokerValues: JokerValues;
 }) {
   const [state, action] = useActionState<LeagueFormState, FormData>(createLeagueAction, {
     value: "",
@@ -144,52 +155,55 @@ export function CreateLeagueForm({
   });
   const [ready, setReady] = useState(true);
   const [isPublicNow, setPublicNow] = useState(state.isPublic ?? false);
-  const [missing, setMissing] = useState(0);
+  const [missing, setMissing] = useState(() => missingAtFirst(JOKER_SETS.classic, jokers));
   const jokersMissing = !isPublicNow && jokers.length > 0 && missing > 0;
   return (
-    <form action={action} noValidate className="flex flex-col gap-[22px]">
-      <LeagueNameField
-        value={state.value}
-        error={state.error ? messages.errors[state.error] : undefined}
-      />
-      <LeagueFamilyPicker
-        key={state.families?.join() ?? ""}
-        defaultFamilies={state.families}
-        onReadyChange={setReady}
-      />
-      <PublicSwitch defaultChecked={state.isPublic ?? false} onChange={setPublicNow} />
-      <SeasonCompetitionPicker
-        competitions={competitions}
-        chosen={chosen}
-        name="competition"
-        minimum={1}
-        label={messages.leagues.competitionsTitle}
-        empty={messages.leagues.createNone}
-        submitLabel={
-          jokersMissing
-            ? messages.leagueJokers.choose.missing(missing)
-            : messages.leagues.createSubmit
-        }
-        pendingLabel={messages.leagues.creating}
-        blocked={!ready || jokersMissing}
-        footer={
-          <>
-            {jokers.length > 0 && (
-              <JokerChoicePicker
-                key={state.jokers?.join() ?? ""}
-                available={jokers}
-                fresh={freshJokers}
-                initial={state.jokers}
-                isPublic={isPublicNow}
-                publicJokers={PUBLIC_LEAGUE_JOKERS.filter((j) => jokers.includes(j))}
-                onMissingChange={setMissing}
-              />
-            )}
-            <p className="text-[13px] leading-snug text-game-ink-soft">{messages.leagues.how}</p>
-          </>
-        }
-      />
-    </form>
+    <PlayFieldset>
+      <form action={action} noValidate className="flex flex-col gap-[22px]">
+        <LeagueNameField
+          value={state.value}
+          error={state.error ? messages.errors[state.error] : undefined}
+        />
+        <LeagueFamilyPicker
+          key={state.families?.join() ?? ""}
+          defaultFamilies={state.families}
+          onReadyChange={setReady}
+        />
+        <PublicSwitch defaultChecked={state.isPublic ?? false} onChange={setPublicNow} />
+        <SeasonCompetitionPicker
+          competitions={competitions}
+          chosen={chosen}
+          name="competition"
+          minimum={1}
+          label={messages.leagues.competitionsTitle}
+          empty={messages.leagues.createNone}
+          submitLabel={
+            jokersMissing
+              ? messages.leagueJokers.choose.missing(missing)
+              : messages.leagues.createSubmit
+          }
+          pendingLabel={messages.leagues.creating}
+          blocked={!ready || jokersMissing}
+          footer={
+            <>
+              {jokers.length > 0 && (
+                <JokerChoicePicker
+                  key={state.jokers?.join() ?? ""}
+                  available={jokers}
+                  fresh={freshJokers}
+                  values={jokerValues}
+                  initial={state.jokers}
+                  isPublic={isPublicNow}
+                  publicJokers={PUBLIC_LEAGUE_JOKERS.filter((j) => jokers.includes(j))}
+                  onMissingChange={setMissing}
+                />
+              )}
+              <p className="text-[13px] leading-snug text-game-ink-soft">{messages.leagues.how}</p>
+            </>
+          }
+        />
+      </form>
+    </PlayFieldset>
   );
 }
 
@@ -203,47 +217,49 @@ export function JoinLeagueForm({ initialCode = "" }: { initialCode?: string }) {
   });
   const error = state.error ? messages.errors[state.error] : undefined;
   return (
-    <form action={action} noValidate className="flex flex-col gap-[18px]">
-      <div className="flex flex-col gap-2">
-        <div className={CODE_BIB_PAPER}>
-          <div aria-hidden="true" className="h-4 bg-game-action" />
-          <label
-            htmlFor="code"
-            className="block px-3.5 pt-2.5 text-[13px] font-bold text-game-track-ink"
-          >
-            {messages.leagues.codeLabel}
-          </label>
-          <input
-            id="code"
-            name="code"
-            defaultValue={state.value}
-            maxLength={12}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            placeholder={messages.leagues.codePlaceholder}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "code-error code-hint" : "code-hint"}
-            className={`${CODE_BIB_DIGITS} h-[72px] w-full min-w-0 bg-transparent px-2 text-center text-[50px] tracking-[8px] text-game-bib-ink placeholder:text-game-bib-ink/30 focus-visible:outline-none`}
-          />
-        </div>
-        {error && (
-          <p id="code-error" role="alert" className="text-sm font-semibold text-game-alert-text">
-            {error}
+    <PlayFieldset>
+      <form action={action} noValidate className="flex flex-col gap-[18px]">
+        <div className="flex flex-col gap-2">
+          <div className={CODE_BIB_PAPER}>
+            <div aria-hidden="true" className="h-4 bg-game-action" />
+            <label
+              htmlFor="code"
+              className="block px-3.5 pt-2.5 text-[13px] font-bold text-game-track-ink"
+            >
+              {messages.leagues.codeLabel}
+            </label>
+            <input
+              id="code"
+              name="code"
+              defaultValue={state.value}
+              maxLength={12}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder={messages.leagues.codePlaceholder}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? "code-error code-hint" : "code-hint"}
+              className={`${CODE_BIB_DIGITS} h-[72px] w-full min-w-0 bg-transparent px-2 text-center text-[50px] tracking-[8px] text-game-bib-ink placeholder:text-game-bib-ink/30 focus-visible:outline-none`}
+            />
+          </div>
+          {error && (
+            <p id="code-error" role="alert" className="text-sm font-semibold text-game-alert-text">
+              {error}
+            </p>
+          )}
+          <p id="code-hint" className="text-[13px] text-game-ink-soft">
+            {messages.leagues.codeHint}
           </p>
-        )}
-        <p id="code-hint" className="text-[13px] text-game-ink-soft">
-          {messages.leagues.codeHint}
-        </p>
-      </div>
-      <SubmitButton
-        variant="game"
-        pendingLabel={messages.leagues.codeChecking}
-        className="min-h-14 w-full rounded-2xl text-[17px]"
-      >
-        {messages.leagues.codeNext}
-      </SubmitButton>
-    </form>
+        </div>
+        <SubmitButton
+          variant="game"
+          pendingLabel={messages.leagues.codeChecking}
+          className="min-h-14 w-full rounded-2xl text-[17px]"
+        >
+          {messages.leagues.codeNext}
+        </SubmitButton>
+      </form>
+    </PlayFieldset>
   );
 }
 
@@ -253,18 +269,20 @@ export function JoinByLinkForm({ code }: { code: string }) {
     value: code,
   });
   return (
-    <form action={action} className="flex flex-col gap-3">
-      <input type="hidden" name="code" value={code} />
-      <input type="hidden" name="back" value={`/rejoindre/${code}`} />
-      {state.error && (
-        <p role="alert" className="text-sm font-semibold text-game-alert-text">
-          {messages.errors[state.error]}
-        </p>
-      )}
-      <SubmitButton pendingLabel={messages.leagues.joining}>
-        {messages.leagues.joinSubmit}
-      </SubmitButton>
-    </form>
+    <PlayFieldset>
+      <form action={action} className="flex flex-col gap-3">
+        <input type="hidden" name="code" value={code} />
+        <input type="hidden" name="back" value={`/rejoindre/${code}`} />
+        {state.error && (
+          <p role="alert" className="text-sm font-semibold text-game-alert-text">
+            {messages.errors[state.error]}
+          </p>
+        )}
+        <SubmitButton pendingLabel={messages.leagues.joining}>
+          {messages.leagues.joinSubmit}
+        </SubmitButton>
+      </form>
+    </PlayFieldset>
   );
 }
 
@@ -408,17 +426,19 @@ export function RejoinLeagueForm({ leagueId }: { leagueId: string }) {
     value: leagueId,
   });
   return (
-    <form action={action} className="flex flex-col gap-2">
-      <input type="hidden" name="leagueId" value={leagueId} />
-      {state.error && (
-        <p role="alert" className="text-sm font-semibold text-game-alert-text">
-          {messages.errors[state.error]}
-        </p>
-      )}
-      <SubmitButton pendingLabel={messages.leagues.comingBack} variant="outline">
-        {messages.leagues.comeBack}
-      </SubmitButton>
-    </form>
+    <PlayFieldset>
+      <form action={action} className="flex flex-col gap-2">
+        <input type="hidden" name="leagueId" value={leagueId} />
+        {state.error && (
+          <p role="alert" className="text-sm font-semibold text-game-alert-text">
+            {messages.errors[state.error]}
+          </p>
+        )}
+        <SubmitButton pendingLabel={messages.leagues.comingBack} variant="outline">
+          {messages.leagues.comeBack}
+        </SubmitButton>
+      </form>
+    </PlayFieldset>
   );
 }
 
@@ -597,28 +617,30 @@ export function JoinPublicLeagueForm({
     { value: leagueId },
   );
   return (
-    <form
-      action={action}
-      className={label ? "flex flex-col gap-1" : "flex shrink-0 flex-col gap-1"}
-    >
-      <input type="hidden" name="leagueId" value={leagueId} />
-      <button
-        type="submit"
-        disabled={pending}
-        aria-label={label ?? messages.leagues.publicJoinLabel(name)}
-        className={`inline-flex items-center justify-center rounded-xl bg-game-action px-4 font-extrabold text-white shadow-[0_3px_0_var(--game-action-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold disabled:opacity-60 ${label ? "min-h-12 w-full text-[15px] shadow-[0_4px_0_var(--game-action-shadow)]" : "min-h-11 text-sm"}`}
+    <PlayFieldset>
+      <form
+        action={action}
+        className={label ? "flex flex-col gap-1" : "flex shrink-0 flex-col gap-1"}
       >
-        {pending ? messages.leagues.publicJoining : messages.leagues.publicJoin}
-      </button>
-      {state.error && (
-        <p
-          role="alert"
-          className="rounded bg-game-night px-2 py-1 text-xs font-semibold text-game-alert-text"
+        <input type="hidden" name="leagueId" value={leagueId} />
+        <button
+          type="submit"
+          disabled={pending}
+          aria-label={label ?? messages.leagues.publicJoinLabel(name)}
+          className={`inline-flex items-center justify-center rounded-xl bg-game-action px-4 font-extrabold text-white shadow-[0_3px_0_var(--game-action-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold disabled:opacity-60 ${label ? "min-h-12 w-full text-[15px] shadow-[0_4px_0_var(--game-action-shadow)]" : "min-h-11 text-sm"}`}
         >
-          {messages.errors[state.error]}
-        </p>
-      )}
-    </form>
+          {pending ? messages.leagues.publicJoining : messages.leagues.publicJoin}
+        </button>
+        {state.error && (
+          <p
+            role="alert"
+            className="rounded bg-game-night px-2 py-1 text-xs font-semibold text-game-alert-text"
+          >
+            {messages.errors[state.error]}
+          </p>
+        )}
+      </form>
+    </PlayFieldset>
   );
 }
 
@@ -646,32 +668,34 @@ export function ReportLeagueForm({
     );
   }
   return (
-    <form action={action} className="flex flex-col items-end">
-      <input type="hidden" name="leagueId" value={leagueId} />
-      <button
-        type="submit"
-        disabled={pending}
-        aria-label={messages.leagues.reportLabel(name)}
-        className={
-          flag
-            ? "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-game-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold disabled:opacity-60"
-            : "inline-flex min-h-11 items-center text-sm font-semibold text-game-ink-soft underline underline-offset-4 disabled:opacity-60"
-        }
-      >
-        {flag ? (
-          <Flag className="size-[18px]" />
-        ) : pending ? (
-          messages.leagues.reporting
-        ) : (
-          messages.leagues.report
+    <PlayFieldset>
+      <form action={action} className="flex flex-col items-end">
+        <input type="hidden" name="leagueId" value={leagueId} />
+        <button
+          type="submit"
+          disabled={pending}
+          aria-label={messages.leagues.reportLabel(name)}
+          className={
+            flag
+              ? "inline-flex size-11 shrink-0 items-center justify-center rounded-full text-game-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-game-gold disabled:opacity-60"
+              : "inline-flex min-h-11 items-center text-sm font-semibold text-game-ink-soft underline underline-offset-4 disabled:opacity-60"
+          }
+        >
+          {flag ? (
+            <Flag className="size-[18px]" />
+          ) : pending ? (
+            messages.leagues.reporting
+          ) : (
+            messages.leagues.report
+          )}
+        </button>
+        {state.error && (
+          <p role="alert" className="text-xs font-semibold text-accent-text">
+            {messages.errors[state.error]}
+          </p>
         )}
-      </button>
-      {state.error && (
-        <p role="alert" className="text-xs font-semibold text-accent-text">
-          {messages.errors[state.error]}
-        </p>
-      )}
-    </form>
+      </form>
+    </PlayFieldset>
   );
 }
 
@@ -715,18 +739,21 @@ export function ChangeLeagueJokersForm({
   current,
   available,
   fresh = [],
+  jokerValues,
 }: {
   leagueId: string;
   current: readonly PredictionJoker[];
   available: readonly PredictionJoker[];
   /** The jokers turned on recently: « Nouveau » (#2043). */
   fresh?: readonly PredictionJoker[];
+  /** The joker values in force, on the cards (#1311). */
+  jokerValues: JokerValues;
 }) {
   const [state, action] = useActionState<LeagueFormState, FormData>(changeLeagueJokersAction, {
     value: leagueId,
   });
-  const [missing, setMissing] = useState(missingCards(current));
-  const [excess, setExcess] = useState(excessCards(current));
+  const [missing, setMissing] = useState(() => missingAtFirst(current, available));
+  const [excess, setExcess] = useState(() => excessCards(handAtFirst(current, available)));
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="leagueId" value={leagueId} />
@@ -734,6 +761,7 @@ export function ChangeLeagueJokersForm({
         key={state.jokers?.join() ?? ""}
         available={available}
         fresh={fresh}
+        values={jokerValues}
         initial={state.jokers ?? current}
         onMissingChange={(m, e) => {
           setMissing(m);
@@ -746,18 +774,20 @@ export function ChangeLeagueJokersForm({
           {messages.errors[state.error]}
         </p>
       )}
-      <SubmitButton
-        variant="game"
-        pendingLabel={messages.leagueJokers.edit.saving}
-        disabled={missing > 0 || excess > 0}
-        className="min-h-14 w-full rounded-2xl text-[17px]"
-      >
-        {excess > 0
-          ? messages.leagueJokers.choose.excess(excess)
-          : missing > 0
-            ? messages.leagueJokers.choose.missing(missing)
-            : messages.leagueJokers.edit.save}
-      </SubmitButton>
+      {available.length > 0 && (
+        <SubmitButton
+          variant="game"
+          pendingLabel={messages.leagueJokers.edit.saving}
+          disabled={missing > 0 || excess > 0}
+          className="min-h-14 w-full rounded-2xl text-[17px]"
+        >
+          {excess > 0
+            ? messages.leagueJokers.choose.excess(excess)
+            : missing > 0
+              ? messages.leagueJokers.choose.missing(missing)
+              : messages.leagueJokers.edit.save}
+        </SubmitButton>
+      )}
     </form>
   );
 }

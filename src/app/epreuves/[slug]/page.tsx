@@ -29,6 +29,8 @@ import { competitionDay, TIME_ZONE } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
 import type { EventDetail } from "@/domain/event";
 import { formatMark, tidyMark } from "@/domain/discipline";
+import { disciplineRulesOf } from "@/domain/discipline-rules";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { cocoricoAllowed, FRANCE } from "@/domain/league-jokers";
 import { pickChoices } from "@/domain/odds";
 import { sortStartList } from "@/domain/start-list";
@@ -47,6 +49,7 @@ import {
 
 import { currentCompetition } from "../../competition";
 import { messages } from "../../messages.fr";
+import { loadJokersInPlay } from "../../jokers-in-play";
 import { loadScale } from "../../scale";
 import { logReadFailure } from "../../read-or";
 import { paramText } from "../../search-params";
@@ -62,6 +65,8 @@ import { RevealHidden, RevealSection } from "./reveal-section";
 import { WhatIsIt } from "./what-is-it";
 import { publicEventReader } from "../../public-data";
 import { playerRanking } from "../../player-ranking";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { loadSuspension, withSuspension } from "../../suspension";
 
 async function loadEvent(slug: string): Promise<EventDetail | "error"> {
   try {
@@ -151,17 +156,30 @@ async function loadPredictionLeagues(
 }
 
 /**
- * What « Chrono » and « Cocorico » need to know of the event (#1248): its discipline, and the
+ * What « Chrono » and « Cocorico » need to know of the event (#1248): its discipline with the
+ * margin of its competition (#1320), and the
  * French athletes of my saved podium, the card greyed at a national competition or without a
  * French athlete entered.
  */
-function jokerEventOf(event: EventDetail, podium: Podium, national: boolean): JokerEvent {
+function jokerEventOf(
+  event: EventDetail,
+  podium: Podium,
+  national: boolean,
+  scale: Record<string, number>,
+): JokerEvent {
+  const margin = disciplineRulesOf(scale, event.discipline)?.chronoMargin;
   const countries = event.entries.map((e) => e.countryCode);
   const mine = [podium.first, podium.second, podium.third];
   return {
     chrono:
-      event.markUnit && event.markFamily
-        ? { discipline: event.discipline, unit: event.markUnit, family: event.markFamily }
+      event.markUnit && event.markFamily && event.markRange && margin !== undefined
+        ? {
+            discipline: event.discipline,
+            unit: event.markUnit,
+            family: event.markFamily,
+            margin,
+            range: event.markRange,
+          }
         : null,
     cocorico: {
       off: national ? "national" : cocoricoAllowed({ national, countries }) ? null : "none",
@@ -314,6 +332,7 @@ async function PredictionSection({
   requestedLeague,
   national,
   chainNext,
+  suspended = false,
 }: {
   event: EventDetail;
   slug: string;
@@ -334,6 +353,8 @@ async function PredictionSection({
   national: boolean;
   /** Chaining the evening of « Mes pronos » (#1445): where a save leads. */
   chainNext?: ChainNext;
+  /** The player is suspended (#2387): they read the event and their podium, nothing more. */
+  suspended?: boolean;
 }) {
   const back = `/epreuves/${slug}`;
 
@@ -387,9 +408,48 @@ async function PredictionSection({
     third: markText(mine?.marks?.third),
   };
 
+  const saved = mine && (
+    <>
+      <PodiumPicker athletes={choices} initialDraft={draft} disabled />
+      {mine.marks && (
+        <dl className="mx-4 flex flex-col gap-1 rounded-2xl bg-muted px-3.5 py-3 text-sm">
+          {(["first", "second", "third"] as const).map((slot) => {
+            const name = choices.find((c) => c.athleteId === mine.podium[slot])?.name;
+            return marks[slot] && name ? (
+              <div key={slot} className="flex justify-between gap-3">
+                <dt>{messages.picker.markLabel(name)}</dt>
+                <dd className="font-mono font-bold">{marks[slot]}</dd>
+              </div>
+            ) : null;
+          })}
+        </dl>
+      )}
+    </>
+  );
+
+  if (open && suspended) {
+    return (
+      <div className="flex flex-col gap-3">
+        {saved}
+        <p className="mx-4 text-sm text-game-ink-soft">
+          {mine ? messages.sanctions.podiumKept : messages.sanctions.watchOnly}
+        </p>
+        <div className="px-4">
+          <button
+            type="button"
+            disabled
+            className="min-h-[52px] w-full rounded-xl bg-game-tile px-4 text-base font-bold text-game-ink-soft"
+          >
+            {messages.sanctions.predictionClosed}
+          </button>
+        </div>
+      </div>
+    );
+  }
   if (open) {
-    const [scale, jokers] = await Promise.all([
-      loadScale(),
+    const [scale, jokersInPlay, jokers] = await Promise.all([
+      loadScale(competitionSlug),
+      loadJokersInPlay(),
       mine && predictionLeagues && predictionLeagues.length > 0
         ? loadEventJokers(user.userId, event.id, predictionLeagues, choices)
         : {},
@@ -403,9 +463,11 @@ async function PredictionSection({
           initial={{ draft, marks }}
           markUnit={event.markUnit}
           markFamily={event.markFamily}
+          markRange={event.markRange}
           discipline={event.discipline}
-          tolerance={event.tolerance}
+          tolerance={disciplineRulesOf(scale, event.discipline)?.tolerance}
           scale={scale}
+          jokersInPlay={jokersInPlay}
           chainNext={chainNext}
           leagues={
             predictionLeagues && {
@@ -414,7 +476,12 @@ async function PredictionSection({
               save: savePredictionLeaguesAction.bind(null, slug, event.id),
               jokers,
               play: playLeagueJokerAction.bind(null, slug, event.id),
-              jokerEvent: mine ? jokerEventOf(event, mine.podium, national) : undefined,
+              jokerEvent: mine
+                ? {
+                    ...jokerEventOf(event, mine.podium, national, scale),
+                    values: jokerValuesOf(scale),
+                  }
+                : undefined,
               requested: requestedLeague,
             }
           }
@@ -432,20 +499,7 @@ async function PredictionSection({
   }
   return (
     <div className="flex flex-col gap-3">
-      <PodiumPicker athletes={choices} initialDraft={draft} disabled />
-      {mine.marks && (
-        <dl className="mx-4 flex flex-col gap-1 rounded-2xl bg-muted px-3.5 py-3 text-sm">
-          {(["first", "second", "third"] as const).map((slot) => {
-            const name = choices.find((c) => c.athleteId === mine.podium[slot])?.name;
-            return marks[slot] && name ? (
-              <div key={slot} className="flex justify-between gap-3">
-                <dt>{messages.picker.markLabel(name)}</dt>
-                <dd className="font-mono font-bold">{marks[slot]}</dd>
-              </div>
-            ) : null;
-          })}
-        </dl>
-      )}
+      {saved}
       {predictionLeagues && predictionLeagues.length > 0 && (
         <PredictionLeaguesBlock
           leagues={predictionLeagues}
@@ -457,7 +511,7 @@ async function PredictionSection({
   );
 }
 
-export default async function EventPage({
+async function EventPage({
   params,
   searchParams,
 }: {
@@ -473,7 +527,12 @@ export default async function EventPage({
   const requestedLeague = typeof ligue === "string" && ligue !== "" ? ligue : undefined;
   const chainNext = eveningChainNext(paramText(soiree), slug);
   // The player is read while the event is.
-  const [loaded, user] = await Promise.all([loadEvent(slug), getCurrentUser()]);
+  const [loaded, user, suspension] = await Promise.all([
+    loadEvent(slug),
+    getCurrentUser(),
+    loadSuspension(),
+  ]);
+  const suspended = suspension !== null;
 
   if (loaded === "error") {
     return (
@@ -504,7 +563,7 @@ export default async function EventPage({
     user && readsPrediction && mine !== "error" && (open || mine)
       ? await loadPredictionLeagues(user.userId, competition.slug, event.id, !!mine)
       : null;
-  const showStartList = !(user && open);
+  const showStartList = !(user && open) || suspended;
   const markOf = new Map(event.results.map((result) => [result.athleteId, result.mark]));
   const startList = sortStartList(event.entries, event.markUnit);
   const bySeasonBest = !!event.markUnit && startList.some((entry) => entry.seasonBest);
@@ -543,6 +602,7 @@ export default async function EventPage({
         </header>
         <OfficialPodium results={event.results} />
         <div className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-6">
+          <SuspensionBanner />
           {user ? (
             <FinalResultSection event={event} slug={slug} user={user} />
           ) : (
@@ -622,6 +682,7 @@ export default async function EventPage({
       )}
       <header className="px-4 pt-4">
         <div className="mx-auto flex max-w-md flex-col gap-4 lg:max-w-5xl">
+          <SuspensionBanner />
           <div className="flex items-center gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <p className="text-sm text-game-ink-soft">
@@ -700,6 +761,7 @@ export default async function EventPage({
               requestedLeague={requestedLeague}
               national={competition.scope === "france"}
               chainNext={chainNext}
+              suspended={suspended}
             />
           </section>
 
@@ -763,3 +825,5 @@ export default async function EventPage({
     </main>
   );
 }
+
+export default withSuspension(EventPage);

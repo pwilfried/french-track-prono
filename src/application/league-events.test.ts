@@ -29,6 +29,8 @@ const discipline = (name: string, family: Discipline["family"]): Discipline => (
   unit: "time",
   lowerIsBetter: true,
   tolerance: 0.05,
+  chronoMargin: 0.1,
+  markRange: { min: 9, max: 14 },
 });
 const ports = (bySlug: Record<string, EventSummary[]>) => ({
   events: {
@@ -41,8 +43,10 @@ const ports = (bySlug: Record<string, EventSummary[]>) => ({
       discipline("Javelot", "throws"),
       discipline("Saut en hauteur", "vertical_jumps"),
     ],
-    setTolerance: async () => "saved",
+    saveRules: async () => "not_admin",
     create: async () => "created",
+    figures: async () => "not_admin" as const,
+    remove: async () => "not_admin" as const,
   } satisfies DisciplineRepository,
 });
 

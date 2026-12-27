@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatMark, isValidTolerance, parseMark, tidyMark, withinTolerance } from "./discipline";
+import { formatMark, parseMark, tidyMark, withinTolerance } from "./discipline";
 
 describe("parseMark", () => {
   it("reads times in seconds, minutes and hours", () => {
@@ -48,15 +48,6 @@ describe("withinTolerance", () => {
     expect(withinTolerance(10.81, 10.79, 0.05)).toBe(true);
     expect(withinTolerance(10.85, 10.79, 0.05)).toBe(false);
     expect(withinTolerance(2.02, 2.04, 0.02)).toBe(true);
-  });
-});
-
-describe("isValidTolerance", () => {
-  it("accepts a positive number, refuses zero, negatives and nonsense", () => {
-    expect(isValidTolerance(0.05)).toBe(true);
-    expect(isValidTolerance(0)).toBe(false);
-    expect(isValidTolerance(-1)).toBe(false);
-    expect(isValidTolerance(Number.NaN)).toBe(false);
   });
 });
 

@@ -5,7 +5,7 @@
 -- enough competitions start at least 1 hour after the planned end of the mercato; the job opens
 -- the mercato at its time on the same conditions; nobody joins once it is open. Rolled back.
 begin;
-select plan(38);
+select plan(45);
 
 insert into auth.users (id, email)
 select ('a619a619-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'l' || n || '@example.test'
@@ -199,6 +199,54 @@ select isnt((select mercato_opened_at from manager_leagues where id = pg_temp.le
 set local role authenticated;
 select throws_ok($$select pg_temp.enter(7, 'Ligue Programmee')$$, 'FT015', null,
   'nobody joins once the mercato is open');
+
+-- A league already automatic keeps the durations it was created with (#2627), as its page tells
+-- them: neither new general rules nor a save of the start change them.
+reset role;
+update manager_rules set rules = jsonb_set(rules, '{rounds}',
+  '{"firstHours": 48, "longRounds": 1, "nextHours": 24}');
+set local role authenticated;
+select pg_temp.as_player(1);
+select create_manager_league('Ligue Gardee', false, pg_temp.season(6), 4);
+reset role;
+insert into t_leagues select id, name, invite_code from manager_leagues where name = 'Ligue Gardee';
+create function pg_temp.rounds(p_name text) returns jsonb language sql as $$
+  select rules -> 'rounds' from manager_leagues where id = pg_temp.league(p_name)
+$$;
+update manager_rules set rules = jsonb_set(rules, '{rounds}',
+  '{"firstHours": 12, "longRounds": 1, "nextHours": 6}');
+set local role authenticated;
+select lives_ok(
+  $$select set_manager_mercato(pg_temp.league('Ligue Gardee'), now() + interval '1 day', 'auto')$$,
+  'the creator only sets the start of an automatic league');
+reset role;
+select is(pg_temp.rounds('Ligue Gardee'), '{"firstHours": 48, "longRounds": 1, "nextHours": 24}'::jsonb,
+  'it keeps the durations it was created with');
+select is((select mercato_starts_at from manager_leagues where id = pg_temp.league('Ligue Gardee')),
+  now() + interval '1 day', 'and takes the start');
+set local role authenticated;
+select set_manager_mercato(pg_temp.league('Ligue Gardee'), null, 'custom', 72, 72);
+select set_manager_mercato(pg_temp.league('Ligue Gardee'), null, 'auto');
+reset role;
+select is(pg_temp.rounds('Ligue Gardee'), '{"firstHours": 12, "longRounds": 1, "nextHours": 6}'::jsonb,
+  'back from custom rounds, it takes the general durations in force');
+update manager_rules set rules = jsonb_set(rules, '{rounds}',
+  '{"firstHours": 24, "longRounds": 1, "nextHours": 24}');
+set local role authenticated;
+select pg_temp.enter(2, 'Ligue Gardee');
+select pg_temp.enter(3, 'Ligue Gardee');
+select pg_temp.enter(4, 'Ligue Gardee');
+select pg_temp.as_player(1);
+select set_manager_mercato(pg_temp.league('Ligue Gardee'), null, 'auto');
+select lives_ok($$select launch_manager_mercato(pg_temp.league('Ligue Gardee'))$$,
+  'the creator launches it');
+reset role;
+select is((select ends_at from private.manager_open_round(pg_temp.league('Ligue Gardee'))),
+  now() + interval '12 hours', 'and round 1 lasts the duration the league holds');
+
+select ok(not has_function_privilege('anon',
+  'set_manager_mercato(uuid, timestamptz, text, int, int)', 'execute'),
+  'a visitor does not set a mercato');
 
 select * from finish();
 rollback;

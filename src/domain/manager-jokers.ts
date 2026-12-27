@@ -1,4 +1,5 @@
 import { parseMark, type DisciplineFamily, type MarkUnit } from "./discipline";
+import { DEFAULT_JOKER_VALUES, type JokerValues, type ValuedManagerJoker } from "./joker-values";
 import { isCompliantTeam, type BuildRules } from "./manager-build";
 import {
   ALL_MANAGER_FAMILIES,
@@ -122,59 +123,65 @@ function beatsRecord(mark: string | null, record: { value: number; unit: MarkUni
 }
 
 /**
- * The extra points of a doubled line: the captain's own line once more (#1091), or the line of the
- * starter of « Record perso » who beat the record frozen with the card, in its discipline (#1250);
- * never a substitute's.
+ * What a card adds to the line it multiplies, rounded down: the captain's own line (#1091), or the
+ * line of the starter of « Record perso » who beat the record frozen with the card, in its
+ * discipline (#1250); never a substitute's.
  */
-function doubledPoints(side: Side): number {
+function multipliedPoints(side: Side, values: JokerValues): number {
   const play = side.play;
   if (play?.kind !== "captain" && play?.kind !== "personal_best") return 0;
   const own = lineOf(side.score, play.athleteId);
   if (!own || own.substitution) return 0;
-  if (play.kind === "captain") return own.total;
+  const added = Math.floor(own.total * values[play.kind]) - own.total;
+  if (play.kind === "captain") return added;
   const broken =
     !!play.record &&
     own.status === "ok" &&
     own.discipline === play.discipline &&
     beatsRecord(own.mark, play.record);
-  return broken ? own.total : 0;
+  return broken ? added : 0;
 }
 
 /**
  * The jokers of a head-to-head (#1091), on the Manager scores of both sides computed with
- * `lineupWithJoker`. In order: « Capitaine » doubles the line of a starter who counts (tables
- * divided + bonus), as « Record perso » does when the starter beats their record; « Faux départ »
- * halves, rounded down, the line of the athlete of the opponent it hits, whoever they count for
- * (starter, substitute who came in, 9th starter), doubling included; « Avantage terrain » adds 5 % of the side's total so far, rounded down, at home only.
- * A side without a lineup scores 0 whatever the jokers.
+ * `lineupWithJoker`. `values`: those of the competition (#2377); absent: the first ones. In order:
+ * « Capitaine » multiplies the line of a starter who counts (tables divided + bonus), as « Record
+ * perso » does when the starter beats their record; « Faux départ » takes its percentage off the
+ * line of the athlete of the opponent it hits, whoever they count for (starter, substitute who came
+ * in, 9th starter), multiplied or not; « Avantage terrain » adds its percentage of the side's total
+ * so far, at home only. Every result is rounded down. A side without a lineup scores 0 whatever the
+ * jokers.
  */
 export function managerDuelJokers(
   home: Side,
   away: Side,
+  values: JokerValues = DEFAULT_JOKER_VALUES,
 ): { home: ManagerJokerOutcome; away: ManagerJokerOutcome } {
-  const doubles = { home: doubledPoints(home), away: doubledPoints(away) };
+  const extras = { home: multipliedPoints(home, values), away: multipliedPoints(away, values) };
 
   /** What the false start of `attacker` takes from `target`, a negative number or 0. */
-  const falseStart = (attacker: Side, target: Side, double: number): number => {
+  const falseStart = (attacker: Side, target: Side, extra: number): number => {
     if (attacker.play?.kind !== "false_start") return 0;
     const hit = lineOf(target.score, attacker.play.athleteId);
     if (!hit) return 0;
-    const doubled = target.play?.athleteId === hit.athleteId;
-    const points = hit.total + (doubled ? double : 0);
-    return Math.floor(points / 2) - points;
+    const multiplied = target.play?.athleteId === hit.athleteId;
+    const points = hit.total + (multiplied ? extra : 0);
+    return Math.floor((points * (100 - values.false_start)) / 100) - points;
   };
   const hits = {
-    home: falseStart(away, home, doubles.home),
-    away: falseStart(home, away, doubles.away),
+    home: falseStart(away, home, extras.home),
+    away: falseStart(home, away, extras.away),
   };
 
   const outcome = (side: Side, at: "home" | "away"): ManagerJokerOutcome => {
     const other = at === "home" ? away : home;
-    const double = doubles[at];
+    const extra = extras[at];
     const hit = hits[at];
-    const sofar = side.score.total + double + hit;
+    const sofar = side.score.total + extra + hit;
     const advantage =
-      side.play?.kind === "home_advantage" && at === "home" ? Math.floor(sofar / 20) : 0;
+      side.play?.kind === "home_advantage" && at === "home"
+        ? Math.floor((sofar * values.home_advantage) / 100)
+        : 0;
     const effects: ManagerJokerEffect[] = [];
     const play = side.play;
     // « Scout » showed the opponent's lineup before the lock: nothing to tell in the points.
@@ -182,7 +189,7 @@ export function managerDuelJokers(
       const athleteId = play.athleteId;
       const points =
         play.kind === "captain" || play.kind === "personal_best"
-          ? double
+          ? extra
           : play.kind === "false_start"
             ? hits[at === "home" ? "away" : "home"]
             : play.kind === "home_advantage"
@@ -199,11 +206,55 @@ export function managerDuelJokers(
       });
     }
     if (!side.score.linedUp) return { total: 0, jokers: 0, effects };
-    const jokers = double + hit + advantage;
+    const jokers = extra + hit + advantage;
     return { total: side.score.total + jokers, jokers, effects };
   };
 
   return { home: outcome(home, "home"), away: outcome(away, "away") };
+}
+
+/** The case each value is shown on: an athlete worth 120 points, a team of 500 at home. */
+export const MANAGER_JOKER_EXAMPLE = { athlete: 120, team: 500 };
+
+/**
+ * What a value makes of a simple case, for the admin who sets it (#2377): the points of the athlete
+ * for the cards that aim at one, the total of the team for « Avantage terrain ».
+ */
+export function managerJokerExample(joker: ValuedManagerJoker, value: number): number {
+  const { athlete, team } = MANAGER_JOKER_EXAMPLE;
+  const values = { ...DEFAULT_JOKER_VALUES, [joker]: value };
+  const side = (total: number, play: ManagerJokerPlay | null): Side => ({
+    score: {
+      linedUp: true,
+      total,
+      hungarian: total,
+      bonus: 0,
+      athletes: [
+        {
+          athleteId: "A",
+          discipline: "100 m",
+          mark: "10.90",
+          status: "ok",
+          points: total,
+          bonuses: [],
+          bonusPoints: 0,
+          total,
+        },
+      ],
+    },
+    play,
+  });
+  const card: ManagerJokerPlay = {
+    kind: joker,
+    athleteId: joker === "home_advantage" ? null : "A",
+    discipline: "100 m",
+    record: { value: 11, unit: "time" },
+  };
+  if (joker === "false_start") {
+    return managerDuelJokers(side(athlete, null), side(athlete, card), values).home.total;
+  }
+  const points = joker === "home_advantage" ? team : athlete;
+  return managerDuelJokers(side(points, card), side(athlete, null), values).home.total;
 }
 
 /**

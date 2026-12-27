@@ -24,6 +24,7 @@ import { messages } from "../../../messages.fr";
 import { AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
 import { excludeAction, undoExclusionAction } from "../exclusion-actions";
+import { moderationHref } from "../../joueurs/list-state";
 
 const text = messages.adminExclusion;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,12 +39,14 @@ type Search = {
   saison?: string;
   annule?: string;
   erreur?: string;
+  /** « fiche »: opened from the player's file (#1324), where « Retour » leads. */
+  retour?: string;
 };
 
 /** The address of the page with these choices. */
 const hrefOf = (search: Search, change: Partial<Search>) => {
   const query = new URLSearchParams();
-  for (const name of ["joueur", "ligue", "lies"] as const) {
+  for (const name of ["joueur", "ligue", "lies", "retour"] as const) {
     const value = name in change ? change[name] : search[name];
     if (value) query.set(name, value);
   }
@@ -62,7 +65,14 @@ export default async function ExcludeFromRankingPage({
 }) {
   const { client } = await adminOnly();
   const search = await searchParams;
-  const back = { href: "/admin/trophees", label: text.back };
+  const userId = search.joueur && UUID.test(search.joueur) ? search.joueur : null;
+  const back =
+    userId && search.retour === "fiche"
+      ? {
+          href: moderationHref(userId),
+          label: messages.adminPlayers.file.backTo,
+        }
+      : { href: "/admin/trophees", label: text.back };
 
   if (search.fait && UUID.test(search.fait)) {
     const n = Math.max(1, Number(search.n) || 1);
@@ -77,6 +87,7 @@ export default async function ExcludeFromRankingPage({
             <input type="hidden" name="joueur" value={search.joueur ?? ""} />
             <input type="hidden" name="ligue" value={search.ligue ?? ""} />
             <input type="hidden" name="lies" value={search.lies ?? ""} />
+            <input type="hidden" name="retour" value={search.retour ?? ""} />
             <SubmitButton pendingLabel={text.undoing} variant="outline">
               {text.undo}
             </SubmitButton>
@@ -86,7 +97,6 @@ export default async function ExcludeFromRankingPage({
     );
   }
 
-  const userId = search.joueur && UUID.test(search.joueur) ? search.joueur : null;
   const season = await currentSeason();
   let plan: ExclusionPlan | ErrorCode;
   if (!userId) {
@@ -243,6 +253,7 @@ function ExclusionForm({
         <input type="hidden" name="joueur" value={ids[0]} />
         <input type="hidden" name="ligue" value={rankingKey(plan.chosen.leagueId)} />
         <input type="hidden" name="lies" value={linkedIn ? "1" : "0"} />
+        <input type="hidden" name="retour" value={search.retour ?? ""} />
         <input type="hidden" name="saison" value={season} />
         <input type="hidden" name="comptes" value={ids.join(",")} />
         <fieldset className="flex flex-col gap-2">

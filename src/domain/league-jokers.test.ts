@@ -1,12 +1,13 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_JOKER_VALUES } from "./joker-values";
 import {
   LINE_JOKERS,
   PREDICTION_JOKERS,
-  chronoMargin,
   cocoricoAllowed,
   isPredictionJoker,
+  jokerExample,
   jokerHand,
   jokerPoints,
   leagueJokerEffects,
@@ -347,7 +348,7 @@ describe("Chrono (#1248)", () => {
   // A 100 m won in 9.85: the margin is 0.10 s.
   const sprint = (userId: string, points: number, winnerMark?: number | null) => ({
     ...line(userId, "e1", points),
-    eventFamily: "sprint" as const,
+    chronoMargin: 0.1,
     ...(winnerMark !== undefined ? { winnerMark } : {}),
   });
   const chrono = (userId: string, mark: number): LeaguePlay => ({
@@ -373,15 +374,14 @@ describe("Chrono (#1248)", () => {
     expect(pointsOf(out, "e1")).toEqual({ Ana: 6, Bob: 3 });
   });
 
-  it("J16 has a margin for each family of disciplines", () => {
-    expect(chronoMargin("sprint")).toBe(0.1);
-    expect(chronoMargin("hurdles")).toBe(0.1);
-    expect(chronoMargin("middle")).toBe(1);
-    expect(chronoMargin("long")).toBe(3);
-    expect(chronoMargin("horizontal_jumps")).toBe(0.05);
-    expect(chronoMargin("vertical_jumps")).toBe(0.05);
-    expect(chronoMargin("throws")).toBe(0.3);
-    expect(chronoMargin("combined")).toBe(50);
+  it("J22 counts the margin of the event's own competition", () => {
+    const wide = { ...sprint("Ana", 6, 9.85), chronoMargin: 0.2 };
+    const before = { ...sprint("Ana", 6, 9.85), eventId: "e0" };
+    const out = leaguePoints(
+      [wide, before],
+      [chrono("Ana", 10.05), { ...chrono("Ana", 10.05), eventId: "e0" }],
+    );
+    expect(out.map((l) => l.points)).toEqual([21, 6]);
   });
 
   it("is halved with the rest of the points by a sabotage", () => {
@@ -446,5 +446,82 @@ describe("Cocorico (#1248)", () => {
     expect(cocoricoAllowed({ national: false, countries: ["USA", "FRA"] })).toBe(true);
     expect(cocoricoAllowed({ national: true, countries: ["FRA"] })).toBe(false);
     expect(cocoricoAllowed({ national: false, countries: ["USA", "JAM"] })).toBe(false);
+  });
+});
+
+describe("the joker values of the competition (#1311)", () => {
+  const values = { ...DEFAULT_JOKER_VALUES };
+
+  it("J19 rounds the points of a factor with a half to the nearest point", () => {
+    // Podium of 5 points: ×2.5 = 12.5. Perfect podium of 12: ×3.5 = 42.
+    const half = { ...values, double: 2.5, all_or_nothing: 3.5 };
+    const of = (p: ReturnType<typeof pick>) =>
+      jokerPoints(p, standard, DEFAULT_RULES, noCrowd, undefined, undefined, half);
+    expect(of(pick("A", "C", "B")).double).toBe(13);
+    expect(of(pick("A", "B", "C"))).toMatchObject({ double: 30, all_or_nothing: 42 });
+  });
+
+  it("J20 multiplies the odds of the outsider and the right places of the French by their value", () => {
+    // J5: 1 + 3 + 4 + 24 × 1.5 = 44. A, C, B with A French: 5 + 3 × (1.5 - 1) = 6.5.
+    const small = { ...values, outsider: 1.5, cocorico: 1.5 };
+    expect(
+      jokerPoints(
+        pick("C", "A", OTHER_ATHLETE),
+        withOdds,
+        DEFAULT_RULES,
+        noCrowd,
+        bets,
+        undefined,
+        small,
+      ).outsider,
+    ).toBe(44);
+    expect(
+      jokerPoints(
+        pick("A", "C", "B"),
+        standard,
+        DEFAULT_RULES,
+        noCrowd,
+        undefined,
+        new Set(["A"]),
+        small,
+      ).cocorico,
+    ).toBe(7);
+  });
+
+  it("shows what a value makes of a simple case", () => {
+    const example = (joker: Parameters<typeof jokerExample>[0], value: number) =>
+      jokerExample(joker, value, DEFAULT_RULES);
+    expect(example("double", 2.5)).toBe(30);
+    expect(example("all_or_nothing", 3)).toBe(36);
+    expect(example("cocorico", 3)).toBe(18);
+    // 3 + (8 × 3) × 1.5.
+    expect(example("outsider", 1.5)).toBe(39);
+    expect(example("sabotage", 75)).toBe(3);
+    expect(example("mirror", 8)).toBe(20);
+    expect(example("chrono", 30)).toBe(42);
+  });
+
+  it("J21 counts the chrono, the sabotage and the mirror with the values of each event's competition", () => {
+    const later = { ...values, chrono: 20, sabotage: 25, mirror: 8 };
+    const night = (eventId: string, jokerValues?: typeof values) =>
+      ["Ana", "Bob", "Cleo", "Dan"].map((userId) => ({
+        ...line(userId, eventId, userId === "Ana" ? 21 : 7),
+        chronoMargin: 0.1,
+        winnerMark: 9.85,
+        ...(jokerValues ? { jokerValues } : {}),
+      }));
+    const plays = (eventId: string): LeaguePlay[] => [
+      sabotage("Bob", "Ana", "2026-11-20T10:00:00Z", eventId),
+      { userId: "Cleo", eventId, joker: "mirror" },
+      { userId: "Dan", eventId, joker: "chrono", mark: 9.85 },
+    ];
+    const out = leaguePoints(
+      [...night("e1"), ...night("e2", later)],
+      [...plays("e1"), ...plays("e2")],
+    );
+    // Nobody leads before e1: the first by pseudo but the player, Ana at 11, + 5.
+    expect(pointsOf(out, "e1")).toEqual({ Ana: 11, Bob: 7, Cleo: 16, Dan: 22 });
+    // 21 - 25 % = 15.75, rounded up; Dan leads after e1 (22): 27 + 8.
+    expect(pointsOf(out, "e2")).toEqual({ Ana: 16, Bob: 7, Cleo: 35, Dan: 27 });
   });
 });

@@ -1,4 +1,5 @@
-import { parseMark, type DisciplineFamily, type MarkUnit } from "@/domain/discipline";
+import { parseMark, type MarkUnit } from "@/domain/discipline";
+import type { MarkRange } from "@/domain/mark-range";
 import { isValidOfficialPodium } from "@/domain/official-result";
 import {
   outOfRangeMarks,
@@ -99,7 +100,8 @@ export function recomputeResultSheet(ports: Ports) {
 /** What a results sheet is sent with: its event, the unit of its marks, its lines. */
 type SheetInput = SheetEvent & {
   unit: MarkUnit;
-  family?: DisciplineFamily;
+  /** The plausible marks of the discipline (#2379). */
+  range?: MarkRange;
   lines: Performance[];
   /** The admin checked the out-of-range marks and saves them anyway. */
   confirmOutOfRange?: boolean;
@@ -110,7 +112,7 @@ function checkedLines(input: SheetInput): Performance[] {
   const lines = tidyPerformances(input.lines, input.unit);
   const problem = performanceProblem(lines, input.unit);
   if (problem) throw new UseCaseError(PROBLEMS[problem]);
-  if (!input.confirmOutOfRange && outOfRangeMarks(lines, input.unit, input.family).length > 0) {
+  if (!input.confirmOutOfRange && outOfRangeMarks(lines, input.unit, input.range).length > 0) {
     throw new UseCaseError("MARK_OUT_OF_RANGE_CONFIRM");
   }
   if (!isValidOfficialPodium(podiumFromPerformances(lines))) {

@@ -1,16 +1,18 @@
 import { redirect } from "next/navigation";
 
 import { listLeagueEvents } from "@/application/league-events";
+import type { League } from "@/application/leagues";
 import type { LeagueFamily, LeagueFamilyRule } from "@/domain/league-families";
 import {
   createSupabaseLeagueJokerRepository,
   createSupabaseLeagueMomentRepository,
   createSupabaseLeagueRepository,
   createSupabaseMomentReactionRepository,
+  readSecondFactor,
 } from "@/infra";
 
+import { isAdmin } from "../landing";
 import { messages } from "../messages.fr";
-
 import { getCurrentUser, getSessionClient } from "../session";
 import { publicEventReader, publicDisciplines } from "../public-data";
 import { playerRanking } from "../player-ranking";
@@ -29,6 +31,20 @@ export async function leaguePorts(back: string) {
     moments: createSupabaseLeagueMomentRepository(client),
     reactions: createSupabaseMomentReactionRepository(client),
   };
+}
+
+/**
+ * Whether this player removes the members of the league and hands it over: its creator, except for
+ * the official league, run by an admin of the app only (#2673; `private.runs_league` checks it too).
+ */
+export async function runsLeague(
+  league: Pick<League, "ownerId" | "isOfficial">,
+  userId: string,
+): Promise<boolean> {
+  if (league.ownerId !== userId) return false;
+  if (!league.isOfficial) return true;
+  const client = await getSessionClient();
+  return (await isAdmin(client, userId)) && (await readSecondFactor(client)).level === "aal2";
 }
 
 /**

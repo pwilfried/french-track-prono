@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AthleteAdminRepository } from "@/application/edit-athlete";
+import type { RaceLevel } from "@/domain/race-history";
 
 /** An athlete of its own (slug, id) that the test may change, and two sessions. */
 export type AthleteAdminWorld = {
@@ -15,6 +16,8 @@ export type AthleteAdminWorld = {
     value: number;
     date: string;
   }): Promise<void>;
+  /** The athlete ran a past meeting of this level (#2520). */
+  addRace(level: RaceLevel): Promise<void>;
   /** Leaves a page World Athletics proposes for the athlete, as the script would (#1392). */
   proposeWorldAthleticsPage(page: { worldAthleticsId: string; name: string }): Promise<void>;
 };
@@ -146,6 +149,7 @@ export function athleteAdminRepositoryContract(
 
     it("lets an admin apply many Manager prices at once, not a player (#1265)", async () => {
       const w = await world();
+      await w.addRace("tour_gold");
       expect(await w.player.applyPrices([{ athleteId: w.athleteId, price: 9 }])).toBe("not_admin");
       expect(await w.admin.applyPrices([{ athleteId: w.athleteId, price: 9 }])).toEqual({
         updated: 1,
@@ -156,6 +160,23 @@ export function athleteAdminRepositoryContract(
         updated: 0,
         frozen: 0,
       });
+    });
+
+    it("prices an athlete in bulk only after a Diamond League, a championship or a Tour Gold (#2520)", async () => {
+      const w = await world();
+      const prices = [{ athleteId: w.athleteId, price: 9 }];
+      await w.addRace("france_elite");
+      await w.addRace("other");
+      expect(await w.admin.priceEligible()).not.toContain(w.athleteId);
+      await expect(w.player.priceEligible()).rejects.toThrow();
+      expect(await w.admin.applyPrices(prices)).toEqual({ updated: 0, frozen: 0 });
+      expect(await w.admin.applyProposedPrices(prices)).toEqual({ batch: null, applied: 0 });
+      expect((await w.admin.find(w.slug))?.managerPrice).toBeNull();
+
+      await w.addRace("diamond_league");
+      expect(await w.admin.priceEligible()).toContain(w.athleteId);
+      expect(await w.admin.applyProposedPrices(prices)).toMatchObject({ applied: 1 });
+      expect((await w.admin.find(w.slug))?.managerPrice).toBe(9);
     });
 
     it("reads the participation, the pricing season and the frozen athletes for an admin (#1265)", async () => {

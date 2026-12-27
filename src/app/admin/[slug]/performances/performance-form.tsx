@@ -6,10 +6,10 @@ import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
+import type { MarkUnit } from "@/domain/discipline";
 import { CountryFlag } from "@/components/athletes/country-flag";
 import { MedalDot } from "@/components/game/medal-dot";
-import { readMark } from "@/domain/mark-range";
+import { readMark, type MarkRange } from "@/domain/mark-range";
 import {
   PERFORMANCE_STATUSES,
   RECORD_FLAGS,
@@ -47,7 +47,7 @@ export function PerformanceForm({
   slug,
   manager,
   unit,
-  family,
+  range,
   initial,
 }: {
   eventId: string;
@@ -55,7 +55,7 @@ export function PerformanceForm({
   manager: boolean;
   /** How the discipline measures a mark: an implausible one is flagged as soon as it is typed. */
   unit: MarkUnit;
-  family?: DisciplineFamily;
+  range?: MarkRange;
   initial: PerformanceRow[];
 }) {
   const [state, action] = useActionState<SheetActionState, FormData>(savePerformancesAction, {});
@@ -95,7 +95,10 @@ export function PerformanceForm({
 
   // Typed or pasted from World Athletics, a mark out of the usual range is flagged (#702).
   const outOfRange = (r: PerformanceRow) =>
-    r.status === "ok" && r.mark.trim() !== "" && readMark(r.mark, unit, family) === "out_of_range";
+    range !== undefined &&
+    r.status === "ok" &&
+    r.mark.trim() !== "" &&
+    readMark(r.mark, unit, range) === "out_of_range";
 
   const update = (athleteId: string, change: Partial<PerformanceRow>) =>
     setRows(rows.map((r) => (r.athleteId === athleteId ? { ...r, ...change } : r)));

@@ -31,6 +31,8 @@ import { messages } from "../messages.fr";
 import { paramText } from "../search-params";
 import { getCurrentUser } from "../session";
 import { leaguePorts, loadLeagueEvents } from "./data";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../suspension";
 
 const text = messages.leagues;
 type Tab = "mes-ligues" | "decouvrir";
@@ -42,7 +44,7 @@ type Row = { league: League; standing: ReturnType<typeof standingIn> };
  * to search, filter by family and sort). The tab lives in the URL (`?onglet=decouvrir`). A visitor
  * sees what a league is, an example and « Se connecter » (#934).
  */
-export default async function LeaguesPage({
+async function LeaguesPage({
   searchParams,
 }: {
   searchParams: Promise<{
@@ -188,6 +190,7 @@ export default async function LeaguesPage({
         <h1 className="font-game text-[44px] leading-[0.95] font-black uppercase">
           {messages.nav.leagues}
         </h1>
+        <SuspensionBanner />
         <div className="grid grid-cols-2 gap-2.5">
           <Link
             href="/ligues/creer"
@@ -308,3 +311,5 @@ export default async function LeaguesPage({
     </main>
   );
 }
+
+export default withSuspension(LeaguesPage);

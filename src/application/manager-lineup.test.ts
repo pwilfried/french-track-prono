@@ -161,7 +161,12 @@ describe("getMyLineup", () => {
   it("brings back the saved bench, substitutes, thresholds and the disciplines each athlete may count in", async () => {
     // Given a sheet saved with the sprinter in the 200 m, the runner on the bench as her
     // designated substitute below 23"00, and a bench of two
-    const sprint = { name: "100 m", family: "sprint" as const, unit: "time" as const };
+    const sprint = {
+      name: "100 m",
+      family: "sprint" as const,
+      unit: "time" as const,
+      markRange: { min: 9, max: 14 },
+    };
     const twoHundred = { ...sprint, name: "200 m" };
     const read: SavedSheet = {
       disciplines: { a1: [sprint, twoHundred] },

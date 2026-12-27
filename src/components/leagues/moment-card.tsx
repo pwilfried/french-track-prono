@@ -19,7 +19,6 @@ import {
   Target,
 } from "@/components/game/icons";
 import { ChipStatus, type ChipTone } from "@/components/ui/chip-status";
-import { MIRROR_BONUS } from "@/domain/league-jokers";
 import type { FeedMoment, FeedTrophy, MomentKind } from "@/domain/league-moments";
 
 const text = messages.leagues.feed;
@@ -232,7 +231,7 @@ function MercatoAthletes({ athletes }: { athletes: { name: string; price: number
 
 /**
  * The points a league joker made (#1262): a sabotage in pink, the target's points struck then
- * halved; a mirror in green, the leader's points + 5.
+ * cut; a mirror in green, the leader's points and its bonus.
  */
 function JokerPoints({ moment }: { moment: FeedMoment }) {
   if (moment.points === undefined) return null;
@@ -252,7 +251,8 @@ function JokerPoints({ moment }: { moment: FeedMoment }) {
         {text.mirrored(
           moment.leaderPoints,
           moment.otherPseudo ?? null,
-          MIRROR_BONUS,
+          // What the card added then: its value may have changed since (#1311).
+          moment.points - moment.leaderPoints,
           moment.points,
         )}
       </p>

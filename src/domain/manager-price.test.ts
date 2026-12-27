@@ -37,6 +37,8 @@ const sprint: Discipline = {
   unit: "time",
   lowerIsBetter: true,
   tolerance: 0.1,
+  chronoMargin: 0.1,
+  markRange: { min: 9, max: 14 },
 };
 const longJump: Discipline = {
   name: "Saut en longueur",
@@ -44,6 +46,8 @@ const longJump: Discipline = {
   unit: "distance",
   lowerIsBetter: false,
   tolerance: 0.1,
+  chronoMargin: 0.1,
+  markRange: { min: 9, max: 14 },
 };
 
 const athlete = (input: Partial<PriceInput>): PriceInput => ({

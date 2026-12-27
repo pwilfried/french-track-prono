@@ -3,12 +3,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PointsRepository, ScoreLine } from "@/application/compute-event-points";
 import { UseCaseError } from "@/application/errors";
 import { parseMark, type MarkUnit } from "@/domain/discipline";
+import { disciplineRulesOf } from "@/domain/discipline-rules";
+import { jokerValuesOf } from "@/domain/joker-values";
 import type { JokerPoints } from "@/domain/league-jokers";
 import type { EventOdds } from "@/domain/odds";
-import type { ScoreReason, ScoringRules } from "@/domain/scoring";
+import { isFullScale, scoringRulesOf } from "@/domain/scale";
+import type { ScoreReason } from "@/domain/scoring";
 
 import { slotFromRow } from "./podium-slot";
 import { readAfter } from "./read-all";
+import { scaleOf, type RuleRow } from "./scoring-rule-repository";
 
 type PredictionRow = {
   user_id: string;
@@ -26,20 +30,6 @@ type ScoreRow = {
   event_id: string;
   points: number;
   detail: { reasons?: ScoreReason[]; jokers?: JokerPoints; winnerMark?: number };
-};
-
-const RULE_KEYS: Record<string, keyof ScoringRules> = {
-  exact_slot: "exactSlot",
-  wrong_place: "wrongPlace",
-  perfect_podium: "perfectPodium",
-  flair_bonus: "flairBonus",
-  flair_threshold: "flairThreshold",
-  flair_min_players: "flairMinPlayers",
-  odds_exact: "oddsExact",
-  odds_one_off: "oddsOneOff",
-  odds_two_off: "oddsTwoOff",
-  mark_exact: "markExact",
-  mark_near: "markNear",
 };
 
 /** The client must carry the admin's session: row level security decides who can write. */
@@ -72,12 +62,13 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
     async loadEvent(eventId) {
       const event = await client
         .from("events")
-        .select("lock_at, competitions!inner(odds_enabled), disciplines(unit, tolerance)")
+        .select("lock_at, discipline, competitions!inner(slug, odds_enabled), disciplines(unit)")
         .eq("id", eventId)
         .maybeSingle<{
           lock_at: string;
-          competitions: { odds_enabled: boolean };
-          disciplines: { unit: MarkUnit; tolerance: number | string } | null;
+          discipline: string;
+          competitions: { slug: string; odds_enabled: boolean };
+          disciplines: { unit: MarkUnit } | null;
         }>();
       if (event.error) fail();
       if (!event.data) return null;
@@ -88,12 +79,17 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
           .select("athlete_id, rank, mark")
           .eq("event_id", eventId)
           .returns<{ athlete_id: string; rank: number; mark: string | null }[]>(),
-        client
-          .from("predictions")
-          .select("user_id, p1, p2, p3, m1, m2, m3")
-          .eq("event_id", eventId)
-          .returns<PredictionRow[]>(),
-        client.from("scoring_rules").select("key, value").returns<{ key: string; value: number | string }[]>(),
+        // Page by page: past 1 000 predictions, the players cut off had no points (#2376).
+        readAfter<PredictionRow>((after, size) => {
+          let query = client
+            .from("predictions")
+            .select("user_id, p1, p2, p3, m1, m2, m3")
+            .eq("event_id", eventId);
+          if (after) query = query.gt("user_id", after.user_id);
+          return query.order("user_id").limit(size);
+        }),
+        // The scale in force at the first lock of the competition, not the current one (#1309).
+        client.rpc("competition_scale", { p_competition: event.data.competitions.slug }),
         client
           .from("event_odds")
           .select("athlete_id, odds")
@@ -120,12 +116,11 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
             }
           : null;
 
-      const scoring = {} as ScoringRules;
-      for (const row of rules.data!) {
-        const name = RULE_KEYS[row.key];
-        if (name) scoring[name] = Number(row.value);
-      }
-      if (Object.keys(scoring).length !== Object.keys(RULE_KEYS).length) fail();
+      const scale = scaleOf(rules.data as RuleRow[]);
+      const scoring = scoringRulesOf(Object.entries(scale).map(([key, value]) => ({ key, value })));
+      // The tolerance of the competition too (#1320): every discipline has one in every scale.
+      const discipline = disciplineRulesOf(scale, event.data.discipline);
+      if (!isFullScale(scoring) || !discipline) return fail();
 
       return {
         lockAt: new Date(event.data.lock_at).toISOString(),
@@ -143,10 +138,8 @@ export function createSupabasePointsRepository(client: SupabaseClient): PointsRe
             : {}),
         })),
         rules: scoring,
-        bets: {
-          odds: eventOdds,
-          tolerance: event.data.disciplines ? Number(event.data.disciplines.tolerance) : null,
-        },
+        jokerValues: jokerValuesOf(scale),
+        bets: { odds: eventOdds, tolerance: discipline.tolerance },
         frenchAthletes: french.data!.map((e) => e.athlete_id),
       };
     },

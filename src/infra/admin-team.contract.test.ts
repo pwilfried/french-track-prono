@@ -10,7 +10,7 @@ adminTeamContract("in-memory fake", async () => {
       { id: "owner", pseudo: "Patron", admin: true, owner: true, secondFactor: true },
       { id: "admin", pseudo: "Adjoint", admin: true },
       { id: "fan", pseudo: "Fan2Sprint" },
-      { id: "banned", pseudo: "Bloque", blocked: true },
+      { id: "banned", pseudo: "Suspendu", suspended: true },
     ],
   });
   return {
@@ -18,7 +18,7 @@ adminTeamContract("in-memory fake", async () => {
     admin: store.session({ userId: "admin" }),
     fan: store.session({ userId: "fan" }),
     ids: { owner: "owner", admin: "admin", fan: "fan" },
-    pseudos: { fan: "Fan2Sprint", blocked: "Bloque" },
+    pseudos: { fan: "Fan2Sprint", suspended: "Suspendu" },
     logged: async (kind, userId) =>
       store.log().filter((l) => l.kind === kind && l.userId === userId).length,
   };
@@ -30,7 +30,7 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 if (url && key) {
   adminTeamContract("Supabase (local)", async () => {
-    const [owner, admin, fan, blocked] = await Promise.all([
+    const [owner, admin, fan, suspended] = await Promise.all([
       signedInPlayer(url, key),
       signedInPlayer(url, key),
       signedInPlayer(url, key),
@@ -40,14 +40,14 @@ if (url && key) {
     // This test's owner, and no other (there is at most one).
     sql(`update profiles set is_owner = false where is_owner;
       update profiles set is_owner = true where id = '${owner.userId}';
-      update profiles set blocked_at = now() where id = '${blocked.userId}'`);
+      update profiles set blocked_at = now() where id = '${suspended.userId}'`);
     const pseudoOf = (id: string) => sql(`select pseudo from profiles where id = '${id}'`).trim();
     return {
       owner: createSupabaseAdminTeamRepository(owner.client),
       admin: createSupabaseAdminTeamRepository(admin.client),
       fan: createSupabaseAdminTeamRepository(fan.client),
       ids: { owner: owner.userId, admin: admin.userId, fan: fan.userId },
-      pseudos: { fan: pseudoOf(fan.userId), blocked: pseudoOf(blocked.userId) },
+      pseudos: { fan: pseudoOf(fan.userId), suspended: pseudoOf(suspended.userId) },
       logged: async (kind, userId) =>
         Number(
           sql(`select count(*) from admin_actions

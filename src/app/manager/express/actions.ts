@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { UseCaseError, type ErrorCode } from "@/application/errors";
+import type { ErrorCode } from "@/application/errors";
 import { saveExpressTeam } from "@/application/manager-express-team";
 import type { ExpressPick } from "@/domain/manager-express-team";
 import { createSupabaseExpressTeamRepository } from "@/infra";
 
 import { getCurrentUser, getSessionClient } from "../../session";
+import { refusalCode } from "../../suspension";
 
 export type ExpressTeamState = { error?: ErrorCode };
 
@@ -44,8 +45,7 @@ export async function saveExpressTeamAction(
       now: new Date(),
     });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   revalidatePath(`/manager/express/${id}`);
   redirect(`/manager/express/${id}`);

@@ -354,17 +354,18 @@ describe("saveResultSheet", () => {
       final: true,
       unit: "time" as const,
     };
+    const range = { min: 9, max: 14 };
 
     // When the admin saves it, nothing is stored: a warning asks for a confirmation
-    expect(
-      await codeOf(saveResultSheet(w.admin).execute({ ...sheet, family: "sprint", lines })),
-    ).toBe("MARK_OUT_OF_RANGE_CONFIRM");
+    expect(await codeOf(saveResultSheet(w.admin).execute({ ...sheet, range, lines }))).toBe(
+      "MARK_OUT_OF_RANGE_CONFIRM",
+    );
     expect(w.calls).toEqual([]);
 
     // Then, confirmed, it is saved and scored
     await saveResultSheet(w.admin).execute({
       ...sheet,
-      family: "sprint",
+      range,
       lines,
       confirmOutOfRange: true,
     });
@@ -480,7 +481,7 @@ describe("previewResultSheet", () => {
       codeOf(
         previewResultSheet(w.admin).execute({
           ...sheet,
-          family: "sprint",
+          range: { min: 9, max: 14 },
           lines,
           confirmOutOfRange,
         }),

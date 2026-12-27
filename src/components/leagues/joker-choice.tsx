@@ -8,12 +8,15 @@ import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { JokerArt, type JokerArtKind } from "@/components/game/joker-art";
 import { JokerCard } from "@/components/game/joker-card";
 import { Check } from "@/components/game/icons";
-import { MANAGER_JOKER_DRAWING } from "@/components/manager/manager-jokers";
+import { jokerArt, MANAGER_JOKER_DRAWING } from "@/components/game/joker-drawings";
 import { cn } from "@/lib/utils";
+import { DEFAULT_JOKER_VALUES, type JokerValues } from "@/domain/joker-values";
 import {
   JOKER_SETS,
   JOKER_HAND_SIZE,
   excessCards,
+  handAtFirst,
+  jokerHandSize,
   jokerSetOf,
   missingCards,
   toggleJoker,
@@ -22,8 +25,6 @@ import {
 import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
 import { PROPOSED_MANAGER_JOKERS } from "@/domain/manager-joker-choice";
 import { MANAGER_JOKERS, type ManagerJoker } from "@/domain/manager-jokers";
-
-import { jokerArt } from "./league-joker-grid";
 
 const text = messages.leagueJokers;
 const GAME_TITLE = "font-game text-2xl leading-none font-black uppercase";
@@ -42,7 +43,7 @@ const DECKS: Record<
   JokerGameDeck,
   {
     name: (joker: string) => string;
-    effect: (joker: string) => string;
+    effect: (joker: string, values: JokerValues) => string;
     art: (joker: string) => JokerArtKind;
     order: readonly string[];
     initial: readonly string[];
@@ -52,7 +53,7 @@ const DECKS: Record<
 > = {
   predictions: {
     name: (joker) => text.name[joker as PredictionJoker],
-    effect: (joker) => text.effect[joker as PredictionJoker],
+    effect: (joker, values) => text.effect(values)[joker as PredictionJoker],
     art: (joker) => jokerArt(joker as PredictionJoker),
     order: PREDICTION_JOKERS,
     initial: JOKER_SETS.classic,
@@ -61,7 +62,7 @@ const DECKS: Record<
   },
   manager: {
     name: (joker) => messages.managerJokers.name[joker as ManagerJoker],
-    effect: (joker) => messages.managerJokers.sentence[joker as ManagerJoker],
+    effect: (joker, values) => messages.managerJokers.sentence(values)[joker as ManagerJoker],
     art: (joker) => MANAGER_JOKER_DRAWING[joker as ManagerJoker],
     order: MANAGER_JOKERS,
     initial: PROPOSED_MANAGER_JOKERS,
@@ -112,10 +113,12 @@ function JokerHandStrip({
 function JokerRow({
   joker,
   game,
+  values,
   fresh = false,
 }: {
   joker: string;
   game: JokerGameDeck;
+  values: JokerValues;
   fresh?: boolean;
 }) {
   const deck = DECKS[game];
@@ -134,7 +137,7 @@ function JokerRow({
           )}
         </span>
         <span className="text-[13px] leading-snug break-words text-game-ink-soft">
-          {deck.effect(joker)}
+          {deck.effect(joker, values)}
         </span>
       </span>
     </>
@@ -145,15 +148,18 @@ function JokerRow({
 export function LeagueJokerList({
   jokers,
   game = "predictions",
+  values = DEFAULT_JOKER_VALUES,
 }: {
   jokers: readonly string[];
   game?: JokerGameDeck;
+  /** The values in force (#1311, #2377). */
+  values?: JokerValues;
 }) {
   return (
     <ul className="flex flex-col gap-2">
       {jokers.map((joker) => (
         <li key={joker} className="flex items-center gap-3">
-          <JokerRow joker={joker} game={game} />
+          <JokerRow joker={joker} game={game} values={values} />
         </li>
       ))}
     </ul>
@@ -165,8 +171,9 @@ export function LeagueJokerList({
  * ready-made sets, the 5 cards chosen, then the 9 cards folded until « Voir et changer les cartes ».
  * The Manager (#2212, boards/2043/choix `Manager`, `ManagerClair`) proposes one selection and shows
  * its 8 cards, with « Remettre la sélection proposée » once changed. A sixth card is refused on the
- * card itself. Sends one `joker` field per card chosen; tells the form how many are missing. A
- * public league shows its fixed cards only. A joker the admin turned on recently says « Nouveau »;
+ * card itself. With 5 active jokers or fewer, they are all chosen at first, the only hand possible
+ * (#2549); with none, it says so. Sends one `joker` field per card chosen; tells the form how many
+ * are missing. A public league shows its fixed cards only. A joker the admin turned on recently says « Nouveau »;
  * it is never chosen by itself.
  */
 export function JokerChoicePicker({
@@ -178,6 +185,7 @@ export function JokerChoicePicker({
   onMissingChange,
   note,
   fresh = [],
+  values = DEFAULT_JOKER_VALUES,
 }: {
   /** The jokers the admin turned on, in the order of the catalogue. */
   available: readonly string[];
@@ -194,21 +202,28 @@ export function JokerChoicePicker({
   onMissingChange?: (missing: number, excess: number) => void;
   /** The line under the cards. */
   note?: string;
+  /** The values in force (#1311, #2377). */
+  values?: JokerValues;
 }) {
   const deck = DECKS[game];
   const [chosen, setChosen] = useState<readonly string[]>(() =>
-    (initial ?? deck.initial).filter((j) => available.includes(j)),
+    handAtFirst(initial ?? deck.initial, available),
   );
-  const [open, setOpen] = useState(() => !deck.sets || excessCards(chosen) > 0);
+  // Unfolded when there is something to do: a card too many, or one to pick (#2378).
+  const [open, setOpen] = useState(
+    () => !deck.sets || excessCards(chosen) > 0 || missingCards(chosen, available) > 0,
+  );
   const [refused, setRefused] = useState<string | null>(null);
   const hand = deck.order.filter((j) => chosen.includes(j));
   const set = jokerSetOf(chosen);
-  const proposed = deck.initial.filter((j) => available.includes(j));
+  const proposed = handAtFirst(deck.initial, available);
+  const size = jokerHandSize(available);
+  const offered = (name: JokerSet) => JOKER_SETS[name].every((j) => available.includes(j));
 
   const choose = (next: readonly string[]) => {
     setChosen(next);
     setRefused(null);
-    onMissingChange?.(missingCards(next), excessCards(next));
+    onMissingChange?.(missingCards(next, available), excessCards(next));
   };
   const toggle = (joker: string) => {
     const next = toggleJoker(chosen, joker);
@@ -228,23 +243,24 @@ export function JokerChoicePicker({
         <>
           <p className="text-sm leading-snug text-game-ink-soft">{text.choose.publicText}</p>
           <JokerHandStrip jokers={publicJokers} game={game} />
-          <LeagueJokerList jokers={publicJokers} game={game} />
+          <LeagueJokerList jokers={publicJokers} game={game} values={values} />
           <p className="text-[13px] leading-snug text-game-ink-soft">{text.choose.leagueOnly}</p>
         </>
+      ) : size === 0 ? (
+        <p className="text-sm leading-snug text-game-ink-soft">{text.choose.none}</p>
       ) : (
         <>
-          <p className="text-sm leading-snug text-game-ink-soft">{text.choose.text}</p>
-          {deck.sets && (
+          <p className="text-sm leading-snug text-game-ink-soft">{text.choose.text(size)}</p>
+          {deck.sets && SETS.some(offered) && (
             <div role="group" aria-label={text.choose.sets} className="grid grid-cols-2 gap-2">
               {SETS.map((name) => {
                 const cards = JOKER_SETS[name];
-                const offered = cards.every((j) => available.includes(j));
                 return (
                   <button
                     key={name}
                     type="button"
                     aria-pressed={set === name}
-                    disabled={!offered}
+                    disabled={!offered(name)}
                     onClick={() => choose(cards)}
                     className={cn(
                       "relative flex min-h-[72px] flex-col items-start justify-center gap-0.5 rounded-2xl bg-game-card p-3 text-left ring-1 ring-game-edge focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none disabled:opacity-50",
@@ -287,7 +303,7 @@ export function JokerChoicePicker({
               <p role="status" aria-live="polite" className="text-sm font-bold">
                 {excessCards(chosen) > 0
                   ? text.choose.excess(excessCards(chosen))
-                  : text.choose.count(chosen.length)}
+                  : text.choose.count(chosen.length, size)}
               </p>
               {!deck.sets && proposed.length > 0 && !sameCards(chosen, proposed) && (
                 <button
@@ -315,7 +331,12 @@ export function JokerChoicePicker({
                         on && "bg-game-gold/15 ring-2 ring-game-gold-stroke",
                       )}
                     >
-                      <JokerRow joker={joker} game={game} fresh={fresh.includes(joker)} />
+                      <JokerRow
+                        joker={joker}
+                        game={game}
+                        values={values}
+                        fresh={fresh.includes(joker)}
+                      />
                       <span
                         aria-hidden="true"
                         className={cn(

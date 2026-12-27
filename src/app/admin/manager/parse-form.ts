@@ -39,7 +39,8 @@ export function parseManagerRulesForm(data: FormData): ManagerRuleSet {
     tablesDivisor: num(data, "tablesDivisor"),
     rounds: {
       firstHours: num(data, "rounds.firstHours"),
-      longRounds: num(data, "rounds.longRounds"),
+      // Only the first round has its own duration, as for a creator (#2509).
+      longRounds: 1,
       nextHours: num(data, "rounds.nextHours"),
     },
     bonuses: Object.fromEntries(

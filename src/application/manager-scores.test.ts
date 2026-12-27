@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
 import type { ManagerBonus } from "@/domain/manager-rules";
 import type { CompetitionPerformance, ScoringLineup } from "@/domain/manager-score";
 import { worldAthleticsPoints } from "@/domain/world-athletics-points";
@@ -240,6 +241,24 @@ describe("computeManagerScores", () => {
     expect(maxLine!.jokerEffects).toEqual([
       { kind: "false_start", by: "me", athleteId: "a1", points: -alice },
     ]);
+  });
+
+  it("counts the jokers with the values of the competition, the same when computed again", async () => {
+    // Given Zoé made Alice her captain, in a competition where the captain counts × 3
+    const w = world();
+    w.sheet.participants[0]!.joker = { kind: "captain", athleteId: "a1" };
+    w.sheet.duels = [{ leagueId: "L", homeId: "zoe", awayId: "max" }];
+    w.sheet.jokerValues = { ...DEFAULT_JOKER_VALUES, captain: 3 };
+    const compute = computeManagerScores({ scores: w.scores({ isAdmin: true }), now: after });
+
+    // When the admin computes the points twice
+    await compute.execute({ competitionSlug: "meeting" });
+    const first = w.stored();
+    await compute.execute({ competitionSlug: "meeting" });
+
+    // Then Alice counts three times, once and for all
+    expect(first[0]).toMatchObject({ jokers: 2 * (points + 70), total: 3 * (points + 70) });
+    expect(w.stored()).toEqual(first);
   });
 
   it("ignores a joker outside a head-to-head and counts the 9th starter of the extended bench", async () => {

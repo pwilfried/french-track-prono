@@ -5,11 +5,13 @@ import type { CompetitionEditRepository } from "@/application/edit-competition";
 
 type Repository = CompetitionAdminRepository & CompetitionEditRepository;
 
-/** An admin, a player, and a way to have someone predict an event. */
+/** An admin, a player, and ways to have someone predict an event and to let its lock pass. */
 export type CompetitionEditWorld = {
   admin: Repository;
   player: Repository;
   predict: (eventSlug: string) => Promise<void>;
+  /** As if the lock of this event, now past, had been typed before its time. */
+  typedInTime: (eventSlug: string) => Promise<void>;
 };
 
 /** Contract of the CompetitionEditRepository port, run against the in-memory fake AND Supabase. */
@@ -120,6 +122,108 @@ export function competitionEditRepositoryContract(
       expect(await w.admin.removeEvent(free)).toBe("saved");
       expect(await w.admin.removeEvent(free)).toBe("unknown");
       expect((await w.admin.find(slug))?.eventList.map((e) => e.slug)).toEqual([predicted]);
+    });
+
+    it("keeps the first lock of a published competition once passed, whatever moves then", async () => {
+      const w = await world();
+      const { slug } = await setUp(w);
+      const add = (n: number, lockAt: string) =>
+        w.admin.addEvent(slug, {
+          slug: `${slug}-f-200m-${n}`,
+          discipline: "200 m",
+          gender: "F",
+          round: "final",
+          startsAt: lockAt,
+          lockAt,
+        }) as Promise<string>;
+      const firstLock = async () =>
+        (await w.admin.list()).find((c) => c.slug === slug)?.firstLockAt ?? null;
+      const FIRST = "2000-06-10T18:30:00.000Z";
+      const first = await add(1, FIRST);
+      const second = await add(2, "2000-06-10T19:30:00.000Z");
+      expect(await firstLock()).toBeNull();
+
+      await w.typedInTime(first);
+      await w.admin.publish(slug);
+      await w.admin.updateEvent(first, {
+        round: "final",
+        startsAt: "2099-06-10T18:30:00.000Z",
+        lockAt: "2099-06-10T18:30:00.000Z",
+        reopen: true,
+        reason: "Storm",
+      });
+      expect(await firstLock()).toBe(FIRST);
+
+      await w.admin.removeEvent(second);
+      await add(3, "2000-06-09T18:30:00.000Z");
+      expect(await firstLock()).toBe(FIRST);
+      await w.admin.remove(slug);
+    });
+
+    it("keeps no first lock from a date mistyped in the past, once corrected (#2565)", async () => {
+      const w = await world();
+      const { slug } = await setUp(w);
+      await w.admin.publish(slug);
+      const mistyped = (n: number) =>
+        w.admin.addEvent(slug, {
+          slug: `${slug}-f-200m-${n}`,
+          discipline: "200 m",
+          gender: "F",
+          round: "final",
+          startsAt: "2000-06-10T18:30:00.000Z",
+          lockAt: "2000-06-10T18:30:00.000Z",
+        }) as Promise<string>;
+      const firstLock = async () =>
+        (await w.admin.list()).find((c) => c.slug === slug)?.firstLockAt ?? null;
+
+      const moved = await mistyped(1);
+      await w.admin.updateEvent(moved, {
+        round: "final",
+        startsAt: "2099-06-10T18:30:00.000Z",
+        lockAt: "2099-06-10T18:30:00.000Z",
+        reopen: true,
+        reason: "Wrong year",
+      });
+      expect(await firstLock()).toBeNull();
+
+      await w.admin.removeEvent(await mistyped(2));
+      expect(await firstLock()).toBeNull();
+      await w.admin.remove(slug);
+    });
+
+    it("keeps the first lock typed in time while an older one, typed late, stays in place (#2604)", async () => {
+      const w = await world();
+      const { slug } = await setUp(w);
+      await w.admin.publish(slug);
+      const add = (n: number, lockAt: string) =>
+        w.admin.addEvent(slug, {
+          slug: `${slug}-f-200m-${n}`,
+          discipline: "200 m",
+          gender: "F",
+          round: "final",
+          startsAt: lockAt,
+          lockAt,
+        }) as Promise<string>;
+      const putOff = (event: string) =>
+        w.admin.updateEvent(event, {
+          round: "final",
+          startsAt: "2099-06-10T18:30:00.000Z",
+          lockAt: "2099-06-10T18:30:00.000Z",
+          reopen: true,
+          reason: "Storm",
+        });
+      const firstLock = async () =>
+        (await w.admin.list()).find((c) => c.slug === slug)?.firstLockAt ?? null;
+      const IN_TIME = "2000-06-10T19:30:00.000Z";
+      const late = await add(1, "2000-06-10T18:30:00.000Z");
+      const inTime = await add(2, IN_TIME);
+      await w.typedInTime(inTime);
+
+      await putOff(inTime);
+      expect(await firstLock()).toBe(IN_TIME);
+      await putOff(late);
+      expect(await firstLock()).toBe(IN_TIME);
+      await w.admin.remove(slug);
     });
 
     it("changes a locked event only with a reason (« Corriger une erreur »)", async () => {

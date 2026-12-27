@@ -791,9 +791,8 @@ export default async function AdminCompetitionPage({
               {messages.adminCompetitions.edit}
             </Link>
             <section
-              id="recalcul"
               aria-labelledby="all-points"
-              className="flex scroll-mt-4 flex-col gap-2 rounded-card border border-border bg-card p-3.5"
+              className="flex flex-col gap-2 rounded-card border border-border bg-card p-3.5"
             >
               <h2 id="all-points" className="font-bold">
                 {messages.adminCompetitions.recomputeTitle}

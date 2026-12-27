@@ -14,7 +14,9 @@ const text = messages.nationalTeam;
 /** « Comment on marque des points »: the rules the admin set for this championship. */
 function ScoringRules({ rules }: { rules: MyNationalTeam }) {
   const lines: [string, string | number][] = [
-    [text.rules.selected, rules.selectionPoints],
+    ...(rules.selectionPoints > 0
+      ? [[text.rules.selected, rules.selectionPoints] as [string, number]]
+      : []),
     ...(rules.rareBonus > 0
       ? [
           [
@@ -23,7 +25,14 @@ function ScoringRules({ rules }: { rules: MyNationalTeam }) {
           ] as [string, string],
         ]
       : []),
-    [text.rules.final, text.rules.finalPoints(rules.finalPoints[0]!, rules.finalPoints.at(-1)!)],
+    ...(Math.max(...rules.finalPoints) > 0
+      ? [
+          [
+            text.rules.final,
+            text.rules.finalPoints(rules.finalPoints[0]!, rules.finalPoints.at(-1)!),
+          ] as [string, string],
+        ]
+      : []),
   ];
   return (
     <details className="group rounded-2xl bg-game-card px-3.5 ring-1 ring-game-edge">

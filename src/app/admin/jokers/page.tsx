@@ -1,79 +1,60 @@
-import { UseCaseError } from "@/application/errors";
-import { listJokerCatalogue, type CatalogueJoker } from "@/application/league-jokers";
+import { JokerBoard } from "@/components/admin/joker-board";
 import { ErrorNotice } from "@/components/error-notice";
-import { isPredictionJoker, type JokerGame } from "@/domain/league-jokers";
-import { isManagerJoker } from "@/domain/manager-jokers";
-import { createSupabaseLeagueJokerRepository } from "@/infra";
+import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
+import type { JokerGame } from "@/domain/league-jokers";
+import { seasonName } from "@/domain/season";
 
+import { currentSeason } from "../../competition";
 import { messages } from "../../messages.fr";
 import { AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
-import { JokerForm } from "./joker-form";
+import { setJokerActiveAction } from "./actions";
+import { boardHref, gameOfSlug } from "./cards";
+import { loadJokers } from "./load";
 
 const text = messages.leagueJokers;
 const GAMES: JokerGame[] = ["predictions", "manager"];
+const TAB_PREFIX = "joker-game";
+const PANEL = "joker-panel";
 
 /**
- * Back-office › Jokers (#1090): the catalogue of each game. The admin turns a joker on or off; a
- * new league receives the active ones, a league already created keeps its own.
+ * Back-office › Jokers (#1090, #1312): the catalogue of a game with the figures of the season. The
+ * admin turns a joker on, one at a time: it joins the cards to choose from, no league changes.
  */
-export default async function JokersPage() {
+export default async function JokersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ jeu?: string }>;
+}) {
   const { client } = await adminOnly();
-  let catalogue: Record<JokerGame, CatalogueJoker[]> | "error";
-  try {
-    const jokers = createSupabaseLeagueJokerRepository(client);
-    const [predictions, manager] = await Promise.all(
-      GAMES.map((game) => listJokerCatalogue({ jokers }).execute({ game })),
-    );
-    catalogue = { predictions: predictions!, manager: manager! };
-  } catch (error) {
-    if (!(error instanceof UseCaseError)) throw error;
-    catalogue = "error";
-  }
+  const game = gameOfSlug((await searchParams).jeu) ?? "predictions";
+  const [jokers, season] = await Promise.all([loadJokers(client, game), currentSeason()]);
 
   return (
     <AdminShell title={text.adminTitle} section="jokers">
-      <p className="text-sm text-muted-foreground">{text.adminSubtitle}</p>
-      {catalogue === "error" ? (
-        <ErrorNotice retryHref="/admin/jokers" message={messages.errors.JOKERS_UNAVAILABLE} />
-      ) : (
-        GAMES.map((game) => (
-          <section key={game} aria-labelledby={`game-${game}`} className="flex flex-col gap-2">
-            <h2 id={`game-${game}`} className="text-sm font-boldr text-muted-foreground">
-              {text.adminGame[game]}
-            </h2>
-            {catalogue[game].length === 0 ? (
-              <p className="text-sm text-muted-foreground">{text.adminEmpty}</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {catalogue[game].map(({ joker, active }) => (
-                  <li key={joker} className="rounded-card border border-border bg-card p-3">
-                    <JokerForm
-                      game={game}
-                      joker={joker}
-                      name={
-                        game === "predictions" && isPredictionJoker(joker)
-                          ? text.name[joker]
-                          : game === "manager" && isManagerJoker(joker)
-                            ? messages.managerJokers.name[joker]
-                            : joker
-                      }
-                      explain={
-                        game === "predictions" && isPredictionJoker(joker)
-                          ? text.explain[joker]
-                          : game === "manager" && isManagerJoker(joker)
-                            ? messages.managerJokers.explain[joker]
-                            : null
-                      }
-                      active={active}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))
-      )}
+      <p className="text-sm text-muted-foreground">{text.adminSubtitle(seasonName(season))}</p>
+      <ViewTabs
+        label={text.adminTabsLabel}
+        tabs={GAMES.map((id) => ({ id, label: text.adminTabs[id], href: boardHref(id) }))}
+        selected={game}
+        idPrefix={TAB_PREFIX}
+        panelId={PANEL}
+      />
+      <div id={PANEL} {...tabPanelProps(GAMES.length, TAB_PREFIX, game)}>
+        {jokers ? (
+          <JokerBoard
+            // The notice of a game does not follow to the other one.
+            key={game}
+            off={jokers.off}
+            on={jokers.on}
+            stopped={jokers.stopped}
+            watch={jokers.watch}
+            setActive={setJokerActiveAction.bind(null, game)}
+          />
+        ) : (
+          <ErrorNotice retryHref={boardHref(game)} message={messages.errors.JOKERS_UNAVAILABLE} />
+        )}
+      </div>
     </AdminShell>
   );
 }

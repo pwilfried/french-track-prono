@@ -6,7 +6,7 @@ import type {
 } from "@/application/league-jokers";
 import { UseCaseError } from "@/application/errors";
 import { placePicks, spyLeaders, type SpyLeader } from "@/domain/consensus";
-import type { DisciplineFamily, MarkUnit } from "@/domain/discipline";
+import type { JokerCut } from "@/domain/joker-cut";
 import {
   cocoricoAllowed,
   FRANCE,
@@ -17,7 +17,7 @@ import {
   type JokerGame,
 } from "@/domain/league-jokers";
 import { validateJokerChoice } from "@/domain/league-joker-choice";
-import { isInRange, markRange } from "@/domain/mark-range";
+import { isInRange, type MarkRange } from "@/domain/mark-range";
 import type { Podium } from "@/domain/podium-draft";
 
 /** What the fake knows: the catalogue, the leagues of the players, the events and their predictions. */
@@ -48,7 +48,8 @@ export type LeagueJokerWorld = {
   events: {
     id: string;
     lockAt: string;
-    discipline?: { name: string; family: DisciplineFamily; unit: MarkUnit };
+    /** The plausible marks of its discipline; the ones of a 100 m by default. */
+    markRange?: MarkRange;
     national?: boolean;
     countries?: string[];
     winnerMarked?: boolean;
@@ -62,7 +63,7 @@ export type LeagueJokerWorld = {
   now?: () => Date;
 };
 
-const HUNDRED_METRES = { name: "100 m", family: "sprint", unit: "time" } as const;
+const HUNDRED_METRES: MarkRange = { min: 9, max: 14 };
 
 /**
  * Test double of the LeagueJokerRepository port (#1090), with the rules of the database: once per
@@ -71,6 +72,7 @@ const HUNDRED_METRES = { name: "100 m", family: "sprint", unit: "time" } as cons
  * is scored; a sabotage aims at another member, a missed one goes back to the hand; the mirror is
  * refused to the top 3 (#1247); a chrono needs a plausible mark, and goes back to the hand once the
  * event is scored without the winner's mark; the cocorico is refused where it is greyed (#1248);
+ * a joker stopped gives back the cards not locked 10 seconds after it was asked (#2378);
  * the spy reads the most picked athlete at each place, no count, nothing on a tie, never a podium
  * (#1493, #1643), taken when it is played and refused below 3 other predictions of members (#1518).
  * One store shared by every session, one session per player.
@@ -87,6 +89,8 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
   const plays: (LeagueJokerPlay & { leagueId: string })[] = [];
   /** The trend each spy took when it was played, by `league:user:event` (#1518). */
   const spied = new Map<string, SpyLeader[]>();
+  /** The stops asked (#2378), by game: `endsAt`, when they can no longer be cancelled. */
+  const cuts: (Omit<JokerCut, "seconds"> & { game: JokerGame; endsAt: number })[] = [];
   let order = 0;
   const open = (eventId: string) => {
     const event = world.events.find((e) => e.id === eventId);
@@ -112,6 +116,9 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
     )?.hit;
   };
 
+  /** The cards of a joker on events not locked yet: the ones a stop gives back. */
+  const openCards = (joker: string) => plays.filter((p) => p.joker === joker && open(p.eventId));
+
   return {
     session(options: { userId: string; isAdmin?: boolean }): LeagueJokerRepository {
       const { userId } = options;
@@ -135,8 +142,91 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
           found.active = active;
           return "saved";
         },
+        // The fake keeps no points: nothing is measured. Its leagues are prediction leagues.
+        async stats(game) {
+          if (!options.isAdmin) return "not_admin";
+          const leagues = game === "predictions" ? world.leagues : [];
+          return catalogue[game].map(({ joker }) => {
+            const having = leagues.filter((l) => l.jokers.includes(joker));
+            const told = leagues.filter(
+              (l) => !l.isPublic && !started(l) && !l.jokers.includes(joker),
+            );
+            const cards = plays.filter((p) => p.joker === joker && !open(p.eventId) && !missed(p));
+            return {
+              joker,
+              leagues: having.length,
+              told: told.length,
+              others: leagues.length - told.length,
+              played: cards.length,
+              playedLeagues: new Set(cards.map((p) => p.leagueId)).size,
+              measured: 0,
+              points: null,
+              winners: 0,
+            };
+          });
+        },
+        async cuts(game) {
+          if (!options.isAdmin) return "not_admin";
+          return cuts
+            .filter((c) => c.game === game)
+            .map(({ id, joker, reason, done, cards, endsAt }) => ({
+              id,
+              joker,
+              reason,
+              done,
+              seconds: done ? 0 : Math.max(0, Math.ceil((endsAt - now().getTime()) / 1000)),
+              cards: done ? cards : openCards(joker).length,
+            }));
+        },
+        async cut(game, joker, { reason, announcement }) {
+          if (!options.isAdmin) return "not_admin";
+          const found = catalogue[game].find((j) => j.joker === joker);
+          if (!found) return "unknown";
+          if (!found.active || cuts.some((c) => c.game === game && c.joker === joker)) {
+            return "already_off";
+          }
+          if (!announcement.title.trim() || !announcement.subtitle.trim()) return "invalid";
+          cuts.push({
+            id: crypto.randomUUID(),
+            game,
+            joker,
+            reason,
+            done: false,
+            cards: 0,
+            endsAt: now().getTime() + 10_000,
+          });
+          return "planned";
+        },
+        async cancelCut(id) {
+          if (!options.isAdmin) return "not_admin";
+          const i = cuts.findIndex((c) => c.id === id && !c.done && c.endsAt > now().getTime());
+          if (i < 0) return "too_late";
+          cuts.splice(i, 1);
+          return "cancelled";
+        },
+        async finishCut(id) {
+          if (!options.isAdmin) return "not_admin";
+          const cut = cuts.find((c) => c.id === id && (c.done || c.endsAt <= now().getTime()));
+          if (!cut) return "waiting";
+          if (cut.done) return "done";
+          catalogue[cut.game].find((j) => j.joker === cut.joker)!.active = false;
+          const back = openCards(cut.joker);
+          for (const play of back) plays.splice(plays.indexOf(play), 1);
+          Object.assign(cut, { done: true, cards: back.length });
+          return "done";
+        },
+        async restore(game, joker) {
+          if (!options.isAdmin) return "not_admin";
+          const i = cuts.findIndex((c) => c.game === game && c.joker === joker && c.done);
+          if (i < 0) return "unknown";
+          cuts.splice(i, 1);
+          // Not a new joker: `activatedAt` stays.
+          catalogue[game].find((j) => j.joker === joker)!.active = true;
+          return "saved";
+        },
         async leagueJokers(leagueId) {
-          return [...(leagueOf(leagueId)?.jokers ?? [])];
+          const off = catalogue.predictions.filter((j) => !j.active).map((j) => j.joker);
+          return (leagueOf(leagueId)?.jokers ?? []).filter((j) => !off.includes(j));
         },
         async setLeagueJokers(leagueId, jokers) {
           const league = leagueOf(leagueId);
@@ -220,11 +310,10 @@ export function createInMemoryLeagueJokerStore(world: LeagueJokerWorld) {
           }));
           if (joker === "mirror" && !mirrorAllowed(points, userId)) return "mirror_top";
           const event = eventOf(eventId)!;
-          const { name, family, unit } = event.discipline ?? HUNDRED_METRES;
           const timed = joker === "chrono";
           if (
             timed !== (mark != null) ||
-            (timed && !isInRange(mark!, markRange(unit, family, name)))
+            (timed && !isInRange(mark!, event.markRange ?? HUNDRED_METRES))
           ) {
             return "bad_mark";
           }

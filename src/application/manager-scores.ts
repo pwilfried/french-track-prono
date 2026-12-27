@@ -1,3 +1,4 @@
+import type { JokerValues } from "@/domain/joker-values";
 import {
   lineupWithJoker,
   managerDuelJokers,
@@ -50,6 +51,8 @@ export type ManagerScoringSheet = {
   performances: CompetitionPerformance[];
   /** The head-to-heads of the matchday: the jokers count in them only (#1091). */
   duels?: ScoringDuel[];
+  /** The joker values of the competition (#2377); absent: the first ones. */
+  jokerValues?: JokerValues;
 };
 
 /** What the jokers of a head-to-head changed in a score (#1091); absent from the scores before. */
@@ -141,6 +144,7 @@ export function computeManagerScores(ports: { scores: ManagerScoreRepository; no
         const outcome = managerDuelJokers(
           { score: home, play: plays.get(homeKey) ?? null },
           { score: away, play: plays.get(awayKey) ?? null },
+          sheet.jokerValues,
         );
         for (const [line, o] of [
           [home, outcome.home],

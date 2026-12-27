@@ -4,8 +4,12 @@ import { UseCaseError } from "@/application/errors";
 import type { RankingLine, RankingRepository } from "@/application/rankings";
 import { bibOf } from "@/domain/bib";
 import type { DisciplineFamily } from "@/domain/discipline";
+import { disciplineRulesOf } from "@/domain/discipline-rules";
+import { jokerValuesOf } from "@/domain/joker-values";
 import type { JokerPoints } from "@/domain/league-jokers";
 import type { ScoreReason } from "@/domain/scoring";
+
+import { scaleOf, type RuleRow } from "./scoring-rule-repository";
 
 type Row = {
   user_id: string;
@@ -21,6 +25,7 @@ type Row = {
   events: {
     starts_at: string;
     lock_at: string;
+    discipline: string;
     disciplines: { family: DisciplineFamily } | null;
   };
 };
@@ -39,14 +44,21 @@ export function createSupabaseRankingRepository(client: SupabaseClient): Ranking
       // The competition id first, then its score lines by the indexed competition_id (#1413): a
       // filter on the embedded slug is not pushed into the scan, which then reads every score line
       // of every season and checks each player's block, once per competition of the season.
-      const competition = await client
-        .from("competitions")
-        .select("id")
-        .eq("slug", competitionSlug)
-        .maybeSingle<{ id: string }>();
-      if (competition.error) throw new UseCaseError("RANKING_UNAVAILABLE");
+      // With them, the scale it is scored with: the jokers computed when a league is shown take
+      // the values and the margins of the competition, not the current ones (#1311, #1320).
+      const [competition, scale] = await Promise.all([
+        client
+          .from("competitions")
+          .select("id")
+          .eq("slug", competitionSlug)
+          .maybeSingle<{ id: string }>(),
+        client.rpc("competition_scale", { p_competition: competitionSlug }),
+      ]);
+      if (competition.error || scale.error) throw new UseCaseError("RANKING_UNAVAILABLE");
       if (!competition.data) return [];
       const id = competition.data.id;
+      const values = scaleOf(scale.data as RuleRow[]);
+      const jokerValues = jokerValuesOf(values);
       // PostgREST cuts every answer at max_rows (1 000, supabase/config.toml): past that, a league
       // or a final missed lines without a word (#1953). Read page by page, each page after the last
       // (final, player) read: scoring a final again deletes its lines and inserts them with new
@@ -56,7 +68,7 @@ export function createSupabaseRankingRepository(client: SupabaseClient): Ranking
         for (;;) {
           let query = client
             .from("score_events")
-            .select("user_id, event_id, points, detail, profiles!inner(pseudo, bib_number, bib_color, club:clubs(id, name)), events!inner(starts_at, lock_at, disciplines(family))")
+            .select("user_id, event_id, points, detail, profiles!inner(pseudo, bib_number, bib_color, club:clubs(id, name)), events!inner(starts_at, lock_at, discipline, disciplines(family))")
             .eq("competition_id", id)
             .eq("source", "prediction");
           if (players) query = query.in("user_id", players);
@@ -102,6 +114,8 @@ export function createSupabaseRankingRepository(client: SupabaseClient): Ranking
           reasons: row.detail.reasons ?? [],
           ...(row.detail.jokers ? { jokers: row.detail.jokers } : {}),
           ...(row.detail.winnerMark != null ? { winnerMark: Number(row.detail.winnerMark) } : {}),
+          jokerValues,
+          chronoMargin: disciplineRulesOf(values, row.events.discipline)?.chronoMargin,
           eventId: row.event_id,
           eventStartsAt: new Date(row.events.starts_at).toISOString(),
           eventLockAt: new Date(row.events.lock_at).toISOString(),

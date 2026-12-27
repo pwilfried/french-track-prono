@@ -12,6 +12,11 @@ insert into profiles (id, pseudo, age_confirmed_at, is_admin) values
 insert into athletes (id, slug, name, country_code, gender, manager_price) values
   ('d2d2d2d2-aaaa-0000-0000-000000000001', 'priced-free-pgtap', 'Libre Prix', 'FRA', 'F', null),
   ('d2d2d2d2-aaaa-0000-0000-000000000002', 'priced-set-pgtap', 'Fixé Prix', 'FRA', 'F', 20);
+-- Both ran a Diamond League: without one, no price is proposed (#2520).
+insert into race_history_meetings (id, name, held_on, race_level, source_kind) values
+  ('d2d2d2d2-0000-0000-0000-0000000000e1', 'Meeting Prix', date '2025-06-01', 'diamond_league', 'results');
+insert into race_history_entries (meeting_id, athlete_id, event)
+select 'd2d2d2d2-0000-0000-0000-0000000000e1', id, '100m Women' from athletes where slug like 'priced-%-pgtap';
 
 set local role authenticated;
 select set_config('request.jwt.claims',

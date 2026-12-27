@@ -4,6 +4,7 @@ import { UseCaseError } from "@/application/errors";
 import type { Prediction, PredictionRepository } from "@/application/save-prediction";
 
 import { slotFromRow, slotToRow } from "./podium-slot";
+import { throwIfSuspended } from "./suspended-player";
 
 type Row = {
   user_id: string;
@@ -95,8 +96,7 @@ export function createSupabasePredictionRepository(client: SupabaseClient): Pred
       if (error.code === "P0001") return "locked";
       // FT001: a heat, or a final whose earlier rounds are not finished.
       if (error.code === "FT001") return "round_not_ready";
-      // FT014: the admin blocked this account (#343).
-      if (error.code === "FT014") throw new UseCaseError("ACCOUNT_BLOCKED");
+      throwIfSuspended(error);
       // FT006: an athlete that is not proposed (odds), or « autre athlète » without odds.
       if (error.code === "FT006") return "athlete_not_proposed";
       // 23503: a foreign key to `entries` (event, athlete) failed.

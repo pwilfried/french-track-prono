@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { UseCaseError, type ErrorCode } from "@/application/errors";
+import type { ErrorCode } from "@/application/errors";
 import { react } from "@/application/react";
 import { createSupabaseReactionRepository } from "@/infra";
 
 import { formText } from "../../form-data";
 import { getCurrentUser, getSessionClient } from "../../session";
+import { refusalCode } from "../../suspension";
 
 export type ReactState = { error?: ErrorCode };
 
@@ -27,8 +28,7 @@ export async function reactAction(_: ReactState, data: FormData): Promise<ReactS
       reaction: chosen === formText(data, "current") ? null : chosen,
     });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   revalidatePath(`/epreuves/${slug}`);
   return {};

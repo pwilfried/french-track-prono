@@ -7,10 +7,13 @@ import type { SeasonCompetition } from "@/application/manager-leagues";
 import { JokerChoicePicker } from "@/components/leagues/joker-choice";
 import { LeagueNameField, PublicSwitch } from "@/components/leagues/league-forms";
 import { SeasonCompetitionPicker } from "@/components/leagues/season-competition-picker";
-import { managerPublicHand } from "@/domain/manager-joker-choice";
+import type { JokerValues } from "@/domain/joker-values";
+import { missingAtFirst } from "@/domain/league-joker-choice";
+import { managerPublicHand, PROPOSED_MANAGER_JOKERS } from "@/domain/manager-joker-choice";
 import type { ManagerJoker } from "@/domain/manager-jokers";
 
 import { createManagerLeagueAction, type ManagerLeagueFormState } from "./actions";
+import { PlayFieldset } from "@/components/sanctions/suspension";
 
 const text = messages.manager;
 
@@ -34,66 +37,72 @@ export function CreateManagerLeagueForm({
   competitions,
   jokers = [],
   freshJokers = [],
+  jokerValues,
 }: {
   competitions: SeasonCompetition[];
   /** The jokers the admin turned on, the cards to pick from (#2212). */
   jokers?: readonly ManagerJoker[];
   /** Among them, the ones turned on recently: « Nouveau ». */
   freshJokers?: readonly ManagerJoker[];
+  /** The values in force (#2377). */
+  jokerValues: JokerValues;
 }) {
   const [state, action] = useActionState<ManagerLeagueFormState, FormData>(
     createManagerLeagueAction,
     { value: "", isPublic: false, players: DEFAULT_PLAYERS, competitionIds: [] },
   );
   const [isPublicNow, setPublicNow] = useState(state.isPublic);
-  const [missing, setMissing] = useState(0);
+  const [missing, setMissing] = useState(() => missingAtFirst(PROPOSED_MANAGER_JOKERS, jokers));
   const jokersMissing = !isPublicNow && jokers.length > 0 && missing > 0;
   const competitionError = state.error && COMPETITION_ERRORS.has(state.error);
   return (
-    <form action={action} noValidate className="flex flex-col gap-[22px]">
-      <LeagueNameField
-        value={state.value}
-        error={state.error && !competitionError ? messages.errors[state.error] : undefined}
-        label={text.nameLabel}
-        hint={text.nameHint}
-      />
-      <PublicSwitch
-        defaultChecked={state.isPublic}
-        label={text.publicLabel}
-        hint={text.publicHint}
-        onChange={setPublicNow}
-      />
-      {competitionError && (
-        <p role="alert" className="text-sm font-semibold text-game-alert-text">
-          {messages.errors[state.error!]}
-        </p>
-      )}
-      <SeasonCompetitionPicker
-        competitions={competitions}
-        chosen={state.competitionIds}
-        name="competitions"
-        players={{ initial: state.players, atLeast: 1, name: "players" }}
-        label={text.competitionsLabel}
-        hint={text.competitionsHint}
-        empty={text.competitionsNone}
-        submitLabel={jokersMissing ? messages.leagueJokers.choose.missing(missing) : text.submit}
-        pendingLabel={text.creating}
-        blocked={jokersMissing}
-        footer={
-          jokers.length > 0 && (
-            <JokerChoicePicker
-              key={state.jokers?.join() ?? ""}
-              game="manager"
-              available={jokers}
-              fresh={freshJokers}
-              initial={state.jokers}
-              isPublic={isPublicNow}
-              publicJokers={managerPublicHand(jokers)}
-              onMissingChange={setMissing}
-            />
-          )
-        }
-      />
-    </form>
+    <PlayFieldset>
+      <form action={action} noValidate className="flex flex-col gap-[22px]">
+        <LeagueNameField
+          value={state.value}
+          error={state.error && !competitionError ? messages.errors[state.error] : undefined}
+          label={text.nameLabel}
+          hint={text.nameHint}
+        />
+        <PublicSwitch
+          defaultChecked={state.isPublic}
+          label={text.publicLabel}
+          hint={text.publicHint}
+          onChange={setPublicNow}
+        />
+        {competitionError && (
+          <p role="alert" className="text-sm font-semibold text-game-alert-text">
+            {messages.errors[state.error!]}
+          </p>
+        )}
+        <SeasonCompetitionPicker
+          competitions={competitions}
+          chosen={state.competitionIds}
+          name="competitions"
+          players={{ initial: state.players, atLeast: 1, name: "players" }}
+          label={text.competitionsLabel}
+          hint={text.competitionsHint}
+          empty={text.competitionsNone}
+          submitLabel={jokersMissing ? messages.leagueJokers.choose.missing(missing) : text.submit}
+          pendingLabel={text.creating}
+          blocked={jokersMissing}
+          footer={
+            jokers.length > 0 && (
+              <JokerChoicePicker
+                key={state.jokers?.join() ?? ""}
+                game="manager"
+                available={jokers}
+                fresh={freshJokers}
+                values={jokerValues}
+                initial={state.jokers}
+                isPublic={isPublicNow}
+                publicJokers={managerPublicHand(jokers)}
+                onMissingChange={setMissing}
+              />
+            )
+          }
+        />
+      </form>
+    </PlayFieldset>
   );
 }

@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { UseCaseError, type ErrorCode } from "@/application/errors";
+import type { ErrorCode } from "@/application/errors";
 import {
   changeManagerLeagueJokers,
   createManagerLeague,
@@ -16,6 +16,7 @@ import {
 import { isManagerJoker, type ManagerJoker } from "@/domain/manager-jokers";
 
 import { formText, formTexts } from "../form-data";
+import { refusalCode } from "../suspension";
 import { managerPorts } from "./data";
 
 // After a change, `refresh()` drops the pages the browser keeps (#824): the Manager home lists the
@@ -55,11 +56,8 @@ export async function createManagerLeagueAction(
       })
     ).id;
   } catch (error) {
-    if (error instanceof UseCaseError) {
-      const kept = jokers?.filter(isManagerJoker);
-      return { value, isPublic, players, competitionIds, jokers: kept, error: error.code };
-    }
-    throw error;
+    const kept = jokers?.filter(isManagerJoker);
+    return { value, isPublic, players, competitionIds, jokers: kept, error: refusalCode(error) };
   }
   refresh();
   redirect(`/manager/${id}`);
@@ -78,8 +76,7 @@ export async function joinManagerLeagueAction(
   try {
     id = await joinManagerLeague(ports).execute({ code: value });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value, error: error.code };
-    throw error;
+    return { value, error: refusalCode(error) };
   }
   refresh();
   redirect(`/manager/${id}`);
@@ -96,8 +93,7 @@ export async function joinPublicManagerLeagueAction(
   try {
     id = await joinPublicManagerLeague(ports).execute({ id: leagueId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value: leagueId, error: error.code };
-    throw error;
+    return { value: leagueId, error: refusalCode(error) };
   }
   refresh();
   redirect(`/manager/${id}`);
@@ -115,8 +111,7 @@ export async function leaveManagerLeagueAction(
   try {
     await leaveManagerLeague(ports).execute({ id: leagueId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   refresh();
   redirect("/manager?quittee=1");
@@ -134,8 +129,7 @@ export async function deleteManagerLeagueAction(
   try {
     await deleteManagerLeague(ports).execute({ id: leagueId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { error: error.code };
-    throw error;
+    return { error: refusalCode(error) };
   }
   refresh();
   redirect("/manager?supprimee=1");
@@ -158,10 +152,7 @@ export async function changeManagerLeagueJokersAction(
   try {
     await changeManagerLeagueJokers(ports).execute({ leagueId, jokers: sent });
   } catch (error) {
-    if (error instanceof UseCaseError) {
-      return { leagueId, jokers: sent.filter(isManagerJoker), error: error.code };
-    }
-    throw error;
+    return { leagueId, jokers: sent.filter(isManagerJoker), error: refusalCode(error) };
   }
   refresh();
   redirect(`/manager/${leagueId}`);

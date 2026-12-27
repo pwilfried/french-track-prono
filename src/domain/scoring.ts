@@ -170,7 +170,7 @@ function oddsPoints(
     if (!key) continue;
     const multiplier = rules[key];
     const factor = athleteId === OTHER_ATHLETE ? (variant.otherOddsFactor ?? 1) : 1;
-    const points = Math.round(odds * multiplier) * factor;
+    const points = Math.round(Math.round(odds * multiplier) * factor);
     total += points;
     reasons.push({ kind: "odds", slot, odds, multiplier, points });
   }

@@ -45,32 +45,36 @@ test("a player reports a public league and the admin renames it", async ({ brows
   );
   await passSecondFactor(adminPage);
   await adminPage.goto("/admin/ligues");
-  // The reported leagues come first; the sheet shows the members and the reports to handle.
+  // Found by its name among the reported leagues; its file shows the members.
   await adminPage.getByLabel("Chercher une ligue").fill(name);
+  await adminPage.getByRole("button", { name: /^Signalées/ }).click();
   const row = adminPage
     .getByRole("list", { name: "Ligues" })
     .getByRole("listitem")
     .filter({ hasText: name });
-  await expect(row).toContainText("1 signalement");
-  await row.getByRole("button", { name: `Ouvrir ${name}` }).click();
-  const sheet = adminPage.getByRole("complementary", { name });
-  await expect(sheet.getByRole("list", { name: "Classement et membres" })).toContainText(
-    creator.pseudo,
-  );
-  // The reporter joined this public league: the admin removes him (confirmed, logged).
-  await sheet.getByRole("button", { name: `Retirer ${reporter.pseudo}` }).click();
+  await expect(row).toContainText("Signalée");
+  await row.getByRole("link", { name: `Ouvrir ${name}` }).click();
+  await expect(adminPage.getByRole("heading", { level: 1, name })).toBeVisible();
+  await expect(adminPage.getByRole("link", { name: /Signalements à traiter/ })).toBeVisible();
+  const members = adminPage.getByRole("list", { name: "Membres, par points" });
+  await expect(members).toContainText(creator.pseudo);
+  // The reporter joined this public league: the admin removes them (confirmed, logged).
+  await members.getByRole("button", { name: `Retirer ${reporter.pseudo}` }).click();
   await adminPage
     .getByRole("dialog", { name: `Retirer ${reporter.pseudo} de la ligue ?` })
     .getByRole("button", { name: "Retirer" })
     .click();
   await expect(adminPage.getByRole("status").filter({ hasText: "Membre retiré." })).toBeVisible();
-  await expect(sheet.getByRole("list", { name: "Classement et membres" })).not.toContainText(
-    reporter.pseudo,
-  );
-  // Entrée renames it; its reports are cleared.
-  await sheet.getByLabel("Nouveau nom").fill(`Gazelles ${tag}`);
-  await sheet.getByLabel("Nouveau nom").press("Enter");
+  await expect(members).not.toContainText(reporter.pseudo);
+  // Entrée renames it; its reports are cleared, and « Ligues » finds the search again.
+  const actions = adminPage.getByRole("region", { name: "Actions" });
+  await actions.getByRole("button", { name: "Renommer" }).click();
+  await actions.getByLabel("Nouveau nom").fill(`Gazelles ${tag}`);
+  await actions.getByLabel("Nouveau nom").press("Enter");
   await expect(adminPage.getByRole("status").filter({ hasText: "Ligue renommée." })).toBeVisible();
+  await expect(adminPage.getByRole("heading", { level: 1, name: `Gazelles ${tag}` })).toBeVisible();
+  await adminPage.getByRole("link", { name: "‹ Ligues" }).click();
+  await expect(adminPage.getByLabel("Chercher une ligue")).toHaveValue(name);
   await expect(row).toHaveCount(0);
   await adminPage.goto("/admin/historique");
   await expect(

@@ -6,20 +6,26 @@ import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
 import type { LeagueKind, PredictionLeague } from "@/application/prediction-leagues";
 import { Lock, Medal } from "@/components/game/icons";
-import { jokerArt } from "@/components/leagues/league-joker-grid";
+import { jokerArt } from "@/components/game/joker-drawings";
 import { JokerHand, type HandCard } from "@/components/jokers/joker-hand";
 import { buttonVariants } from "@/components/ui/button";
 import { ChipStatus } from "@/components/ui/chip-status";
 import { formatMark, type DisciplineFamily, type MarkUnit } from "@/domain/discipline";
 import {
-  chronoMargin,
   isPredictionJoker,
   NEW_JOKERS,
   PREDICTION_JOKERS,
   type JokerHand as JokerHandState,
   type PredictionJoker,
 } from "@/domain/league-jokers";
-import { MARK_MAX_LENGTH, markExample, markInputMode, readMark } from "@/domain/mark-range";
+import { DEFAULT_JOKER_VALUES, type JokerValues } from "@/domain/joker-values";
+import {
+  MARK_MAX_LENGTH,
+  markExample,
+  markInputMode,
+  readMark,
+  type MarkRange,
+} from "@/domain/mark-range";
 import { cn } from "@/lib/utils";
 
 import { BottomSheet } from "../ui/bottom-sheet";
@@ -214,13 +220,22 @@ export type PlayLeagueJoker = (
 
 /** What « Chrono » and « Cocorico » need to know of the event (#1248), the same in every league. */
 export type JokerEvent = {
-  /** The discipline and how it measures a mark; absent: the chrono is greyed. */
-  chrono?: { discipline: string; unit: MarkUnit; family: DisciplineFamily } | null;
+  /** The discipline, how it measures a mark, its margin (#1320); absent: the chrono is greyed. */
+  chrono?: {
+    discipline: string;
+    unit: MarkUnit;
+    family: DisciplineFamily;
+    margin: number;
+    /** The plausible marks (#2379). */
+    range: MarkRange;
+  } | null;
   /**
    * Why the cocorico is greyed (null: playable), the French athletes of my podium, and whether
    * the event is a women's one (the banner agrees with it).
    */
   cocorico?: { off: "national" | "none" | null; french: string[]; feminine: boolean };
+  /** The joker values of the competition (#1311); absent: the first ones. */
+  values?: JokerValues;
 };
 
 const isNewJoker = (j: PredictionJoker) => NEW_JOKERS.includes(j);
@@ -447,27 +462,31 @@ function LeagueCard({
   const chrono = jokerEvent.chrono ?? null;
   const chronoOff = !chrono && placed !== "chrono";
   const cocoricoOff = (placed !== "cocorico" && jokerEvent.cocorico?.off) || null;
-  const margin = chrono && jokerText.chronoMargin(chronoMargin(chrono.family), chrono.unit);
+  const margin = chrono && jokerText.chronoMargin(chrono.margin, chrono.unit);
+  const values = jokerEvent.values ?? DEFAULT_JOKER_VALUES;
+  const rules = jokerText.explain(values);
   const explain = (joker: PredictionJoker) => {
     if (joker === "chrono") {
       return chrono && margin && mark !== null
-        ? jokerText.chronoPlaced(chronoMarkText(mark, chrono.unit), margin)
-        : jokerText.explain.chrono;
+        ? jokerText.chronoPlaced(chronoMarkText(mark, chrono.unit), margin, values.chrono)
+        : rules.chrono;
     }
     if (joker === "cocorico") {
       const french = jokerEvent.cocorico;
       return french
-        ? jokerText.cocoricoPlaced(french.french, french.feminine)
-        : jokerText.explain.cocorico;
+        ? jokerText.cocoricoPlaced(french.french, french.feminine, values.cocorico)
+        : rules.cocorico;
     }
     if (joker === "spy") return jokerText.spySpent;
     if (joker === "sabotage") {
       const aimed = pseudoOf(target);
-      return aimed ? jokerText.sabotagePlaced(aimed) : jokerText.explain.sabotage;
+      return aimed ? jokerText.sabotagePlaced(aimed, values.sabotage) : rules.sabotage;
     }
     if (joker === "mirror")
-      return leader ? jokerText.mirrorPlaced(leader) : jokerText.mirrorPlacedNoLeader;
-    return jokerText.explain[joker];
+      return leader
+        ? jokerText.mirrorPlaced(leader, values.mirror)
+        : jokerText.mirrorPlacedNoLeader(values.mirror);
+    return rules[joker];
   };
 
   const spent = new Set(hand?.used.map((u) => u.joker).filter((j) => j !== hand.onEvent));
@@ -587,7 +606,7 @@ function LeagueCard({
       )}
       {ask === "sabotage" && on && (
         <div className="flex flex-col gap-2 rounded-2xl bg-nuit p-3 text-white dark:ring-1 dark:ring-white/25">
-          <p className="text-sm font-semibold">{jokerText.sabotageAsk}</p>
+          <p className="text-sm font-semibold">{jokerText.sabotageAsk(values.sabotage)}</p>
           <ul className="flex flex-wrap gap-2">
             {rivals.map((r) => (
               <li key={r.userId}>
@@ -641,6 +660,7 @@ function ChronoAsk({
   discipline,
   unit,
   family,
+  range,
   margin,
   pending,
   onPut,
@@ -649,6 +669,7 @@ function ChronoAsk({
   discipline: string;
   unit: MarkUnit;
   family: DisciplineFamily;
+  range: MarkRange;
   margin: string;
   pending: boolean;
   onPut: (mark: number) => void;
@@ -658,7 +679,7 @@ function ChronoAsk({
   const [typed, setTyped] = useState("");
   const [wrong, setWrong] = useState(false);
   const put = () => {
-    const value = readMark(typed, unit, family, discipline);
+    const value = readMark(typed, unit, range);
     if (typeof value !== "number") return setWrong(true);
     setWrong(false);
     onPut(value);
@@ -679,7 +700,7 @@ function ChronoAsk({
           id={id}
           type="text"
           inputMode={markInputMode(unit, family)}
-          placeholder={markExample(unit, family, discipline)}
+          placeholder={markExample(unit, range, family, discipline)}
           autoComplete="off"
           maxLength={MARK_MAX_LENGTH}
           aria-label={jokerText.chronoLabel}

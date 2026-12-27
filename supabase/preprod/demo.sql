@@ -548,6 +548,16 @@ join demo_competitions k using (k)
 join competitions c on c.slug = k.slug
 where ev.competition_id = c.id and ev.slug = k.slug || '-' || lower(e.gender) || '-' || e.key;
 
+-- As if typed in time, before their lock (#2565).
+update events ev set lock_typed_late = false
+from demo_competitions k join competitions c on c.slug = k.slug
+where ev.competition_id = c.id and ev.lock_typed_late;
+
+-- The first lock kept from an earlier load goes: each competition follows its new dates (#2548).
+update competitions c set first_lock_at = null
+from demo_competitions k
+where c.slug = k.slug;
+
 -- Closed mercatos: at their place around today.
 update manager_leagues ml
 set mercato_starts_at = now() - l.opened_days * interval '1 day',
@@ -649,7 +659,9 @@ with rules as (
          max(value) filter (where key = 'perfect_podium') as perfect_podium,
          max(value) filter (where key = 'flair_bonus') as flair_bonus,
          max(value) filter (where key = 'flair_threshold') as flair_threshold,
-         max(value) filter (where key = 'flair_min_players') as flair_min_players
+         max(value) filter (where key = 'flair_min_players') as flair_min_players,
+         max(value) filter (where key = 'joker_double') as joker_double,
+         max(value) filter (where key = 'joker_all_or_nothing') as joker_all_or_nothing
   from scoring_rules
 ),
 podium as (
@@ -698,8 +710,8 @@ totals as (
 )
 select c.user_id, c.event_id, c.competition_id, c.points,
        jsonb_build_object('jokers', jsonb_build_object(
-         'double', c.points * 2,
-         'all_or_nothing', case when c.perfect then c.points * 3 else 0 end,
+         'double', round(c.points * ru.joker_double)::int,
+         'all_or_nothing', case when c.perfect then round(c.points * ru.joker_all_or_nothing)::int else 0 end,
          'safety_net', c.net,
          'spy', c.points,
          'outsider', c.points),
@@ -709,7 +721,7 @@ select c.user_id, c.event_id, c.competition_id, c.points,
       || (case when c.e3 then '[{"kind":"exact","slot":3}]' when c.o3 then '[{"kind":"on_podium","slot":3}]' else '[]' end)::jsonb
       || (case when c.perfect then '[{"kind":"perfect_podium"}]' else '[]' end)::jsonb
       || (case when c.flair then '[{"kind":"flair"}]' else '[]' end)::jsonb) as detail
-from totals c;
+from totals c, rules ru;
 
 delete from score_events s
 using demo_event_ids e

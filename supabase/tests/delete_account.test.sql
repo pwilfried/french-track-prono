@@ -6,6 +6,8 @@ insert into auth.users (id, email) values
   ('dddd0000-0000-0000-0000-000000000001', 'leaving@example.test'),
   ('dddd0000-0000-0000-0000-000000000002', 'first-friend@example.test'),
   ('dddd0000-0000-0000-0000-000000000003', 'second-friend@example.test');
+-- A live session, asked by delete_my_account() (#2381).
+insert into auth.sessions (id, user_id) values ('dddd0000-0000-0000-0000-000000000001', 'dddd0000-0000-0000-0000-000000000001');
 insert into profiles (id, pseudo, age_confirmed_at) values
   ('dddd0000-0000-0000-0000-000000000001', 'Partant', now()),
   ('dddd0000-0000-0000-0000-000000000002', 'Premier', now()),
@@ -15,7 +17,7 @@ create temp table ctx (shared uuid, alone uuid, code text);
 grant all on ctx to authenticated;
 
 create function act_as(p_user text) returns void language sql as $$
-  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true)
+  select set_config('request.jwt.claims', json_build_object('sub', p_user, 'session_id', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 
 -- A coming competition: a league is created only on an active one (#614).

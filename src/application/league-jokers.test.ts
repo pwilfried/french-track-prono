@@ -2,14 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import { UseCaseError } from "./errors";
 import {
+  cancelJokerCut,
   changeLeagueJokers,
+  cutJoker,
+  finishJokerCut,
   getEventLeagueJokers,
+  getJokerBoard,
   getLeagueJokerChoice,
   getMyLeagueJokers,
   getSpyTrend,
   listJokerChoices,
   playLeagueJoker,
+  restoreJoker,
   setJokerActive,
+  type JokerCutOrder,
   type JokerOutcome,
   type LeagueJokerPlay,
   type LeagueJokerRepository,
@@ -34,6 +40,23 @@ function jokersOf(plays: LeagueJokerPlay[] = [], outcome: JokerOutcome = "done")
               : null,
       })),
     setActive: async (_game, joker) => (joker === "unknown" ? "unknown" : "saved"),
+    stats: async () =>
+      [...ALL, "chrono"].map((joker) => ({
+        joker,
+        leagues: 20,
+        told: joker === "outsider" ? 3 : 0,
+        others: joker === "outsider" ? 17 : 20,
+        played: joker === "chrono" ? 0 : 12,
+        playedLeagues: joker === "chrono" ? 0 : joker === "spy" ? 1 : 10,
+        measured: joker === "chrono" || joker === "spy" ? 0 : 12,
+        points: joker === "chrono" || joker === "spy" ? null : 4.5,
+        winners: joker === "chrono" || joker === "spy" ? 0 : 6,
+      })),
+    cuts: async () => [],
+    cut: async () => "planned",
+    cancelCut: async () => "cancelled",
+    finishCut: async () => "done",
+    restore: async () => "saved",
     leagueJokers: async (leagueId) => (leagueId === "amis" ? [...ALL, "retired_kind"] : []),
     plays: async (leagueId) => (leagueId === "amis" ? plays : []),
     play: async (leagueId, eventId, joker, target, mark) => {
@@ -179,6 +202,35 @@ describe("league jokers", () => {
     });
   });
 
+  it("splits the back-office between the jokers to turn on and the ones to choose from (#1312)", async () => {
+    const { repository } = jokersOf();
+
+    const board = await getJokerBoard({ jokers: repository }).execute({ game: "predictions" });
+
+    expect(board.off.map((c) => [c.joker, c.stats.told])).toEqual([["outsider", 3]]);
+    expect(board.on.map((c) => c.joker)).toEqual([
+      "double",
+      "all_or_nothing",
+      "safety_net",
+      "spy",
+      "chrono",
+    ]);
+    // Turned on last, no figures yet: wait for them before the next one.
+    expect(board.watch).toBe("chrono");
+    // Played in 1 of its 20 leagues, the others in half of them; the chrono has just arrived.
+    expect(board.on.filter((c) => c.rare).map((c) => c.joker)).toEqual(["spy"]);
+  });
+
+  it("gives the figures of the jokers to an admin only (#1312)", async () => {
+    const jokers = {
+      catalogue: async () => [],
+      stats: async () => "not_admin" as const,
+      cuts: async () => [],
+    };
+
+    expect(await codeOf(getJokerBoard({ jokers }).execute({ game: "manager" }))).toBe("NOT_ADMIN");
+  });
+
   it("refuses to turn on a joker the catalogue does not know", async () => {
     const { repository } = jokersOf();
     const notAdmin = { setActive: async () => "not_admin" as const };
@@ -240,18 +292,29 @@ describe("league jokers", () => {
     expect(calls).toEqual(["set amis double,all_or_nothing,sabotage,mirror,chrono"]);
   });
 
-  it("refuses a hand of 4 jokers without asking the database (#2043)", async () => {
+  it("refuses a card sent twice without asking the database (#2043)", async () => {
     const { repository, calls } = jokersOf();
 
     expect(
       await codeOf(
         changeLeagueJokers({ jokers: repository }).execute({
           leagueId: "amis",
-          jokers: ["double", "spy", "chrono", "mirror"],
+          jokers: ["double", "double", "spy", "chrono", "mirror"],
         }),
       ),
     ).toBe("LEAGUE_JOKERS_INVALID");
     expect(calls).toEqual([]);
+  });
+
+  it("sends fewer than 5 cards: the database knows how many are left (#2549)", async () => {
+    const { repository, calls } = jokersOf();
+
+    await changeLeagueJokers({ jokers: repository }).execute({
+      leagueId: "amis",
+      jokers: ["spy", "double"],
+    });
+
+    expect(calls).toEqual(["set amis double,spy"]);
   });
 
   it("says why the jokers did not change: not the creator, or the league started (#2043)", async () => {
@@ -281,5 +344,94 @@ describe("league jokers", () => {
     expect(
       await getLeagueJokerChoice({ jokers: repository }).execute({ leagueId: "club" }),
     ).toEqual({ jokers: [], editable: false, offered: [] });
+  });
+});
+
+describe("the emergency stop of a joker (#2378)", () => {
+  const announce = (reason: string) => ({ title: "Joker retiré", subtitle: `Motif ${reason}` });
+
+  it("stops a joker everywhere for a reason, which the players are told", async () => {
+    const orders: JokerCutOrder[] = [];
+    const jokers = {
+      cut: async (_game: string, _joker: string, order: JokerCutOrder) => {
+        orders.push(order);
+        return "planned" as const;
+      },
+    };
+
+    await cutJoker({ jokers }).execute({
+      game: "predictions",
+      joker: "double",
+      reason: "too_strong",
+      announce,
+    });
+
+    expect(orders).toEqual([
+      {
+        reason: "too_strong",
+        announcement: { title: "Joker retiré", subtitle: "Motif too_strong" },
+      },
+    ]);
+  });
+
+  it("never asks for a stop without one of the three reasons", async () => {
+    let asked = false;
+    const jokers = {
+      cut: async () => {
+        asked = true;
+        return "planned" as const;
+      },
+    };
+    const input = { game: "manager", joker: "scout", reason: "", announce } as const;
+
+    expect(await codeOf(cutJoker({ jokers }).execute(input))).toBe("JOKER_CUT_REASON_MISSING");
+    expect(asked).toBe(false);
+  });
+
+  it.each([
+    ["not_admin", "NOT_ADMIN"],
+    ["already_off", "JOKER_ALREADY_OFF"],
+    ["unknown", "JOKERS_UNAVAILABLE"],
+  ] as const)("turns the refusal %s of a stop into the code %s", async (outcome, code) => {
+    const input = { game: "manager", joker: "scout", reason: "bug", announce } as const;
+
+    expect(await codeOf(cutJoker({ jokers: { cut: async () => outcome } }).execute(input))).toBe(
+      code,
+    );
+  });
+
+  it("says when it is too late to cancel, too early to finish, and nothing to put back", async () => {
+    const jokers = {
+      cancelCut: async () => "too_late" as const,
+      finishCut: async () => "waiting" as const,
+      restore: async () => "unknown" as const,
+    };
+
+    expect(await codeOf(cancelJokerCut({ jokers }).execute({ id: "c1" }))).toBe(
+      "JOKER_CUT_TOO_LATE",
+    );
+    expect(await finishJokerCut({ jokers }).execute({ id: "c1" })).toEqual({ done: false });
+    expect(
+      await codeOf(restoreJoker({ jokers }).execute({ game: "manager", joker: "scout" })),
+    ).toBe("JOKERS_UNAVAILABLE");
+  });
+
+  it("shows a stopped joker apart from the ones to turn on; one waiting is still in play", async () => {
+    const { repository } = jokersOf();
+    const cut = { id: "c", reason: "bug" as const, seconds: 0, cards: 2 };
+    const jokers = {
+      ...repository,
+      // « Outsider » is off in the catalogue, stopped; « Double » still has a few seconds.
+      cuts: async () => [
+        { ...cut, joker: "outsider", done: true },
+        { ...cut, joker: "double", seconds: 8, done: false },
+      ],
+    };
+
+    const board = await getJokerBoard({ jokers }).execute({ game: "predictions" });
+
+    expect(board.stopped.map((c) => c.joker)).toEqual(["outsider"]);
+    expect(board.off).toEqual([]);
+    expect(board.on.find((c) => c.joker === "double")?.cut?.seconds).toBe(8);
   });
 });

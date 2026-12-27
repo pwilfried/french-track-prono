@@ -140,3 +140,66 @@ test("a 1500 m mark typed the French way saves in minutes, the format under the 
          where u.email = '${player.email}'`),
   ).toBe("242.00 238.50");
 });
+
+test("a mark saved before new bounds does not block a change of podium (#2552)", async ({
+  page,
+}) => {
+  const tag = `${Date.now() % 1000000}`;
+  const slug = `e2e-kept-${tag}`;
+  const name = `Marques E2E ${tag}`;
+  const player = newPlayer("kept");
+  sql(`insert into disciplines (name, family, unit, lower_is_better, tolerance, mark_min, mark_max)
+         values ('${name}', 'sprint', 'time', true, 0.05, 9, 14);
+       insert into competitions (slug, name, starts_on, ends_on)
+         values ('${slug}', 'Test marques ${tag}', current_date + 1, current_date + 2);
+       insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+         select id, '${slug}', '${name}', 'F', now() + interval '1 day', now() + interval '1 day'
+         from competitions where slug = '${slug}';
+       insert into athletes (slug, name, country_code, gender)
+         select '${slug}-' || n, 'Marque ${tag} ' || n, 'FRA', 'F' from generate_series(1, 4) n;
+       insert into entries (event_id, athlete_id)
+         select e.id, a.id from events e, athletes a
+         where e.slug = '${slug}' and a.slug like '${slug}-%'`);
+  try {
+    await page.goto(`/epreuves/${slug}`);
+    await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+    await signUp(page, player);
+    await page.waitForURL(new RegExp(`/epreuves/${slug}$`));
+    // The podium 1, 2, 3 with 14 s for the first; then the bounds change.
+    sql(`insert into predictions (user_id, event_id, p1, p2, p3, m1)
+         select u.id, e.id, a1.id, a2.id, a3.id, 14
+         from auth.users u, events e, athletes a1, athletes a2, athletes a3
+         where u.email = '${player.email}' and e.slug = '${slug}'
+           and a1.slug = '${slug}-1' and a2.slug = '${slug}-2' and a3.slug = '${slug}-3';
+         update disciplines set mark_max = 13 where name = '${name}'`);
+    await page.reload();
+
+    const marks = page.getByRole("group", { name: "Tes perfs" });
+    const kept = marks.getByRole("textbox", { name: `Marque ${tag} 1` });
+    const save = page.getByRole("button", { name: "Enregistrer mon podium" });
+    const refusal = page.locator("main").getByRole("alert").filter({ hasText: "Entre 9,00 s" });
+    await expect(kept).toHaveValue("14.00");
+
+    // Another mark out of the bounds is refused.
+    await kept.fill("14.10");
+    await save.click();
+    await expect(refusal).toBeVisible();
+
+    // The one on file is not: athlete 4 takes the place of athlete 3.
+    await kept.fill("14.00");
+    const athletes = page.locator("li > button[aria-pressed]");
+    await athletes.filter({ hasText: `Marque ${tag} 3` }).click();
+    await athletes.filter({ hasText: `Marque ${tag} 4` }).click();
+    await save.click();
+    await expect(page.getByRole("status").filter({ hasText: "Podium enregistré" })).toBeVisible();
+    await expect(refusal).toHaveCount(0);
+    expect(
+      sql(`select a.slug || ' ' || p.m1 from predictions p join athletes a on a.id = p.p3
+           join events e on e.id = p.event_id where e.slug = '${slug}'`),
+    ).toBe(`${slug}-4 14.00`);
+  } finally {
+    sql(`delete from competitions where slug = '${slug}';
+         delete from athletes where slug like '${slug}-%';
+         delete from disciplines where name = '${name}'`);
+  }
+});

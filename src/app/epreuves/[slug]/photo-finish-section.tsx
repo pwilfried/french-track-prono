@@ -9,7 +9,9 @@ import { competitionDay } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
 import type { EventDetail } from "@/domain/event";
 import { compareEvents } from "@/domain/event";
+import { disciplineRulesOf } from "@/domain/discipline-rules";
 import { rulesFromScale } from "@/domain/fun-facts";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { FRANCE } from "@/domain/league-jokers";
 import {
   createPublicSupabaseClient,
@@ -67,6 +69,7 @@ async function load(event: EventDetail, userId: string, requested: string | unde
           })
         ).odds
       : null;
+    const scale = await loadScale(competitionSlug);
     const views = await getPhotoFinish({
       ranking: playerRanking(client),
       leagues: leagueRepository,
@@ -84,8 +87,9 @@ async function load(event: EventDetail, userId: string, requested: string | unde
       },
       eveningEventIds: evening.map((f) => f.id),
       leagues: mine,
-      rules: rulesFromScale(await loadScale()),
-      bets: { odds, tolerance: event.tolerance ?? null },
+      rules: rulesFromScale(scale),
+      jokerValues: jokerValuesOf(scale),
+      bets: { odds, tolerance: disciplineRulesOf(scale, event.discipline)?.tolerance ?? null },
       french: new Set(
         event.entries.filter((e) => e.countryCode === FRANCE).map((e) => e.athleteId),
       ),

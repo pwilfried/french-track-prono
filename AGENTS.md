@@ -263,17 +263,24 @@ Quand tu pilotes la chaîne (session locale ou coordinateur, REX v0.43) :
 Quand tu tournes là-bas :
 
 - Travaille sur la branche donnée, dans le périmètre de l'issue. Avant de pousser :
-  `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Issue `zone:db` ou
-  `break-check`, ou PR qui touche `supabase/migrations/` ou `supabase/tests/` : une base Supabase locale, vide et
-  jetable, tourne sur le runner (#2221). Lance `npm run test:db` (pgTAP, contrôle SQL, adaptateurs ;
-  environ 4 min, donc avec un délai de 10 min) avant de pousser, et donne son résultat dans ton
-  résumé. Pendant que tu corriges, un seul fichier : `npm run test:db -- supabase/tests/x.test.sql`.
-  Si la commande dit qu'il n'y a pas de base ici, ou pour les e2e, la CI de la PR s'en charge ;
-  écris ces tests quand même.
+  `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Une base Supabase
+  locale, vide et jetable, tourne sur le runner pour une issue ou une PR `zone:db`, `break-check`,
+  `feature` ou `zone:app`, et pour une PR qui touche `supabase/migrations/`, `supabase/tests/` ou
+  `e2e/` (`ci/agents/route.sh`, #2221, #2635) ; les autres runs n'en ont pas. Issue `zone:db` ou
+  `break-check`, ou PR qui touche `supabase/migrations/` ou `supabase/tests/` : lance
+  `npm run test:db` (pgTAP, contrôle SQL, adaptateurs ; environ 4 min, donc avec un délai de
+  10 min) avant de pousser, et donne son résultat dans ton résumé. Pendant que tu corriges, un seul fichier : `npm run test:db -- supabase/tests/x.test.sql`.
+  Si la commande dit qu'il n'y a pas de base ici, la CI de la PR s'en charge ; écris ces tests
+  quand même.
+- Tu ajoutes ou modifies un fichier e2e : lance-le avant de pousser,
+  `npm run test:e2e:local -- e2e/x.spec.ts` (base remise à zéro, build, puis ce seul fichier ;
+  délai de 10 min), et dis dans ton résumé s'il est passé. « NOT RUN » (pas de base ou de
+  navigateur ici) : le test n'a pas tourné, la CI de la PR s'en charge ; dis-le aussi. En v0.68.0,
+  #2486 et #2496 ont été renvoyées pour un fichier e2e nouveau, jamais lancé (#2514).
 - Tu changes un texte, un nom d'onglet ou de bouton, un rôle ARIA ou la place d'un bouton : cherche
   l'ancien texte dans **tous** les tests e2e et dans le test de fumée de préprod
   (`grep -rn "<ancien texte>" e2e/ scripts/smoke.sh`) et mets-les à jour dans la même PR, pas
-  seulement le test de l'écran touché. Le e2e ne tourne pas sur ton runner : du 13 au 14 déc. 2026,
+  seulement le test de l'écran touché. La suite e2e complète ne tourne que dans la CI : du 13 au 14 déc. 2026,
   les 22 échecs e2e des PR de refonte venaient tous d'un test d'un autre parcours qui passait par
   l'écran changé (#1585), et chaque renvoi coûte un passage de Claude. Le test de fumée ne tourne
   qu'après la fusion, en préprod : en v0.47, le nouveau titre de `/connexion` y a annulé un
@@ -290,12 +297,18 @@ Quand tu tournes là-bas :
   cela : #2206 (e2e « 3 manquants », minimum par famille passé à 4), #2217 (pgTAP qui supposait
   5 compétitions pour 4 joueurs par défaut), #2218 (story qui attendait « trois dernières
   saisons ») (REX v0.62.0, #2231).
-- Ta PR ajoute une migration : juste avant de pousser, `git fetch origin main`, puis vérifie que
-  son numéro est supérieur au dernier de `origin/main`
-  (`git ls-tree --name-only origin/main supabase/migrations/ | tail -1`) ; sinon, renomme-la
-  (`git mv`) avec un numéro plus grand. En v0.67.0, #2437 et #2448 (deux fois) ont été renvoyées
-  à Claude pour une migration au même numéro qu'une autre fusionnée entre-temps : un créneau
-  chacune pour un simple renommage (REX v0.67.0, #2467).
+- Ta PR ajoute une migration : son numéro est `AAAAMMJJHH` (date et heure) suivi du numéro de
+  l'issue sur 4 chiffres (issue #2516, le 25 déc. à 14 h : `20261225142516_nom.sql` ; issue #42 :
+  `…0042`), et jamais une heure ronde (`…140000`). Deux agents en parallèle ne peuvent alors plus
+  choisir le même. Il reste supérieur au dernier de `origin/main` : juste avant de pousser,
+  `git fetch origin main`, puis
+  `git ls-tree --name-only origin/main supabase/migrations/ | tail -1` ; s'il ne l'est pas, ou pour
+  une deuxième migration de la même issue, avance l'heure (`HH`, puis le jour après 23 ; `git mv`),
+  pas les 4 derniers chiffres. `tools/migrations.test.ts` vérifie la forme du numéro. En v0.67.0,
+  #2437 et #2448 (deux fois) ont été renvoyées à Claude pour une migration au même numéro qu'une
+  autre fusionnée entre-temps : un créneau chacune pour un simple renommage (REX v0.67.0, #2467) ;
+  en v0.68.0, #2498 l'a été aussi : deux agents avaient choisi `20261225090000`, et la vérification
+  contre `main` ne voit pas une PR encore ouverte (REX v0.68.0, #2511).
 - Ta migration supprime ou renomme une colonne : cherche-la partout hors migrations
   (`grep -rn <colonne> supabase/ ci/ scripts/ src/ e2e/ | grep -v supabase/migrations/`) et
   corrige tous les usages dans la même PR, scripts de données compris. En v0.54.0, #1870 a supprimé
@@ -306,6 +319,11 @@ Quand tu tournes là-bas :
   (`grep -rn "getByText(/" e2e/`), et resserre-les dans la même PR. En v0.54.0, #1868 a ajouté
   `<span>FRENCH</span>` dans le pied de page : la regex du code de ligue l'a pris pour un code
   (strict mode violation, REX v0.54.0).
+- Tu vois un test instable (il échoue puis passe sans changement de code) hors du périmètre de ton
+  issue : ne le corrige pas dans ta PR, ouvre une issue sans milestone (`bug`, `p2`, zone ; nom du
+  test, message d'erreur, cause si tu la connais), sauf si une issue ouverte en parle déjà, et donne
+  son numéro dans ton résumé. En v0.69.0, `src/infra/preprod-restore-ultimate.test.ts` a échoué une
+  fois sur trois pendant #2537, et l'agent ne l'a dit que dans son résumé (REX v0.69.0, #2559).
 - Si une décision du propriétaire manque, ne change rien et termine ton message final par une
   ligne `NEEDS-ANSWER: <la question, en français>`.
 - Termine par un résumé court en français : ce qui change, quel test est venu d'abord, ce que
@@ -348,6 +366,11 @@ milestone, que ferais-je ? ». Pour chaque écran, route ou fonction SQL ajouté
 2. **Les tester pour de vrai**, jamais contre la prod ni sur des données réelles : un test qui
    rejoue l'attaque au plus bas niveau possible (pgTAP pour la RLS et les droits, Vitest pour le
    domaine et les cas d'usage, `e2e/` pour un parcours). Une attaque repoussée garde son test.
+   Ce test n'attend aucune valeur que la correction d'une faille ouverte changerait, même une
+   faille que tu viens de consigner : un cas qui en dépend va dans l'issue de la faille, avec la
+   suite à rejouer (le fichier de test et ses étapes). En v0.70.1, `break_check_v0701.test.sql`
+   attendait le compte de 2 dû à la faille #2640 : sa correction l'a fait rougir et la PR #2642 a
+   été renvoyée à Claude (REX v0.70.1, #2645).
 3. **Consigner chaque faille** dans une issue (`bug`, zone, composant, titre qui commence par
    `Security:` si c'en est une). Une faille à régler avant l'ouverture au public reçoit
    `launch-checklist` et `needs-human`, et va dans le milestone dont le nom contient « Sécurité avant
@@ -402,6 +425,7 @@ Disponibles : `npm run dev`, `npm run build`, `npm run start`, `npm run lint`,
 `npm run build-storybook`, `npm run test:e2e` (Playwright, Supabase local + `npm run build`),
 `supabase start`, `supabase db reset`, `supabase test db` (pgTAP),
 `npm run test:db` (base locale remise à zéro, puis pgTAP, contrôle SQL et adaptateurs),
+`npm run test:e2e:local -- e2e/x.spec.ts` (base locale remise à zéro, build, puis ce fichier e2e),
 `npm run db:open-events`, `npm run db:demo-players`, `npm run db:test-points`,
 `npm run db:load-euro`, `npm run db:euro-results` et `npm run db:demo-full` (données de test
 locales, voir `docs/SETUP.md`).
@@ -500,6 +524,17 @@ sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en 
   #2284 est restée rouge après deux corrections : ces trois oublis du `setUp`, vus un par un
   (REX v0.64.0, #2321).
 
+Tests de contrat (`src/infra/`) : un test ne compare que les lignes qu'il a créées, retrouvées par
+leur identifiant (`filter((p) => p.competitionId === w.pentathlonId)`, `find((l) => l.id === …)`),
+jamais tout ce que rend une saison ou une table. Une saison tirée au hasard peut servir à deux
+tests, et leurs lignes restent dans la base. En v0.68.0, #2496 a été renvoyée à Claude pour cela :
+`trophy-repository.contract` comparait tous les pentathlons de sa saison (REX v0.68.0, #2511).
+Un test ne mesure pas non plus un état commun à toute la base (taille, nombre total de lignes) : les
+autres fichiers de test y écrivent en même temps. Il compte ce que sa propre transaction a écrit
+(`pg_stat_xact_user_tables`, modèle : `rowsWritten` dans `src/infra/preprod-demo.test.ts`). En
+v0.71.1, #2692 a été renvoyée à Claude pour cela : ce test comparait la taille des tables avant et
+après un second chargement (REX v0.71.1, #2698).
+
 Base de données : toute nouvelle fonction SQL commence par `revoke execute … from public, anon`
 (et `authenticated` si elle est réservée au serveur), avec son test pgTAP de droits dans la même
 PR ; un `security definer` fixe `search_path`. Une tâche `pg_cron` sort tout de suite quand elle
@@ -508,6 +543,11 @@ Dans un test pgTAP, une fonction `pg_temp` appelée après `set local role anon`
 `authenticated`) reçoit `grant execute on function pg_temp.<nom>(…) to <rôle>;` juste après sa
 création (modèle : `supabase/tests/manager_jokers.test.sql`) ; sans ce droit, le fichier s'arrête
 net (« Bad plan ») : #2218 en v0.62.0, #2237 en v0.62.1 (#2241).
+Quand le code testé compare à la date de Paris, la date du jour d'un test (pgTAP ou contrat) est
+`(now() at time zone 'Europe/Paris')::date`, jamais `current_date` : la base est en UTC, encore la
+veille entre minuit et 1 h à Paris (2 h en été). En v0.71.1, #2690 a été renvoyée à Claude pour
+cela : `player_sanctions.test.sql` finissait une compétition à `current_date`, déjà passée à Paris
+(REX v0.71.1, #2698).
 
 Beaucoup de joueurs fictifs (REX v0.61.0, #2189) : un test (pgTAP, contrat, e2e) qui crée plus de
 100 joueurs fictifs les crée une fois par fichier, pas à chaque test, et les supprime à la fin par

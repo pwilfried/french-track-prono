@@ -3,7 +3,7 @@
 import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { UseCaseError, type ErrorCode } from "@/application/errors";
+import type { ErrorCode } from "@/application/errors";
 import { changeLeagueJokers } from "@/application/league-jokers";
 import {
   addLeagueCompetition,
@@ -30,6 +30,7 @@ import { createSupabaseLeagueJokerRepository, createSupabaseLeagueRepository } f
 
 import { formText } from "../form-data";
 import { getCurrentUser, getSessionClient } from "../session";
+import { refusalCode } from "../suspension";
 
 export type LeagueFormState = {
   value: string;
@@ -85,11 +86,13 @@ export async function createLeagueAction(
       })
     ).id;
   } catch (error) {
-    // Only known error codes are expected here; anything else is a bug and stays visible.
-    if (error instanceof UseCaseError) {
-      return { value, error: error.code, isPublic, families: keptFamilies, jokers: keptJokers };
-    }
-    throw error;
+    return {
+      value,
+      error: refusalCode(error),
+      isPublic,
+      families: keptFamilies,
+      jokers: keptJokers,
+    };
   }
   refresh();
   redirect(`/ligues/${id}?onglet=inviter&nouvelle=1`);
@@ -107,12 +110,12 @@ export async function joinLeagueAction(
   try {
     id = await joinLeague({ leagues: repository }).execute({ code: value });
   } catch (error) {
-    if (!(error instanceof UseCaseError)) throw error;
-    if (error.code !== "ALREADY_MEMBER") return { value, error: error.code };
+    const refused = refusalCode(error);
+    if (refused !== "ALREADY_MEMBER") return { value, error: refused };
     const code = normalizeInviteCode(value);
     const mine = await listMyLeagues({ leagues: repository }).execute();
     const league = mine.find((l) => l.inviteCode === code);
-    if (!league) return { value, error: error.code };
+    if (!league) return { value, error: refused };
     id = league.id;
   }
   refresh();
@@ -156,10 +159,7 @@ export async function changeLeagueJokersAction(
   try {
     await changeLeagueJokers({ jokers }).execute({ leagueId, jokers: sent });
   } catch (error) {
-    if (error instanceof UseCaseError) {
-      return { value: leagueId, error: error.code, jokers: sent.filter(isPredictionJoker) };
-    }
-    throw error;
+    return { value: leagueId, error: refusalCode(error), jokers: sent.filter(isPredictionJoker) };
   }
   revalidatePath(`/ligues/${leagueId}`);
   redirect(`/ligues/${leagueId}?onglet=jokers`);
@@ -174,8 +174,7 @@ export async function leaveLeagueAction(
   try {
     await leaveLeague({ leagues: repository }).execute({ leagueId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value: leagueId, error: error.code };
-    throw error;
+    return { value: leagueId, error: refusalCode(error) };
   }
   refresh();
   // « Mes ligues » tells the place kept (#1202): the figures the league page showed, display only.
@@ -199,8 +198,7 @@ export async function removeLeagueMemberAction(
   try {
     await removeLeagueMember({ leagues: repository }).execute({ leagueId, userId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value: userId, error: error.code };
-    throw error;
+    return { value: userId, error: refusalCode(error) };
   }
   refresh();
   redirect(`/ligues/${leagueId}?onglet=membres&retire=${encodeURIComponent(userId)}`);
@@ -216,8 +214,7 @@ export async function rejoinLeagueAction(
   try {
     await rejoinLeague({ leagues: repository }).execute({ leagueId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value: leagueId, error: error.code };
-    throw error;
+    return { value: leagueId, error: refusalCode(error) };
   }
   refresh();
   redirect(`/ligues/${leagueId}?onglet=classement`);
@@ -233,8 +230,7 @@ export async function changeLeagueCodeAction(
   try {
     await changeLeagueCode({ leagues: repository }).execute({ leagueId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value: leagueId, error: error.code };
-    throw error;
+    return { value: leagueId, error: refusalCode(error) };
   }
   refresh();
   redirect(`/ligues/${leagueId}?onglet=inviter&code=nouveau`);
@@ -250,8 +246,7 @@ export async function handOverLeagueAction(
   try {
     await handOverLeague({ leagues: repository }).execute({ leagueId, newOwnerId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value: newOwnerId, error: error.code };
-    throw error;
+    return { value: newOwnerId, error: refusalCode(error) };
   }
   refresh();
   redirect(`/ligues/${leagueId}?onglet=membres`);
@@ -268,8 +263,7 @@ export async function addLeagueCompetitionAction(
   try {
     await addLeagueCompetition({ leagues: repository }).execute({ leagueId, competitionSlug });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value: competitionSlug, error: error.code };
-    throw error;
+    return { value: competitionSlug, error: refusalCode(error) };
   }
   revalidatePath(`/ligues/${leagueId}`);
   // From an event, the player goes back to predict; from the league, the league shows it.
@@ -288,8 +282,7 @@ export async function addLeagueFamilyAction(
   try {
     await addLeagueFamily({ leagues: repository }).execute({ leagueId, family });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value: family, error: error.code };
-    throw error;
+    return { value: family, error: refusalCode(error) };
   }
   revalidatePath(`/ligues/${leagueId}`);
   redirect(`/ligues/${leagueId}?onglet=classement`);
@@ -305,8 +298,7 @@ export async function joinPublicLeagueAction(
   try {
     await joinPublicLeague({ leagues: repository }).execute({ leagueId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value: leagueId, error: error.code };
-    throw error;
+    return { value: leagueId, error: refusalCode(error) };
   }
   refresh();
   redirect(`/ligues/${leagueId}?bienvenue=1`);
@@ -322,8 +314,7 @@ export async function reportLeagueAction(
   try {
     await reportLeague({ leagues: repository }).execute({ leagueId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value: leagueId, error: error.code };
-    throw error;
+    return { value: leagueId, error: refusalCode(error) };
   }
   return { value: leagueId, reported: true };
 }
@@ -338,8 +329,7 @@ export async function closeLeagueAction(
   try {
     await closeLeague({ leagues: repository }).execute({ leagueId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value: leagueId, error: error.code };
-    throw error;
+    return { value: leagueId, error: refusalCode(error) };
   }
   refresh();
   redirect(`/ligues/${leagueId}?cloturee=1`);
@@ -355,8 +345,7 @@ export async function reopenLeagueAction(
   try {
     await reopenLeague({ leagues: repository }).execute({ leagueId });
   } catch (error) {
-    if (error instanceof UseCaseError) return { value: leagueId, error: error.code };
-    throw error;
+    return { value: leagueId, error: refusalCode(error) };
   }
   refresh();
   redirect(`/ligues/${leagueId}`);

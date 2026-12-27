@@ -1,8 +1,10 @@
 import type { CompetitionAdminRepository } from "@/application/create-competition";
 import type { DisciplineRepository } from "@/application/disciplines";
+import type { LeagueJokerRepository } from "@/application/league-jokers";
 import type { EventReader } from "@/application/list-events";
 import type { RankingPageQuery, RankingPageRepository } from "@/application/ranking-page";
 import type { ScoringRuleRepository } from "@/application/scoring-rules";
+import type { JokerGame } from "@/domain/league-jokers";
 
 /**
  * The public data kept across requests (#693): it changes rarely and is the same for everyone.
@@ -10,7 +12,7 @@ import type { ScoringRuleRepository } from "@/application/scoring-rules";
  * face of each player (pseudo, bib, club, points) and nothing of the one reading them.
  * Personal data (predictions, leagues, profile, Manager) is never cached here.
  */
-export type PublicTag = "competitions" | "events" | "disciplines" | "scale" | "rankings";
+export type PublicTag = "competitions" | "events" | "disciplines" | "scale" | "rankings" | "jokers";
 
 export const PUBLIC_TAGS: readonly PublicTag[] = [
   "competitions",
@@ -18,6 +20,7 @@ export const PUBLIC_TAGS: readonly PublicTag[] = [
   "disciplines",
   "scale",
   "rankings",
+  "jokers",
 ];
 
 /** How long a cached read may be served without an invalidation (a missed one heals by then). */
@@ -35,8 +38,10 @@ export const STALE_AFTER = {
   startList: ["events", "competitions"],
   odds: ["events", "competitions"],
   result: ["events", "competitions", "rankings"],
-  discipline: ["disciplines", "events"],
+  // The scale of a competition holds the tolerance and the margin of each discipline (#1320).
+  discipline: ["disciplines", "events", "scale"],
   scale: ["scale"],
+  joker: ["jokers"],
   player: ["rankings"],
   athlete: ["events"],
   club: ["rankings"],
@@ -80,13 +85,34 @@ export function cachedDisciplines(
 ): DisciplineRepository {
   return {
     ...repository,
-    list: memo(() => repository.list(), "disciplines", ["disciplines"]),
+    // Another key than before #2379: an entry kept without the plausible marks is not read.
+    list: memo(() => repository.list(), "disciplines-marks", ["disciplines"]),
   };
 }
 
-/** The scale from the cache (read only: the admin writes through its own client). */
+/**
+ * The scale from the cache (read only: the admin writes through its own client). The one of a
+ * competition depends on its first lock too, so on its events (#1309).
+ */
 export function cachedScale(repository: ScoringRuleRepository, memo: Memo): ScoringRuleRepository {
-  return { ...repository, list: memo(() => repository.list(), "scale", ["scale"]) };
+  return {
+    ...repository,
+    list: memo(() => repository.list(), "scale", ["scale"]),
+    ofCompetition: memo((slug: string) => repository.ofCompetition(slug), "competition-scale", [
+      "scale",
+      "events",
+    ]),
+  };
+}
+
+/** The catalogue of the jokers from the cache: which ones the rules explain (#2378). */
+export function cachedJokers(
+  repository: Pick<LeagueJokerRepository, "catalogue">,
+  memo: Memo,
+): Pick<LeagueJokerRepository, "catalogue"> {
+  return {
+    catalogue: memo((game: JokerGame) => repository.catalogue(game), "jokers", ["jokers"]),
+  };
 }
 
 /**

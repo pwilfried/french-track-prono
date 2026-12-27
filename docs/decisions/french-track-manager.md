@@ -54,7 +54,14 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   remplissent la condition (`seasonCompetitions`), quand le championnat sera construit.
 - **Réglages du mercato (créateur seulement, #619)** : durée des tours « automatique » (celle des
   règles French Track, fixée dans le back-office) ou « personnalisée » (1er tour et tours suivants :
-  6, 12, 24, 48 ou 72 h, 6 h depuis #1166) ; pas de nombre de tours (#1166), mais la date limite
+  6, 12, 24, 48 ou 72 h, 6 h depuis #1166). Le back-office a les deux mêmes réglages et la même
+  liste (#2509, accord du propriétaire du 25 déc. 2026) : une autre durée est refusée par le domaine
+  et par la base, et `longRounds` vaut toujours 1 (une ligue déjà créée garde ses durées).
+  « Automatique » annonce toujours les durées que le mercato aura (« 1er tour 48 h, puis 24 h » si
+  elles diffèrent) : pour une ligue déjà en « Automatique », celles prises à sa création, même si
+  l'admin change ensuite les règles, et enregistrer une date de début ne les change pas (#2627) ;
+  pour une ligue en « Personnalisé », celles des règles French Track en cours, prises à
+  l'enregistrement ; pas de nombre de tours (#1166), mais la date limite
   (« Le mercato se termine au plus tard le … ») ; date et heure de début (heure de Paris). Le mercato s'ouvre à cette date
   **si et seulement si** la cible est atteinte et qu'il reste assez de compétitions (#644), sinon
   il attend (la tâche des tours l'ouvre dès que c'est le cas). Le créateur peut aussi le lancer tout de suite, seulement quand la
@@ -172,8 +179,9 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   (`/manager/<id>/mercato?tour=<n>`, #1089) : un sélecteur des tours clos avec des offres, et
   pour le tour choisi (le premier par défaut) chaque athlète disputé avec toutes ses offres et le
   gagnant ; les athlètes sans offre n'y sont pas. Rien de plus n'est lisible pendant le mercato.
-- **Tours** : en durée « automatique », celle des règles French Track (au départ 48 h pour les
-  tours 1 et 2, 24 h ensuite) ; en durée « personnalisée », celle choisie par le créateur (#619).
+- **Tours** : en durée « automatique », celle des règles French Track (au départ 48 h pour le
+  1er tour, 24 h ensuite ; les ligues créées avant #2509 gardent leurs deux tours de 48 h) ; en
+  durée « personnalisée », celle choisie par le créateur (#619).
 - Clôture des tours (#423) : les tours s'enchaînent depuis `mercato_opened_at`, durées prises dans
   les règles de la ligue (`rounds`). Le job pg_cron `manager-rounds` lance
   `private.close_manager_rounds()` chaque minute (comme les notifications push, #1158) : pour
@@ -375,7 +383,7 @@ les quotas, les 2 places par famille, la taille du banc et le diviseur sont livr
   (sans liste de départ : celles de sa fiche ; sans choix, la première, la principale d'abord),
   FT036 ; remplaçant désigné de la même famille Manager, homme ou femme, FT037 ; sur le banc,
   FT038 ; pour un seul titulaire, FT039 ; seuil plausible pour la discipline
-  (`discipline_mark_range`, `markRange`), FT040 ; au plus `lineup.bench` remplaçants, FT041 ;
+  (`disciplines.mark_min` et `mark_max`, lues par `discipline_mark_range`), FT040 ; au plus `lineup.bench` remplaçants, FT041 ;
   seuil sans remplaçant désigné, FT042 (décision de l'agent : un seuil sans remplaçant n'aurait
   aucun effet).
 - `my_manager_sheet(ligue, compétition)` relit la feuille pour l'écran « Mon alignement » (#1035) :
@@ -792,7 +800,9 @@ Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (
   1 200 ≈ 12, 1 285 ≈ 26, 1 322 ≈ 36). **Participation** : courses (#1264, niveaux ≠ `other`) ÷
   compétitions classées de la saison où l'épreuve de l'athlète était au programme (un meeting
   passé l'a au programme quand un athlète de même discipline principale et de même sexe y a couru ;
-  une compétition du jeu de la saison en cours, quand elle a l'épreuve). Saisons lues (#1951,
+  une compétition du jeu de la saison en cours, quand elle a l'épreuve). Une compétition de niveau
+  `france_elite` n'est au programme que des athlètes `FRA`, et d'un étranger seulement s'il y a
+  couru (#2519). Saisons lues (#1951,
   décision de Prince du 19 déc. 2026) : les trois saisons passées, poids 3 / 2 / 1 (la dernière
   compte triple) ; une saison où l'épreuve n'était pas au programme est ignorée et les poids restants
   ramenés à 1. La saison en cours n'entre jamais dans le prix : la fiche athlète la montre (4 onglets
@@ -805,17 +815,33 @@ Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (
   calcul (niveau sur la courbe, participation et coefficient). Courbe et coefficients :
   règles Manager du back-office (`pricing.curve`, `pricing.participation`), validés (a > 0, b > 0,
   plafond entier > 0). L'écran Manager › Cotes du back-office (admins seulement) montre la courbe, puis chaque
-  athlète : cote actuelle, suggérée, écart et détail (Niveau, Participation), avec les puces
-  Toutes, Qui changent, Achetées figées et Sans marque (fiche à compléter). Son bouton
+  athlète : cote actuelle, suggérée, écart et détail (Niveau, Participation), avec un bouton « Filtres » :
+  Toutes, Qui changent, Achetées figées, Sans marque (fiche à compléter) et Sans grande course. Son bouton
   « Appliquer les n prix suggérés » (confirmation, `admin_apply_manager_prices`) écrit tous les
   prix en une fois, sauf ceux des athlètes achetés dans une ligue en cours (une de ses compétitions
   n'est pas finie, ou elle n'en a pas encore : `private.frozen_manager_athletes`, lue aussi par
   `admin_frozen_manager_athletes`), et laisse une ligne `apply_manager_prices` dans l'Historique.
+- **Athlètes sans grande course** (#2520, décision de Prince, déc. 2026) : un athlète qui n'a
+  couru ni `diamond_league`, ni `championship`, ni `tour_gold` (`france_elite` et `other` ne
+  suffisent pas), dans une saison passée ou en cours, ne reçoit aucun prix en lot : ni par
+  « Appliquer les prix suggérés » (`admin_apply_manager_prices`), ni par « Appliquer les prix
+  proposés » de la liste des athlètes (`admin_apply_proposed_prices`). Une seule règle en base,
+  `private.manager_price_eligible_athletes` : meetings passés, compétitions publiées du jeu où il
+  est engagé et corrections de l'admin. Un compte remis à 0 sur la fiche l'emporte sur la compétition
+  du jeu de la même saison et du même niveau ; une correction faite pendant la saison donne le même
+  résultat une fois la saison finie (`athlete_race_adjustments.with_game` retient si la fiche
+  comptait les compétitions du jeu à la saisie) ; une saison à venir ne compte pas (#2628). Il
+  reste à 0 quand la même course arrive ensuite par l'autre voie (#2640, « Courses par athlète »).
+  Sa première Ligue de diamant le rend éligible sans autre
+  action. L'écran Cotes le range à part (« Filtres » › Sans grande course). L'admin peut toujours
+  lui donner un prix à la main sur sa fiche ; ce prix reste. Le Manager express n'est pas concerné.
 - **Courses par athlète** (#1264, décisions de Prince du 29 nov. 2026) : un athlète rapporte à
   chaque compétition où il court, donc la fréquence compte. Chaque compétition a un niveau de
   course (`competitions.race_level` : `diamond_league`, `championship` — JO, Mondiaux, Europe,
   salle comprise —, `france_elite`, `tour_gold`, `other` par défaut, qui ne compte pas), réglable
-  sur sa page de modification. L'admin dépose un meeting passé par dépôt (back-office › Meetings
+  sur sa page de modification. Seuls les France Élite (plein air et salle) sont `france_elite` ; les
+  autres championnats de France (jeunes, U*NXT, épreuves combinées, hivernaux de lancers) et l'Open
+  de France sont `other` (choix de Prince, 25 déc. 2026, #2519). L'admin dépose un meeting passé par dépôt (back-office › Meetings
   passés) : nom, date, niveau, résultats ou liste de départ, puis le PDF du chronométreur, la page
   de résultats World Athletics enregistrée (.html) ou un texte collé (nom ; épreuve). Le fichier
   est lu côté serveur (5 Mo et 50 pages au plus), jamais gardé : seules les présences (athlète,
@@ -826,7 +852,10 @@ Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (
   liste de départ du même meeting (même nom, même jour), jamais l'inverse. Le RP et le SB lus dans
   un PDF sont proposés sur la fiche (`athlete_record_proposals`), écrits seulement si l'admin les
   reprend. Comptes par saison du jeu et par niveau (`athlete_race_counts`) : meetings passés, plus
-  les engagés des compétitions du jeu de la saison en cours ; l'admin corrige un compte sur la
+  les engagés des compétitions du jeu de la saison en cours. Un meeting importé et une compétition
+  du jeu de même niveau, tenu un des jours de celle-ci, sont une seule course pour l'athlète : dans
+  la fiche, les prix en lot et la participation (`private.athlete_game_races`, #2640) ; deux vraies
+  courses du même niveau aux mêmes dates ne se distinguent donc pas. L'admin corrige un compte sur la
   fiche (0 à 30), l'écart est gardé à part (`athlete_race_adjustments`). Règles de lecture dans
   `src/domain/race-history.ts`. La fusion de deux athlètes garde les courses du doublon.
 

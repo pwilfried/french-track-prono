@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
 import { DEFAULT_RULES } from "@/domain/scoring";
 
 import {
@@ -69,6 +70,30 @@ if (url && key) {
     };
   });
 
+  describe("Supabase points repository and the scale of a competition (#1309)", () => {
+    it("scores a final with the scale of its competition, not the current one", async () => {
+      // given a competition past its first lock, whose scale was put right
+      const admin = await signedInPlayer(url, key);
+      await promoteToAdmin(admin);
+      const { events } = createTestCompetition({ open: 0, locked: 1 });
+      sql(`insert into scale_versions (key, value, corrects)
+        select r.key, r.value, e.competition_id from events e,
+          lateral (values ('exact_slot', 9), ('joker_double', 2.5),
+                          ('tolerance:' || e.discipline, 0.33)) r(key, value)
+        where e.id = '${events[0]!.eventId}'`);
+
+      // when its final is read to be scored
+      const event = await createSupabasePointsRepository(admin.client).loadEvent(
+        events[0]!.eventId,
+      );
+
+      // then it counts with that scale
+      expect(event!.rules).toEqual({ ...DEFAULT_RULES, exactSlot: 9 });
+      expect(event!.jokerValues).toEqual({ ...DEFAULT_JOKER_VALUES, double: 2.5 });
+      expect(event!.bets!.tolerance).toBe(0.33);
+    });
+  });
+
   describe("Supabase points repository past PostgREST's 1 000 rows (#2147)", () => {
     // the 1 100 players are created once for the file: every test keeps its own competition
     let manyPlayers: string | undefined;
@@ -99,6 +124,26 @@ if (url && key) {
       // then both finals count as scored, and no line of the first is cut
       expect([...progress.scored].sort()).toEqual([first, second].sort());
       expect(lines).toHaveLength(1100);
+    });
+
+    it("loads every prediction of a final past 1 000 (#2376)", async () => {
+      // given 1 100 predictions, made while the final was open
+      const admin = await signedInPlayer(url, key);
+      await promoteToAdmin(admin);
+      const { eventId, athleteIds } = createTestEvent();
+      const [a1, a2, a3] = athleteIds;
+      sql(`insert into predictions (user_id, event_id, p1, p2, p3)
+        select p.id, '${eventId}', '${a1}', '${a2}', '${a3}' from (${players1100()}) p`);
+      sql(
+        `update events set lock_at = now() - interval '1 minute', starts_at = now() where id = '${eventId}'`,
+      );
+
+      // when it is read to be scored
+      const event = await createSupabasePointsRepository(admin.client).loadEvent(eventId);
+
+      // then no player is cut off, none is read twice
+      expect(event!.predictions).toHaveLength(1100);
+      expect(new Set(event!.predictions.map((p) => p.userId)).size).toBe(1100);
     });
 
     it("reads every player's line once when the final is scored again between two pages (#2162)", async () => {

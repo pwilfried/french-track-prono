@@ -34,10 +34,8 @@ describe("the game direction components", () => {
     expect(readFileSync(join(__dirname, "../leagues", file), "utf8")).not.toMatch(EMOJI);
   });
 
-  it("draws the reports of the feed in the back-office without any emoji (#1728)", () => {
-    expect(
-      readFileSync(join(__dirname, "../../app/admin/ligues/feed-reports.tsx"), "utf8"),
-    ).not.toMatch(EMOJI);
+  it("draws the queue of the reports in the back-office without any emoji (#1728)", () => {
+    expect(readFileSync(join(__dirname, "../admin/report-queue.tsx"), "utf8")).not.toMatch(EMOJI);
   });
 
   // Ma communauté (#1727): no emoji in the cards, the pictos are drawn.

@@ -10,11 +10,13 @@ import { BonusTable } from "@/components/manager/bonus-table";
 import { familyList } from "@/components/manager/family-list";
 import { EmptySpot, StadiumMap } from "@/components/manager/stadium";
 import { RulesFold } from "@/components/rules/fold";
+import { PlannedScale } from "@/components/rules/planned-scale";
 import { RulesTabs } from "@/components/rules/rules-tabs";
 import { lineupPlaces } from "@/domain/manager-lineup";
 import { createPublicSupabaseClient, createSupabaseManagerRuleRepository } from "@/infra";
 
 import { messages } from "../../messages.fr";
+import { loadPlayerScale } from "../../scale";
 
 export const metadata: Metadata = { title: messages.rules.manager.title };
 
@@ -43,10 +45,10 @@ function Step({ title, children }: { title: string; children: React.ReactNode })
  * « Comment jouer », Manager tab (#2105): three steps, then the rest in folded blocks. Budget,
  * team, families, places, bench, divisor and bonuses are the rules in force; each league keeps
  * those of its creation, and its « Règles de la ligue » sheet stays the reference. The texts are
- * those of the sheet (`messages.manager`).
+ * those of the sheet (`messages.manager`). A joker value about to change is told first (#2377).
  */
 export default async function ManagerRulesPage() {
-  const rules = await loadRules();
+  const [rules, { planned }] = await Promise.all([loadRules(), loadPlayerScale("manager")]);
   const t = messages.rules.manager;
   const m = messages.manager;
 
@@ -65,6 +67,7 @@ export default async function ManagerRulesPage() {
         ) : (
           <>
             <p>{t.intro}</p>
+            <PlannedScale planned={planned} />
 
             <section aria-labelledby="manager-steps" className="flex flex-col gap-3">
               <h2 id="manager-steps" className={SECTION_TITLE}>

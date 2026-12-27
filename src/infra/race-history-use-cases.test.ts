@@ -414,6 +414,7 @@ describe("the PB and SB read in a PDF", () => {
     unit: "time",
     lowerIsBetter: true,
     tolerance: 0.05,
+    chronoMargin: 0.1,
   } as Discipline;
   const pdf = fakePdf([
     [["100m Women"], ["Name", "Nat", "PB", "SB"], ["SEVILLANE Oblique", "JAM", "10.82", "10.95"]],
@@ -496,6 +497,31 @@ describe("the races of the current season", () => {
 
     expect(season).toMatchObject({ season: 2027, total: 1 });
     expect(season!.byLevel.diamond_league.counted).toBe(1);
+  });
+
+  it("count once a competition of the game imported as a meeting of the same level", async () => {
+    const heldOn = new Map([
+      ["2027-02-05", 1],
+      ["2027-02-07", 1],
+      ["2027-02-08", 2],
+    ]);
+    for (const [day, total] of heldOn) {
+      const { save, races } = given({
+        today: "2027-03-01",
+        competitions: [
+          {
+            competitionId: "c1",
+            level: "diamond_league",
+            startsOn: "2027-02-05",
+            endsOn: "2027-02-07",
+            athleteIds: ["a1"],
+          },
+        ],
+      });
+      await save(text("Oblique Sevillane;100 m"), { heldOn: day });
+
+      expect((await races("a1"))[0]?.byLevel.diamond_league.total, day).toBe(total);
+    }
   });
 
   it("follow the level the admin gives a competition", async () => {

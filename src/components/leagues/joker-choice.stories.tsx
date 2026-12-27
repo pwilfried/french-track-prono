@@ -3,6 +3,7 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 import { PUBLIC_LEAGUE_JOKERS } from "@/domain/league-joker-choice";
+import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
 import { PREDICTION_JOKERS } from "@/domain/league-jokers";
 import { PUBLIC_MANAGER_JOKERS } from "@/domain/manager-joker-choice";
 import { MANAGER_JOKERS } from "@/domain/manager-jokers";
@@ -49,8 +50,8 @@ export const SixthCardRefused: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: text.choose.open }));
-    await expect(canvas.getByText(text.choose.count(5))).toBeVisible();
-    await expect(canvas.getByText(text.effect.chrono)).toBeVisible();
+    await expect(canvas.getByText(text.choose.count(5, 5))).toBeVisible();
+    await expect(canvas.getByText(text.effect(DEFAULT_JOKER_VALUES).chrono)).toBeVisible();
     await userEvent.click(canvas.getByRole("checkbox", { name: /Chrono/ }));
     await expect(canvas.getByRole("alert")).toHaveTextContent(text.choose.full);
     await expect(canvas.getByRole("checkbox", { name: /Chrono/ })).toHaveAttribute(
@@ -88,19 +89,55 @@ export const Chaos: Story = {
   },
 };
 
-/** Fewer than 5 cards (the league's, one turned off since): no ready-made set is pressed. */
+/** Fewer than 5 cards (one turned off since): unfolded, no ready-made set is pressed. */
 export const Missing: Story = {
   args: { initial: ["double", "spy", "outsider"] },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: text.choose.open }));
-    await expect(canvas.getByText(text.choose.count(3))).toBeVisible();
+    await expect(canvas.getByText(text.choose.count(3, 5))).toBeVisible();
     for (const name of [text.choose.setName.classic, text.choose.setName.chaos]) {
       await expect(canvas.getByRole("button", { name: new RegExp(name) })).toHaveAttribute(
         "aria-pressed",
         "false",
       );
     }
+  },
+};
+
+/** 3 jokers left on (#2549): all chosen, 3 cards asked, no ready-made set that cannot be had. */
+export const FewLeft: Story = {
+  args: { available: ["sabotage", "mirror", "chrono"] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.choose.text(3))).toBeVisible();
+    await expect(canvas.queryByRole("group", { name: text.choose.sets })).toBeNull();
+    const sent = [...canvasElement.querySelectorAll<HTMLInputElement>('input[name="joker"]')];
+    await expect(sent.map((i) => i.value)).toEqual(["sabotage", "mirror", "chrono"]);
+    await userEvent.click(canvas.getByRole("button", { name: text.choose.open }));
+    await expect(canvas.getByText(text.choose.count(3, 3))).toBeVisible();
+    await userEvent.click(canvas.getByRole("checkbox", { name: /Chrono/ }));
+    await expect(canvas.getByText(text.choose.count(2, 3))).toBeVisible();
+  },
+};
+
+/** Every joker turned off (#2549): nothing to choose, it says so. */
+export const NoneLeft: Story = {
+  args: { available: [] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.choose.none)).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+    await expect(canvasElement.querySelector('input[name="joker"]')).toBeNull();
+  },
+};
+
+/** Manager, 2 jokers left on (#2549): both chosen, 2 cards asked. */
+export const ManagerFewLeft: Story = {
+  args: { game: "manager", available: ["captain", "scout"] },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(text.choose.count(2, 2))).toBeVisible();
+    await expect(canvas.getAllByRole("checkbox", { checked: true })).toHaveLength(2);
   },
 };
 
@@ -111,7 +148,7 @@ export const PublicLeague: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.choose.publicText)).toBeVisible();
     await expect(canvas.queryByRole("button", { name: text.choose.open })).toBeNull();
-    await expect(canvas.getByText(text.effect.cocorico)).toBeVisible();
+    await expect(canvas.getByText(text.effect(DEFAULT_JOKER_VALUES).cocorico)).toBeVisible();
   },
 };
 
@@ -127,7 +164,7 @@ export const Narrow: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: text.choose.open }));
-    await expect(canvas.getByText(text.effect.spy)).toBeVisible();
+    await expect(canvas.getByText(text.effect(DEFAULT_JOKER_VALUES).spy)).toBeVisible();
   },
 };
 
@@ -139,8 +176,8 @@ export const Manager: Story = {
     await expect(canvas.queryByRole("group", { name: text.choose.sets })).toBeNull();
     await expect(canvas.queryByRole("button", { name: text.choose.open })).toBeNull();
     await expect(canvas.getAllByRole("checkbox")).toHaveLength(8);
-    await expect(canvas.getByText(text.choose.count(5))).toBeVisible();
-    await expect(canvas.getByText(manager.sentence.scout)).toBeVisible();
+    await expect(canvas.getByText(text.choose.count(5, 5))).toBeVisible();
+    await expect(canvas.getByText(manager.sentence(DEFAULT_JOKER_VALUES).scout)).toBeVisible();
     await expect(canvas.getByText(manager.choose.until)).toBeVisible();
     await expect(canvas.queryByRole("button", { name: manager.choose.reset })).toBeNull();
     const sent = [...canvasElement.querySelectorAll<HTMLInputElement>('input[name="joker"]')];
@@ -160,9 +197,9 @@ export const ManagerMissing: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("checkbox", { name: /Transfert express/ }));
-    await expect(canvas.getByText(text.choose.count(4))).toBeVisible();
+    await expect(canvas.getByText(text.choose.count(4, 5))).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: manager.choose.reset }));
-    await expect(canvas.getByText(text.choose.count(5))).toBeVisible();
+    await expect(canvas.getByText(text.choose.count(5, 5))).toBeVisible();
     await expect(canvas.getByRole("checkbox", { name: /Transfert express/ })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -182,7 +219,9 @@ export const ManagerPublic: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText(text.choose.publicText)).toBeVisible();
     await expect(canvas.queryByRole("checkbox")).toBeNull();
-    await expect(canvas.getByText(manager.sentence.personal_best)).toBeVisible();
+    await expect(
+      canvas.getByText(manager.sentence(DEFAULT_JOKER_VALUES).personal_best),
+    ).toBeVisible();
   },
 };
 
@@ -198,17 +237,23 @@ export const ManagerNarrow: Story = {
   ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(manager.sentence.coaching)).toBeVisible();
+    await expect(canvas.getByText(manager.sentence(DEFAULT_JOKER_VALUES).coaching)).toBeVisible();
     await expect(canvas.getByText(text.choose.fresh)).toBeVisible();
   },
 };
 
 /** The list read only: before joining, for the members. */
 export const ReadOnlyList: StoryObj<typeof LeagueJokerList> = {
-  render: () => <LeagueJokerList jokers={["sabotage", "mirror", "double"]} />,
+  render: () => (
+    <LeagueJokerList
+      jokers={["sabotage", "mirror", "double"]}
+      values={{ ...DEFAULT_JOKER_VALUES, sabotage: 25, double: 2.5 }}
+    />
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(text.effect.sabotage)).toBeVisible();
+    await expect(canvas.getByText(/il perd 25 % de ses points/)).toBeVisible();
+    await expect(canvas.getByText(/×2,5/)).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };
@@ -243,7 +288,7 @@ export const NewJoker: Story = {
     await expect(card).toHaveTextContent(text.choose.fresh);
     await expect(card).toHaveAttribute("aria-checked", "false");
     await expect(canvas.getAllByText(text.choose.fresh)).toHaveLength(1);
-    await expect(canvas.getByText(text.choose.count(5))).toBeVisible();
+    await expect(canvas.getByText(text.choose.count(5, 5))).toBeVisible();
   },
 };
 
@@ -274,12 +319,19 @@ export const OfferLongText: StoryObj<typeof JokerOffer> = {
   ),
 };
 
-/** The Manager list read only: before joining a Manager league (#2212). */
+/** The Manager list read only: before joining a Manager league (#2212), with the values set (#2377). */
 export const ManagerReadOnlyList: StoryObj<typeof LeagueJokerList> = {
-  render: () => <LeagueJokerList game="manager" jokers={["captain", "coaching", "scout"]} />,
+  render: () => (
+    <LeagueJokerList
+      game="manager"
+      jokers={["captain", "coaching", "home_advantage"]}
+      values={{ ...DEFAULT_JOKER_VALUES, captain: 2.5, home_advantage: 8 }}
+    />
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText(manager.sentence.captain)).toBeVisible();
+    await expect(canvas.getByText("Les points d'un titulaire comptent ×2,5.")).toBeVisible();
+    await expect(canvas.getByText("À domicile, + 8 % sur ta journée.")).toBeVisible();
     await expect(canvas.queryByRole("button")).toBeNull();
   },
 };

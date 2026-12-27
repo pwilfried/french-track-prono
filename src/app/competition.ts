@@ -86,6 +86,7 @@ const FALLBACK: ShownCompetition = {
   withResults: 0,
   featured: false,
   finalEvents: [],
+  firstLockAt: null,
   draft: false,
   place: "",
 };

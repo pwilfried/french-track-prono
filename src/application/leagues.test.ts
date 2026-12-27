@@ -95,10 +95,20 @@ const codeOf = async (promise: Promise<unknown>) => {
 };
 
 describe("createLeague", () => {
-  it("gives a private league the Classique jokers when the creator does not touch them (#2043)", async () => {
+  it("leaves the jokers to the database when the creator chose none (#2043, #2549)", async () => {
     const leagues = repository();
     await createLeague({ leagues }).execute({ name: "Potes", competitionSlugs: ["c"] });
-    expect(leagues.jokers).toEqual([["double", "all_or_nothing", "safety_net", "spy", "outsider"]]);
+    expect(leagues.jokers).toEqual([undefined]);
+  });
+
+  it("sends the cards left when the admin left fewer than 5 on: the database counts them (#2549)", async () => {
+    const leagues = repository();
+    await createLeague({ leagues }).execute({
+      name: "Potes",
+      competitionSlugs: ["c"],
+      jokers: ["spy", "double"],
+    });
+    expect(leagues.jokers).toEqual([["double", "spy"]]);
   });
 
   it("gives a private league the 5 jokers chosen, in the order of the catalogue (#2043)", async () => {
@@ -289,6 +299,14 @@ describe("leaveLeague and handOverLeague", () => {
 
     expect(await codeOf(leaveLeague({ leagues }).execute({ leagueId: "l1" }))).toBe(
       "LEAGUE_OWNER_MUST_HAND_OVER",
+    );
+  });
+
+  it("keeps the creator of the official league in it", async () => {
+    const leagues = repository({ leave: async () => "official" });
+
+    expect(await codeOf(leaveLeague({ leagues }).execute({ leagueId: "l1" }))).toBe(
+      "LEAGUE_OFFICIAL",
     );
   });
 

@@ -1,3 +1,4 @@
+import type { JokerValues } from "./joker-values";
 import type { LeaguePlay, PredictionJoker } from "./league-jokers";
 import { jokerPoints, pointsWithJoker } from "./league-jokers";
 import { OTHER_ATHLETE } from "./podium-draft";
@@ -72,6 +73,8 @@ export type DuelInput = {
   /** Every revealed podium of the last final (its flair is counted on all the players). */
   predictions: readonly ScoringPrediction[];
   rules: ScoringRules;
+  /** The joker values of the final's competition (#1311); absent: the first ones. */
+  jokerValues?: JokerValues;
   bets: EventBets;
   /** The athletes of France on the start list: « Cocorico ». */
   french: ReadonlySet<string>;
@@ -183,7 +186,15 @@ export function duelOf(input: DuelInput): Duel {
   const pointsOf = (side: DuelSide, result: OfficialLine[]) => {
     if (!side.prediction) return 0;
     const plain = scorePrediction(side.prediction, result, rules, context, bets);
-    const jokers = jokerPoints(side.prediction, result, rules, context, bets, input.french);
+    const jokers = jokerPoints(
+      side.prediction,
+      result,
+      rules,
+      context,
+      bets,
+      input.french,
+      input.jokerValues,
+    );
     return pointsWithJoker({ points: plain.points, jokers }, side.joker);
   };
   // Total gap (leader − chaser) at the end of the evening, for each result.

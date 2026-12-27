@@ -18,6 +18,7 @@ export type JobName =
   | "manager-rounds"
   | "manager-lineup-carry-over"
   | "league-seasons"
+  | "joker-cuts"
   | "cron-history-purge";
 
 const HOUR = 3600 * 1000;
@@ -35,6 +36,7 @@ export const JOBS: readonly { name: JobName; source: JobSource; maxAgeHours: num
   { name: "manager-rounds", source: "cron", maxAgeHours: 2 },
   { name: "manager-lineup-carry-over", source: "cron", maxAgeHours: 2 },
   { name: "league-seasons", source: "cron", maxAgeHours: 26 },
+  { name: "joker-cuts", source: "cron", maxAgeHours: 2 },
   { name: "cron-history-purge", source: "cron", maxAgeHours: 2 },
 ];
 

@@ -7,7 +7,13 @@ import type { FeedMoment } from "./league-moments";
  */
 
 /** What an announcement is about; its label lives in the messages file. */
-export const ANNOUNCEMENT_KINDS = ["episode", "competition_open", "schedule"] as const;
+export const ANNOUNCEMENT_KINDS = [
+  "episode",
+  "competition_open",
+  "schedule",
+  "scale",
+  "joker",
+] as const;
 export type AnnouncementKind = (typeof ANNOUNCEMENT_KINDS)[number];
 
 export const ANNOUNCEMENT_TITLE_MAX = 60;
@@ -81,7 +87,6 @@ export type AnnouncementSchedule = {
 };
 
 export const PUBLISH_PRESETS = ["now", "tonight", "tomorrow", "custom"] as const;
-export type PublishPreset = (typeof PUBLISH_PRESETS)[number];
 export const REMOVE_PRESETS = ["days3", "days7", "manual"] as const;
 export type RemovePreset = (typeof REMOVE_PRESETS)[number];
 

@@ -9,6 +9,7 @@ import { getMyManagerJokers, type MyManagerJokers } from "@/application/manager-
 import { LockLine } from "@/components/countdown/lock-line";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { cn } from "@/lib/utils";
 import {
   createSupabaseManagerBids,
@@ -20,10 +21,13 @@ import {
 } from "@/infra";
 
 import { messages } from "../../../../messages.fr";
+import { loadScale } from "../../../../scale";
 import { getSessionClient } from "../../../../session";
 import { backToLeague, managerPorts } from "../../../data";
 import { JokerPanel } from "./joker-panel";
 import { LineupForm } from "./lineup-form";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../../../suspension";
 
 const text = messages.lineup;
 
@@ -32,11 +36,7 @@ const text = messages.lineup;
  * starters on the stadium, the substitutes in order, the reserve and « Valider mon alignement »,
  * until the competition's first prediction lock.
  */
-export default async function LineupPage({
-  params,
-}: {
-  params: Promise<{ id: string; slug: string }>;
-}) {
+async function LineupPage({ params }: { params: Promise<{ id: string; slug: string }> }) {
   const { id, slug } = await params;
   const path = `/manager/${id}/alignement/${slug}`;
   const ports = await managerPorts(path);
@@ -107,6 +107,7 @@ export default async function LineupPage({
         }
       />
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6 md:max-w-3xl">
+        <SuspensionBanner />
         {lineup === "error" ? (
           <ErrorNotice retryHref={path} message={messages.errors.LINEUPS_UNAVAILABLE} />
         ) : !lineup.mercatoClosed ? (
@@ -180,6 +181,7 @@ export default async function LineupPage({
                   slug={lineup.slug}
                   lineup={lineup}
                   jokers={jokers}
+                  values={jokerValuesOf(await loadScale(lineup.slug))}
                 />
               )
             )}
@@ -189,3 +191,5 @@ export default async function LineupPage({
     </main>
   );
 }
+
+export default withSuspension(LineupPage);

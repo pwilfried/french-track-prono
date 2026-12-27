@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { AdminList, type AdminListProps } from "./admin-list";
 
@@ -164,7 +164,46 @@ export const NoDefaultFilter: Story = {
   },
 };
 
+/** Searched and paged by the server: every row given is shown, above the page's own footer. */
+export const Remote: Story = {
+  args: {
+    pageSize: 2,
+    remote: { footer: <p>4 sur 40</p> },
+    columns: props.columns.map((column) =>
+      column.key === "players" ? { ...column, cardSide: true } : column,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByRole("searchbox")).not.toBeInTheDocument();
+    await expect(canvas.getAllByText("Running Club Songeville").length).toBeGreaterThan(0);
+    await expect(canvas.getByText("4 sur 40")).toBeInTheDocument();
+  },
+};
+
 /** Many rows are cut into pages. */
+/** Each line leads to a page of its own (#1324), on the table as on the cards. */
+export const WithPages: Story = {
+  args: { bulkActions: [], renderDetail: undefined, hrefOf: (c) => `/admin/clubs/${c.id}` },
+  play: async ({ canvasElement }) => {
+    const links = within(canvasElement).getAllByRole("link", { name: "Ouvrir Étoile de Sceaux" });
+    await expect(links[0]).toHaveAttribute("href", "/admin/clubs/1");
+    await expect(within(canvasElement).queryByRole("checkbox")).toBeNull();
+  },
+};
+
+/** Opened on a search and a chip, which the page follows (#1326). */
+export const OpenedOnAView: Story = {
+  args: { defaultQuery: "sceaux", defaultFilter: "pending", onView: fn() },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("searchbox")).toHaveValue("sceaux");
+    await expect(canvas.getByText("1–1 sur 1")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: /^Tous/ }));
+    await expect(args.onView).toHaveBeenLastCalledWith({ query: "sceaux", filter: "all" });
+  },
+};
+
 export const Pages: Story = {
   args: {
     pageSize: 2,

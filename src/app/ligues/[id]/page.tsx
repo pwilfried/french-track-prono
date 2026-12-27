@@ -42,11 +42,13 @@ import { cn } from "@/lib/utils";
 import { tabPanelProps, ViewTabs } from "@/components/ui/view-tabs";
 import type { MyEventState } from "@/components/events/event-card";
 import { isOpenToLeagues } from "@/domain/league";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
 import {
   closedLeagueAction,
   currentLeagueSeason,
   leagueSeasons,
+  leagueSlugsOfSeason,
   openingLeagueSeason,
 } from "@/domain/league-season";
 import {
@@ -76,13 +78,17 @@ import { currentCompetitionDay, loadCompetitions, loadSeasonCutover } from "../.
 import { loadMyEventStates } from "../../event-cards";
 import { messages } from "../../messages.fr";
 import { publicEventReader } from "../../public-data";
+import { loadScale } from "../../scale";
 import { getSessionClient } from "../../session";
-import { leaguePorts, loadLeagueEvents } from "../data";
+import { leaguePorts, loadLeagueEvents, runsLeague } from "../data";
 import {
   reactToMomentAction,
   reportMomentReactionAction,
   sendMomentMessageAction,
 } from "./reaction-actions";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withPseudoReports } from "../../pseudo-reports";
+import { withSuspension } from "../../suspension";
 
 /** Views reached from « Plus sur la ligue » under the ranking (#1447): no longer in the bar. */
 const VIEWS = ["fil", "membres", "inviter"] as const;
@@ -113,10 +119,7 @@ async function load(
     const current = currentLeagueSeason(counted, today, cutover);
     // The season asked in the address, among the league's only (#1963); else the one with points.
     const season = seasonAsked(asked, seasons) ?? openingLeagueSeason(counted, today, cutover);
-    const seasonSlugs =
-      counted.length > 0
-        ? counted.filter((c) => competitionSeason(c, cutover) === season).map((c) => c.slug)
-        : found.league.competitionSlugs;
+    const seasonSlugs = leagueSlugsOfSeason(found.league, counted, season, cutover);
     const { rows: ranking, mine: myPoints } = await getLeagueStanding(ports).execute({
       leagueId: id,
       competitionSlugs: seasonSlugs,
@@ -283,7 +286,7 @@ async function loadLatestResult(
   }
 }
 
-export default async function LeaguePage({
+async function LeaguePage({
   params,
   searchParams,
 }: {
@@ -371,6 +374,8 @@ export default async function LeaguePage({
   ]);
 
   const isOwner = league.ownerId === ports.userId;
+  // Removes, hands over, deletes: not the player who created the official league (#2673).
+  const runs = view === "membres" && (await runsLeague(league, ports.userId));
   // The creator changes the jokers until the first lock (#2043); the members see the same cards.
   // A joker the admin turned on since is offered to the creator, on every tab.
   const jokerChoice =
@@ -609,6 +614,7 @@ export default async function LeaguePage({
         />
       )}
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-4">
+        <SuspensionBanner />
         {jokerChoice.offered.length > 0 && (
           <JokerOffer
             href={`/ligues/${id}/jokers`}
@@ -810,7 +816,7 @@ export default async function LeaguePage({
           {tab === "jokers" &&
             (jokers ? (
               <>
-                <LeagueJokerGrid jokers={jokers.all} />
+                <LeagueJokerGrid jokers={jokers.all} values={jokerValuesOf(await loadScale())} />
                 {jokersEditable && (
                   <Link href={`/ligues/${id}/jokers`} className={GAME_OUTLINE_BUTTON}>
                     {messages.leagueJokers.edit.link}
@@ -857,6 +863,9 @@ export default async function LeaguePage({
                 <h2 id="league-players" className={cn(PAGE_TITLE, "text-xl")}>
                   {messages.leagues.playersTitle}
                 </h2>
+                {isOwner && !runs && (
+                  <p className="text-sm text-game-ink-soft">{messages.leagues.officialStays}</p>
+                )}
                 <ul
                   aria-label={messages.leagues.tabs.members}
                   className="flex flex-col overflow-hidden rounded-2xl bg-game-card ring-1 ring-game-edge"
@@ -890,7 +899,7 @@ export default async function LeaguePage({
                             {messages.leagues.owner}
                           </span>
                         )}
-                        {isOwner && !departure && m.userId !== ports.userId && (
+                        {runs && !departure && m.userId !== ports.userId && (
                           <RemoveMemberForm
                             leagueId={id}
                             userId={m.userId}
@@ -903,31 +912,35 @@ export default async function LeaguePage({
                   })}
                 </ul>
               </section>
-              <h2 className={cn(PAGE_TITLE, "pt-2 text-xl")}>{messages.leagues.actions}</h2>
-              {isOwner && league.memberCount > 1 ? (
-                <div className="flex flex-col gap-3">
-                  <p className="text-sm text-game-ink-soft">{messages.leagues.ownerStays}</p>
-                  <Link
-                    href={`/ligues/${id}/confier`}
-                    className="inline-flex min-h-12 w-full items-center justify-between rounded-2xl bg-game-card px-4 font-bold text-game-ink ring-1 ring-game-edge focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
-                  >
-                    {messages.leagues.handOver}
-                    <span aria-hidden>›</span>
-                  </Link>
-                </div>
-              ) : (
-                <LeaveLeagueForm
-                  leagueId={id}
-                  confirm={
-                    isOwner
-                      ? undefined
-                      : {
-                          leagueName: league.name,
-                          rank: myRow?.rank ?? null,
-                          points: myRow?.points ?? 0,
-                        }
-                  }
-                />
+              {(runs || !isOwner) && (
+                <>
+                  <h2 className={cn(PAGE_TITLE, "pt-2 text-xl")}>{messages.leagues.actions}</h2>
+                  {runs && league.memberCount > 1 ? (
+                    <div className="flex flex-col gap-3">
+                      <p className="text-sm text-game-ink-soft">{messages.leagues.ownerStays}</p>
+                      <Link
+                        href={`/ligues/${id}/confier`}
+                        className="inline-flex min-h-12 w-full items-center justify-between rounded-2xl bg-game-card px-4 font-bold text-game-ink ring-1 ring-game-edge focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none"
+                      >
+                        {messages.leagues.handOver}
+                        <span aria-hidden>›</span>
+                      </Link>
+                    </div>
+                  ) : (
+                    <LeaveLeagueForm
+                      leagueId={id}
+                      confirm={
+                        runs
+                          ? undefined
+                          : {
+                              leagueName: league.name,
+                              rank: myRow?.rank ?? null,
+                              points: myRow?.points ?? 0,
+                            }
+                      }
+                    />
+                  )}
+                </>
               )}
               {league.isPublic && !isOwner && <ReportLeagueForm leagueId={id} name={league.name} />}
             </>
@@ -944,3 +957,5 @@ export default async function LeaguePage({
     </main>
   );
 }
+
+export default withSuspension(withPseudoReports(LeaguePage));

@@ -116,6 +116,7 @@ export function managerLineupContract(name: string, world: () => Promise<Manager
           name: "100 m",
           family: "sprint",
           unit: "time",
+          markRange: { min: 9, max: 14 },
         });
 
         await w.first.save(w.leagueId, w.open.competitionId, starters([w.sprinter, w.runner]));

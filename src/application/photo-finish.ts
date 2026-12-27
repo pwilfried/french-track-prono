@@ -1,6 +1,7 @@
 import { DEFAULT_BIB, type Bib } from "@/domain/bib";
 import type { Podium } from "@/domain/podium-draft";
 import { duelOf, type Duel } from "@/domain/photo-finish";
+import type { JokerValues } from "@/domain/joker-values";
 import type { LeaguePlay } from "@/domain/league-jokers";
 import { rankPlayers, totalsOf } from "@/domain/ranking";
 import type { EventBets, ScoringRules } from "@/domain/scoring";
@@ -47,6 +48,8 @@ export type PhotoFinishInput = {
   eveningEventIds: string[];
   leagues: MyLeague[];
   rules: ScoringRules;
+  /** The joker values of the event's competition (#1311). */
+  jokerValues: JokerValues;
   bets: EventBets;
   french: ReadonlySet<string>;
   now: Date;
@@ -139,6 +142,7 @@ export function getPhotoFinish(ports: LeaguePorts & { reveal: RevealRepository }
             plays: played,
             predictions: crowd,
             rules: input.rules,
+            jokerValues: input.jokerValues,
             bets: input.bets,
             french: input.french,
           }),

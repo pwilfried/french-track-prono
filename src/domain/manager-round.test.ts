@@ -5,6 +5,7 @@ import {
   awardBids,
   currentRound,
   everyoneFinished,
+  isRoundHours,
   roundEndsAt,
   roundHours,
   type LeagueBid,
@@ -15,6 +16,14 @@ const rounds = { firstHours: 48, longRounds: 2, nextHours: 24 };
 describe("round durations", () => {
   it("lasts 48 hours for rounds 1 and 2, then 24 hours", () => {
     expect([1, 2, 3, 4].map((n) => roundHours(rounds, n))).toEqual([48, 48, 24, 24]);
+  });
+
+  it.each([6, 12, 24, 48, 72])("offers rounds of %i hours", (h) => {
+    expect(isRoundHours(h)).toBe(true);
+  });
+
+  it.each([0, 3, 36, 96])("refuses rounds of %i hours", (h) => {
+    expect(isRoundHours(h)).toBe(false);
   });
 
   it("ends each round after the ones before it, from the opening of the mercato", () => {

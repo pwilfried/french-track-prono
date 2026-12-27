@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { thresholdPoints, thresholdSense } from "@/domain/manager-bench";
 import type { LineupDiscipline } from "@/domain/manager-lineup";
 import type { ManagerSex } from "@/domain/manager-rules";
-import { MARK_MAX_LENGTH, markInputMode, markRange, readMark } from "@/domain/mark-range";
+import { MARK_MAX_LENGTH, markInputMode, readMark } from "@/domain/mark-range";
 import { cn } from "@/lib/utils";
 
 const text = messages.lineup;
@@ -36,10 +36,10 @@ export function readThreshold(
   draft: Pick<PlaceDraft, "thresholdText">,
   discipline: LineupDiscipline,
 ): number | string {
-  const read = readMark(draft.thresholdText, discipline.unit, discipline.family, discipline.name);
+  const read = readMark(draft.thresholdText, discipline.unit, discipline.markRange);
   if (read === "bad_mark") return messages.errors.MARK_INVALID;
   if (read === "out_of_range") {
-    const range = markRange(discipline.unit, discipline.family, discipline.name);
+    const range = discipline.markRange;
     return messages.picker.markOutOfRange(
       messages.picker.rangeMark(range.min, discipline.unit),
       messages.picker.rangeMark(range.max, discipline.unit),

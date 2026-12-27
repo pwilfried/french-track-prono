@@ -4,18 +4,22 @@ import { checkManagerInvite, type ManagerInvite } from "@/application/manager-le
 import { BackHeader } from "@/components/game/back-header";
 import { LeagueJokerList } from "@/components/leagues/joker-choice";
 import { buttonVariants } from "@/components/ui/button";
+import { jokerValuesOf } from "@/domain/joker-values";
 
 import { messages } from "../../messages.fr";
 import { readOr } from "../../read-or";
+import { loadScale } from "../../scale";
 import { managerPorts } from "../data";
 import { JoinManagerLeagueForm } from "../join-forms";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../suspension";
 
 /**
  * Joining a Manager league with its code; the invite link fills it in (`?code=K7M2QX`, #420). A
  * league whose mercato is open or that is full says so instead of the button (#781); an open one
  * tells its format and its jokers before the player joins (#2100, #2212).
  */
-export default async function JoinManagerLeaguePage({
+async function JoinManagerLeaguePage({
   searchParams,
 }: {
   searchParams: Promise<{ code?: string }>;
@@ -57,6 +61,7 @@ export default async function JoinManagerLeaguePage({
         />
       </div>
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
+        <SuspensionBanner />
         {closed ? (
           <>
             <p
@@ -87,7 +92,11 @@ export default async function JoinManagerLeaguePage({
                 >
                   {messages.managerJokers.invite.title(jokers.length)}
                 </h2>
-                <LeagueJokerList jokers={jokers} game="manager" />
+                <LeagueJokerList
+                  jokers={jokers}
+                  game="manager"
+                  values={jokerValuesOf(await loadScale())}
+                />
                 <p className="text-[13px] leading-snug text-game-ink-soft">
                   {messages.managerJokers.invite.note}
                 </p>
@@ -100,3 +109,5 @@ export default async function JoinManagerLeaguePage({
     </main>
   );
 }
+
+export default withSuspension(JoinManagerLeaguePage);

@@ -16,6 +16,7 @@ create function pg_temp.c(p_code text) returns uuid language sql immutable as $$
 $$;
 create function pg_temp.act_as(n int) returns void language sql as $$
   select set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(n),
+    'session_id', pg_temp.u(n),
     'role', 'authenticated', 'aal', 'aal2')::text, true)
 $$;
 grant execute on function pg_temp.u(int) to authenticated;
@@ -25,6 +26,8 @@ grant execute on function pg_temp.act_as(int) to authenticated;
 -- 1 Ana, 2 Bob: league mates; 3 Cleo: in no league; 4 the admin.
 insert into auth.users (id, email)
 select pg_temp.u(n), 'casse68-' || n || '@example.test' from generate_series(1, 4) n;
+-- A live session, asked by delete_my_account() (#2381).
+insert into auth.sessions (id, user_id) values (pg_temp.u(2), pg_temp.u(2));
 insert into profiles (id, pseudo, age_confirmed_at, is_admin)
 select pg_temp.u(n), (array['Ana', 'Bob', 'Cleo', 'Arbitre'])[n] || ' Casse68', now(), n = 4
 from generate_series(1, 4) n;

@@ -1,5 +1,6 @@
 import { eventPhase } from "@/domain/countdown";
 import { frenchTrackScore } from "@/domain/frenchtrack";
+import type { JokerValues } from "@/domain/joker-values";
 import { jokerPoints, type JokerPoints } from "@/domain/league-jokers";
 import { missingPodiumRanks } from "@/domain/official-result";
 import type { Podium } from "@/domain/podium-draft";
@@ -23,6 +24,8 @@ export type EventToScore = {
   /** All the predictions of the event (readable by everyone once the event is locked). */
   predictions: (ScoringPrediction & { userId: string })[];
   rules: ScoringRules;
+  /** The joker values of the competition (#1311); absent: the first ones. */
+  jokerValues?: JokerValues;
   /** v0.9: odds and the tolerance of a mark, when the event plays with them. */
   bets?: EventBets;
   /** The French athletes of the start list: « Cocorico » doubles them (#1248). */
@@ -83,7 +86,15 @@ export function scoreEvent(
   const lines = event.predictions.map((prediction) => ({
     userId: prediction.userId,
     ...scorePrediction(prediction, event.results, event.rules, context, event.bets),
-    jokers: jokerPoints(prediction, event.results, event.rules, context, event.bets, french),
+    jokers: jokerPoints(
+      prediction,
+      event.results,
+      event.rules,
+      context,
+      event.bets,
+      french,
+      event.jokerValues,
+    ),
     ...(winnerMark != null ? { winnerMark } : {}),
   }));
   const frenchTrack = frenchTrackPodium

@@ -38,7 +38,12 @@ if [ -n "$pr" ] && unfinished <<< "${MESSAGE:-}"; then
   new_body=$(part_of_body <<< "$body")
   if [ "$new_body" != "$body" ]; then
     as_bot gh api -X PATCH "repos/$repo/pulls/$pr" -f "body=$new_body" >/dev/null
-    comment as_bot "$pr" "Le résumé de Claude liste du travail non fait : cette PR ne fermera pas son issue à la fusion (\`Part of\`). L'issue reste ouverte pour la suite."
+    # The counted lines are quoted (#2515): the message read here is kept nowhere else. Once each:
+    # the final message and the agent's comment often hold the same line.
+    counted=$(unfinished_lines <<< "$MESSAGE" | awk '!seen[$0]++' | sed 's/^/> /')
+    comment as_bot "$pr" "Le résumé de Claude liste du travail non fait : cette PR ne fermera pas son issue à la fusion (\`Part of\`). L'issue reste ouverte pour la suite. Compté comme travail restant (texte entre accents graves retiré) :
+
+$counted"
   fi
   # A rest that waits for another open issue (#1653), « RESTE À FAIRE (après #m) : … »: it is
   # written in that issue, and the issue left open gets "Blocked by #m", so once this PR is merged

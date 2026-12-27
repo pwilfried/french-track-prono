@@ -9,6 +9,7 @@ import {
   movesSinceCompetitions,
   movesSinceYesterday,
   placeOf,
+  placesChanged,
   withGaps,
   previousCompetitionSlugs,
   rankPlayers,
@@ -649,5 +650,34 @@ describe("rankingCompetitions", () => {
       { slug: "b", finals: 3 },
     ];
     expect(rankingCompetitions(list).map((c) => c.slug)).toEqual(["c", "b"]);
+  });
+});
+
+describe("placesChanged (#2376)", () => {
+  const ranking = (...ranks: [string, number][]) =>
+    ranks.map(([userId, rank]) => ({ userId, rank }));
+
+  it("counts nothing between two rankings alike, whatever the order of a tie", () => {
+    const before = ranking(["zoe", 1], ["leo", 2], ["mia", 2]);
+    const after = ranking(["zoe", 1], ["mia", 2], ["leo", 2]);
+    expect(placesChanged(before, after, 10)).toBe(0);
+  });
+
+  it("counts both places of two players who swap", () => {
+    const before = ranking(["zoe", 1], ["leo", 2], ["mia", 3]);
+    const after = ranking(["leo", 1], ["zoe", 2], ["mia", 3]);
+    expect(placesChanged(before, after, 10)).toBe(2);
+  });
+
+  it("counts the ranks a broken tie touches", () => {
+    const before = ranking(["zoe", 1], ["leo", 1]);
+    const after = ranking(["zoe", 1], ["leo", 2]);
+    expect(placesChanged(before, after, 10)).toBe(2);
+  });
+
+  it("counts the last place once when its player drops out, and nothing below it", () => {
+    const before = ranking(["zoe", 1], ["leo", 2], ["mia", 3], ["ana", 4]);
+    const after = ranking(["zoe", 1], ["mia", 2], ["leo", 3], ["ana", 4]);
+    expect(placesChanged(before, after, 2)).toBe(1);
   });
 });

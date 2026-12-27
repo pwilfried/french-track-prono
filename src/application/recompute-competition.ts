@@ -17,10 +17,10 @@ type Ports = {
 };
 
 /**
- * « Recalculer tous les points » of a competition (#1215), after a change of the scale: the
+ * « Recalculer tous les points » of a competition (#1215), with its own scale (#1309): the
  * prediction points of every final with a result, in running order (heats have none), then the
  * Manager scores, the leagues' moments and the big moments of the game (#1992) once. Each step replaces what it stored before, and each
- * final is logged as a computation: running it again changes nothing. Never run on its own.
+ * final is logged as a computation: running it again changes nothing. Run by the admin, or by a correction of the scale (`correctScoringRules`).
  */
 export function recomputeCompetition(ports: Ports) {
   return {

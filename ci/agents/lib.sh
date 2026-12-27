@@ -124,13 +124,14 @@ not_work() {
     sentence_not_work "$line" <<< "$sentence" || return 1
   done < <(sed -E 's/(\.|;|!|\?|…)+([[:space:]]|$)/\n/g' <<< "$line")
 }
-unfinished() {
+# The lines of a summary (on stdin) that count as work left, inline code left out (see left_lines).
+unfinished_lines() {
   local line
-  while IFS= read -r line || [ -n "$line" ]; do
-    not_work <<< "$line" || return 0
+  while IFS= read -r line; do
+    not_work <<< "$line" || printf '%s\n' "$line"
   done < <(left_lines)
-  return 1
 }
+unfinished() { [ -n "$(unfinished_lines)" ]; }
 
 # A PR body (on stdin) that no longer closes its issue: "Closes #n" becomes "Part of #n" (#1577).
 part_of_body() { sed -E 's/(^|[^[:alnum:]])([Cc]loses|[Ff]ixes|[Rr]esolves) #([0-9]+)/\1Part of #\3/g'; }

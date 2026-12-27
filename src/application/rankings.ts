@@ -15,6 +15,7 @@ import {
   type RankedPlayer,
 } from "@/domain/ranking";
 import { eventStanding, type EventStanding } from "@/domain/final-result";
+import type { JokerValues } from "@/domain/joker-values";
 import {
   leaguePoints,
   type JokerMember,
@@ -52,8 +53,12 @@ export type RankingLine = {
   competitionSlug?: string;
   /** Family of the event's discipline: a league limited to families counts only theirs (#613). */
   eventFamily?: DisciplineFamily;
+  /** The margin of « Chrono » on the event, in its competition (#1320). */
+  chronoMargin?: number;
   /** The winner's mark of the event, kept with the points for « Chrono » (#1248). */
   winnerMark?: number;
+  /** The joker values of the event's competition (#1311): « Chrono », « Sabotage », « Miroir ». */
+  jokerValues?: JokerValues;
 };
 
 /** Port: the score lines a ranking is made of. Real adapter = Supabase, fake = in memory. */

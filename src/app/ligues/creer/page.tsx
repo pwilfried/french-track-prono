@@ -3,13 +3,17 @@ import { listJokerChoices } from "@/application/league-jokers";
 import { BackHeader } from "@/components/game/back-header";
 import { CreateLeagueForm } from "@/components/leagues/league-forms";
 import { isOpenToLeagues } from "@/domain/league";
+import { jokerValuesOf } from "@/domain/joker-values";
 import { isPredictionJoker, type PredictionJoker } from "@/domain/league-jokers";
 import { pickableFromDays } from "@/domain/season-picker";
 
 import { loadCompetitions } from "../../competition";
+import { loadScale } from "../../scale";
 import { paramList } from "../../search-params";
 import { messages } from "../../messages.fr";
 import { leaguePorts } from "../data";
+import { SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../suspension";
 
 /**
  * The cards to pick from for the new league, and the ones marked « Nouveau » (#2043); null when
@@ -38,7 +42,7 @@ async function loadJokerChoices(
  * Manager (#721), the ones given in the address (`competition`) ticked from the start. Only the
  * competitions not finished are offered (#614).
  */
-export default async function CreateLeaguePage({
+async function CreateLeaguePage({
   searchParams,
 }: {
   searchParams: Promise<{ competition?: string | string[]; publique?: string }>;
@@ -50,7 +54,11 @@ export default async function CreateLeaguePage({
       ? `/ligues/creer?${new URLSearchParams(asked.map((slug) => ["competition", slug]))}`
       : "/ligues/creer",
   );
-  const [{ coming }, jokers] = await Promise.all([loadCompetitions(), loadJokerChoices(ports)]);
+  const [{ coming }, jokers, scale] = await Promise.all([
+    loadCompetitions(),
+    loadJokerChoices(ports),
+    loadScale(),
+  ]);
   const now = new Date().toISOString();
   const competitions = coming.filter((c) => isOpenToLeagues(c, now)).map(pickableFromDays);
   const chosen = competitions.filter((c) => asked.includes(c.id)).map((c) => c.id);
@@ -66,14 +74,18 @@ export default async function CreateLeaguePage({
         />
       </div>
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
+        <SuspensionBanner />
         <CreateLeagueForm
           competitions={competitions}
           chosen={chosen}
           isPublic={params.publique === "1"}
           jokers={jokers?.available ?? []}
           freshJokers={jokers?.fresh ?? []}
+          jokerValues={jokerValuesOf(scale)}
         />
       </div>
     </main>
   );
 }
+
+export default withSuspension(CreateLeaguePage);

@@ -7,6 +7,7 @@ import {
   createSupabaseCompetitionAdminRepository,
   createSupabaseDisciplineRepository,
   createSupabaseEventReader,
+  createSupabaseLeagueJokerRepository,
   createSupabaseRankingPageRepository,
   createSupabaseScoringRuleRepository,
 } from "@/infra";
@@ -15,6 +16,7 @@ import {
   cachedCompetitions,
   cachedDisciplines,
   cachedEventReader,
+  cachedJokers,
   cachedRankingPages,
   cachedScale,
   PUBLIC_CACHE_SECONDS,
@@ -60,6 +62,9 @@ export const publicDisciplines = () =>
 
 export const publicScale = () =>
   cachedScale(createSupabaseScoringRuleRepository(createPublicSupabaseClient()), memo);
+
+export const publicJokers = () =>
+  cachedJokers(createSupabaseLeagueJokerRepository(createPublicSupabaseClient()), memo);
 
 /**
  * The general and club rankings a visitor sees, cached (#824): read without a session, through

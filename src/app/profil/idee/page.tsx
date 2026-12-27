@@ -12,6 +12,8 @@ import { messages } from "../../messages.fr";
 import { readOr } from "../../read-or";
 import { getCurrentUser, getSessionClient, getSessionProfiles } from "../../session";
 import { sendSuggestionAction } from "./actions";
+import { PlayFieldset, SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../suspension";
 
 const text = messages.suggestions;
 const SETTINGS = "/profil/reglages";
@@ -22,11 +24,7 @@ export const metadata: Metadata = { title: text.title };
  * « Une idée pour l'app ? » (#1349). `depuis` is the page the player came from: « Retour » leads
  * back to it, and it fills « Page concernée » (from the settings, nothing to fill).
  */
-export default async function SuggestionPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ depuis?: string }>;
-}) {
+async function SuggestionPage({ searchParams }: { searchParams: Promise<{ depuis?: string }> }) {
   const from = safeRedirectPath((await searchParams).depuis, SETTINGS);
   const self = `/profil/idee?${new URLSearchParams({ depuis: from })}`;
   const user = await getCurrentUser();
@@ -52,12 +50,18 @@ export default async function SuggestionPage({
         title={text.title}
         subtitle={mine?.remainingToday === 0 ? undefined : text.intro}
       />
-      <SuggestionForm
-        send={sendSuggestionAction}
-        initialPage={fromSettings ? "" : from}
-        mineCount={mine?.suggestions.length ?? 0}
-        limitReached={mine?.remainingToday === 0}
-      />
+      <SuspensionBanner />
+      <PlayFieldset>
+        {" "}
+        <SuggestionForm
+          send={sendSuggestionAction}
+          initialPage={fromSettings ? "" : from}
+          mineCount={mine?.suggestions.length ?? 0}
+          limitReached={mine?.remainingToday === 0}
+        />
+      </PlayFieldset>
     </main>
   );
 }
+
+export default withSuspension(SuggestionPage);

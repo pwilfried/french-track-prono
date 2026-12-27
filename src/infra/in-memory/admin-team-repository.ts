@@ -6,7 +6,7 @@ type Player = {
   pseudo: string;
   admin?: boolean;
   owner?: boolean;
-  blocked?: boolean;
+  suspended?: boolean;
   secondFactor?: boolean;
 };
 
@@ -47,7 +47,7 @@ export function createInMemoryAdminTeamStore(seed: { players: Player[] }) {
           );
           if (!player) throw new UseCaseError("ADMIN_PLAYER_UNKNOWN");
           if (player.admin) throw new UseCaseError("ADMIN_ALREADY");
-          if (player.blocked) throw new UseCaseError("ADMIN_PLAYER_BLOCKED");
+          if (player.suspended) throw new UseCaseError("ADMIN_PLAYER_SUSPENDED");
           player.admin = true;
           lines.push({ kind: "add_admin", by: userId, userId: player.id });
         },

@@ -33,3 +33,16 @@ export async function turnOffNotificationsAction(endpoint: string): Promise<void
     if (!(error instanceof UseCaseError)) throw error;
   }
 }
+
+/**
+ * Whether this device still gets the player's notifications: signing them out everywhere removes it
+ * (#2381), and the browser does not know. True when it could not be read: the browser's word stands.
+ */
+export async function hasNotificationsAction(endpoint: string): Promise<boolean> {
+  try {
+    return await createSupabasePushSubscriptionRepository(await getSessionClient()).has(endpoint);
+  } catch (error) {
+    if (error instanceof UseCaseError) return true;
+    throw error;
+  }
+}

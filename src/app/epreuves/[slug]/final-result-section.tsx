@@ -101,7 +101,7 @@ async function MyResultBlock({
         userId: user.userId,
         competitionSlug: event.competitionSlug ?? "",
       }),
-      loadScale(),
+      loadScale(event.competitionSlug ?? undefined),
       // « PB ! » (#1828): on its own, a PB that cannot be read only hides the banner.
       readOr(
         "new personal best",

@@ -57,6 +57,18 @@ export function openingLeagueSeason(
   return scored.length === 1 ? scored[0]! : currentLeagueSeason(competitions, today, cutover);
 }
 
+/** The competitions of a league its ranking counts in a season; all of them when none is known. */
+export function leagueSlugsOfSeason(
+  league: { competitionSlugs: string[] },
+  counted: { slug: string; endsOn: string }[],
+  season: number,
+  cutover: SeasonCutover,
+): string[] {
+  return counted.length > 0
+    ? counted.filter((c) => competitionSeason(c, cutover) === season).map((c) => c.slug)
+    : league.competitionSlugs;
+}
+
 /** An event is in progress between its lock and its points (`now`: an ISO instant). */
 export function eventInProgress(event: LeagueSeasonEvent, now: string): boolean {
   return !event.scored && Date.parse(event.lockAt) <= Date.parse(now);

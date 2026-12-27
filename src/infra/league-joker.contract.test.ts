@@ -2,12 +2,18 @@ import { describe, it } from "vitest";
 
 import { createTestCompetition, sql } from "./contract/database";
 import { leagueJokerContract } from "./contract/league-joker.contract";
-import { signedInPlayer } from "./contract/test-player";
-import { PREDICTION_JOKERS } from "@/domain/league-jokers";
+import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
+import type { CatalogueJoker } from "@/application/league-jokers";
+import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
 
 import { createInMemoryLeagueJokerStore, createSupabaseLeagueJokerRepository } from "./index";
 
+/** Not a joker of the game: only the stop of a joker plays with it. */
+const SPARE = "contract_stop" as PredictionJoker;
+
 leagueJokerContract("in-memory fake", async () => {
+  const catalogue = PREDICTION_JOKERS.map((joker): CatalogueJoker => ({ joker, active: true }));
+  let later = 0;
   const events: { id: string; lockAt: string; national?: boolean }[] = ["e1", "e2", "e3"].map(
     (id) => ({ id, lockAt: new Date(Date.now() + 3_600_000).toISOString() }),
   );
@@ -23,6 +29,8 @@ leagueJokerContract("in-memory fake", async () => {
     ["e1", "e2", "e3"].map((id) => [id, [{ userId: "anna", podium }]]),
   );
   const store = createInMemoryLeagueJokerStore({
+    catalogue: { predictions: catalogue, manager: [] },
+    now: () => new Date(Date.now() + later),
     leagues: [league],
     events,
     podiums,
@@ -38,6 +46,7 @@ leagueJokerContract("in-memory fake", async () => {
     anna: store.session({ userId: "anna" }),
     bob: store.session({ userId: "bob" }),
     cleo: store.session({ userId: "cleo" }),
+    admin: store.session({ userId: "ada", isAdmin: true }),
     lock: (id) => {
       events.find((e) => e.id === id)!.lockAt = new Date(Date.now() - 60_000).toISOString();
     },
@@ -51,6 +60,20 @@ leagueJokerContract("in-memory fake", async () => {
         podiums[eventId]!.push({ userId, podium });
       }
     },
+    spare: {
+      joker: SPARE,
+      add: () => {
+        catalogue.push({ joker: SPARE, active: true, activatedAt: "2026-10-01T08:00:00Z" });
+        league.jokers.push(SPARE);
+      },
+      drop: () => {
+        catalogue.pop();
+        league.jokers.pop();
+      },
+      forward: () => {
+        later += 10_000;
+      },
+    },
   };
 });
 
@@ -59,12 +82,19 @@ const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 if (url && key) {
+  let admin: ReturnType<typeof signedInPlayer> | undefined;
   leagueJokerContract("Supabase (local)", async () => {
     const [anna, bob, cleo] = await Promise.all([
       signedInPlayer(url, key),
       signedInPlayer(url, key),
       signedInPlayer(url, key),
     ]);
+    // One admin for the file: the second factor takes a moment to set up.
+    admin ??= signedInPlayer(url, key).then(async (player) => {
+      await promoteToAdmin(player);
+      return player;
+    });
+    const { client: adminClient } = await admin;
     const { competitionSlug, events } = createTestCompetition({ open: 3 });
     for (const event of events) {
       const [p1, p2, p3] = event.athleteIds;
@@ -95,6 +125,7 @@ if (url && key) {
       anna: createSupabaseLeagueJokerRepository(anna.client),
       bob: createSupabaseLeagueJokerRepository(bob.client),
       cleo: createSupabaseLeagueJokerRepository(cleo.client),
+      admin: createSupabaseLeagueJokerRepository(adminClient),
       lock: (eventId) =>
         sql(`update events set lock_at = now() - interval '1 minute' where id = '${eventId}'`),
       national: () =>
@@ -119,6 +150,21 @@ if (url && key) {
             where p.event_id = e.id and p.user_id = '${anna.userId}'
           ) x
           where e.id = '${eventId}'`),
+      spare: {
+        joker: SPARE,
+        add: () => {
+          sql(`insert into jokers (game, kind, position) values ('predictions', '${SPARE}', 99)`);
+          sql(`insert into league_jokers (league_id, kind) values ('${leagueId}', '${SPARE}')`);
+        },
+        // The leagues other tests made meanwhile received it too.
+        drop: () => {
+          sql(`delete from joker_cuts where kind = '${SPARE}'`);
+          sql(`delete from announcements where kind = 'joker' and title = 'Retiré'`);
+          sql(`delete from league_jokers where kind = '${SPARE}'`);
+          sql(`delete from jokers where kind = '${SPARE}'`);
+        },
+        forward: () => sql(`update joker_cuts set cut_at = now() where kind = '${SPARE}'`),
+      },
     };
   });
 } else {

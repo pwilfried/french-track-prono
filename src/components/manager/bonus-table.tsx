@@ -14,7 +14,7 @@ export function BonusTable({ bonuses }: { bonuses: ManagerRules["bonuses"] }) {
         {text.bonusTable}
       </caption>
       <tbody>
-        {MANAGER_BONUSES.map((b) => (
+        {MANAGER_BONUSES.filter((b) => bonuses[b] > 0).map((b) => (
           <tr key={b} className="border-b border-border last:border-0">
             <th scope="row" className="py-1.5 pr-2 text-left font-normal">
               {text.bonusName[b]}

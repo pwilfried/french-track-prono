@@ -28,6 +28,8 @@ import { ExpressComposer } from "./composer";
 import { EveningRanking, type OpenedTeam, RANKING_PAGE } from "./evening-ranking";
 import { ScoredTeam } from "./scored-team";
 import { ShareEvening } from "./share-evening";
+import { PlayFieldset, SuspensionBanner } from "@/components/sanctions/suspension";
+import { withSuspension } from "../../../suspension";
 
 const t = messages.managerExpressPlay;
 
@@ -41,7 +43,7 @@ export const metadata: Metadata = { title: t.title };
  * for signed-in players only (`?vue=ligues`: « Mes ligues », `?voir=`: more lines,
  * `?joueur=<id>`: the team of a player of my leagues, opened under their line).
  */
-export default async function ExpressEveningPage({
+async function ExpressEveningPage({
   params,
   searchParams,
 }: {
@@ -110,6 +112,7 @@ export default async function ExpressEveningPage({
           <ChevronLeft className="size-5" />
           {t.back}
         </Link>
+        <SuspensionBanner />
       </div>
       {locked ? (
         <LockedEvening
@@ -169,12 +172,15 @@ export default async function ExpressEveningPage({
           <ShareEvening path={self} />
         </section>
       ) : (
-        <ExpressComposer
-          evening={evening}
-          signedIn={user !== null}
-          initial={team?.picks ?? draftFrom(equipe, evening.events)}
-          self={self}
-        />
+        <PlayFieldset>
+          {" "}
+          <ExpressComposer
+            evening={evening}
+            signedIn={user !== null}
+            initial={team?.picks ?? draftFrom(equipe, evening.events)}
+            self={self}
+          />
+        </PlayFieldset>
       )}
     </main>
   );
@@ -272,3 +278,5 @@ function draftFrom(
     return athlete ? [{ eventId: e.eventId, athleteId: athlete.athleteId }] : [];
   });
 }
+
+export default withSuspension(ExpressEveningPage);

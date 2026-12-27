@@ -1,64 +1,50 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import type { AdminPlayer, PlayerLeague } from "@/application/player-moderation";
+import type { PlayerCounts } from "@/application/player-moderation";
 import { messages } from "@/app/messages.fr";
 import { Bib } from "@/components/game/bib";
-import {
-  AdminList,
-  type DetailContext,
-  type ListColumn,
-  type ListFeedback,
-} from "@/components/admin/admin-list";
-import { PSEUDO_MAX_LENGTH, suggestedPseudo } from "@/domain/profile";
+import { AdminList, type ListColumn } from "@/components/admin/admin-list";
+import { StatusDot } from "@/components/admin/status-dot";
+import { PlayerSearch } from "@/components/admin/player-search";
+import { isEmailSearch, PLAYERS_PAGE, type PlayerFilter } from "@/domain/player-search";
+import { reportError } from "@/lib/report-error";
 
-import {
-  deletePlayersAction,
-  playerLeaguesAction,
-  renamePlayerAction,
-  setBlockedAction,
-  type PlayerListResult,
-} from "./actions";
+import { findPlayerByEmailAction, searchPlayersAction, type PlayerSearchResult } from "./actions";
+import { fileHref, listHref, listStateOf, type ListState } from "./list-state";
+import type { PlayerRow } from "./rows";
 
 const text = messages.adminPlayers;
 
-export type PlayerRow = AdminPlayer & {
-  joinedLabel: string;
-  activityLabel: string;
-  isNew: boolean;
-  isIdle: boolean;
-};
+/** The pause in the typing after which a pseudo is searched. */
+const TYPING_MS = 250;
 
-const feedback = (
-  result: PlayerListResult,
-  message: (count: number) => string,
-  undo?: () => Promise<unknown>,
-): ListFeedback =>
-  result.error
-    ? { error: messages.errors[result.error] }
-    : {
-        message: message(result.count ?? 0),
-        undo: undo ? async () => void (await undo()) : undefined,
-      };
-
-const field =
-  "min-h-11 min-w-0 rounded-xl border-2 border-border bg-background px-2.5 text-base focus-visible:border-primary focus-visible:outline-none";
+/** The points of a player or, in their place, what the admin should see first. */
+function PlayerStatus({ player }: { player: PlayerRow }) {
+  if (!player.suspended && player.reports === 0)
+    return (
+      <span className="font-game font-bold tabular-nums text-foreground">
+        {text.points(player.points)}
+      </span>
+    );
+  return (
+    <StatusDot
+      label={player.suspended ? text.suspended : text.reported}
+      tone={player.suspended ? "neutral" : "urgent"}
+    />
+  );
+}
 
 const columns: ListColumn<PlayerRow>[] = [
   {
     key: "player",
     label: text.column.player,
-    sort: (a, b) => a.pseudo.localeCompare(b.pseudo, "fr"),
     cell: (p) => (
       <span className="inline-flex items-center gap-2">
         <Bib number={String(p.bib.number)} band={p.bib.color} size="sm" />
-        <span className="break-words">{p.pseudo}</span>
-        {p.blocked && (
-          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-bold text-accent-text">
-            {text.blocked}
-          </span>
-        )}
+        <span className="break-words [overflow-wrap:anywhere]">{p.pseudo}</span>
         {p.isAdmin && (
           <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand-ink">
             {text.admin}
@@ -72,14 +58,15 @@ const columns: ListColumn<PlayerRow>[] = [
     key: "points",
     label: text.column.points,
     numeric: true,
-    sort: (a, b) => a.points - b.points,
-    cell: (p) => text.points(p.points),
+    cell: (p) => <PlayerStatus player={p} />,
+    cardSide: true,
   },
   {
     key: "predictions",
     label: text.column.predictions,
     numeric: true,
     cell: (p) => text.predictions(p.predictions),
+    hideOnCard: true,
   },
   {
     key: "leagues",
@@ -91,226 +78,193 @@ const columns: ListColumn<PlayerRow>[] = [
   {
     key: "activity",
     label: text.column.activity,
-    sort: (a, b) => a.lastActiveAt.localeCompare(b.lastActiveAt),
     cell: (p) => p.activityLabel,
+    hideOnCard: true,
   },
   {
     key: "joined",
     label: text.column.joined,
-    sort: (a, b) => a.joinedAt.localeCompare(b.joinedAt),
     cell: (p) => p.joinedLabel,
-    hideOnCard: true,
+    card: (p) => text.since(p.joinedLabel),
   },
 ];
 
+type Page = { players: PlayerRow[]; total: number };
+
 /**
- * The back-office list of players (#382): filters, the player's sheet, block, rename (#1213) and
- * delete.
+ * What the list shows (#1323): each search, filter and page is read in the database. `page` is null
+ * while an e-mail address is typed: nothing is searched before it is sent. The pseudo and the filter
+ * follow in the address of the page, so that coming back from a file finds them again (#1324).
  */
-export function PlayersAdmin({ players }: { players: PlayerRow[] }) {
-  const clubs = [...new Set(players.map((p) => p.club).filter((c): c is string => !!c))].sort(
-    (a, b) => a.localeCompare(b, "fr"),
-  );
-  const notAdmin = (ids: string[]) =>
-    ids.filter((id) => !players.find((p) => p.id === id)?.isAdmin);
-  return (
-    <AdminList
-      label={text.listLabel}
-      items={players}
-      getId={(p) => p.id}
-      getLabel={(p) => p.pseudo}
-      columns={columns}
-      searchText={(p) => p.pseudo}
-      searchLabel={text.searchLabel}
-      searchPlaceholder={text.searchPlaceholder}
-      filters={[
-        { key: "all", label: text.filter.all, test: () => true },
-        { key: "new", label: text.filter.fresh, test: (p) => p.isNew },
-        { key: "idle", label: text.filter.idle, test: (p) => p.isIdle },
-        { key: "none", label: text.filter.noPrediction, test: (p) => p.predictions === 0 },
-        { key: "blocked", label: text.filter.blocked, test: (p) => p.blocked },
-      ]}
-      defaultFilter="all"
-      selects={[
-        {
-          key: "club",
-          label: text.club,
-          all: text.clubAll,
-          options: clubs.map((c) => ({ value: c, label: c })),
-          test: (p, club) => p.club === club,
-        },
-      ]}
-      bulkActions={[
-        {
-          key: "block",
-          label: text.block,
-          run: async (ids) => {
-            const targets = notAdmin(ids);
-            return feedback(await setBlockedAction(targets, true), text.blockedCount, () =>
-              setBlockedAction(targets, false),
-            );
-          },
-        },
-        {
-          key: "delete",
-          label: text.removeMany,
-          danger: true,
-          confirm: (count) => ({
-            title: text.removeTitle(count),
-            body: text.removeBody,
-            submit: text.removeSubmit,
-          }),
-          run: async (ids) => feedback(await deletePlayersAction(notAdmin(ids)), text.removedCount),
-        },
-      ]}
-      renderDetail={(player, context) => (
-        <PlayerSheet key={player.id} player={player} context={context} />
-      )}
-      pageSize={25}
-    />
-  );
-}
+function usePlayerPages(initial: Page & ListState) {
+  // The browser's « back » shows the page as first loaded: the address has the latest search.
+  const asked = listStateOf(Object.fromEntries(useSearchParams()));
+  const [query, setQuery] = useState(asked.query);
+  const [filter, setFilter] = useState<PlayerFilter>(asked.filter);
+  const [page, setPage] = useState<Page | null>(initial);
+  const [busy, setBusy] = useState<"search" | "more" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const turn = useRef(0);
+  const timer = useRef<number | undefined>(undefined);
 
-function PlayerSheet({ player, context }: { player: PlayerRow; context: DetailContext }) {
-  const [leagues, setLeagues] = useState<PlayerLeague[] | "loading" | "error">("loading");
-  // Opened on a click: the random suggestion never meets a server render.
-  const [pseudo, setPseudo] = useState(suggestedPseudo);
-  useEffect(() => {
-    let live = true;
-    void playerLeaguesAction(player.id).then((result) => {
-      if (live) setLeagues(result.leagues ?? "error");
-    });
-    return () => {
-      live = false;
-    };
-  }, [player.id]);
-
-  const stats = [
-    [player.rank ? `#${player.rank}` : text.notRanked, text.stat.rank],
-    [String(player.predictions), text.stat.predictions],
-    [String(player.leagues), text.stat.leagues],
-  ];
-  const toggle = async () => {
-    const result = await setBlockedAction([player.id], !player.blocked);
-    context.notify(
-      feedback(result, player.blocked ? text.unblockedCount : text.blockedCount, () =>
-        setBlockedAction([player.id], player.blocked),
-      ),
+  /** Shows an answer, unless something else was asked meanwhile. */
+  const show = async (
+    kind: "search" | "more",
+    read: () => Promise<PlayerSearchResult>,
+    merge: (next: Page) => Page = (next) => next,
+  ) => {
+    window.clearTimeout(timer.current);
+    const mine = ++turn.current;
+    setBusy(kind);
+    setError(null);
+    let result: PlayerSearchResult;
+    try {
+      result = await read();
+    } catch (failure) {
+      reportError(failure, "admin-players");
+      result = { error: "PLAYERS_UNAVAILABLE" };
+    }
+    if (mine !== turn.current) return;
+    setBusy(null);
+    if ("error" in result) setError(messages.errors[result.error]);
+    else setPage(merge(result));
+  };
+  const keepInAddress = (wanted: string, by: PlayerFilter) =>
+    window.history.replaceState(null, "", listHref({ query: wanted, filter: by }));
+  const read = (wanted: string, by: PlayerFilter) => {
+    keepInAddress(wanted, by);
+    return show("search", () =>
+      searchPlayersAction({ query: wanted, filter: by, offset: 0, limit: PLAYERS_PAGE }),
     );
   };
+  const stale = asked.query !== initial.query || asked.filter !== initial.filter;
+  const catchUp = useEffectEvent(() => {
+    if (stale) void read(query, filter);
+  });
+  useEffect(() => {
+    timer.current = window.setTimeout(() => catchUp());
+    return () => window.clearTimeout(timer.current);
+  }, []);
+
+  return {
+    query,
+    filter,
+    page,
+    busy,
+    error,
+    type(next: string) {
+      setQuery(next);
+      window.clearTimeout(timer.current);
+      if (isEmailSearch(next)) {
+        turn.current++;
+        setBusy(null);
+        setError(null);
+        setPage(null);
+      } else {
+        timer.current = window.setTimeout(() => void read(next, filter), TYPING_MS);
+      }
+    },
+    submit() {
+      if (isEmailSearch(query)) void show("search", () => findPlayerByEmailAction(query));
+      else void read(query, filter);
+    },
+    pick(next: PlayerFilter) {
+      setFilter(next);
+      void read(query, next);
+    },
+    /**
+     * A file opens: a search still waiting would change the address meanwhile, and Next.js would
+     * then drop the opening. The address is written now instead, for the browser's « back ».
+     */
+    leave() {
+      window.clearTimeout(timer.current);
+      keepInAddress(query, filter);
+    },
+    more() {
+      const seen = page?.players ?? [];
+      void show(
+        "more",
+        () => searchPlayersAction({ query, filter, offset: seen.length, limit: PLAYERS_PAGE }),
+        // A sign-up since the last page shifts the list: a player already shown is not repeated.
+        (next) => ({
+          players: [
+            ...seen,
+            ...next.players.filter((p) => !seen.some((already) => already.id === p.id)),
+          ],
+          total: next.total,
+        }),
+      );
+    },
+  };
+}
+
+function shownLabel(query: string, filter: PlayerFilter, page: Page | null): string | null {
+  if (isEmailSearch(query)) return page && page.total > 0 ? text.foundByEmail : null;
+  return text.shown(text.filter[filter], query.trim());
+}
+
+function emptyLabel(query: string): string {
+  if (isEmailSearch(query)) return text.noEmail;
+  return query.trim() ? text.noPseudo(query.trim()) : text.noPlayer;
+}
+
+/** The back-office list of players (#382, #1323): search and filters; each line opens a file. */
+export function PlayersAdmin({
+  initial,
+  counts,
+}: {
+  initial: Page & ListState;
+  counts: PlayerCounts;
+}) {
+  const list = usePlayerPages(initial);
+  const players = list.page?.players ?? [];
+  const left = (list.page?.total ?? 0) - players.length;
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted-foreground">
-        <Bib
-          number={String(player.bib.number)}
-          band={player.bib.color}
-          size="sm"
-          className="mr-1.5 align-middle"
-        />
-        {text.since(player.joinedLabel)} · {player.club ?? text.noClub}
-      </p>
-      <dl className="grid grid-cols-3 gap-2">
-        {stats.map(([value, label]) => (
-          <div key={label} className="flex flex-col items-center rounded-2xl bg-muted p-3">
-            <dd className="font-game tabular-nums text-2xl font-bold">{value}</dd>
-            <dt className="text-xs text-muted-foreground">{label}</dt>
-          </div>
-        ))}
-      </dl>
-      <section className="flex flex-col gap-1.5">
-        <h3 className="text-sm font-bold text-muted-foreground">{text.leaguesTitle}</h3>
-        {leagues === "loading" ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {text.leaguesLoading}
-          </p>
-        ) : leagues === "error" ? (
-          <p role="alert" className="text-sm text-accent-text">
-            {messages.errors.PLAYERS_UNAVAILABLE}
-          </p>
-        ) : leagues.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{text.noLeague}</p>
-        ) : (
-          <ul className="flex flex-col gap-1 text-sm">
-            {leagues.map((l) => (
-              <li key={l.id}>{text.leagueRank(l.name, l.rank, l.memberCount)}</li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="flex flex-col gap-1.5">
-        <h3 className="text-sm font-bold text-muted-foreground">{text.reportsTitle}</h3>
-        <p className="text-sm">{text.reports(player.reports)}</p>
-      </section>
-      {!player.isAdmin && (
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            context.confirm(
-              {
-                title: text.renameConfirmTitle(player.pseudo, pseudo.trim()),
-                body: text.renameConfirmBody,
-                submit: text.renameSubmit,
-              },
-              async () => feedback(await renamePlayerAction(player.id, pseudo), () => text.renamed),
-            );
+    <div className="flex flex-col gap-3">
+      <PlayerSearch
+        query={list.query}
+        filter={list.filter}
+        counts={counts}
+        busy={list.busy === "search"}
+        shown={shownLabel(list.query, list.filter, list.page)}
+        onQuery={list.type}
+        onSubmit={list.submit}
+        onFilter={list.pick}
+      />
+      {/* An address being typed: nothing to show yet. */}
+      {(list.page || list.error) && (
+        <AdminList
+          label={text.listLabel}
+          items={players}
+          getId={(p) => p.id}
+          getLabel={(p) => p.pseudo}
+          columns={columns}
+          remote={{
+            footer: (
+              <div className="mt-3 flex flex-col gap-2 text-sm text-muted-foreground">
+                {left > 0 && (
+                  <button
+                    type="button"
+                    disabled={list.busy !== null}
+                    onClick={list.more}
+                    className="min-h-12 rounded-xl border-2 border-border font-bold text-foreground disabled:opacity-60"
+                  >
+                    {list.busy === "more"
+                      ? text.loadingMore
+                      : text.more(Math.min(left, PLAYERS_PAGE))}
+                  </button>
+                )}
+                <p>{text.range(players.length, players.length + Math.max(left, 0))}</p>
+              </div>
+            ),
           }}
-        >
-          <h3 className="text-sm font-bold text-muted-foreground">{text.renameTitle}</h3>
-          <label className="flex flex-col gap-1 text-sm font-bold">
-            {text.renameLabel}
-            <input
-              name="pseudo"
-              value={pseudo}
-              onChange={(event) => setPseudo(event.target.value)}
-              maxLength={PSEUDO_MAX_LENGTH}
-              required
-              autoComplete="off"
-              className={field}
-            />
-          </label>
-          <p className="text-xs text-muted-foreground">{text.renameHint}</p>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-border px-4 font-bold"
-          >
-            {text.rename}
-          </button>
-        </form>
-      )}
-      {player.isAdmin ? (
-        <p className="text-sm text-muted-foreground">{text.adminNote}</p>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={toggle}
-            className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-brand px-4 font-bold text-brand-foreground"
-          >
-            {player.blocked ? text.unblock : text.block}
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              context.confirm(
-                {
-                  title: text.removeTitle(1, player.pseudo),
-                  body: text.removeBody,
-                  submit: text.removeSubmit,
-                },
-                async () => {
-                  const result = await deletePlayersAction([player.id]);
-                  if (!result.error) context.close();
-                  return feedback(result, text.removedCount);
-                },
-              )
-            }
-            className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-border px-4 font-bold text-accent-text"
-          >
-            {text.remove}
-          </button>
-        </div>
+          status={list.error ? "error" : "ready"}
+          errorText={list.error ?? undefined}
+          emptyText={emptyLabel(list.query)}
+          hrefOf={(p) => fileHref(p.id, { query: list.query, filter: list.filter })}
+          onOpen={list.leave}
+        />
       )}
     </div>
   );

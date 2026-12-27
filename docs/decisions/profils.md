@@ -57,13 +57,136 @@ dans le code (`src/domain`) et en base.
 
 ## Ce que fait l'admin
 
-- **Chercher** un joueur par pseudo (back-office « Joueurs »).
-- **Bloquer** un compte : il ne pronostique plus, ne crée ni ne rejoint de ligue, et disparaît
-  du classement général et des classements de ligue tant qu'il est bloqué (l'admin, lui, voit
-  toujours ses lignes). Débloquer le rétablit.
-- **Supprimer** un compte, comme si le joueur le faisait lui-même.
-- L'admin ne renomme pas les pseudos. Chaque action est notée dans l'Historique.
-- Un admin ne peut être ni bloqué ni supprimé depuis le back-office.
+- **Chercher** un joueur par pseudo ou par e-mail complet (back-office « Joueurs ») ; la recherche
+  par e-mail est notée dans l'Historique.
+- **Avertir et suspendre** un joueur : voir « Avertir et suspendre ». La suspension se donne depuis
+  sa fiche, un joueur à la fois : la liste n'a plus d'action groupée, chaque sanction a son motif.
+- **Supprimer** un compte, comme si le joueur le faisait lui-même, avec un motif gardé dans
+  l'Historique (`admin_delete_player(joueur, motif)`).
+- **Remplacer un pseudo** choquant ou trompeur, avec un avertissement : voir « Signaler un pseudo ».
+- Chaque action est notée dans l'Historique.
+- Un admin ne peut être ni averti, ni suspendu, ni supprimé depuis le back-office.
+- **Demande d'accès RGPD** : l'export des données d'un joueur et la réponse type à lui envoyer
+  arrivent avec #1325 (jalon « Sécurité avant lancement ») ; rien ne les fournit aujourd'hui.
+
+### Fiche joueur (#1324)
+
+- `/admin/joueurs/[id]`, trois onglets : Activité, Support, Modération. `admin_player_file()` donne
+  ce que la liste n'a pas ; réservée à l'admin, elle ne rend jamais l'adresse e-mail, une adresse IP,
+  un appareil, le contenu d'un podium, ni qui a signalé (seulement combien de joueurs).
+- **Sans confirmation** pour ce qui s'annule (suspendre, lever) : un bandeau « Annuler » défait la
+  ligne de l'Historique. Une fenêtre d'abord pour « Déconnecter partout » ; un motif à choisir, sans
+  motif déjà prêt, pour supprimer.
+- La recherche de la liste vit dans l'adresse (`?pseudo=`, `?filtre=`) pour la retrouver au retour ;
+  une adresse e-mail n'y entre jamais.
+- **Type d'appareil** de la dernière connexion : pas affiché (#2661). La connexion se fait côté serveur, donc
+  `auth.sessions.user_agent` est celui du serveur, pas celui du joueur ; le garder serait une donnée
+  de plus, à écrire dans la politique de confidentialité.
+- Dans la liste, « Suspendu » vaut pour toute suspension en cours (`suspended`) ; `blocked` reste la
+  suspension sans fin, qui sort des classements.
+
+### Avertir et suspendre (#2380)
+
+- La suspension remplace l'ancien blocage sans fin ni motif (#343) : les comptes bloqués alors sont
+  devenus des suspensions sans fin, au motif « Compte bloqué par l'équipe ».
+- `admin_warn_player` (motif seul), `admin_suspend_player` (`7_days`, `30_days`, `for_good`) et
+  `admin_lift_suspension` ; motif de 1 à 200 caractères, choisi d'un tap parmi les motifs tout prêts
+  de la feuille (`messages.adminPlayers.sanction`) ou tapé. Une seule suspension à la fois (FT130) :
+  pour l'allonger, on la lève d'abord.
+- **Un seul contrôle**, `private.is_suspended()`, qui compare la fin à l'heure de la base à chaque
+  écriture : aucune tâche planifiée. Il refuse avec FT014 (`ACCOUNT_BLOCKED` dans l'app), par le
+  déclencheur `private.refuse_suspended_player()` posé sur les tables où le joueur écrit. Une
+  nouvelle table où un joueur joue, réagit ou signale reçoit ce déclencheur (`refuse_suspended`) ;
+  une fonction qui a déjà ses propres contrôles appelle `private.is_suspended()`.
+  Une fonction que l'app appelle toute seule ne refuse pas, elle n'écrit rien :
+  `publish_my_badge_moments()` rend 0 (#2674), et le badge gagné n'est pas publié après coup. Pas de
+  déclencheur sur `league_moments` : le départ d'une ligue, qui reste ouvert, y écrit aussi.
+- **Refusé** : pronos et leur comptage en ligue, jokers, ligue créée, rejointe ou retrouvée ;
+  Manager (ligue, enchère, brouillon, fin de tour, composition, joker, transfert express,
+  invitation, équipe reprise) ; Manager express, pentathlon, Ma sélection ; réactions, idées,
+  signalements.
+- **Reste ouvert** : lire, se déconnecter, supprimer son compte, son profil et ses rappels, quitter
+  une ligue, retirer une réaction, refuser une invitation, gérer une ligue qu'on a créée (les
+  autres attendent son mercato), répondre à un sondage, proposer un club.
+- **7 ou 30 jours** : points et places restent, les podiums posés avant comptent. **Sans fin** :
+  `profiles.blocked_at` suit la suspension, et `private.hidden_from_ranking()` sort le joueur des
+  classements de la saison en cours et des suivantes ; les saisons finies avant le gardent. Une
+  page de ligue ne montre plus du tout ce joueur, comme avant, saisons finies comprises.
+- **Motif** : dans `player_sanctions`, lue par le joueur et l'admin seulement (RLS), jamais dans
+  `profiles`. Le joueur lit ses sanctions par `my_sanctions()` et ferme le message par
+  `mark_my_sanction_read()` ; une suspension en cours reste « non lue », sa fin est à annoncer.
+- **À l'écran** (#2387, maquette `boards/2380`) : une seule chose à la fois (`sanctionNotice`,
+  `src/domain/sanction.ts`), la suspension en cours, sinon la dernière sanction pas encore fermée ;
+  un avertissement plus ancien qu'une suspension n'est plus montré. Carton jaune, carte rouge et
+  « Te revoilà en piste » sont sur l'accueil. Une page où l'on joue est enveloppée par
+  `withSuspension` (`src/app/suspension.tsx`) : elle montre `SuspensionBanner`, et ce qui joue ou
+  écrit aux autres va dans `PlayFieldset`, qui désactive tout. Une action serveur passe ses refus
+  par `refusalCode`, qui recharge la page d'un joueur suspendu entre-temps.
+- **Annuler** depuis l'Historique : un avertissement ou une suspension annulé est effacé de la
+  table, une levée annulée remet la suspension jusqu'à sa fin. L'Historique, lui, ne s'efface pas :
+  pas de donnée personnelle dans le motif.
+
+### Signaler un pseudo (#2388)
+
+- Depuis la carte d'un joueur ouverte dans un classement (`withPseudoReports`,
+  `src/app/pseudo-reports.tsx`), jamais sur la sienne ni pour un visiteur. Trois motifs, pas de
+  texte libre. Le signalement désigne le **pseudo**, pas un identifiant : les classements n'en
+  donnent aucun au navigateur (#1544).
+- `report_pseudo()` : un signalement par joueur et par pseudo (`pseudo_reports`) ; un pseudo changé
+  peut être signalé de nouveau, et les signalements de l'ancien n'attendent plus. Personne ne lit la
+  table : l'admin voit combien de joueurs ont signalé et le motif le plus donné, jamais qui.
+- **Le même pseudo écrit autrement reste le même** (#2672) : majuscules, accents, espaces et
+  séparateurs ne comptent pas (`private.pseudo_key()`). Changer une majuscule ne vide donc pas la
+  file ; « Rien à reprocher », « Renommer et avertir » et « Annuler » valent pour toutes ces
+  variantes, et un joueur qui en a signalé deux compte une fois. Un pseudo sans lettre ni chiffre
+  n'est comparé qu'à lui-même, sans ses espaces.
+- **Aucune sanction automatique**, quel que soit le nombre : des amis pourraient s'unir contre un
+  joueur. L'admin les traite dans la file des signalements (ci-dessous).
+- « Renommer et avertir » (`admin_replace_pseudo()`) donne « Joueur_ » suivi de chiffres et un
+  avertissement avec son motif. L'ancien pseudo reste refusé à ce joueur (FT132), même avec d'autres
+  majuscules, accents ou séparateurs ; un autre joueur peut le prendre. « Annuler » rend le pseudo et
+  efface l'avertissement, sauf si le joueur en a choisi un autre depuis.
+
+### File des signalements (#1925)
+
+- `/admin/signalements` (maquette `boards/1323`) montre un signalement à la fois, le plus signalé
+  d'abord : ligue publique, réaction ou message d'un fil, pseudo. `?joueur=` la limite à un joueur,
+  depuis sa fiche. `admin_next_report()` donne combien de joueurs ont signalé, jamais lesquels.
+- **Ce qui est proposé** (`reportDecisions`, `src/domain/report-queue.ts`) : jamais sanctionné,
+  l'avertissement ; déjà averti ou suspendu, la suspension de 7 jours ; suspendu en ce moment,
+  l'avertissement seul. Un pseudo est renommé avec un avertissement ou laissé, sans suspension. Un
+  admin n'est jamais sanctionné : sa ligue est renommée, sa réaction masquée, c'est tout.
+- `admin_decide_report()` fait tout d'un coup : la ligue devient « Ligue » suivi de quatre chiffres
+  ou la réaction est masquée, l'auteur est sanctionné avec un motif tout prêt, les signalements sont
+  traités, une seule ligne va dans l'Historique. Un deuxième tap est refusé (FT134) ; les boutons du
+  signalement suivant attendent aussi une demi-seconde, sous le doigt.
+- **Annuler** (dix secondes à l'écran, puis dans l'Historique) défait le nom ou le masquage, la
+  sanction et le traitement ensemble, ou rien si quelque chose a changé depuis (FT070).
+- Une ligue signalée peut l'être de nouveau sous son nouveau nom : ses signalements traités quittent
+  `league_reports` pour `private.handled_league_reports`, d'où « Annuler » les reprend.
+  Classée sans suite, elle ne revient pas dans la file par les mêmes joueurs tant qu'elle garde ce nom
+  (`dismissed_name`, #2675) ; un autre joueur peut la signaler. Les signalements traités, depuis la
+  file ou la liste des ligues, comptent dans la limite de 20 par 24 h.
+- La sanction va à l'**admin actuel de la ligue** : la base ne garde pas qui a choisi le nom. Après
+  un changement d'admin, regarder avant d'avertir.
+
+### Compte volé : déconnecter partout (#2381)
+
+- `admin_sign_out_player()` supprime les lignes du joueur dans `auth.sessions` (les jetons de
+  renouvellement partent avec) et dans `push_subscriptions`, puis écrit la ligne `sign_out_player`
+  de l'Historique : le pseudo, jamais l'adresse ni les appareils. `auth.admin.signOut()` de Supabase
+  ne convient pas : elle attend le jeton du joueur. Refusé pour un compte admin (P0002). Ne
+  s'annule pas ; le joueur se reconnecte avec un nouveau lien.
+- **Ce qui reste ouvert** : un jeton d'accès déjà émis vaut jusqu'à son expiration (`jwt_expiry`,
+  une heure au plus). L'app le refuse tout de suite (`getUser` interroge le serveur d'authentification),
+  mais un appel direct à l'API peut encore lire et jouer. La fenêtre de confirmation le dit.
+- **Ce qui est fermé tout de suite** : renouveler la session et changer d'adresse (le serveur
+  d'authentification refuse une session supprimée), supprimer le compte et rallumer des notifications
+  (`private.require_live_session()`, 42501 si le `session_id` du jeton n'existe plus). Une nouvelle
+  fonction SQL sensible appelle ce contrôle ; son test pgTAP crée la ligne `auth.sessions` et met
+  `session_id` dans les claims.
+- Le navigateur du joueur garde son abonnement : l'interrupteur « Notifications » demande donc à la
+  base si l'appareil y est encore, et s'affiche éteint après une déconnexion.
 
 ## Livraison
 
