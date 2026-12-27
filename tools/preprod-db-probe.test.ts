@@ -108,3 +108,12 @@ it.each([
   expect(output).not.toContain("preprod-db-slow");
   expect(refused).toContain(cause);
 });
+
+// Break check of v0.72.1.
+it("stops waiting for a starved database as soon as its access is refused", () => {
+  const { status, output, probes, refused } = probe(["down", "http 401", 0], { PROBE_WAIT: "10" });
+  expect(status).toBe(1);
+  expect(probes).toBe(2);
+  expect(output).not.toContain("title=preprod-db-slow");
+  expect(refused).toContain("HTTP 401");
+});

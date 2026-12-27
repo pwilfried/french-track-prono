@@ -899,3 +899,18 @@ it.each(corrections)(
     expect(out).toContain("CLAUDE_SENT=0");
   },
 );
+
+// Break check of v0.72.1: each kind of request has its own limit.
+it("does not count the requests of another kind as corrections of a red PR", () => {
+  const sent = [
+    mark("fix", "sha=1"),
+    mark("conflict", "sha=2"),
+    mark("migration", "sha=3"),
+    mark("security-fix", "diff=4"),
+  ];
+  const out = sweep("MERGEABLE", [red], "workflow_run", "AssertionError", {
+    comments: sent.join("\n"),
+  });
+  expect(out).toContain("CLAUDE_SENT=1");
+  expect(out).not.toContain("agent:needs-answer");
+});
