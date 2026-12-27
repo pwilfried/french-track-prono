@@ -629,7 +629,8 @@ reste est relu à chaque page, comme avant.
 - Tests de bout en bout en CI (#1678) : 3 jobs parallèles (`playwright test --shard=i/3`), chacun
   avec sa base Supabase locale, et un seul check « End-to-end tests » qui attend les trois. Le
   périmètre vient de `ci/e2e-scope.sh` (testé par `tools/e2e-scope.test.ts`) : `none` si la PR ne
-  touche ni l'app, ni la base, ni les tests ; `partial` si la dernière poussée d'une PR ne change que
+  touche ni l'app, ni la base, ni les tests (`ci/preprod/cleanup-e2e.sql`, lancé par le teardown,
+  compte comme un test, #2734) ; `partial` si la dernière poussée d'une PR ne change que
   des fichiers `e2e/**/*.spec.ts` (seuls ceux-là tournent, check « End-to-end tests (partial) ») ;
   `full` sinon, toujours sur `main` et au deuxième essai d'une CI. Avant de fusionner une PR dont
   la passe était partielle, `ci/agents/merge-sweep.sh` relance sa CI : elle repasse toute la suite.

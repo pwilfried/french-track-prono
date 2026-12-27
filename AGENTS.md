@@ -203,7 +203,8 @@ des couches, tests Vitest, tests pgTAP (Supabase local), build, puis Storybook (
 play functions dans Chromium et build). Les tests Playwright de bout en bout (`e2e/`) tournent sur
 le build, contre Supabase local, sans relance automatique, en 3 jobs parallèles (`--shard`, #1678)
 réunis dans un seul check « End-to-end tests », et seulement quand la PR (ou le push sur `main`)
-touche l'app, la base ou les tests (`src/`, `supabase/`, `e2e/`, `public/`, dépendances, config :
+touche l'app, la base ou les tests (`src/`, `supabase/`, `e2e/`, `public/`, dépendances, config,
+et `ci/preprod/cleanup-e2e.sql`, que le teardown e2e exécute aussi en CI, #2734 :
 `ci/e2e-scope.sh`, décision du propriétaire du 22 nov. 2026). Sur une PR, quand la dernière poussée
 ne change que des fichiers `e2e/**/*.spec.ts` (un test réparé), seuls ces fichiers tournent : le
 check s'appelle alors « End-to-end tests (partial) », et `agents-merge` relance la CI avant de
@@ -278,17 +279,21 @@ Quand tu pilotes la chaîne (session locale ou coordinateur, REX v0.43) :
 
 Quand tu tournes là-bas :
 
-- Travaille sur la branche donnée, dans le périmètre de l'issue. Avant de pousser :
+- Travaille sur la branche donnée, dans le périmètre de l'issue. Avant ton dernier push :
   `npm run format`, `npm run lint`, `npm run typecheck`, `npm test`. Une base Supabase
   locale, vide et jetable, tourne sur le runner pour une issue ou une PR `zone:db`, `break-check`,
   `feature` ou `zone:app`, et pour une PR qui touche `supabase/migrations/`, `supabase/tests/` ou
   `e2e/` (`ci/agents/route.sh`, #2221, #2635) ; les autres runs n'en ont pas. Issue `zone:db` ou
   `break-check`, ou PR qui touche `supabase/migrations/` ou `supabase/tests/` : lance
   `npm run test:db` (pgTAP, contrôle SQL, adaptateurs ; environ 4 min, donc avec un délai de
-  10 min) avant de pousser, et donne son résultat dans ton résumé. Pendant que tu corriges, un seul fichier : `npm run test:db -- supabase/tests/x.test.sql`.
+  10 min) avant ton dernier push, et donne son résultat dans ton résumé. Pendant que tu corriges, un seul fichier : `npm run test:db -- supabase/tests/x.test.sql`.
   Si la commande dit qu'il n'y a pas de base ici, la CI de la PR s'en charge ; écris ces tests
   quand même.
-- Tu ajoutes ou modifies un fichier e2e : lance-le avant de pousser,
+- Commite et pousse dès qu'un état cohérent existe, avant les vérifications longues (`test:db`,
+  `test:e2e:local`, suite complète), puis pousse chaque correction : ton jeton GitHub ne vaut qu'une
+  heure. La chaîne pousse les commits restés sur le runner (`ci/agents/push-left.sh`), jamais ce qui
+  n'est pas commité. En v0.72.0, un run de 69 min a perdu le correctif de #2169 (REX v0.72.0, #2735).
+- Tu ajoutes ou modifies un fichier e2e : lance-le avant ton dernier push,
   `npm run test:e2e:local -- e2e/x.spec.ts` (base remise à zéro, build, puis ce seul fichier ;
   délai de 10 min), et dis dans ton résumé s'il est passé. « NOT RUN » (pas de base ou de
   navigateur ici) : le test n'a pas tourné, la CI de la PR s'en charge ; dis-le aussi. En v0.68.0,
