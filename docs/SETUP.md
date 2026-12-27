@@ -409,6 +409,16 @@ lance le test de fumée. Le code ne tourne donc jamais en prod avant son schéma
   pas autorisé (erreur 110200), personne ne pourrait s'y connecter. La préprod, dont
   `NEXT_PUBLIC_SITE_URL` est sa propre adresse `.vercel.app`, et les prévisualisations
   (`VERCEL_ENV=preview`) ne sont pas redirigées.
+- **Page ouverte pendant une mise en ligne** (#2652) : ses actions portent les identifiants de
+  l'ancien build ; le nouveau serveur les refuse sans rien exécuter. Le joueur voit « Une nouvelle
+  version est en ligne », apprend que sa dernière action n'est pas enregistrée et recharge la page
+  (`src/lib/new-version.ts`, `src/components/shell/new-version-notice.tsx`,
+  `src/app/global-error.tsx`). Rien n'est rejoué tout seul. Un `catch` côté navigateur autour d'une
+  action passe par `reportError` ou `noticeNewVersion`, sinon il cache ce message. La **Skew
+  Protection** de Vercel n'est pas utilisée : elle enverrait l'action à l'ancien déploiement, donc à
+  du code d'avant la migration sur une base déjà migrée (12 h par défaut en Pro). Avec notre
+  `vercel deploy --prebuilt`, elle demanderait aussi un `deploymentId` unique par déploiement dans
+  `next.config.ts` ([doc Vercel](https://vercel.com/docs/skew-protection#custom-deployment-id)).
 - Redéployer `main` à la main : onglet Actions → « Database migrations » → Run workflow.
 - Secrets de l'environnement GitHub `production` (Settings → Environments → production), en plus
   de ceux de Supabase :
