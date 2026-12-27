@@ -242,9 +242,11 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   Deux migrations au même numéro sont refusées par la CI (`tools/migrations.test.ts`) et par
   `merge-sweep.sh`.
 - Relecture sécurité avant la fusion (#1360, `ci/agents/security-review.sh`) : une PR verte
-  `zone:db` ou `c:auth`, ou qui touche `supabase/migrations/`, `src/infra/supabase*`, `src/proxy.ts`,
-  `src/app/auth/` ou une action serveur (`*action.ts`, `*actions.ts` sous `src/app/`), est relue par
-  une autre session Claude, une fois par diff (Sonnet, Opus pour `p1`). Sans verdict « OK », pas de
+  `zone:db` ou `c:auth`, ou qui touche `supabase/migrations/`, `supabase/functions/`,
+  `supabase/config.toml`, `src/infra/supabase*`, `src/proxy.ts`, `src/app/auth/`, une action serveur
+  (`*action.ts`, `*actions.ts` sous `src/app/`), une route (`route.ts`, `route.tsx` sous `src/app/`)
+  ou la chaîne elle-même (`ci/agents/`, #2720), est relue par une autre
+  session Claude, une fois par diff (Sonnet, Opus pour `p1`). Sans verdict « OK », pas de
   fusion. Faille : `agent:needs-answer` et renvoi à Claude avec les constats, 2 fois, puis le
   propriétaire. Un `grant … to anon` (ou `public`) voulu se justifie dans un commentaire SQL à côté
   du droit, sinon la relecture le refuse. Quand on te demande cette relecture : lis, ne modifie rien,
