@@ -213,8 +213,9 @@ export function PerformanceForm({
                   </span>
                 )}
               </div>
-              <div className="grid grid-cols-[1fr_4.5rem_6.5rem] gap-2">
-                <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">
+              {/* On a phone the status takes its own row: its longest name would not fit (#2772). */}
+              <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_4.5rem_6.5rem]">
+                <label className="col-span-2 flex flex-col gap-1 text-xs font-semibold text-muted-foreground sm:col-span-1">
                   {t.status}
                   <select
                     value={r.status}
