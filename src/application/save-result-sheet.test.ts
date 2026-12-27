@@ -369,6 +369,29 @@ describe("saveResultSheet", () => {
     expect(w.calls).toEqual([]);
   });
 
+  it("keeps the points of the last good sheet when a correction is refused, then follows the next one", async () => {
+    // Given a final predicted right by Zoé, and its full podium sent
+    const w = world({ predictions: [pick("zoe", "a1", "a2", "a3")] });
+    await save(w.admin, podium);
+    const sent = w.sheet();
+
+    // When the admin corrects it to a podium with a gap, then to an empty one
+    expect(await codeOf(save(w.admin, [ok("a1", 1), dnf("a2"), ok("a3", 3)]))).toBe(
+      "RESULT_INVALID",
+    );
+    expect(await codeOf(save(w.admin, []))).toBe("RESULT_NOBODY_RANKED");
+
+    // Then neither the sheet nor the points have moved
+    expect(w.sheet()).toEqual(sent);
+    expect(w.eventPoints("zoe")).toBe(12);
+
+    // And a good correction to two places, then the full podium again, are followed
+    await save(w.admin, [ok("a1", 1), ok("a2", 2), dnf("a3")]);
+    expect(w.eventPoints("zoe")).toBe(6);
+    await save(w.admin, podium);
+    expect(w.eventPoints("zoe")).toBe(12);
+  });
+
   it("refuses a finisher with neither place nor mark, an athlete off the start list, a player", async () => {
     const w = world();
 
