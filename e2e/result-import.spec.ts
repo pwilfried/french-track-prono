@@ -45,6 +45,16 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
   await passSecondFactor(page);
 
   await page.goto(`/admin/${slug}/performances`);
+
+  // #2382: nobody ranked is refused, and leads to the cancellation of the event.
+  const card = (name: string) => page.getByRole("listitem", { name, exact: true });
+  for (const { name } of athletes) await card(name).getByLabel("Statut").selectOption("dnf");
+  await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Personne n'est classé" })).toBeVisible();
+  await page.getByRole("link", { name: "Annuler l'épreuve" }).click();
+  await expect(page.getByRole("button", { name: "L'épreuve n'a pas eu lieu" })).toBeVisible();
+  await page.goto(`/admin/${slug}/performances`);
+
   await page.getByText("Coller les résultats").click();
   const [a, b, c, d] = athletes.map((x) => x.pasted) as [string, string, string, string];
   await page
@@ -67,7 +77,6 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
   await expect(page.getByText(`Someone ELSE${tag} (USA)`)).toBeVisible();
 
   // The sheet is pre-filled, nothing is saved yet.
-  const card = (name: string) => page.getByRole("listitem", { name, exact: true });
   await expect(card(athletes[0]!.name).getByLabel("Place")).toHaveValue("1");
   await expect(card(athletes[0]!.name).getByLabel("Marque", { exact: true })).toHaveValue("10.92");
   await expect(card(athletes[0]!.name).getByLabel("Record perso")).toBeChecked();
