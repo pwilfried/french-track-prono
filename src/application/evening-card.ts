@@ -12,6 +12,7 @@ import { eveningRecap, linesOfDay } from "@/domain/ranking";
 
 import { UseCaseError } from "./errors";
 import type { EventReader } from "./list-events";
+import { getMyRankingPlace, type RankingPageRepository } from "./ranking-page";
 import {
   leagueScoreLines,
   linesOf,
@@ -36,13 +37,29 @@ function aheadOf(recap: Shown["recap"]): { pseudo: string; gap: number } | null 
 }
 
 /**
+ * The place in « Général » (#2319), ranked by the database: the reader's own line, no other. Null
+ * without a line there, or when it cannot be read.
+ */
+async function generalPlace(pages: RankingPageRepository, competitionSlugs: string[]) {
+  try {
+    const me = await getMyRankingPlace({ pages }).execute({ competitionSlugs });
+    return me ? { league: null, rank: me.rank, rankBefore: null, ahead: null } : null;
+  } catch (error) {
+    if (!(error instanceof UseCaseError)) throw error;
+    return null;
+  }
+}
+
+/**
  * « Ma soirée » (#1353): the story card of the player's last evening, tonight or last night. The
  * points are those of the league where the player ranks best among those counting the evening
  * (its jokers counted), with the place won or lost over it; without such a league, the player's
- * own points and no place. Null after an evening without any prediction: nothing is offered. Only
+ * own points and their place in « Général » for the season of the evening (#2319). Null after an evening without any prediction: nothing is offered. Only
  * the player's own lines reach the card.
  */
-export function getMyEveningCard(ports: LeaguePorts & { events: EventReader }) {
+export function getMyEveningCard(
+  ports: LeaguePorts & { events: EventReader; pages: RankingPageRepository },
+) {
   return {
     async execute(input: {
       userId: string;
@@ -50,7 +67,8 @@ export function getMyEveningCard(ports: LeaguePorts & { events: EventReader }) {
       bib: Bib;
       /** The competition day, YYYY-MM-DD. */
       today: string;
-      competitions: { slug: string; name: string }[];
+      /** `seasonSlugs`: what « Général » adds up for the season of this competition. */
+      competitions: { slug: string; name: string; seasonSlugs: string[] }[];
       leagues: (MyLeague & { name: string })[];
     }): Promise<EveningCard | null> {
       const slugs = input.competitions.map((c) => c.slug);
@@ -125,10 +143,10 @@ export function getMyEveningCard(ports: LeaguePorts & { events: EventReader }) {
           : [];
       });
 
+      const competition = input.competitions.find((c) => c.slug === lines[0]?.competitionSlug);
       return eveningCardOf({
         day,
-        competition:
-          input.competitions.find((c) => c.slug === lines[0]?.competitionSlug)?.name ?? null,
+        competition: competition?.name ?? null,
         pseudo: input.pseudo,
         bib: input.bib,
         finals,
@@ -139,7 +157,7 @@ export function getMyEveningCard(ports: LeaguePorts & { events: EventReader }) {
               rankBefore: league.recap.day === day ? league.recap.rankBefore : null,
               ahead: aheadOf(league.recap),
             }
-          : null,
+          : await generalPlace(ports.pages, competition?.seasonSlugs ?? []),
       });
     },
   };

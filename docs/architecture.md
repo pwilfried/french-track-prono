@@ -715,7 +715,8 @@ de « Ton résultat ». Le mot est « PB », jamais « RP ».
   (`scorePrediction`) sans cotes, flair ni joker. Rien n'est envoyé ni stocké.
 - **Carte de la soirée** (#1353, #805) : `src/domain/evening-card.ts` calcule les points du joueur
   sur une soirée, sa place avant et après dans la ligue montrée, son meilleur coup (rien n'est
-  stocké). Elle sert la carte « Hier soir » de l'accueil le lendemain
+  stocké). Sans ligue qui compte la soirée, la place est celle au Général de la saison de la
+  soirée, lue sur la seule ligne du joueur de `ranking_page` (#2319). Elle sert la carte « Hier soir » de l'accueil le lendemain
   (`src/components/home/morning-recap.tsx`) et l'image partagée (`/profil/soiree`). Le bouton de
   partage d'une image est commun à cette carte et à la carte de saison
   (`src/components/share/share-image-button.tsx`).
@@ -1484,11 +1485,12 @@ les clés VAPID, des rappels groupés (#681, règles de référence dans `src/do
   du joueur, seulement dans une compétition où il a déjà fait un prono ou qu'une de ses ligues
   compte (#1151) ; au plus un par soirée ;
 - « Résultats du soir » : un récap quand toutes les finales pronostiquées de la soirée ont leurs
-  points (points de la soirée, place dans la compétition, lien vers « Mes points »). Avec une
+  points (points de la soirée, place dans la compétition, lien vers l'accueil, où se trouve
+  « Partager ma soirée », #2319). Avec une
   ligue principale (#1156) — celle qui compte la compétition, où il a ajouté un prono de la
   soirée, avec le plus de membres, la plus ancienne à égalité — la place dans la ligue sur la
   soirée (parmi les membres qui y ont marqué, points comptés comme son classement) remplace celle
-  de la compétition, et le lien mène au résultat de la ligue pour sa dernière finale de la soirée ;
+  de la compétition ;
 - « Ligues », nouvel admin d'une ligue (#1326, `league_admin`, `private.league_admin_due()`) : au membre désigné
   et à l'ancien admin, une fois, dans les 24 h ; rien si la désignation est annulée avant l'envoi ;
 - « Manager » (#836, règles dans `src/domain/manager-reminders.ts`) : fin du tour de mercato

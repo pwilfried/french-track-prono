@@ -7631,9 +7631,12 @@ export const messages = {
     /** The total on the bib: « +23 », « 0 ». */
     total: (n: number) => (n > 0 ? `+${n}` : `${n}`),
     unit: "PTS",
-    /** « 3e de Les Pointes du Mardi, deux places de mieux qu'avant la soirée ». */
-    place: (rank: number, league: string, rankBefore: number | null) => {
-      const where = `${ordinal(rank)} de ${league}`;
+    /**
+     * « 3e de Les Pointes du Mardi, deux places de mieux qu'avant la soirée »; without a league,
+     * « 57e au Général » (#2319).
+     */
+    place: (rank: number, league: string | null, rankBefore: number | null) => {
+      const where = `${ordinal(rank)} ${league === null ? "au Général" : `de ${league}`}`;
       if (rankBefore === null) return where;
       const moved = rankBefore - rank;
       const places = (n: number) =>
@@ -7665,9 +7668,9 @@ export const messages = {
     /** The pill: « +23 pts ». */
     points: (n: number) => `+${n} ${n <= 1 ? "pt" : "pts"}`,
     zero: "0 pt",
-    /** « 2e de Bureau Athlé, une place gagnée ». */
-    place: (rank: number, league: string, rankBefore: number | null) => {
-      const where = `${ordinal(rank)} de ${league}`;
+    /** « 2e de Bureau Athlé, une place gagnée »; without a league, « 57e au Général » (#2319). */
+    place: (rank: number, league: string | null, rankBefore: number | null) => {
+      const where = `${ordinal(rank)} ${league === null ? "au Général" : `de ${league}`}`;
       if (rankBefore === null) return where;
       const moved = rankBefore - rank;
       const places = (n: number) => (n === 1 ? "une place" : `${n} places`);
