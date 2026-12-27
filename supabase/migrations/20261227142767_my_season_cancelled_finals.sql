@@ -2,7 +2,8 @@
 -- finals of the season: a player who had not predicted it lost the whole day for the badge
 -- « Fidèle » (#2767). The finals leave it out, as they leave out the heats; the lines and the
 -- predictions of the player do not change.
--- Body as in 20261224220000_ranking_exclusion_reads.sql, with that condition only.
+-- Body as in 20261224220000_ranking_exclusion_reads.sql, as 20261226152380_player_suspensions.sql
+-- rewrote it since (private.hidden_from_ranking, #2380), with that condition only.
 create or replace function public.my_season(p_competitions text[])
 returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
@@ -23,12 +24,14 @@ begin
   ), sums as (
     -- The only read of every player's lines: one pass, two small groupings (one row per player,
     -- one per event), the points only. A line without an event (a bonus) is not counted, as
-    -- before; a blocked player stays out, but for themselves and an admin.
+    -- before; a player suspended for good stays out from the season of the suspension on (#2380),
+    -- but for themselves and an admin.
     select s.user_id, s.event_id, grouping(s.user_id) as by_event, sum(s.points)::int as points
     from score_events s
     join profiles p on p.id = s.user_id
     where s.competition_id in (select id from comps) and s.event_id is not null
-      and (p.blocked_at is null or p.id = v_me or is_admin())
+      and (p.blocked_at is null or not private.hidden_from_ranking(p.id, s.competition_id)
+           or p.id = v_me or is_admin())
       -- Excluded from the general ranking of its season (#2461): out of the others' rank, but
       -- the player still reads their own points.
       and (s.user_id = v_me

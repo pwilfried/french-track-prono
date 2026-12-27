@@ -4,7 +4,7 @@
 -- is a join on profiles since #1997: my_season is security definer).
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(22);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('5ea50000-0000-0000-0000-000000000001', 'anna-season@example.test'),
@@ -163,6 +163,29 @@ select is((select jsonb_agg(f ->> 'eventId') from jsonb_array_elements(both_seas
 select is((select both_seasons() -> 'predictedEventIds'),
   '["5ea50000-0000-0000-0000-0000000000e1", "5ea50000-0000-0000-0000-0000000000e2"]'::jsonb,
   'her prediction on the cancelled final is still read');
+
+-- A player suspended for good keeps the seasons finished before the suspension (#2380): Cleo,
+-- blocked today, still counts for Anna in a season of two years ago, and only there.
+reset role;
+insert into competitions (id, slug, name, starts_on, ends_on) values
+  ('5ea50000-0000-0000-0000-0000000000c3', 'test-season-past', 'Saison passée',
+   (now() at time zone 'Europe/Paris')::date - 731, (now() at time zone 'Europe/Paris')::date - 730);
+insert into events (id, competition_id, slug, discipline, gender, round, starts_at, lock_at) values
+  ('5ea50000-0000-0000-0000-0000000000e4', '5ea50000-0000-0000-0000-0000000000c3', 'final-past',
+   '100 m', 'F', 'final', now() - interval '730 days', now() - interval '731 days');
+insert into score_events (user_id, competition_id, event_id, source, points, reason, detail) values
+  ('5ea50000-0000-0000-0000-000000000001', '5ea50000-0000-0000-0000-0000000000c3',
+   '5ea50000-0000-0000-0000-0000000000e4', 'prediction', 3, 'prediction', '{"reasons": []}'),
+  ('5ea50000-0000-0000-0000-000000000003', '5ea50000-0000-0000-0000-0000000000c3',
+   '5ea50000-0000-0000-0000-0000000000e4', 'prediction', 20, 'prediction', '{"reasons": []}');
+set local role authenticated;
+select act_as('5ea50000-0000-0000-0000-000000000001');
+select is((select my_season(array['test-season-past']) ->> 'rank'), '2',
+  'a player suspended for good keeps their rank in a season finished before');
+select is((select my_season(array['test-season-past']) ->> 'players'), '2',
+  'and still counts among its players');
+select is((select my_season(array['test-season-past']) -> 'computedEvents' -> 0 ->> 'points'), '23',
+  'and their points stay in the sum of its events');
 
 select * from finish();
 rollback;
