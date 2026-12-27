@@ -125,7 +125,7 @@ export default async function AdminLeaguePage({
         members={file.members.map((m) => ({
           id: m.userId,
           pseudo: m.pseudo,
-          bib: m.bib,
+          bib: m.outfit,
           isAdmin: m.isOwner,
           rank: m.rank,
           points: m.points,

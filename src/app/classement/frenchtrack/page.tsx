@@ -77,7 +77,7 @@ export default async function FrenchTrackSeasonPage() {
                     <span className="w-7 shrink-0 text-center font-game text-sm font-bold">
                       {row.rank}
                     </span>
-                    <Bib number={String(row.bib.number)} band={row.bib.color} size="sm" />
+                    <Bib number={String(row.outfit.number)} band={row.outfit.color} size="sm" />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="break-words font-bold">{row.pseudo}</span>
                       <span className="text-xs text-game-ink-soft">

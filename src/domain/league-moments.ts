@@ -1,7 +1,7 @@
 import type { Animal } from "./band";
 import type { Badge, BadgeLevel } from "./badges";
 import type { JokerEffect, PredictionJoker } from "./league-jokers";
-import type { Bib } from "./bib";
+import type { Outfit } from "./outfit";
 import { competitionDay } from "./competition";
 import { rankPlayers, totalsOf } from "./ranking";
 import type { ScoreReason } from "./scoring";
@@ -199,8 +199,8 @@ export type FeedMoment = {
   /** ISO 8601: when the app published it. */
   happenedAt: string;
   pseudo: string;
-  /** The feed shows the players' pseudo and bib, nothing else (decision of 14 Nov 2026). */
-  bib?: Bib;
+  /** The feed shows the players' pseudo and outfit, nothing else (decision of 14 Nov 2026). */
+  outfit?: Outfit;
   /** The other player of a Manager duel. */
   otherPseudo?: string;
   competitionName?: string;

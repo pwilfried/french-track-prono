@@ -882,8 +882,8 @@ async function LeaguePage({
                         )}
                       >
                         <Bib
-                          number={String(m.bib.number)}
-                          band={m.bib.color}
+                          number={String(m.outfit.number)}
+                          band={m.outfit.color}
                           size="sm"
                           className={departure ? "opacity-60" : undefined}
                         />

@@ -6,6 +6,7 @@ import { trophyKey, type Trophy, type TrophyMoment } from "@/domain/trophies";
 
 import { UseCaseError } from "./errors";
 import type { GameMoment } from "@/domain/game-moments";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import type { GameMomentRepository } from "./game-moments";
 import { getLeagueRanking, type RankingLine, type RankingRepository } from "./rankings";
 import type { SeasonRepository } from "./season";
@@ -116,7 +117,7 @@ const line = (
 ): RankingLine => ({
   userId,
   pseudo: userId,
-  bib: { number: 1, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 1, color: "blue" },
   points,
   reasons: [],
   eventId: `${day}-${userId}-${points}`,
@@ -511,7 +512,11 @@ describe("awardSeasonTrophies", () => {
       ranking,
       leagues: {
         members: async () =>
-          members.map((m) => ({ ...m, pseudo: m.userId, bib: { number: 1, color: "blue" } })),
+          members.map((m) => ({
+            ...m,
+            pseudo: m.userId,
+            outfit: { ...DEFAULT_OUTFIT, number: 1, color: "blue" },
+          })),
       },
       jokers: { plays: async () => jokerPlays },
     }).execute({ leagueId: "L", competitionSlugs: ["meeting-juin"] });

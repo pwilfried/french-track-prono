@@ -29,6 +29,11 @@ export const DEFAULT_OUTFIT: Outfit = {
   accessory: "none",
 };
 
+/** The hare in a plain singlet of the bib's colour: drawn when the outfit cannot be read. */
+export function plainOutfit(bib: Bib): Outfit {
+  return { ...DEFAULT_OUTFIT, ...bib, patternColor: bib.color };
+}
+
 /** What the player won: the hare is everyone's, the rest comes with points and trophies. */
 export type OutfitUnlocks = {
   /** The hare, and the animal of each family where the player scored a point, any season. */
@@ -78,8 +83,12 @@ export function canWear(outfit: Outfit, unlocks: OutfitUnlocks): boolean {
   );
 }
 
-/** An outfit read from storage, or the default one when it breaks the rules. */
-export function outfitOf(stored: Record<keyof Outfit, unknown>): Outfit {
+/**
+ * An outfit read from storage (the `outfit` column of the profiles, #2583), or the default one when
+ * it is missing or breaks the rules: a read never fails because of an outfit.
+ */
+export function outfitOf(value: unknown): Outfit {
+  const stored = (value ?? {}) as Partial<Record<keyof Outfit, unknown>>;
   const result = validateOutfit({
     animal: String(stored.animal),
     pattern: String(stored.pattern),

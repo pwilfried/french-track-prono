@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { LeagueModerationRepository } from "@/application/league-moderation";
 import type { LeagueRepository } from "@/application/leagues";
 
+import { TEST_OUTFIT } from "./test-player";
+
 export type ModerationWorld = {
   /** Two players, the first creates public leagues. */
   creator: LeagueRepository;
@@ -114,7 +116,11 @@ export function leagueModerationContract(name: string, world: () => Promise<Mode
       const ownerId = await ownerOf(w, league.id);
       const owner = before.members.find((m) => m.userId === ownerId);
       const other = before.members.find((m) => m.userId !== ownerId);
-      expect(other).toMatchObject({ pseudo: expect.any(String), joinedAt: expect.any(String) });
+      expect(other).toMatchObject({
+        pseudo: expect.any(String),
+        outfit: TEST_OUTFIT,
+        joinedAt: expect.any(String),
+      });
 
       expect(await w.admin.removeMember(league.id, owner!.userId)).toBe("owner");
       expect(await w.admin.removeMember(league.id, other!.userId)).toBe("done");

@@ -1,14 +1,14 @@
 import { messages } from "@/app/messages.fr";
-import type { Bib as BibValue } from "@/domain/bib";
 import type { RankedPlayer } from "@/domain/ranking";
 import { cn } from "@/lib/utils";
 
 import { PlayerCard } from "./player-card";
 import { PlayerName, RankingItem } from "./player-name";
 import { ArrowDown, ArrowUp } from "@/components/game/icons";
+import type { Outfit } from "@/domain/outfit";
 
 export type LeaderboardRow = RankedPlayer & {
-  bib: BibValue;
+  outfit: Outfit;
   /** Shown on the player's card (#342). */
   club?: string | null;
   /** Places won (+) or lost (−) since the previous ranking (#551, #661); null or absent: none. */
@@ -87,7 +87,7 @@ export function RankingRow({
       card={
         <PlayerCard
           pseudo={row.pseudo}
-          bib={row.bib}
+          bib={row.outfit}
           club={row.club ?? null}
           rank={row.rank}
           total={total}

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { LeagueRanking } from "@/components/leagues/league-ranking";
 import { LeagueRankingList } from "@/components/leagues/league-ranking-list";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { ClubRanking } from "./club-ranking";
 import { ClubList } from "./club-list";
@@ -19,7 +20,7 @@ const rows: LeaderboardRow[] = ids.map((userId, i) => ({
   perfectPodiums: 0,
   winnersFound: 0,
   rank: i + 1,
-  bib: { number: i + 1, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: i + 1, color: "blue" },
 }));
 
 /** The props of every element of `type` in a tree of server-rendered elements. */
@@ -51,7 +52,7 @@ describe("the ranking's client components (#1544)", () => {
       perfectPodiums: 0,
       winnersFound: 0,
       rank: i + 1,
-      bib: { number: i + 1, color: "blue" },
+      outfit: { ...DEFAULT_OUTFIT, number: i + 1, color: "blue" },
     }));
     const [cut] = propsOf(RankingRace({ rows: many, meId: "id-many-50", cut: true }), RaceLanes);
     const lanes = (cut!.lanes as ({ pseudo?: string } | { gap: string })[]).filter(

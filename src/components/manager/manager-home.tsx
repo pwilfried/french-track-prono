@@ -123,12 +123,12 @@ export function MySeasonCard({ season, now }: { season: MySeason; now: Date }) {
             aria-label={text.nextDuel(next.me.pseudo, next.opponent.pseudo)}
             className="flex flex-wrap items-center gap-2 font-semibold"
           >
-            <Bib number={String(next.me.bib.number)} band={next.me.bib.color} size="sm" />
+            <Bib number={String(next.me.outfit.number)} band={next.me.outfit.color} size="sm" />
             <span className="min-w-0 break-words">{next.me.pseudo}</span>
             <span className={`text-sm ${soft}`}>{text.vs}</span>
             <Bib
-              number={String(next.opponent.bib.number)}
-              band={next.opponent.bib.color}
+              number={String(next.opponent.outfit.number)}
+              band={next.opponent.outfit.color}
               size="sm"
             />
             <span className="min-w-0 break-words">{next.opponent.pseudo}</span>

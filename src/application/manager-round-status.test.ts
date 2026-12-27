@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_BIB } from "@/domain/bib";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { managerRoundStatus } from "./manager-round-status";
 
-const player = (userId: string, pseudo: string) => ({ userId, pseudo, bib: DEFAULT_BIB });
+const player = (userId: string, pseudo: string) => ({ userId, pseudo, outfit: DEFAULT_OUTFIT });
 const participants = [
   player("u1", "Gazelle"),
   player("u2", "Fusée"),

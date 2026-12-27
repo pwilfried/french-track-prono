@@ -3,6 +3,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { getRouter } from "@storybook/nextjs-vite/navigation.mock";
 
 import type { NationalTeamRankedLine } from "@/application/national-team";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { NationalTeamRankingView } from "./national-team-ranking";
 
@@ -13,7 +14,7 @@ const lines = (inLeague: boolean): NationalTeamRankedLine[] =>
     // The last two are tied.
     rank: Math.min(i + 1, 3),
     pseudo,
-    bib: { number: 7 + i * 81, color: "gold" },
+    outfit: { ...DEFAULT_OUTFIT, number: 7 + i * 81, color: "gold" },
     points: [45, 38, 31, 31][i]!,
     isMe: pseudo === "Moi",
     playerId: inLeague ? `p${i}` : null,

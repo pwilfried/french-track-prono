@@ -3,6 +3,7 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { rankPlayers } from "@/domain/ranking";
 import type { BibColor } from "@/domain/bib";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import type { LeaderboardRow } from "./leaderboard";
 import { RankingRace } from "./ranking-race";
@@ -20,7 +21,10 @@ const league = (count: number, longName = false): LeaderboardRow[] =>
       perfectPodiums: 0,
       winnersFound: 0,
     })),
-  ).map((p, i) => ({ ...p, bib: { number: (i * 37) % 1000, color: COLORS[i % 6]! } }));
+  ).map((p, i) => ({
+    ...p,
+    outfit: { ...DEFAULT_OUTFIT, number: (i * 37) % 1000, color: COLORS[i % 6]! },
+  }));
 
 const meta = {
   title: "Leaderboard/RankingRace",

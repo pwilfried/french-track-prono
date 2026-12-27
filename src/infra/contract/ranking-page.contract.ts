@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { RankingPageRepository } from "@/application/ranking-page";
 
+import { TEST_OUTFIT } from "./test-player";
+
 export type RankingPageWorld = {
   /** The rankings, read by the reader. */
   pages: RankingPageRepository;
@@ -79,7 +81,7 @@ export function rankingPageContract(name: string, world: () => Promise<RankingPa
         [6, 10, false],
         [7, 5, true],
       ]);
-      expect(page.lines.at(-1)!.pseudo).toBe(me);
+      expect(page.lines.at(-1)).toMatchObject({ pseudo: me, outfit: TEST_OUTFIT });
     });
 
     it("reads the page after the offset", async () => {

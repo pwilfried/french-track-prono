@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { EventSummary, ResultLine } from "@/domain/event";
 import type { CatalogueAthlete } from "@/domain/manager-catalogue";
 import { AFTER_MATCHDAY_HOURS } from "@/domain/manager-stage";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { UseCaseError } from "./errors";
 
@@ -20,7 +21,7 @@ const inHours = (n: number) => new Date(Date.parse(NOW) + n * HOUR).toISOString(
 const participant = (userId: string, number: number) => ({
   userId,
   pseudo: `Joueur ${userId}`,
-  bib: { number, color: "blue" as const },
+  outfit: { ...DEFAULT_OUTFIT, number, color: "blue" as const },
 });
 
 const competition = (

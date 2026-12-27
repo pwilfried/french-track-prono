@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { sql } from "./contract/database";
 import { leagueRepositoryContract } from "./contract/league-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import { createInMemoryLeagueStore, createSupabaseLeagueRepository } from "./index";
 
 leagueRepositoryContract("in-memory fake", async () => {
@@ -26,7 +26,7 @@ leagueRepositoryContract("in-memory fake", async () => {
         leagues: store.session({
           userId,
           pseudo: userId.slice(0, 8),
-          bib: { number: 7, color: "blue" },
+          outfit: TEST_OUTFIT,
         }),
       };
     },

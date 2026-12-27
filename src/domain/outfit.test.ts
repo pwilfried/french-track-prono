@@ -15,6 +15,7 @@ import {
   withPattern,
   validateOutfit,
   type Outfit,
+  plainOutfit,
 } from "./outfit";
 
 const typed = {
@@ -25,6 +26,17 @@ const typed = {
   number: "42",
   accessory: "glasses",
 };
+
+describe("plainOutfit", () => {
+  it("draws the hare in a plain singlet of the bib's colour", () => {
+    expect(plainOutfit({ number: 12, color: "gold" })).toEqual({
+      ...DEFAULT_OUTFIT,
+      number: 12,
+      color: "gold",
+      patternColor: "gold",
+    });
+  });
+});
 
 describe("validateOutfit", () => {
   it("accepts an outfit made of the parts of the game", () => {
@@ -100,6 +112,13 @@ describe("outfitOf", () => {
       }),
     );
   });
+
+  it.each([undefined, null, "lievre", 7, [], {}])(
+    "gives the default outfit when there is none to read: %j",
+    (value) => {
+      expect(outfitOf(value)).toEqual(DEFAULT_OUTFIT);
+    },
+  );
 
   it.each([{ animal: "dragon" }, { number: 1000 }, { number: null }, { accessory: undefined }])(
     "gives the default outfit for a stored value outside the rules: %j",

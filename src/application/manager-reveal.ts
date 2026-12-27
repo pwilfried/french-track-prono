@@ -1,4 +1,4 @@
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import type { CatalogueAthlete } from "@/domain/manager-catalogue";
 import type { ManagerSex } from "@/domain/manager-rules";
 import {
@@ -48,7 +48,7 @@ export type RevealCardData = Athlete & {
 export type RevealOffer = {
   userId: string;
   pseudo: string;
-  bib: Bib | null;
+  outfit: Outfit | null;
   amount: number;
   won: boolean;
   mine: boolean;
@@ -212,7 +212,7 @@ function revealAthletes(
       offers: group.bids.map((b) => ({
         userId: b.userId,
         pseudo: players.get(b.userId)?.pseudo ?? "",
-        bib: players.get(b.userId)?.bib ?? null,
+        outfit: players.get(b.userId)?.outfit ?? null,
         amount: b.amount,
         won: b.won,
         mine: b.userId === userId,

@@ -6,11 +6,11 @@ import type {
   ManagerLeagueRepository,
   SeasonCompetition,
 } from "@/application/manager-leagues";
-import { bibOf } from "@/domain/bib";
 import { competitionVenue } from "@/domain/competition";
 import { isManagerJoker } from "@/domain/manager-jokers";
 import { seasonFormat } from "@/domain/manager-league";
 import type { ManagerRules } from "@/domain/manager-rules";
+import { outfitOf } from "@/domain/outfit";
 
 import { throwIfSuspended } from "./suspended-player";
 
@@ -172,7 +172,7 @@ export function createSupabaseManagerLeagueRepository(client: SupabaseClient): M
       const { data, error } = await client
         .from("manager_leagues")
         .select(
-          "id, name, is_public, invite_code, owner_id, rules, player_target, mercato_starts_at, mercato_opened_at, mercato_closed_at, round_mode, season_legs, manager_rounds(round, ends_at), manager_members(user_id, joined_at, profiles!inner(pseudo, bib_number, bib_color))",
+          "id, name, is_public, invite_code, owner_id, rules, player_target, mercato_starts_at, mercato_opened_at, mercato_closed_at, round_mode, season_legs, manager_rounds(round, ends_at), manager_members(user_id, joined_at, profiles!inner(pseudo, outfit))",
         )
         .eq("id", id)
         .returns<
@@ -183,7 +183,7 @@ export function createSupabaseManagerLeagueRepository(client: SupabaseClient): M
             manager_members: {
               user_id: string;
               joined_at: string;
-              profiles: { pseudo: string; bib_number: number; bib_color: string };
+              profiles: { pseudo: string; outfit: unknown };
             }[];
           })[]
         >();
@@ -215,7 +215,7 @@ export function createSupabaseManagerLeagueRepository(client: SupabaseClient): M
         participants: members.map((m) => ({
           userId: m.user_id,
           pseudo: m.profiles.pseudo,
-          bib: bibOf(m.profiles.bib_number, m.profiles.bib_color),
+          outfit: outfitOf(m.profiles.outfit),
         })),
       };
     },

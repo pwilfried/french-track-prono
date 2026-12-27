@@ -5,6 +5,8 @@ import type { NationalTeamRepository } from "@/application/national-team";
 import { utcToParis } from "@/domain/competition";
 import { nationalTeamScore } from "@/domain/national-team-finals";
 
+import { TEST_OUTFIT } from "./test-player";
+
 export type NationalTeamWorld = {
   ana: NationalTeamRepository;
   bob: NationalTeamRepository;
@@ -280,8 +282,8 @@ export function nationalTeamRepositoryContract(
       expect(ranking).toMatchObject({
         players: 2,
         lines: [
-          { rank: 1, points: 8, isMe: true },
-          { rank: 2, points: 0, playerId: w.bobId },
+          { rank: 1, points: 8, isMe: true, outfit: TEST_OUTFIT },
+          { rank: 2, points: 0, playerId: w.bobId, outfit: TEST_OUTFIT },
         ],
       });
       expect(await w.ana.leagues(w.openSlug)).toEqual([
@@ -290,6 +292,7 @@ export function nationalTeamRepositoryContract(
       expect(await w.cleo.leagues(w.openSlug)).toEqual([]);
       const team = await w.ana.teamOf(w.openSlug, w.leagueId, w.bobId);
       expect(team?.picks.map((p) => p.athleteId)).toEqual([w.id("Mb"), w.id("Fb")]);
+      expect(team?.outfit).toEqual(TEST_OUTFIT);
       expect(team?.pseudo).toBe(ranking.lines[1]!.pseudo);
       expect(await w.ana.teamOf(w.openSlug, w.leagueId, w.cleoId)).toBeNull();
 

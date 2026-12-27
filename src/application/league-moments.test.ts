@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { FeedMoment, LeagueMoment } from "@/domain/league-moments";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { UseCaseError } from "./errors";
 import {
@@ -14,7 +15,7 @@ import type { RankingLine, RankingRepository } from "./rankings";
 const line = (userId: string, eventId: string, points: number, perfect = false): RankingLine => ({
   userId,
   pseudo: userId.toUpperCase(),
-  bib: { number: 7, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" },
   points,
   reasons: perfect ? [{ kind: "perfect_podium" }] : [],
   eventId,

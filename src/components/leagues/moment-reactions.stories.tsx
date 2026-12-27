@@ -3,6 +3,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 import { NO_REACTIONS, type MomentReactions as Reactions } from "@/domain/moment-reactions";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { MomentReactions, PresetMessageSheet } from "./moment-reactions";
 
@@ -23,7 +24,7 @@ const reacted: Reactions = {
       id: "m1",
       code: "well_played",
       pseudo: "Gazelle",
-      bib: { number: 7, color: "red" },
+      outfit: { ...DEFAULT_OUTFIT, number: 7, color: "red" },
       mine: false,
       reported: false,
     },
@@ -31,7 +32,7 @@ const reacted: Reactions = {
       id: "m2",
       code: "rematch",
       pseudo: "Flèche",
-      bib: { number: 23, color: "blue" },
+      outfit: { ...DEFAULT_OUTFIT, number: 23, color: "blue" },
       mine: true,
       reported: false,
     },
@@ -210,7 +211,7 @@ export const LongText: Story = {
           id: "m3",
           code: "catching_up",
           pseudo: "Supersonique-des-Pyrénées-Orientales",
-          bib: { number: 999, color: "gold" },
+          outfit: { ...DEFAULT_OUTFIT, number: 999, color: "gold" },
           mine: false,
           reported: true,
         },

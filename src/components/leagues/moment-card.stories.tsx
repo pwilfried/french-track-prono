@@ -3,6 +3,7 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 import type { FeedMoment } from "@/domain/league-moments";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { MomentCard } from "./moment-card";
 
@@ -23,7 +24,7 @@ const base: FeedMoment = {
   kind: "perfect_podium",
   happenedAt: "2026-11-15T19:00:00.000Z",
   pseudo: "Flèche du Nord",
-  bib: { number: 23, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 23, color: "blue" },
   competitionName: "Meeting de Paris",
   event: { discipline: "100 m", gender: "F" },
 };

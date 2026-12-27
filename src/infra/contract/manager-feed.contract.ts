@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { ManagerFeedRepository } from "@/application/manager-feed";
 
+import { TEST_OUTFIT } from "./test-player";
+
 /**
  * A Manager league of two, `home` and `away`: at the close of round 1, `home` won the athlete
  * `athlete` for `price` (the bid of `away` lost); matchday 1 is scored, `home` 700, `away` 900;
@@ -30,6 +32,7 @@ export function managerFeedContract(name: string, world: () => Promise<ManagerFe
         athlete: w.athlete,
         price: w.price,
         pseudo: w.homePseudo,
+        outfit: TEST_OUTFIT,
       });
     });
 
@@ -39,8 +42,8 @@ export function managerFeedContract(name: string, world: () => Promise<ManagerFe
       expect(duels).toHaveLength(1);
       expect(duels[0]).toMatchObject({
         round: 1,
-        home: { pseudo: w.homePseudo, score: 700 },
-        away: { pseudo: w.awayPseudo, score: 900 },
+        home: { pseudo: w.homePseudo, outfit: TEST_OUTFIT, score: 700 },
+        away: { pseudo: w.awayPseudo, outfit: TEST_OUTFIT, score: 900 },
       });
     });
 
@@ -48,7 +51,13 @@ export function managerFeedContract(name: string, world: () => Promise<ManagerFe
       const w = await world();
       const { published } = await w.member.facts(w.leagueId);
       expect(published).toMatchObject([
-        { kind: "badge", pseudo: w.homePseudo, badge: "foudre", level: "silver" },
+        {
+          kind: "badge",
+          pseudo: w.homePseudo,
+          outfit: TEST_OUTFIT,
+          badge: "foudre",
+          level: "silver",
+        },
       ]);
     });
 

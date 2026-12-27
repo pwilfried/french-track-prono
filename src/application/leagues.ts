@@ -1,5 +1,5 @@
 import { isBannedName } from "@/domain/banned-names";
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import { normalizeInviteCode, validateLeagueName } from "@/domain/league";
 import { checkJokerCards } from "@/domain/league-joker-choice";
 import { PREDICTION_JOKERS, type PredictionJoker } from "@/domain/league-jokers";
@@ -58,7 +58,7 @@ export type LeftLeague = { id: string; name: string; leftAt: string };
 export type LeagueMember = {
   userId: string;
   pseudo: string;
-  bib: Bib;
+  outfit: Outfit;
   club?: string | null;
   /** When they joined, ISO 8601: only the events locked after count in the league (#376). */
   joinedAt?: string;

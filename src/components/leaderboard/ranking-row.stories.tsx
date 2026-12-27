@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
+
 import { RankingRow, type LeaderboardRow } from "./ranking-row";
 
 // An invented player.
@@ -11,7 +13,7 @@ const row: LeaderboardRow = {
   perfectPodiums: 1,
   winnersFound: 3,
   rank: 3,
-  bib: { number: 42, color: "red" },
+  outfit: { ...DEFAULT_OUTFIT, number: 42, color: "red" },
   change: 0,
 };
 
@@ -101,7 +103,7 @@ export const LongText: Story = {
       points: 1288,
       rank: 128,
       change: -12,
-      bib: { number: 999, color: "white" },
+      outfit: { ...DEFAULT_OUTFIT, number: 999, color: "white" },
     },
   },
   play: async ({ canvasElement }) => {

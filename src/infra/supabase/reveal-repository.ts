@@ -2,9 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { RevealedPrediction, RevealRepository } from "@/application/reveal";
-import { bibOf } from "@/domain/bib";
 import type { PredictionScore } from "@/domain/event-result";
 import type { JokerPoints } from "@/domain/league-jokers";
+import { outfitOf } from "@/domain/outfit";
 import { isReaction } from "@/domain/reveal";
 import type { ScoreReason } from "@/domain/scoring";
 
@@ -17,7 +17,7 @@ type Row = {
   p1: string | null;
   p2: string | null;
   p3: string | null;
-  profiles: { pseudo: string; bib_number: number; bib_color: string };
+  profiles: { pseudo: string; outfit: unknown };
   reactions: { user_id: string; emoji: string }[];
 };
 
@@ -34,7 +34,7 @@ export function createSupabaseRevealRepository(client: SupabaseClient): RevealRe
       const { data, error } = await readAll<Row>((from, to) =>
         client
           .from("predictions")
-          .select("id, user_id, p1, p2, p3, profiles!predictions_user_id_fkey!inner(pseudo, bib_number, bib_color), reactions(user_id, emoji)")
+          .select("id, user_id, p1, p2, p3, profiles!predictions_user_id_fkey!inner(pseudo, outfit), reactions(user_id, emoji)")
           .eq("event_id", eventId)
           .order("id")
           .range(from, to)
@@ -76,7 +76,7 @@ export function createSupabaseRevealRepository(client: SupabaseClient): RevealRe
             predictionId: row.id,
             userId: row.user_id,
             pseudo: row.profiles.pseudo,
-            bib: bibOf(row.profiles.bib_number, row.profiles.bib_color),
+            outfit: outfitOf(row.profiles.outfit),
             podium: { first: slotFromRow(row.p1), second: slotFromRow(row.p2), third: slotFromRow(row.p3) },
             score: scoreOf.get(row.user_id) ?? null,
             reactions: row.reactions.flatMap((r) =>

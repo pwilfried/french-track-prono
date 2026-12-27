@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_JOKER_VALUES } from "@/domain/joker-values";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import { DEFAULT_CUTOVER } from "@/domain/season";
 
 import { UseCaseError } from "./errors";
@@ -91,11 +92,11 @@ describe("league moderation", () => {
 
   it("ranks the members like the league page: chrono, sabotage, mirror, this season only", async () => {
     // given a league of two seasons where Ana, Bob, Cleo and Dan play four jokers on the final
-    const bib = { number: 7, color: "blue" as const };
+    const outfit = { ...DEFAULT_OUTFIT, number: 7, color: "blue" } as const;
     const line = (userId: string, points: number, eventId = "e1"): RankingLine => ({
       userId,
       pseudo: userId,
-      bib,
+      outfit,
       points,
       reasons: [],
       eventId,
@@ -118,11 +119,11 @@ describe("league moderation", () => {
         counting: async () => ({
           competitionSlugs: ["before", "winter"],
           members: [
-            { userId: "Ana", pseudo: "Ana", bib },
-            { userId: "Bob", pseudo: "Bob", bib },
-            { userId: "Cleo", pseudo: "Cleo", bib },
-            { userId: "Dan", pseudo: "Dan", bib, leftAt: "2027-01-10T00:00:00.000Z" },
-            { userId: "Eve", pseudo: "Eve", bib, excludedFrom: ["winter"] },
+            { userId: "Ana", pseudo: "Ana", outfit },
+            { userId: "Bob", pseudo: "Bob", outfit },
+            { userId: "Cleo", pseudo: "Cleo", outfit },
+            { userId: "Dan", pseudo: "Dan", outfit, leftAt: "2027-01-10T00:00:00.000Z" },
+            { userId: "Eve", pseudo: "Eve", outfit, excludedFrom: ["winter"] },
           ],
           plays: [
             { userId: "Bob", eventId: "e1", joker: "sabotage", target: "Ana" },
@@ -157,7 +158,7 @@ describe("league moderation", () => {
 
   it("proposes the most active member when the admin of the league is inactive", async () => {
     // given Bob, gone for 52 days, Ana and Cleo, active, and Dan, suspended
-    const bib = { number: 7, color: "blue" as const };
+    const outfit = { ...DEFAULT_OUTFIT, number: 7, color: "blue" } as const;
     const file = (over: Partial<AdminLeagueProfile> = {}) =>
       getLeagueFile({
         ranking: { competitionLines: async () => [] },
@@ -174,7 +175,11 @@ describe("league moderation", () => {
             }),
           counting: async () => ({
             competitionSlugs: [],
-            members: ["Ana", "Bob", "Cleo", "Dan"].map((id) => ({ userId: id, pseudo: id, bib })),
+            members: ["Ana", "Bob", "Cleo", "Dan"].map((id) => ({
+              userId: id,
+              pseudo: id,
+              outfit,
+            })),
             plays: [],
           }),
         }),

@@ -3,6 +3,7 @@ import { expect, within } from "storybook/test";
 
 import type { StandingRow } from "@/domain/manager-championship";
 import { Podium } from "@/components/game/podium";
+import { DEFAULT_OUTFIT, type Outfit } from "@/domain/outfit";
 
 import { StandingsTable } from "./standings-table";
 
@@ -33,13 +34,17 @@ const rows = (count: number, tie = false) =>
       conceded: 0,
       difference: 400 - i * 120,
       points,
-      participant: { userId: `u${i}`, pseudo, bib: { number: i + 3, color: colors[i % 6]! } },
+      participant: {
+        userId: `u${i}`,
+        pseudo,
+        outfit: { ...DEFAULT_OUTFIT, number: i + 3, color: colors[i % 6]! },
+      },
       mine: i === 3 || (count < 4 && i === 1),
     } as StandingRow & {
       participant: {
         userId: string;
         pseudo: string;
-        bib: { number: number; color: (typeof colors)[number] };
+        outfit: Outfit;
       };
       mine: boolean;
     };

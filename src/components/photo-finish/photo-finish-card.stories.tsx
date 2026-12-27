@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 import type { PhotoFinishView } from "@/application/photo-finish";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { PhotoFinishCard } from "./photo-finish-card";
 
@@ -13,7 +14,7 @@ const names = {
   d: "Démo Tornade",
   e: "Démo Mistral",
 };
-const bib = { number: 7, color: "gold" } as const;
+const outfit = { ...DEFAULT_OUTFIT, number: 7, color: "gold" } as const;
 
 const pending = (
   gap: number,
@@ -22,8 +23,8 @@ const pending = (
 ): PhotoFinishView => ({
   kind: "pending",
   leagueId: "l1",
-  viewerBib: { number: 88, color: "blue" },
-  targetBib: bib,
+  viewerOutfit: { ...DEFAULT_OUTFIT, number: 88, color: "blue" },
+  targetOutfit: outfit,
   viewerPodium: { first: "a", second: "b", third: "c" },
   targetPodium: { first: "d", second: "b", third: "e" },
   duel: {
@@ -78,8 +79,8 @@ export const Settled: Story = {
     view: {
       kind: "settled",
       leagueId: "l1",
-      viewerBib: { number: 88, color: "blue" },
-      targetBib: bib,
+      viewerOutfit: { ...DEFAULT_OUTFIT, number: 88, color: "blue" },
+      targetOutfit: outfit,
       viewer: { pseudo: "Moi", points: 27, gain: 6 },
       target: { pseudo: "Agile Puma", points: 26, gain: 3 },
       viewerLeads: true,

@@ -5,7 +5,7 @@ import type {
   ManagerReplacementRepository,
   ReplacementNumbers,
 } from "@/application/manager-replacement";
-import { bibOf } from "@/domain/bib";
+import { outfitOf } from "@/domain/outfit";
 
 import { throwIfSuspended } from "./suspended-player";
 
@@ -70,10 +70,10 @@ export function createSupabaseManagerReplacementRepository(
       });
       if (error) return refusal(error, ["not_allowed", "too_many"]);
       return (
-        data as { pseudo: string; bib_number: number; bib_color: string; member: boolean }[]
+        data as { pseudo: string; outfit: unknown; member: boolean }[]
       ).map((row) => ({
         pseudo: row.pseudo,
-        bib: bibOf(row.bib_number, row.bib_color),
+        outfit: outfitOf(row.outfit),
         member: row.member,
       }));
     },
@@ -87,14 +87,12 @@ export function createSupabaseManagerReplacementRepository(
       const row = data as NumbersRow & {
         league_name: string;
         leaving_pseudo: string;
-        leaving_bib_number: number;
-        leaving_bib_color: string;
+        leaving_outfit: unknown;
         leaving_is_owner: boolean;
         mercato_open: boolean;
         invitation_id: string | null;
         invitee_pseudo: string | null;
-        invitee_bib_number: number | null;
-        invitee_bib_color: string | null;
+        invitee_outfit: unknown;
         expires_at: string | null;
         takes_over_at: string | null;
       };
@@ -102,7 +100,7 @@ export function createSupabaseManagerReplacementRepository(
         leagueName: row.league_name,
         leaving: {
           pseudo: row.leaving_pseudo,
-          bib: bibOf(row.leaving_bib_number, row.leaving_bib_color),
+          outfit: outfitOf(row.leaving_outfit),
         },
         leavingIsOwner: row.leaving_is_owner,
         mercatoOpen: row.mercato_open,
@@ -113,7 +111,7 @@ export function createSupabaseManagerReplacementRepository(
                 id: row.invitation_id,
                 invitee: {
                   pseudo: row.invitee_pseudo,
-                  bib: bibOf(row.invitee_bib_number, row.invitee_bib_color),
+                  outfit: outfitOf(row.invitee_outfit),
                 },
                 expiresAt: iso(row.expires_at),
                 takesOverAt: isoOrNull(row.takes_over_at),
@@ -158,8 +156,7 @@ export function createSupabaseManagerReplacementRepository(
           league_id: string;
           league_name: string;
           leaving_pseudo: string;
-          leaving_bib_number: number;
-          leaving_bib_color: string;
+          leaving_outfit: unknown;
           leaving_is_owner: boolean;
           expires_at: string;
           takes_over_at: string | null;
@@ -170,7 +167,7 @@ export function createSupabaseManagerReplacementRepository(
         leagueName: row.league_name,
         leaving: {
           pseudo: row.leaving_pseudo,
-          bib: bibOf(row.leaving_bib_number, row.leaving_bib_color),
+          outfit: outfitOf(row.leaving_outfit),
         },
         leavingIsOwner: row.leaving_is_owner,
         numbers: numbers(row),
@@ -188,8 +185,7 @@ export function createSupabaseManagerReplacementRepository(
           league_id: string;
           league_name: string;
           invitee_pseudo: string;
-          invitee_bib_number: number;
-          invitee_bib_color: string;
+          invitee_outfit: unknown;
           notice_until: string;
         }[]
       ).map((row) => ({
@@ -198,7 +194,7 @@ export function createSupabaseManagerReplacementRepository(
         leagueName: row.league_name,
         invitee: {
           pseudo: row.invitee_pseudo,
-          bib: bibOf(row.invitee_bib_number, row.invitee_bib_color),
+          outfit: outfitOf(row.invitee_outfit),
         },
         noticeUntil: iso(row.notice_until),
       }));

@@ -176,6 +176,12 @@ Règles :
   `pattern_color`, `accessory`). La base tire au hasard le motif et sa couleur, et vérifie à chaque
   écriture ce que le joueur a gagné (`private.dress_player()`, FT140) ; règles dans
   `docs/decisions/profils.md`, « La tenue ».
+- **Lire une tenue** (#2583) : la colonne calculée `profiles.outfit` (jsonb) la réunit sous les noms
+  de l'app ; toute lecture d'un classement ou d'un fil rend cette colonne avec le joueur, et
+  `outfitOf` (`src/domain/outfit.ts`) la lit : absente ou inconnue, c'est la tenue par défaut. Les
+  fonctions SQL rendent encore `bib_number` et `bib_color` le temps d'une version
+  (`docs/SETUP.md`, « Migrations rétrocompatibles ») ; seules les listes du back-office et le profil
+  du joueur connecté lisent encore le dossard.
 - Pages : `/connexion`, `/bienvenue`, `/profil` ; l'en-tête affiche « Se connecter » ou le
   dossard et le pseudo.
 - Profil express (#539) : `/bienvenue` ne demande que le pseudo, le dossard (tiré au hasard,
@@ -299,7 +305,7 @@ Conséquences :
   coupure.
 - Un joueur connecté (#912) lit des autres profils seulement `id`, `pseudo`, `bib_number`,
   `bib_color`, `club_id`, `created_at` et les quatre colonnes de la tenue (`animal`,
-  `singlet_pattern`, `pattern_color`, `accessory`, #2579), par des droits colonne par colonne. Son propre profil entier
+  `singlet_pattern`, `pattern_color`, `accessory`, #2579) avec leur réunion `outfit` (#2583), par des droits colonne par colonne. Son propre profil entier
   (`is_admin`, `age_confirmed_at`…) passe par `read_profile(p_user)`, qui rend aussi n'importe
   quel profil à l'admin ; les fonctions `admin_*` (security definer) lisent toutes les colonnes.
 - Alternative écartée : calcul en SQL (`score_event()`), plus atomique mais plus dur à tester
@@ -552,7 +558,7 @@ Données : table `frenchtrack_picks`, lue et écrite seulement par les fonctions
 verrouillage, FT034), `admin_set_frenchtrack_points()` (appelée par le calcul des points de
 l'épreuve), `frenchtrack_challenge(événement)` (podium caché avant le verrouillage sauf
 pour l'admin, puis mes points et ceux de tous sans nom), `frenchtrack_challenges(année)` et
-`frenchtrack_season(année)` (pseudo et dossard seulement).
+`frenchtrack_season(année)` (pseudo et tenue seulement).
 
 Les décisions du propriétaire prises pendant ces versions sont tracées dans l'issue #112.
 
@@ -588,7 +594,7 @@ reste est relu à chaque page, comme avant.
   | Épreuves d'une compétition (`EventReader.listByCompetition` : horaires, verrouillage, tours, statut) | `events` | accueil, compétitions, épreuve, profil, mes points, ligues |
   | Disciplines (`DisciplineRepository.list`) | `disciplines` | règles, profil, ligues |
   | Barème (`loadScale`) | `scale` | accueil, règles |
-  | Pages des classements général et des clubs (`RankingPageRepository` par `ranking_page` et `club_ranking`, #824, #1357, #1854) : pseudo, dossard, club, points, rang, sans identifiant de joueur ; les mêmes pour tous les visiteurs (#573) | `rankings` | classement général d'un visiteur |
+  | Pages des classements général et des clubs (`RankingPageRepository` par `ranking_page` et `club_ranking`, #824, #1357, #1854) : pseudo, tenue, club, points, rang, sans identifiant de joueur ; les mêmes pour tous les visiteurs (#573) | `rankings` | classement général d'un visiteur |
 
 - Durée : 120 s (`PUBLIC_CACHE_SECONDS`) ; une invalidation manquée se répare d'elle-même dans ce
   délai. Au sein d'un rendu, une même lecture demandée deux fois (deux ligues sur une même
@@ -1448,7 +1454,7 @@ affichée ou des clubs (seul en tête, avec des points ; jamais le premier soir 
 parfait rare (moins de 2 % des pronos, au moins 50 pronos, au moins un trouveur). Un n° 1 a pour clé
 sa soirée (et sa famille) : `admin_publish_game_moments()` remplace les moments des soirées
 recalculées, donc une soirée garde un seul n° 1, celui de la fin ; relancer le calcul ne change rien.
-Table `game_moments` sans lecture directe ; `game_moments()` donne pseudo, dossard, points, club,
+Table `game_moments` sans lecture directe ; `game_moments()` donne pseudo, tenue, points, club,
 le slug de la finale, jamais un identifiant, et « c'est toi » pour le seul lecteur ; un joueur
 suspendu sans fin ou supprimé disparaît des moments déjà publiés. Écran de stade (toujours sombre) pour le plus
 grand moment de la dernière soirée (podium de la saison, n° 1, podium rare, club de la saison,
@@ -1460,7 +1466,7 @@ additionne le général de la saison (ses trois premières lignes, ses deux prem
 en tête), datés du dernier jour de la saison, clés `season_podium:<saison>` et
 `season_club:<saison>` (`admin_publish_season_moments()`) ; le calcul d'une soirée ne les retire
 jamais. Le podium garde les identifiants dans la table ; `game_moments()` le rend en pseudos,
-dossards et points, sans joueur suspendu sans fin ou supprimé.
+tenues et points, sans joueur suspendu sans fin ou supprimé.
 
 Programmation des annonces (v0.59, #1328, `announcement_schedule.sql`) : une annonce a une date de
 publication (`published_at`, future = programmée) et une date de retrait facultative (`remove_at`,
@@ -1989,7 +1995,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R33 | Ligue officielle (#1327) : un visiteur, un joueur (sa propre ligue, par la fonction ou en écrivant dans la table) ou un admin sans second facteur change le statut ; l'admin choisit une ligue privée, clôturée ou inconnue, tape deux fois ; il annule après un autre changement ou une clôture ; le créateur clôture la ligue officielle ou change son code, retire un membre, la confie ou la quitte (#2673) ; un joueur rejoint une ligue de plus de 200 membres qui a perdu le statut | 42501, aucune ligne touchée ; FT137, P0002 ; un seul changement, une seule ligne ; FT070, rien n'est annulé à moitié ; 42501, FT138 pour quitter ; 54000, sans exclure personne |
 | R34 | L'admin annule une finale pronostiquée (`admin_cancel_event`, #2302), puis la rétablit | second facteur et motif obligatoires, refusé avec un résultat (FT061) ; pronos gardés, 0 point, jokers rendus ; pronos, jokers, feuille et calcul des points, ceux de FrenchTrack compris (#2784), refusés tant qu'elle est annulée (FT139) ; rétablie, un joker rejoué ailleurs y reste, sans jamais deux Sabotages actifs pour un joueur (#2768), même s'il la rejoue au même instant (#2784), et le verrou passé ne se rouvre pas |
 | R35 | L'admin annule le reste d'une compétition (`admin_cancel_competition_rest`, #2383) | second facteur et motif obligatoires ; seules les finales sans résultat, tout ou rien, un motif et une ligne d'Historique chacune ; renvoyée, elle ne change rien ; une finale rétablie laisse les autres annulées |
-| R36 | Tenue (#2579) : un joueur prend, par appel direct ou dès l'inscription, un animal ou un laurier qu'il n'a pas gagné ; il s'invente un motif, une couleur, un accessoire, ou un motif de la couleur du maillot ; il change la tenue d'un autre, se donne le point ou le trophée qui débloque ; un visiteur lit une tenue ou ce qui est gagné ; un joueur ou un visiteur envoie un profil avec l'identifiant d'un autre pour déduire de l'erreur ce que l'autre a gagné | FT140, 23514, sans effet, 42501 ; `my_outfit_unlocks` ne parle que du joueur connecté ; même 42501, que l'autre ait gagné ou non (`supabase/tests/player_outfit.test.sql`) |
+| R36 | Tenue (#2579) : un joueur prend, par appel direct ou dès l'inscription, un animal ou un laurier qu'il n'a pas gagné ; il s'invente un motif, une couleur, un accessoire, ou un motif de la couleur du maillot ; il change la tenue d'un autre, se donne le point ou le trophée qui débloque ; un visiteur lit une tenue ou ce qui est gagné ; un joueur ou un visiteur envoie un profil avec l'identifiant d'un autre pour déduire de l'erreur ce que l'autre a gagné | FT140, 23514, sans effet, 42501 ; `my_outfit_unlocks` ne parle que du joueur connecté ; même 42501, que l'autre ait gagné ou non (`supabase/tests/player_outfit.test.sql`) ; la colonne `outfit` ne s'écrit pas (428C9) et un visiteur ne la lit que dans le classement général (`supabase/tests/outfit_reads.test.sql`, #2583) |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

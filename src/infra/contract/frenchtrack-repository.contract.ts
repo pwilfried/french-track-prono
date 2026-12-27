@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { FrenchTrackRepository } from "@/application/frenchtrack";
 
+import { TEST_OUTFIT } from "./test-player";
+
 /**
  * Two open events of their own, `eventId` and `otherEventId`, with the start list `athleteIds`;
  * `outsiderId` is not on it. `admin` reads as the admin, `bob` as a player (`bobId`). `lock`
@@ -100,6 +102,7 @@ export function frenchTrackRepositoryContract(
           [w.adminId, 0, 5],
         ].sort(),
       );
+      expect(season.map((l) => l.outfit)).toEqual([TEST_OUTFIT, TEST_OUTFIT]);
     });
 
     it("dates a challenge by the first computation of its points, and keeps that date", async () => {

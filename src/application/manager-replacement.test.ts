@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
+
 import { UseCaseError } from "./errors";
 import {
   answerReplacement,
@@ -15,7 +17,7 @@ import {
   type ReplacementNotice,
 } from "./manager-replacement";
 
-const bib = { number: 27, color: "gold" as const };
+const outfit = { ...DEFAULT_OUTFIT, number: 27, color: "gold" } as const;
 const numbers = { rank: 4, members: 8, points: 51, athletes: 12, roundsLeft: 4, roundsTotal: 6 };
 const fusee = { leagueId: "gazelles", leavingId: "fusee" };
 
@@ -39,7 +41,7 @@ function repository(overrides: Partial<ManagerReplacementRepository> = {}) {
 
 describe("searchReplacement", () => {
   it("looks a player up by the trimmed start of their pseudo", async () => {
-    const found = [{ pseudo: "Kenji du 400", bib, member: false }];
+    const found = [{ pseudo: "Kenji du 400", outfit, member: false }];
     const { ports, calls } = repository({
       search: async (...args) => (calls.push(["search", ...args]), found),
     });
@@ -147,7 +149,7 @@ describe("the place, the invitations and their withdrawal", () => {
       id: "invitation-1",
       leagueId: "gazelles",
       leagueName: "Les Gazelles",
-      leaving: { pseudo: "Fusée_42", bib },
+      leaving: { pseudo: "Fusée_42", outfit },
       leavingIsOwner: false,
       numbers,
       expiresAt: "2026-12-25T09:30:00.000Z",
@@ -173,7 +175,7 @@ describe("the notice of a player the creator wants replaced (#2263)", () => {
       id: "invitation-2",
       leagueId: "gazelles",
       leagueName: "Les Gazelles",
-      invitee: { pseudo: "Kenji du 400", bib },
+      invitee: { pseudo: "Kenji du 400", outfit },
       noticeUntil: "2026-12-25T09:30:00.000Z",
     };
     const { ports } = repository({ notices: async () => [notice] });

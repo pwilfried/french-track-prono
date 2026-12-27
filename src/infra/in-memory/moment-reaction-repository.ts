@@ -1,5 +1,6 @@
 import type { MomentReactionRepository } from "@/application/moment-reactions";
 import type { MomentResponse } from "@/domain/moment-reactions";
+import type { Outfit } from "@/domain/outfit";
 
 type Stored = {
   id: string;
@@ -22,6 +23,8 @@ export function createInMemoryMomentReactionStore(world: {
   leagues: { id: string; members: string[] }[];
   moments: { leagueId: string; key: string }[];
   pseudos?: Record<string, string>;
+  /** What every player wears. */
+  outfit?: Outfit;
 }): { as(viewerId: string): MomentReactionRepository } {
   const stored: Stored[] = [];
   const reports: Report[] = [];
@@ -60,6 +63,7 @@ export function createInMemoryMomentReactionStore(world: {
             kind: s.kind,
             code: s.code,
             pseudo: world.pseudos?.[s.userId] ?? s.userId,
+            ...(world.outfit ? { outfit: world.outfit } : {}),
             mine: s.userId === viewerId,
             reported: reports.some((r) => r.reactionId === s.id && r.userId === viewerId),
           }));

@@ -452,8 +452,8 @@ async function ManagerLeaguePage({
                     className={`flex min-h-12 items-center gap-3 rounded-2xl px-3.5 ring-1 ${p.userId === ports.userId ? "bg-game-tile ring-2 ring-game-gold-stroke" : "bg-game-card ring-game-line"}`}
                   >
                     <Bib
-                      number={String(p.bib.number)}
-                      band={p.bib.color}
+                      number={String(p.outfit.number)}
+                      band={p.outfit.color}
                       size="sm"
                       tone={p.userId === ports.userId ? "me" : "plain"}
                     />

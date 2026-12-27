@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { createTestEvent, sql } from "./contract/database";
 import { managerFeedContract } from "./contract/manager-feed.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import { createInMemoryManagerFeedStore, createSupabaseManagerFeedRepository } from "./index";
 
 managerFeedContract("in-memory fake", async () => {
@@ -19,14 +19,15 @@ managerFeedContract("in-memory fake", async () => {
             price: 35,
             userId: "home",
             pseudo: "Maison",
+            outfit: TEST_OUTFIT,
             closedAt: "2026-11-15T09:00:00.000Z",
           },
         ],
         duels: [
           {
             round: 1,
-            home: { userId: "home", pseudo: "Maison", score: 700 },
-            away: { userId: "away", pseudo: "Visite", score: 900 },
+            home: { userId: "home", pseudo: "Maison", outfit: TEST_OUTFIT, score: 700 },
+            away: { userId: "away", pseudo: "Visite", outfit: TEST_OUTFIT, score: 900 },
             scoredAt: "2026-11-15T21:00:00.000Z",
           },
         ],
@@ -36,6 +37,7 @@ managerFeedContract("in-memory fake", async () => {
             kind: "badge",
             happenedAt: "2026-11-15T10:00:00.000Z",
             pseudo: "Maison",
+            outfit: TEST_OUTFIT,
             badge: "foudre",
             level: "silver",
           },

@@ -10,12 +10,12 @@ const text = messages.profile.start;
  */
 export function ProfileStart({
   predictions,
-  finalSlug,
+  final,
 }: {
   /** Predictions saved so far, none computed yet. */
   predictions: number;
   /** The next open final, null when none is open. */
-  finalSlug: string | null;
+  final: { slug: string; discipline: string } | null;
 }) {
   return (
     <section
@@ -27,10 +27,10 @@ export function ProfileStart({
       </h2>
       <p className="text-sm">{predictions === 0 ? text.body : text.waiting(predictions)}</p>
       <Link
-        href={finalSlug ? `/epreuves/${finalSlug}` : "/competitions"}
+        href={final ? `/epreuves/${final.slug}` : "/competitions"}
         className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-white px-4 text-center font-extrabold text-game-night focus-visible:ring-4 focus-visible:ring-game-gold focus-visible:outline-none"
       >
-        {finalSlug ? text.play : text.browse}
+        {final ? text.playDiscipline(final.discipline) : text.browse}
       </Link>
     </section>
   );

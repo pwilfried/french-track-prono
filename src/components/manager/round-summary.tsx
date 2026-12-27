@@ -1,8 +1,8 @@
 import { messages } from "@/app/messages.fr";
 import { Bib } from "@/components/game/bib";
 import { Check } from "@/components/game/icons";
-import type { Bib as BibValue } from "@/domain/bib";
 import { Singlet } from "@/components/game/singlet";
+import type { Outfit } from "@/domain/outfit";
 import { cn } from "@/lib/utils";
 
 const text = messages.roundReveal;
@@ -15,7 +15,7 @@ export type RoundSummaryAthlete = {
   offers: {
     userId: string;
     pseudo: string;
-    bib: BibValue | null;
+    outfit: Outfit | null;
     amount: number;
     won: boolean;
     mine: boolean;
@@ -91,8 +91,12 @@ export function RoundSummary({
                       ) : (
                         <span aria-hidden className="w-4 shrink-0" />
                       )}
-                      {offer.bib && (
-                        <Bib number={String(offer.bib.number)} band={offer.bib.color} size="sm" />
+                      {offer.outfit && (
+                        <Bib
+                          number={String(offer.outfit.number)}
+                          band={offer.outfit.color}
+                          size="sm"
+                        />
                       )}
                       <span className={cn("min-w-0 flex-1 break-words", offer.won && "font-bold")}>
                         {offer.mine ? text.you : offer.pseudo}

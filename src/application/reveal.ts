@@ -1,4 +1,4 @@
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import type { PredictionScore } from "@/domain/event-result";
 import type { Podium } from "@/domain/podium-draft";
 import type { Reaction } from "@/domain/reveal";
@@ -12,7 +12,7 @@ export type RevealedPrediction = {
   predictionId: string;
   userId: string;
   pseudo: string;
-  bib: Bib;
+  outfit: Outfit;
   podium: Podium;
   reactions: { userId: string; reaction: Reaction }[];
   /** Its computed points, with their reasons and joker points (#1155); null before they are. */

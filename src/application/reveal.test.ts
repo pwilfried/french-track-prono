@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
+
 import { UseCaseError } from "./errors";
 import type { LeagueMember, LeagueRepository } from "./leagues";
 import {
@@ -13,7 +15,7 @@ const prediction = (userId: string, pseudo: string): RevealedPrediction => ({
   predictionId: `p-${userId}`,
   userId,
   pseudo,
-  bib: { number: 7, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" },
   podium: { first: "a", second: "b", third: "c" },
   reactions: [],
   score: null,
@@ -24,7 +26,7 @@ const reveal = (locked: boolean, predictions: RevealedPrediction[]): RevealRepos
 const member = (userId: string): LeagueMember => ({
   userId,
   pseudo: userId,
-  bib: { number: 7, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" },
 });
 const leagues = (
   members: LeagueMember[] | null | ((leagueId: string) => LeagueMember[] | null),
@@ -75,8 +77,8 @@ describe("listEventPredictions", () => {
     const result = await listEventPredictions({
       reveal: reveal(true, all),
       leagues: leagues([
-        { userId: "b", pseudo: "Bob", bib: { number: 7, color: "blue" } },
-        { userId: "z", pseudo: "Zoé", bib: { number: 7, color: "blue" } },
+        { userId: "b", pseudo: "Bob", outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" } },
+        { userId: "z", pseudo: "Zoé", outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" } },
       ]),
     }).execute({ eventId: "e1", leagueId: "l1" });
 

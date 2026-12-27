@@ -1,4 +1,4 @@
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 
 /** A player in the ranking of a championship game (#2341, #2344): never what they answered. */
 export type ChampionshipRankedLine = {
@@ -6,7 +6,7 @@ export type ChampionshipRankedLine = {
   line: number;
   rank: number;
   pseudo: string;
-  bib: Bib;
+  outfit: Outfit;
   points: number;
   /** The reader's own line. */
   isMe: boolean;

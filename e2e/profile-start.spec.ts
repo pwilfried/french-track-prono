@@ -18,7 +18,9 @@ test("a new player sees one card on the profile, then the full profile after a f
   await page.waitForURL(/\/profil$/);
   skipAnimalUnlock(player.email);
 
-  // No computed event: the bib, then a single card with the next badge and a way to play (#799).
+  // No computed event: the hare on the track, the rule, then one card with a way to play (#2582).
+  await expect(page.getByRole("img", { name: /^Lièvre en maillot, dossard/ })).toBeVisible();
+  await expect(page.getByText(/Tu pars avec le lièvre/)).toBeVisible();
   const start = page.getByRole("region", {
     name: "Ton premier prono",
   });

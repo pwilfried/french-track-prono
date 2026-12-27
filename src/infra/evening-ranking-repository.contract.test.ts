@@ -2,10 +2,9 @@ import { describe, it } from "vitest";
 
 import type { RankingLine } from "@/application/rankings";
 import { competitionDay } from "@/domain/competition";
-
 import { createTestEvent, sql } from "./contract/database";
 import { eveningRankingRepositoryContract } from "./contract/evening-ranking-repository.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import {
   createInMemoryEveningRankingRepository,
   createSupabaseEveningRankingRepository,
@@ -15,7 +14,7 @@ const startsAt = "2026-11-24T19:00:00.000Z";
 const lineOf = (userId: string, points: number, reasons: RankingLine["reasons"]): RankingLine => ({
   userId,
   pseudo: userId.toUpperCase(),
-  bib: { number: 7, color: "blue" },
+  outfit: TEST_OUTFIT,
   points,
   reasons,
   eventId: "e1",
@@ -52,8 +51,6 @@ if (url && key) {
       { userId: bob.userId, points: 3, reasons: [{ kind: "exact", slot: 1 }] },
     ];
     for (const l of lines) {
-      // A new profile draws a random bib: pin it to the expected one.
-      sql(`update profiles set bib_number = 7, bib_color = 'blue' where id = '${l.userId}'`);
       sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason, detail)
         select '${l.userId}', competition_id, id, 'prediction', ${l.points}, 'prediction',
                '${JSON.stringify({ reasons: l.reasons })}'::jsonb

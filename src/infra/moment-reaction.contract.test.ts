@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { sql } from "./contract/database";
 import { momentReactionContract } from "./contract/moment-reaction.contract";
-import { signedInPlayer } from "./contract/test-player";
+import { signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import { createInMemoryMomentReactionStore, createSupabaseMomentReactionRepository } from "./index";
 
 const MOMENT = "perfect_podium:e1:ana";
@@ -12,6 +12,7 @@ momentReactionContract("in-memory fake", async () => {
     leagues: [{ id: "friends", members: ["ana", "bob"] }],
     moments: [{ leagueId: "friends", key: MOMENT }],
     pseudos: { ana: "Ana", bob: "Bob" },
+    outfit: TEST_OUTFIT,
   });
   return {
     member: store.as("ana"),

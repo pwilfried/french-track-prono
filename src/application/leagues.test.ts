@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
+
 import { UseCaseError } from "./errors";
 import {
   addLeagueCompetition,
@@ -278,7 +280,9 @@ describe("getLeague", () => {
   it("gives a member the league and its members", async () => {
     const leagues = repository({
       listMine: async () => [league("l1", "Club")],
-      members: async () => [{ userId: "me", pseudo: "Moi", bib: { number: 7, color: "blue" } }],
+      members: async () => [
+        { userId: "me", pseudo: "Moi", outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" } },
+      ],
     });
 
     const found = await getLeague({ leagues }).execute({ leagueId: "l1" });
@@ -658,10 +662,15 @@ describe("listPredictionLeagues (#1447)", () => {
         {
           userId: "me",
           pseudo: "ME",
-          bib: { number: 7, color: "blue" },
+          outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" },
           countedEvents: counted[id],
         },
-        { userId: "ana", pseudo: "ANA", bib: { number: 8, color: "blue" }, countedEvents: [] },
+        {
+          userId: "ana",
+          pseudo: "ANA",
+          outfit: { ...DEFAULT_OUTFIT, number: 8, color: "blue" },
+          countedEvents: [],
+        },
       ],
     });
     // when the leagues of my podiums are read

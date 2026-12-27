@@ -81,7 +81,7 @@ export function LeagueRanking({ rows, meId }: { rows: LeaderboardRow[]; meId: st
                 card={
                   <PlayerCard
                     pseudo={row.pseudo}
-                    bib={row.bib}
+                    bib={row.outfit}
                     club={row.club ?? null}
                     rank={row.rank}
                     total={rows.length}
@@ -106,7 +106,7 @@ export function LeagueRanking({ rows, meId }: { rows: LeaderboardRow[]; meId: st
                   </span>
                   <span aria-hidden>{row.rank}</span>
                 </span>
-                <Bib number={String(row.bib.number)} band={row.bib.color} size="sm" />
+                <Bib number={String(row.outfit.number)} band={row.outfit.color} size="sm" />
                 <span className="flex min-w-0 flex-1 items-center gap-1.5">
                   <PlayerName pseudo={row.pseudo}>{row.pseudo}</PlayerName>
                   {row.perfectPodiums > 0 ? (

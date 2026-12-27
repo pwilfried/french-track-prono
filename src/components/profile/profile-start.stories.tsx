@@ -8,7 +8,7 @@ const meta = {
   component: ProfileStart,
   args: {
     predictions: 0,
-    finalSlug: "uc26-100m-f",
+    final: { slug: "uc26-100m-f", discipline: "100 m" },
   },
   decorators: [
     (Story) => (
@@ -28,7 +28,7 @@ export const Empty: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { name: "Ton premier prono" })).toBeVisible();
     await expect(canvas.queryByRole("listitem")).toBeNull();
-    await expect(canvas.getByRole("link", { name: "Faire mon podium" })).toHaveAttribute(
+    await expect(canvas.getByRole("link", { name: "Faire mon podium du 100 m" })).toHaveAttribute(
       "href",
       "/epreuves/uc26-100m-f",
     );
@@ -57,8 +57,18 @@ export const Waiting: Story = {
 };
 
 /** No final open: the button sends to the competitions. */
+/** A discipline without a distance follows a colon. */
+export const FieldEvent: Story = {
+  args: { final: { slug: "uc26-long-f", discipline: "Longueur" } },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("link", { name: "Faire mon podium : Longueur" }),
+    ).toBeVisible();
+  },
+};
+
 export const NoOpenFinal: Story = {
-  args: { finalSlug: null },
+  args: { final: null },
   play: async ({ canvasElement }) => {
     await expect(
       within(canvasElement).getByRole("link", { name: "Voir les compétitions" }),

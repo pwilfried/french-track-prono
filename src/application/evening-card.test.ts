@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { cardToShare } from "@/domain/evening-card";
 import type { EventSummary } from "@/domain/event";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { getMyEveningCard } from "./evening-card";
 import type { EventReader } from "./list-events";
@@ -22,7 +23,7 @@ const line = (
 ): RankingLine => ({
   userId,
   pseudo: userId.toUpperCase(),
-  bib: { number: userId === "ana" ? 27 : 8, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: userId === "ana" ? 27 : 8, color: "blue" },
   points,
   reasons: perfect ? [{ kind: "perfect_podium" }] : [],
   eventId,
@@ -55,7 +56,7 @@ const generalOf = (lines: RankingLine[]): RankingPageRepository => ({
       line: rank,
       rank,
       pseudo: "ANA",
-      bib: { number: 27, color: "blue" as const },
+      outfit: { ...DEFAULT_OUTFIT, number: 27, color: "blue" as const },
       club: null,
       clubId: null,
       points: mine,
@@ -96,7 +97,7 @@ function world(input: {
 const member = (userId: string): LeagueMember => ({
   userId,
   pseudo: userId.toUpperCase(),
-  bib: { number: 8, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 8, color: "blue" },
 });
 
 const query = {
