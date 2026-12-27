@@ -1161,7 +1161,9 @@ distance en mètres, haies, steeple, marche, relais), valeur plus haute sinon. L
 avec la première course d'une nouvelle année civile (règle de l'athlé : il ne suit pas la saison du jeu, #1225). Une marque corrigée
 ou retirée rend le PB et le SB qu'elle avait remplacés (#2304) : le record garde son épreuve
 (`result_event_id`) et ce qui existait avant nos résultats (`before_results`), puis les autres
-résultats saisis depuis comptent à nouveau. Un record écrit depuis par une autre source ne bouge pas,
+résultats saisis ou corrigés depuis comptent à nouveau. Une marque de World Athletics lue pendant
+qu'un de nos résultats tient le record attend dans `before_results` et revient si ce résultat est
+corrigé (#2765). Un record écrit depuis par une autre source ne bouge pas,
 ni un record tiré d'un résultat avant #2304. WR et WB se saisissent à la main.
 
 Fiche athlète (v0.18, #679) : `/athletes/[slug]`, ouverte depuis le podium d'une épreuve, le
