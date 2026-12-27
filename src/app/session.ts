@@ -4,12 +4,16 @@ import { cache } from "react";
 import type { Profile, ProfileRepository } from "@/application/create-profile";
 import {
   createSessionClient,
+  createSupabaseOutfitRepository,
   createSupabaseProfileRepository,
   readCurrentUser,
   type CurrentUser,
 } from "@/infra";
 
+import { plainOutfit } from "@/domain/outfit";
+
 import { readProxiedSession } from "./proxied-session";
+import { readOr } from "./read-or";
 
 /**
  * Session client for Server Components, route handlers and server actions. One per page render
@@ -64,3 +68,15 @@ export const getSessionProfiles = cache(async (): Promise<ProfileRepository> => 
     },
   };
 });
+
+const readOutfit = cache(async (userId: string) =>
+  readOr("outfit", createSupabaseOutfitRepository(await getSessionClient()).find(userId), null),
+);
+
+/**
+ * What a player wears, read once per page render: the header and the profile draw the same figure.
+ * A failed read draws the hare with their bib.
+ */
+export async function getSessionOutfit(profile: Profile) {
+  return (await readOutfit(profile.userId)) ?? plainOutfit(profile.bib);
+}

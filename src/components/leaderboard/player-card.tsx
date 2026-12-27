@@ -1,24 +1,25 @@
 import { messages } from "@/app/messages.fr";
-import { Bib } from "@/components/game/bib";
-import type { Bib as BibValue } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 
+import { OutfitFigure } from "./outfit-figure";
 import { ReportPseudo } from "./pseudo-report";
 
 /**
- * The minimal card of a player, opened from a ranking (#342): pseudo, bib, club and rank.
+ * The minimal card of a player, opened from a ranking (#342): pseudo, the figure with its bib
+ * (#2584), club and rank.
  * Never the e-mail, the sex or the disciplines. The pseudo of another player can be reported
  * (#2388).
  */
 export function PlayerCard({
   pseudo,
-  bib,
+  outfit,
   club,
   rank,
   total,
   me = false,
 }: {
   pseudo: string;
-  bib: BibValue;
+  outfit: Outfit;
   club: string | null;
   rank: number;
   total: number;
@@ -32,7 +33,7 @@ export function PlayerCard({
       className="flex flex-col rounded-2xl border border-border bg-background p-3 text-foreground"
     >
       <div className="flex items-center gap-3">
-        <Bib number={String(bib.number)} band={bib.color} size="lg" />
+        <OutfitFigure outfit={outfit} view="bust" size={80} />
         <dl className="min-w-0 flex-1">
           <dt className="sr-only">{text.pseudo}</dt>
           <dd className="font-game text-xl leading-tight font-black uppercase [overflow-wrap:anywhere]">
@@ -46,7 +47,7 @@ export function PlayerCard({
           <dd className="text-sm font-bold tabular-nums">{text.rankOf(rank, total)}</dd>
         </dl>
       </div>
-      {!me && <ReportPseudo pseudo={pseudo} bib={bib} />}
+      {!me && <ReportPseudo pseudo={pseudo} bib={outfit} />}
     </section>
   );
 }

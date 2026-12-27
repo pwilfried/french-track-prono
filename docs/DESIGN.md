@@ -150,7 +150,7 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
 | Ligues (#662, #1616) | Titre « LIGUES » en Barlow Condensed ; « Créer une ligue » (rouge, relief 3D) et « J'ai un code » (contour) ; sélecteur **Mes ligues 6** / **Découvrir** (`?onglet=decouvrir`, style Jeu, chiffre en Barlow). Mes ligues : cartes résumées (**LeagueCard**) : nom en capitales, étiquette « Privée » (cadenas) / « Publique » (globe) en contour, animaux des familles, rang sur un dossard (bande or pour le 1er) et « sur N » ou « Pas encore classé », trois tuiles (mes points en pastille or, joueurs « 10/50 », épreuves jouées « 5/38 »), puis « En cours » (point rouge) ou « Prochaine : … » (sinon le résumé des compétitions). Découvrir : tant que le joueur n'en est pas membre, la ligue officielle (**OfficialLeague**, #553, #1327) en carte nuit cerclée d'or avec le logo FrenchTrack, « Officielle » (or), « Épinglée » (contour), le nombre de membres et « Rejoindre » ; puis « Autres ligues publiques » (**DiscoverLeagues**) : recherche par nom, puces de famille avec animal (**FilterChips**), tri, une **PublicLeagueRow** par ligue (animal, nom, familles, jauge or des places, « Rejoindre », drapeau « Signaler » de 44 px). Une fois membre, la ligue officielle rejoint Mes ligues avec l'étiquette « Officielle ». Un visiteur voit à la place ce que l'onglet contient (**VisitorTeaser**, #934) |
 | Classement général | Top de la communauté, ma progression ; lien vers `/classement/frenchtrack` (#674 : « Qui bat FrenchTrack le plus souvent ? », victoires puis points, pseudo et dossard) |
 | Communauté (`/communaute`, #673) | Tout le bloc « Dans ma communauté » : annonces, défis « Battez FrenchTrack » calculés, sondages (vote puis parts en pourcentages), moments de mes ligues avec le nom de la ligue ; direction « Jeu » (#1808) : cartes `game-card`, sans emoji, réactions dessinées sous les moments |
-| Profil (#1138) | Vitrine : célébrations (lièvre, badges, trophées, une fois), puis la **carte athlète** (**AthleteCard** : animal, dossard lien vers « Modifier », pseudo, famille, club validé, tuiles points et place de la saison, « Modifier » et « Partager ma saison » ; avant la première épreuve calculée, seulement « Modifier », puis **ProfileStart**, #799), puis un rail de trois onglets dans l'URL (`?vue=`) : **Saison** (par défaut : tuiles, courbe cumulée avec axes, un point par épreuve dont le détail s'ouvre dessous, #1279, derniers pronos, classement des clubs), **Badges** (grille et progression, « C'est quoi ? » ouvre la feuille « L'animal et les badges », #940), **Vitrine** (trophées, une étagère par saison, et palmarès Manager) ; « Réglages » en haut mène à `/profil/reglages` |
+| Profil (#1138) | Vitrine : célébrations (lièvre, badges, trophées, une fois), puis la **athlète sur la piste** (**TrackHero**, #2582 : buste devant les tribunes, titre et « Réglages » posés dessus), la **carte athlète** (**AthleteCard** : pseudo, famille, club validé, tuiles points et place de la saison, « Changer de tenue » et « Partager ma carte » ; pour un nouveau joueur, la règle du lièvre et « Changer de tenue » seul, puis **ProfileStart** avec le premier prono, #799), puis un rail de trois onglets dans l'URL (`?vue=`) : **Saison** (par défaut : tuiles, courbe cumulée avec axes, un point par épreuve dont le détail s'ouvre dessous, #1279, derniers pronos, classement des clubs), **Badges** (grille et progression, « C'est quoi ? » ouvre la feuille « L'animal et les badges », #940), **Vitrine** (trophées, une étagère par saison, et palmarès Manager) ; « Réglages » mène à `/profil/reglages` |
 | Réglages (`/profil/reglages`, #1137) | Trois blocs : **Compte** (pseudo et dossard, club, e-mail privé, « Se déconnecter », « Supprimer mon compte »), **Notifications** (ce téléphone, « Mes rappels » avec son résumé), **Appli** (installer, règles du jeu). Chaque sous-page (`/profil/modifier`, `/profil/email`, `/profil/rappels`, `/profil/supprimer`) ramène ici avec « Retour » |
 | Back-office (toi) | Tableau de bord (choses à faire, préparation), compétitions (filtres portée, lieu, niveau, statut, #647) et épreuves, une feuille de résultats par épreuve qui calcule tout (collage du tableau World Athletics, #665, #666), listes des clubs, joueurs et ligues et file des signalements (un à la fois, sanction proposée, « Annuler », #1925), « Communauté » (annonces et sondages, #673), « Le saviez-vous ? » (faits et carte, #766), défi FrenchTrack d'une épreuve (#674) |
 
@@ -246,7 +246,7 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   `#FFC857` (texte nuit), vert `#2BB673` (texte nuit), blanc (texte nuit, bordure), nuit
   `#052B5C` (texte or, bordure or). Grand format (profil, choix) : coins arrondis, quatre
   épingles, « FRENCH TRACK », le numéro en gros, le pseudo dessous. Petit format (classements,
-  en-tête, ligues, réactions) : pastille avec le numéro seul. Couleurs dans `BIB_PALETTE`
+  ligues, réactions ; l'en-tête montre la tête du joueur, **PlayerFigure**, #2582) : pastille avec le numéro seul. Couleurs dans `BIB_PALETTE`
   (`src/components/profile/bib.tsx`).
 - **La bande** (#768) : un composant `Animal` (`src/components/band/animal.tsx`) pour le lièvre,
   mascotte, et les six animaux de famille (guépard, impala, kangourou, chat, ours, renard), plus
@@ -288,7 +288,7 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   trophées comme vus : elle ne revient pas. Distincte de **BadgeCelebration** (bandeau en haut
   du profil, un seul bloc pour tous les niveaux) : formes et durées de vie différentes, rien à
   factoriser.
-- **Leaderboard** et **RankingRow** (#551, #661) : place, dossard, pseudo, ▲ n vert / ▼ n rouge
+- **Leaderboard** et **RankingRow** (#551, #661) : place, tête du joueur (#2584), pseudo, ▲ n vert / ▼ n rouge
   (« – » sinon ; lu « gagne n places »), points (chiffre seul sous l'en-tête « Pts », lu « 12 points ») ; dans l'onglet Classement, l'évolution compare au
   classement d'avant la dernière compétition terminée de la portée, ailleurs à la veille ; ex æquo signalés, ma ligne surlignée (cible `#moi` du lien « Autour de
   moi »), raison du départage sous le pseudo, pas de badge de série. Le classement général se lit
@@ -296,12 +296,13 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   chaque côté ; sous la liste, « Précédents » et « Voir plus » autour de « 1–50 sur 1 000 »
   (**RankingPages**). Le podium n'est que sur la première page.
 - **Podium** (#551, #1131, #1488, direction « Jeu ») : les trois premiers sur des marches 2-1-3 de
-  hauteurs différentes (cerclées or, argent, bronze), dossard, pseudo et points, sans emoji ; la marche du joueur est entourée ; lu
-  dans l'ordre 1-2-3 ; absent tant que personne n'a de points. La liste commence au 4e.
+  hauteurs différentes (or, argent, bronze), le buste du joueur dessus (#2584), rang, pseudo sur deux lignes au plus et points,
+  sans emoji ; mon pseudo est marqué ; toucher un joueur ouvre sa fiche sous le podium ; lu dans l'ordre 1-2-3 ; absent tant que
+  personne n'a de points. La liste (« Général ») ou la course (« Ligues ») commence au 4e.
 - **Course du classement** (`RankingRace`, #1488) : dans « Ligues » et « Ce soir » (direction « Jeu »),
   une piste tartan avec un couloir par joueur : rang à gauche (or, argent, bronze pour le podium),
-  dossard d'autant plus à droite qu'il a de points (« +24 » le soir), ligne d'arrivée en damier,
-  dossard or pour le joueur, « Lanterne rouge » sur le dernier d'une ligue ; au-delà de 15 joueurs,
+  la tête du joueur d'autant plus à droite qu'il a de points, les points à droite de la ligne d'arrivée en damier
+  (« +24 » le soir), couloir bleu nuit et points or pour le joueur (#2584), « Lanterne rouge » sur le dernier d'une ligue ; au-delà de 15 joueurs,
   le podium, le joueur et ses voisins, le dernier, et un bouton « tout le monde ». Dans le HTML, `RankingItem`
   n'écrit jamais l'id du joueur (id React, #1487). Les onglets, la place (`MyPlaceCard`, dossard) et les cartes
   club et visiteur de « Général » suivent le même style. L'ancienne description de l'onglet
@@ -355,7 +356,7 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   segmentés **Classement · Pronos · Jokers** (`ViewTabs` ton « game », pastille rouge des podiums à
   faire), dans l'URL (`?onglet=`) ; ouverture sur Pronos s'il reste un podium à faire, sinon sur
   Classement (`src/domain/league-pronos.ts`). Classement : `LeagueRanking` (lignes fines, rangs or /
-  argent / bronze, cible = podium parfait, médaille = vainqueur trouvé, légende ; flèches seulement
+  argent / bronze, tête du joueur, cible = podium parfait, médaille = vainqueur trouvé, légende ; flèches seulement
   s'il y a un mouvement) ; dessous, « Plus sur la ligue » (Fil, Membres, Inviter, en sous-vues
   `?onglet=fil|membres|inviter`), compétitions, saison, clôture. Pronos : `CompetitionPicker`
   (feuille « Choisir une compétition », recherche, En cours / À venir / Terminées, « Tout ce qui se
@@ -385,7 +386,7 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   pour les trois listes.
 - **Navigation** (#471) : sur mobile, barre du bas « Accueil, Compétitions, Classement, Ligues,
   Manager » ; sur desktop, menu du haut « Accueil, Compétitions, Classement, Ma ligue, Manager ». Le
-  profil s'ouvre depuis le pseudo et le dossard de l'en-tête.
+  profil s'ouvre depuis le pseudo et la tête du joueur dans l'en-tête.
 - **Menu admin** : entrées groupées par rubrique, le tableau de bord en tête ; chaque lien porte le
   nom de sa page, le compteur de choses à faire en est la description (#950).
 - **BadgeGrid** : les 6 badges de jeu, puis les 7 badges de famille ; un badge gagné porte une
