@@ -17,7 +17,7 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
   ];
   const ids = athletes.map((a, n) =>
     sql(`insert into athletes (slug, name, country_code, gender)
-         values ('paste-${n}-${tag}', '${a.name}', 'FRA', 'F') returning id`),
+         values ('e2e-paste-${n}-${tag}', '${a.name}', 'FRA', 'F') returning id`),
   );
   for (const id of ids) {
     sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
@@ -31,7 +31,7 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
     values ('${competition}', '${slug}', '100 m', 'F', now() + interval '1 day',
             now() + interval '1 day') returning id`);
   sql(`insert into entries (event_id, athlete_id)
-       select '${event}', id from athletes where slug like 'paste-_-${tag}'`);
+       select '${event}', id from athletes where slug like 'e2e-paste-_-${tag}'`);
 
   const admin = newPlayer("paste-admin");
   await page.goto("/connexion");
@@ -97,5 +97,5 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
   ).toBe("t");
 
   sql(`delete from competitions where id = '${competition}'`);
-  sql(`delete from athletes where slug like 'paste-_-${tag}'`);
+  sql(`delete from athletes where slug like 'e2e-paste-_-${tag}'`);
 });

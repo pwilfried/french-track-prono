@@ -758,7 +758,11 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   de démo et le seed n'utilisent jamais ces noms. En local et dans la CI de chaque PR, le teardown
   vérifie ensuite qu'aucun compte, compétition, ligue, ligue Manager, athlète, club, discipline,
   sondage, épisode ou fait créé pendant le passage ne reste (`e2e/leftovers.ts`) : un test qui
-  invente un nouveau nom l'ajoute au script, sinon la CI est rouge. Le même script tourne aussi
+  invente un nouveau nom l'ajoute au script, sinon la CI est rouge. Un athlète de test a toujours un
+  slug `e2e-…`, ou `inventee-…` quand le back-office le tire d'un nom sans chiffre
+  (« Inventée … ») : le teardown refuse tout autre athlète créé pendant le passage, même supprimé
+  par son test (`e2e/test-athletes.ts`, #2400). Le nettoyage enlève aussi les pronos des joueurs
+  inventés (`@example.test`) qui citent un athlète de test, sinon l'athlète resterait. Le même script tourne aussi
   au début de chaque passage sur la préprod (`e2e/fresh-start.ts`, #1361) : un passage coupé avant
   son teardown ne gêne pas le suivant. Les passages se suivent (groupe de concurrence `preprod`),
   donc rien de ce qui reste au début n'appartient à un passage en cours. Aucun test ne dépend d'un

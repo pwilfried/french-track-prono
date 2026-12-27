@@ -10,7 +10,7 @@ const competition = `e2e-evening-${tag}`;
 // Cleanup runs even when the test fails midway, so no athlete is left behind.
 test.afterEach(() => {
   sql(`delete from competitions where slug = '${competition}'`);
-  sql(`delete from athletes where slug like 'evening-_-${tag}'`);
+  sql(`delete from athletes where slug like 'e2e-evening-_-${tag}'`);
 });
 
 /** Pasting the results of a whole evening: read, settle a close name, send, correct (#2300). */
@@ -30,10 +30,10 @@ test("an admin pastes an evening, picks a close name, sends the podium and corre
   const names = ["Alex Exemple", "Ben Teste", "Carl Essaye", "Dan Reste"];
   names.forEach((name, n) =>
     sql(`insert into athletes (slug, name, country_code, gender)
-         values ('evening-${n}-${tag}', '${name} ${tag}', 'FRA', 'M')`),
+         values ('e2e-evening-${n}-${tag}', '${name} ${tag}', 'FRA', 'M')`),
   );
   sql(`insert into entries (event_id, athlete_id)
-       select '${event}', id from athletes where slug like 'evening-_-${tag}'`);
+       select '${event}', id from athletes where slug like 'e2e-evening-_-${tag}'`);
 
   const player = newPlayer("evening");
   await page.goto("/profil");

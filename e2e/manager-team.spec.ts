@@ -13,8 +13,8 @@ test("a participant sees their team fixed for the season after the mercato, and 
   const sprinter = `Sprint Équipe ${tag}`;
   const hurdler = `Haies Équipe ${tag}`;
   for (const [slug, name, discipline] of [
-    [`equipe-sprint-${tag}`, sprinter, "100 m"],
-    [`equipe-haies-${tag}`, hurdler, "100 m haies"],
+    [`e2e-equipe-sprint-${tag}`, sprinter, "100 m"],
+    [`e2e-equipe-haies-${tag}`, hurdler, "100 m haies"],
   ] as const) {
     sql(`insert into athletes (slug, name, country_code, gender, manager_price)
          values ('${slug}', '${name}', 'FRA', 'F', 10)`);
@@ -42,7 +42,7 @@ test("a participant sees their team fixed for the season after the mercato, and 
   sql(`insert into manager_awards (league_id, athlete_id, user_id, amount, round)
        select '${id}', a.id, l.owner_id, p.amount, 1
        from athletes a, manager_leagues l,
-            (values ('equipe-sprint-${tag}', 25), ('equipe-haies-${tag}', 15)) p(slug, amount)
+            (values ('e2e-equipe-sprint-${tag}', 25), ('e2e-equipe-haies-${tag}', 15)) p(slug, amount)
        where a.slug = p.slug and l.id = '${id}'`);
 
   // From the « Saison » page, its screens are links (#926): to the team, and back.

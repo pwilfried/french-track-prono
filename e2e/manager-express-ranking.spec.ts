@@ -15,10 +15,10 @@ test("a player sees the points of a locked Manager express evening and its ranki
   page,
 }) => {
   // A failed run leaves its competition and athletes behind (pre-production is never reset).
-  sql(`delete from competitions where slug like 'express-rank-e2e-%';
-       delete from athletes where slug like 'express-rank-e2e-%'`);
+  sql(`delete from competitions where slug like 'e2e-express-rank-%';
+       delete from athletes where slug like 'e2e-express-rank-%'`);
   const tag = `${Date.now() % 1000000}`;
-  const slug = `express-rank-e2e-${tag}`;
+  const slug = `e2e-express-rank-${tag}`;
   const competitionId = sql(`insert into competitions (slug, name, starts_on, ends_on, city)
     values ('${slug}', 'Soirée Classement ${tag}', current_date, current_date, 'Lisbonne')
     returning id`);
@@ -35,14 +35,14 @@ test("a player sees the points of a locked Manager express evening and its ranki
       values ('${eveningId}', '${eventId}', ${i + 1})`);
     sql(`with a as (
         insert into athletes (slug, name, country_code, gender)
-        select 'express-rank-e2e-${tag}-${e.key}-' || n, 'Classement ${tag} ${e.key} ' || n, 'FRA', '${e.gender}'
+        select 'e2e-express-rank-${tag}-${e.key}-' || n, 'Classement ${tag} ${e.key} ' || n, 'FRA', '${e.gender}'
         from generate_series(1, ${PRICES.length}) n
         returning id
       )
       insert into entries (event_id, athlete_id) select '${eventId}', id from a`);
     sql(`insert into express_prices (evening_id, event_id, athlete_id, price)
       select '${eveningId}', '${eventId}', a.id, (array[${PRICES.join(",")}])[split_part(a.slug, '-', 6)::int]
-      from athletes a where a.slug like 'express-rank-e2e-${tag}-${e.key}-%'`);
+      from athletes a where a.slug like 'e2e-express-rank-${tag}-${e.key}-%'`);
     return PRICES.map((_, n) => `Classement ${tag} ${e.key} ${n + 1}`);
   });
   // Published and locked: its first event has started.
@@ -57,7 +57,7 @@ test("a player sees the points of a locked Manager express evening and its ranki
         from unnest(array['${EVENTS.map((e) => e.key).join("','")}'], array[${numbers.join(",")}])
           as t(key, n)
         join events e on e.slug = '${slug}-' || t.key
-        join athletes a on a.slug = 'express-rank-e2e-${tag}-' || t.key || '-' || t.n
+        join athletes a on a.slug = 'e2e-express-rank-${tag}-' || t.key || '-' || t.n
         join express_prices x on x.evening_id = '${eveningId}' and x.event_id = e.id
                              and x.athlete_id = a.id
       ), team as (
@@ -79,7 +79,7 @@ test("a player sees the points of a locked Manager express evening and its ranki
     sql(`insert into event_performances (event_id, athlete_id, status, place, mark)
       select e.id, a.id, 'ok', ${rank}, '10.00' from events e, athletes a
       where e.slug = '${slug}-${EVENTS[event]!.key}'
-        and a.slug = 'express-rank-e2e-${tag}-${EVENTS[event]!.key}-${n}'`);
+        and a.slug = 'e2e-express-rank-${tag}-${EVENTS[event]!.key}-${n}'`);
   const evening = `/manager/express/${eveningId}`;
   const friend = fictional("ami");
   const stranger = fictional("autre");
@@ -157,13 +157,13 @@ test("a player sees the points of a locked Manager express evening and its ranki
     // A corrected result changes the points at once.
     sql(`update event_performances set place = 6
       where athlete_id = (select id from athletes
-                          where slug = 'express-rank-e2e-${tag}-100m-1')`);
+                          where slug = 'e2e-express-rank-${tag}-100m-1')`);
     await page.reload();
     await expect(page.getByRole("heading", { name: "8 points" })).toBeVisible();
   } finally {
     deleteCompetition(slug);
     sql(
-      `delete from athletes where slug like 'express-rank-e2e-${tag}-%';
+      `delete from athletes where slug like 'e2e-express-rank-${tag}-%';
       delete from auth.users where email in ('${friend.email}', '${stranger.email}',
                                              '${player.email}')`,
       { idempotent: true },

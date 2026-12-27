@@ -9,10 +9,10 @@ test("an admin creates an athlete, adds a discipline with a PB and an SB, shown 
   page,
 }) => {
   // A failed run leaves its athlete behind (pre-production is never reset, #819).
-  sql(`delete from athletes where slug like 'inventee-e2e-%'`);
+  sql(`delete from athletes where slug like 'e2e-inventee-%'`);
   const tag = `${Date.now() % 1000000}`;
-  const name = `Inventée E2E ${tag}`;
-  const slug = `inventee-e2e-${tag}`;
+  const name = `E2E Inventée ${tag}`;
+  const slug = `e2e-inventee-${tag}`;
   const player = newPlayer("athletes");
   await page.goto("/epreuves/f-100m");
   await page
@@ -94,7 +94,7 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
   page,
 }) => {
   // A failed run leaves its athletes behind (pre-production is never reset, #819).
-  sql(`delete from athletes where slug like 'wikidata-e2e-%'`);
+  sql(`delete from athletes where slug like 'e2e-wikidata-%'`);
   // Pre-production holds real athletes to review, and the list shows 20 by id: park them out of
   // the list while the test runs, then put them back.
   const parked = sql(
@@ -110,8 +110,8 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
   try {
     const tag = `${Date.now() % 1000000}`;
     const item = `Q${900000000 + (Date.now() % 90000000)}`;
-    const linked = { name: `Reliée E2E ${tag}`, slug: `wikidata-e2e-a-${tag}` };
-    const absent = { name: `Absente E2E ${tag}`, slug: `wikidata-e2e-b-${tag}` };
+    const linked = { name: `Reliée E2E ${tag}`, slug: `e2e-wikidata-a-${tag}` };
+    const absent = { name: `Absente E2E ${tag}`, slug: `e2e-wikidata-b-${tag}` };
     for (const a of [linked, absent]) {
       sql(`insert into athletes (slug, name, country_code, gender, wikidata_status)
       values ('${a.slug}', '${a.name}', 'FRA', 'F', 'to_review')`);
@@ -168,7 +168,7 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
     await expect(toLink.getByRole("article", { name: absent.name })).toHaveCount(0);
     await page.goto(`/admin/athletes/${absent.slug}`);
     await expect(page.getByText("Pas dans Wikidata")).toBeVisible();
-    sql(`delete from athletes where slug like 'wikidata-e2e-%'`);
+    sql(`delete from athletes where slug like 'e2e-wikidata-%'`);
   } finally {
     park(parked, "to_review");
   }
@@ -177,7 +177,7 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
 test("an admin links an athlete to World Athletics, undoes it, pastes the address of the page, and one with no page leaves the list (#1392)", async ({
   page,
 }) => {
-  sql(`delete from athletes where slug like 'wa-e2e-%'`);
+  sql(`delete from athletes where slug like 'e2e-wa-%'`);
   // Athletes already to review would push these out of the list (20 shown): parked meanwhile.
   const parked = sql(
     `select string_agg(id::text, ',') from athletes where world_athletics_status = 'to_review'`,
@@ -193,8 +193,8 @@ test("an admin links an athlete to World Athletics, undoes it, pastes the addres
     const tag = `${Date.now() % 1000000}`;
     const pageId = String(900000000000 + (Date.now() % 90000000000));
     const otherId = String(800000000000 + (Date.now() % 90000000000));
-    const linked = { name: `Reliée WA E2E ${tag}`, slug: `wa-e2e-a-${tag}`, id: pageId };
-    const absent = { name: `Sans fiche WA E2E ${tag}`, slug: `wa-e2e-b-${tag}`, id: otherId };
+    const linked = { name: `Reliée WA E2E ${tag}`, slug: `e2e-wa-a-${tag}`, id: pageId };
+    const absent = { name: `Sans fiche WA E2E ${tag}`, slug: `e2e-wa-b-${tag}`, id: otherId };
     for (const a of [linked, absent]) {
       sql(`insert into athletes (slug, name, country_code, gender, world_athletics_status)
       values ('${a.slug}', '${a.name}', 'FRA', 'F', 'to_review')`);
@@ -263,7 +263,7 @@ test("an admin links an athlete to World Athletics, undoes it, pastes the addres
         .getByRole("region", { name: "World Athletics", exact: true })
         .getByText("Pas de fiche World Athletics"),
     ).toBeVisible();
-    sql(`delete from athletes where slug like 'wa-e2e-%'`);
+    sql(`delete from athletes where slug like 'e2e-wa-%'`);
   } finally {
     park(parked, "to_review");
   }
@@ -275,7 +275,7 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
   // Pre-production is shared and never reset (#819): the test only touches the athletes carrying
   // its own tag, so another run cannot delete them under it, and it cannot delete another run's.
   const tag = `${Date.now() % 1000000}${Math.floor(Math.random() * 1000)}`;
-  const kept = { name: `Collée Gardée ${tag}`, slug: `collee-gardee-${tag}` };
+  const kept = { name: `E2E Collée Gardée ${tag}`, slug: `e2e-collee-gardee-${tag}` };
   sql(`insert into athletes (slug, name, country_code, gender)
     values ('${kept.slug}', '${kept.name}', 'FRA', 'F')`);
   const player = newPlayer("paste");
@@ -301,8 +301,8 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
       [
         "Nom;Pays;Sexe;Discipline;PB",
         `${kept.name};FRA;F;100 m;11.20`,
-        `Collée Doublon ${tag};FRA;F;100 m;11.30`,
-        `Collée Seule ${tag};FRA;F;100 m;`,
+        `E2E Collée Doublon ${tag};FRA;F;100 m;11.30`,
+        `E2E Collée Seule ${tag};FRA;F;100 m;`,
       ].join("\n"),
     );
   await page.getByRole("button", { name: "Analyser" }).click();
@@ -315,12 +315,12 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
   await expect(page.getByText("2 athlètes créés.")).toBeVisible();
 
   // The duplicate merges into the athlete kept: its PB goes with it.
-  await page.goto(`/admin/athletes/collee-doublon-${tag}`);
+  await page.goto(`/admin/athletes/e2e-collee-doublon-${tag}`);
   await page.getByRole("searchbox", { name: "Nom de l'athlète à garder" }).fill(kept.name);
   await page.getByRole("button", { name: "Chercher" }).click();
   await page.getByRole("link", { name: `Garder ${kept.name}, FRA` }).click();
   await expect(
-    page.getByText(`Fusionner Collée Doublon ${tag} · FRA dans ${kept.name} · FRA ?`),
+    page.getByText(`Fusionner E2E Collée Doublon ${tag} · FRA dans ${kept.name} · FRA ?`),
   ).toBeVisible();
   await page.getByRole("button", { name: "Fusionner", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/athletes/${kept.slug}\\?fusionne=1$`));
@@ -328,27 +328,27 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
     "Athlètes fusionnés.",
   );
   await expect(page.getByLabel("PB au 100 m")).toHaveValue("11.30");
-  expect(sql(`select count(*) from athletes where slug = 'collee-doublon-${tag}'`).trim()).toBe(
+  expect(sql(`select count(*) from athletes where slug = 'e2e-collee-doublon-${tag}'`).trim()).toBe(
     "0",
   );
 
   // The athlete never used is deleted.
-  await page.goto(`/admin/athletes/collee-seule-${tag}`);
+  await page.goto(`/admin/athletes/e2e-collee-seule-${tag}`);
   await page.getByText("Supprimer cette fiche…").click();
   await page.getByRole("button", { name: "Oui, supprimer la fiche" }).click();
   await expect(page).toHaveURL(/\/admin\/athletes\?supprime=1$/);
   await expect(page.getByText("Athlète supprimé.")).toBeVisible();
 
-  sql(`delete from athletes where slug like 'collee-%-${tag}'`);
+  sql(`delete from athletes where slug like 'e2e-collee-%-${tag}'`);
 });
 
 test("an admin settles the gap between a manual PB and Wikidata: takes it, undoes it, keeps it (#1319)", async ({
   page,
 }) => {
   // A failed run leaves its athlete behind (pre-production is never reset, #819).
-  sql(`delete from athletes where slug like 'ecart-e2e-%'`);
+  sql(`delete from athletes where slug like 'e2e-ecart-%'`);
   const tag = `${Date.now() % 1000000}${Math.floor(Math.random() * 1000)}`;
-  const athlete = { name: `Écart E2E ${tag}`, slug: `ecart-e2e-${tag}` };
+  const athlete = { name: `Écart E2E ${tag}`, slug: `e2e-ecart-${tag}` };
   // A PB typed by the admin, and the different value the weekly script read on Wikidata.
   sql(`insert into athletes (slug, name, country_code, gender)
     values ('${athlete.slug}', '${athlete.name}', 'FRA', 'F')`);
@@ -429,12 +429,12 @@ test("an admin sees the predictions of each duplicate, undoes « Pas un doublon 
   page,
 }) => {
   // A failed run leaves its athletes behind (pre-production is never reset, #819).
-  sql(`delete from athletes where slug like 'doublon-e2e-%'`);
+  sql(`delete from athletes where slug like 'e2e-doublon-%'`);
   const tag = `${Date.now() % 1000000}${Math.floor(Math.random() * 1000)}`;
   // A name starting with a digit sorts first: the card shows the pair of this test.
   const name = `0 Doublon E2E ${tag}`;
-  const used = `doublon-e2e-a-${tag}`;
-  const unused = `doublon-e2e-b-${tag}`;
+  const used = `e2e-doublon-a-${tag}`;
+  const unused = `e2e-doublon-b-${tag}`;
   const athlete = (slug: string, country: string) =>
     sql(`insert into athletes (slug, name, country_code, gender)
       values ('${slug}', '${name}', '${country}', 'F') returning id`);
@@ -442,16 +442,16 @@ test("an admin sees the predictions of each duplicate, undoes « Pas un doublon 
   athlete(unused, "BEL");
   const others = [1, 2].map((n) =>
     sql(`insert into athletes (slug, name, country_code, gender)
-      values ('doublon-e2e-c${n}-${tag}', 'Autre Doublon ${n} ${tag}', 'FRA', 'F') returning id`),
+      values ('e2e-doublon-c${n}-${tag}', 'Autre Doublon ${n} ${tag}', 'FRA', 'F') returning id`),
   );
   const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
-    values ('doublon-e2e-${tag}', 'Meeting Doublon ${tag}', current_date, current_date + 1) returning id`);
+    values ('e2e-doublon-${tag}', 'Meeting Doublon ${tag}', current_date, current_date + 1) returning id`);
   const event =
     sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
-    values ('${competition}', 'doublon-e2e-100-${tag}', '100 m', 'F', now() + interval '1 day',
+    values ('${competition}', 'e2e-doublon-100-${tag}', '100 m', 'F', now() + interval '1 day',
             now() + interval '1 day') returning id`);
   sql(`insert into entries (event_id, athlete_id)
-    select '${event}', id from athletes where slug like 'doublon-e2e-%-${tag}' and slug <> '${unused}'`);
+    select '${event}', id from athletes where slug like 'e2e-doublon-%-${tag}' and slug <> '${unused}'`);
   try {
     const adminId = await signInAsAdmin(page, "doublon");
     // One prediction names the athlete already used.
@@ -489,7 +489,7 @@ test("an admin sees the predictions of each duplicate, undoes « Pas un doublon 
   } finally {
     sql(`delete from predictions where event_id = '${event}'`);
     sql(`delete from competitions where id = '${competition}'`);
-    sql(`delete from athletes where slug like 'doublon-e2e-%-${tag}'`);
+    sql(`delete from athletes where slug like 'e2e-doublon-%-${tag}'`);
   }
 });
 
@@ -497,10 +497,10 @@ test("an admin takes the deduced disciplines, undoes it, and a player cannot (#2
   page,
 }) => {
   // A failed run leaves its athlete behind (pre-production is never reset, #819).
-  sql(`delete from athletes where slug like 'deduite-e2e-%'`);
+  sql(`delete from athletes where slug like 'e2e-deduite-%'`);
   sql(`delete from race_history_meetings where name like 'Meeting Déduit %'`);
   const tag = `${Date.now() % 1000000}${Math.floor(Math.random() * 1000)}`;
-  const slug = `deduite-e2e-${tag}`;
+  const slug = `e2e-deduite-${tag}`;
   // The lowest id: the action takes the athletes by id, at most 200 (#1318).
   const id = `00000000-0000-4000-8000-${tag.padStart(12, "0").slice(-12)}`;
   sql(`insert into athletes (id, slug, name, country_code, gender)

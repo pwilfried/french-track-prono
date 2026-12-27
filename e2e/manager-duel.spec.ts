@@ -36,22 +36,22 @@ test("a participant opens their head-to-head from the matchday and sees both lin
     return sql(`with d (n, discipline) as (values ${rows.join(", ")}),
       a as (
         insert into athletes (slug, name, country_code, gender, manager_price)
-        select 'mduel-${who}-' || n || '-${tag}', 'Duel${who} Athlete' || n || ' ${tag}', 'FRA', 'F', 10
+        select 'e2e-mduel-${who}-' || n || '-${tag}', 'Duel${who} Athlete' || n || ' ${tag}', 'FRA', 'F', 10
         from d returning id, slug
       ),
       ad as (
         insert into athlete_disciplines (athlete_id, discipline, is_primary)
-        select a.id, d.discipline, true from a join d on a.slug = 'mduel-${who}-' || d.n || '-${tag}'
+        select a.id, d.discipline, true from a join d on a.slug = 'e2e-mduel-${who}-' || d.n || '-${tag}'
       )
       select string_agg(a.id::text, ',' order by d.n)
-      from a join d on a.slug = 'mduel-${who}-' || d.n || '-${tag}'`).split(",");
+      from a join d on a.slug = 'e2e-mduel-${who}-' || d.n || '-${tag}'`).split(",");
   };
   const mine = athletes("me");
   const theirs = athletes("rival");
   // A substitute on the player's bench: she came in for the shot putter, who did not finish (#1036).
   const substitute = sql(`with a as (
       insert into athletes (slug, name, country_code, gender, manager_price)
-      values ('mduel-me-sub-${tag}', 'Duelme Remplaçante ${tag}', 'FRA', 'F', 10) returning id
+      values ('e2e-mduel-me-sub-${tag}', 'Duelme Remplaçante ${tag}', 'FRA', 'F', 10) returning id
     ), ad as (
       insert into athlete_disciplines (athlete_id, discipline, is_primary)
       select id, 'Lancer du poids', true from a
@@ -240,6 +240,6 @@ test("a participant opens their head-to-head from the matchday and sees both lin
 
   sql(`delete from manager_leagues where id = '${league}'`);
   sql(`delete from competitions where id in ('${competitions.join("','")}')`);
-  sql(`delete from athletes where slug like 'mduel-%-${tag}'`);
+  sql(`delete from athletes where slug like 'e2e-mduel-%-${tag}'`);
   sql(`delete from auth.users where id = '${rivalId}'`);
 });

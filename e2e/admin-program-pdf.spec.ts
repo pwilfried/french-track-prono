@@ -111,7 +111,12 @@ test("the admin creates the program of a start list, then undoes it all (#2057)"
 }) => {
   const slug = comingCompetition(`e2e-program-new-${Date.now() % 1000000}`);
   const tag = runTag();
-  const newName = `ZORVEX${tag} Quillan`;
+  // Every athlete of the list is created: « E2E » gives them a slug the clean-up knows.
+  const newName = `E2E ZORVEX${tag} Quillan`;
+  const list = START_LIST.replace(/^(\d+(?:-\d+)?) /gm, "$1 E2E ").replace(
+    "E2E ZORVEX Quillan",
+    newName,
+  );
   const admin = newPlayer("programnew");
   await page.goto("/profil");
   await signUp(page, admin);
@@ -124,9 +129,7 @@ test("the admin creates the program of a start list, then undoes it all (#2057)"
   await page.goto(`/admin/competitions/${slug}`);
   await page.getByText("Donner le PDF des listes de départ").click();
   await page.getByRole("button", { name: "Coller le texte des listes" }).click();
-  await page
-    .getByLabel("Texte des listes de départ")
-    .fill(START_LIST.replace("ZORVEX Quillan", newName));
+  await page.getByLabel("Texte des listes de départ").fill(list);
   await page.getByRole("button", { name: "Lire le texte" }).click();
 
   // Every time zone, searched by city.

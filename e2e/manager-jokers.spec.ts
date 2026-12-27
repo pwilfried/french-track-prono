@@ -26,7 +26,7 @@ async function managerDuel(page: Page) {
   const athletes = (who: string) =>
     sql(`with a as (
         insert into athletes (slug, name, country_code, gender, manager_price)
-        select 'mjoker-${who}-' || n || '-${tag}', 'Joker${who} Athlete' || n || ' ${tag}', 'FRA',
+        select 'e2e-mjoker-${who}-' || n || '-${tag}', 'Joker${who} Athlete' || n || ' ${tag}', 'FRA',
                'F', 10
         from generate_series(1, 2) n returning id, slug
       ), ad as (
@@ -72,7 +72,7 @@ async function managerDuel(page: Page) {
   const cleanUp = () => {
     sql(`delete from manager_leagues where id = '${league}'`);
     sql(`delete from competitions where id in ('${competitions.join("','")}')`);
-    sql(`delete from athletes where slug like 'mjoker-%-${tag}'`);
+    sql(`delete from athletes where slug like 'e2e-mjoker-%-${tag}'`);
     sql(`delete from auth.users where id = '${rivalId}'`);
   };
   return { tag, player, playerId, rivalId, mine, theirs, league, competition, home, slug, cleanUp };
@@ -166,7 +166,7 @@ test("« Scout » shows the rival's lineup, « Transfert express » swaps an ath
   const freeName = `Jokerfree Athlete ${tag}`;
   const free = sql(`with a as (
       insert into athletes (slug, name, country_code, gender, manager_price)
-      values ('mjoker-free-1-${tag}', '${freeName}', 'FRA', 'F', 10) returning id
+      values ('e2e-mjoker-free-1-${tag}', '${freeName}', 'FRA', 'F', 10) returning id
     ), ad as (
       insert into athlete_disciplines (athlete_id, discipline, is_primary)
       select id, '100 m', true from a

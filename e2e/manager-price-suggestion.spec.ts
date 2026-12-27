@@ -8,9 +8,9 @@ test("the admin sees a suggested Manager price on the athlete page and takes it"
   page,
 }) => {
   // A failed run leaves its athlete behind (pre-production is never reset, #819).
-  sql(`delete from athletes where slug like 'prix-propose-e2e-%'`);
+  sql(`delete from athletes where slug like 'e2e-prix-propose-%'`);
   const tag = `${Date.now() % 1000000}`;
-  const slug = `prix-propose-e2e-${tag}`;
+  const slug = `e2e-prix-propose-${tag}`;
   sql(
     `insert into athletes (slug, name, country_code, gender) values ('${slug}', 'Prix Proposé ${tag}', 'FRA', 'F')`,
   );
@@ -54,9 +54,9 @@ test("the admin sees a suggested Manager price on the athlete page and takes it"
 test("the admin reads every Manager price on the Cotes screen, with its detail", async ({
   page,
 }) => {
-  sql(`delete from athletes where slug like 'cote-ecran-e2e-%'`);
+  sql(`delete from athletes where slug like 'e2e-cote-ecran-%'`);
   const tag = `${Date.now() % 1000000}`;
-  const slug = `cote-ecran-e2e-${tag}`;
+  const slug = `e2e-cote-ecran-${tag}`;
   const name = `Cote Écran ${tag}`;
   sql(
     `insert into athletes (slug, name, country_code, gender) values ('${slug}', '${name}', 'FRA', 'F')`,

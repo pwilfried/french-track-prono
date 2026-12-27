@@ -20,7 +20,7 @@ test("the season ends after the bonus matchday: the champion, the final standing
     select id, '${rivalPseudo}', now() from u returning id`);
   const athleteName = `Athlete Fin ${tag}`;
   const athleteId = sql(`insert into athletes (slug, name, country_code, gender, manager_price)
-    values ('mend-${tag}', '${athleteName}', 'FRA', 'F', 30) returning id`);
+    values ('e2e-mend-${tag}', '${athleteName}', 'FRA', 'F', 30) returning id`);
   sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
        values ('${athleteId}', '100 m', true)`);
 

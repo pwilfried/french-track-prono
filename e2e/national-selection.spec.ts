@@ -49,7 +49,7 @@ test("the admin enters the real selection, then the player sees who goes and the
 
     // One name recognised, one almost, one the app does not know.
     const names = page.getByLabel("Colle les noms annoncés, un par ligne");
-    const missing = `Gwendoline ${family}`;
+    const missing = `Inventée ${family}`;
     await names.fill(`${ada}\nBéatrice ${family}\n${missing}`);
     await expect(page.getByRole("button", { name: "Encore 1 nom à vérifier" })).toBeDisabled();
     await page.getByRole("button", { name: `Oui, Béatrice ${family} est ${bea}` }).click();
@@ -92,6 +92,6 @@ test("the admin enters the real selection, then the player sees who goes and the
     await expect(line).toContainText(`1 athlète en moins : ${missing}`);
   } finally {
     sql(`delete from competitions where slug = '${slug}'`);
-    sql(`delete from athletes where slug like '${slug}-%' or name = 'Gwendoline ${family}'`);
+    sql(`delete from athletes where slug like '${slug}-%' or name = 'Inventée ${family}'`);
   }
 });

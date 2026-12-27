@@ -12,7 +12,7 @@ test("two participants finish a mercato round: it closes at once and the next on
   const tag = `${Date.now() % 1000000}`;
   const league = `Tour fini ${tag}`;
   const athlete = `Fini Athlète ${tag}`;
-  const slug = `fini-athlete-${tag}`;
+  const slug = `e2e-fini-athlete-${tag}`;
   sql(`insert into athletes (slug, name, country_code, gender, manager_price)
        values ('${slug}', '${athlete}', 'FRA', 'F', 10)`);
   sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
