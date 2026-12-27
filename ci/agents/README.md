@@ -55,9 +55,10 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    `AGENTS_CLAUDE_SLOTS`, comme une issue ; tant qu'ils sont tous pris, la PR attend le passage
    suivant.
    Relecture sécurité (#1360, `security-review.sh`) : une PR verte qui porte `zone:db` ou `c:auth`,
-   ou touche `supabase/migrations/`, `src/infra/supabase*`, `src/proxy.ts`, `src/app/auth/` ou une
-   action serveur, est relue avant sa fusion par une session qui n'a pas écrit le code. La chaîne la
-   demande par un commentaire `@claude 🔐 Relecture sécurité …` (un créneau `AGENTS_CLAUDE_SLOTS`,
+   ou touche `supabase/migrations/`, `supabase/functions/`, `supabase/config.toml`,
+   `src/infra/supabase*`, `src/proxy.ts`, `src/app/auth/`, une action serveur, une route
+   (`route.ts`, `route.tsx` sous `src/app/`) ou `ci/agents/` (#2720), est relue avant sa
+   fusion par une session qui n'a pas écrit le code. La chaîne la demande par un commentaire `@claude 🔐 Relecture sécurité …` (un créneau `AGENTS_CLAUDE_SLOTS`,
    Sonnet, Opus pour `p1`, sans base locale) qui liste les `grant … to anon` ajoutés ; les autres
    PR continuent d'être fusionnées pendant ce temps. Le relecteur finit son commentaire par
    `SECURITY-REVIEW: OK diff=…` ou `SECURITY-REVIEW: FLAW diff=…`. Seul compte le commentaire de
