@@ -164,6 +164,9 @@ dans le code (`src/domain`) et en base.
   sanction et le traitement ensemble, ou rien si quelque chose a changé depuis (FT070).
 - Une ligue signalée peut l'être de nouveau sous son nouveau nom : ses signalements traités quittent
   `league_reports` pour `private.handled_league_reports`, d'où « Annuler » les reprend.
+  Classée sans suite, elle ne revient pas dans la file par les mêmes joueurs tant qu'elle garde ce nom
+  (`dismissed_name`, #2675) ; un autre joueur peut la signaler. Les signalements traités, depuis la
+  file ou la liste des ligues, comptent dans la limite de 20 par 24 h.
 - La sanction va à l'**admin actuel de la ligue** : la base ne garde pas qui a choisi le nom. Après
   un changement d'admin, regarder avant d'avertir.
 

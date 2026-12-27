@@ -70,6 +70,28 @@ export function leagueModerationContract(name: string, world: () => Promise<Mode
       });
     });
 
+    it("keeps a dismissed league out of the reports of the same player, until it is renamed", async () => {
+      const w = await world();
+      const league = await w.creator.create(
+        `Reclassée ${crypto.randomUUID().slice(0, 6)}`,
+        [w.competitionSlug],
+        true,
+      );
+      const reportCount = async () => {
+        const listed = await w.admin.list();
+        return listed !== "not_admin" && listed.find((l) => l.id === league.id)?.reportCount;
+      };
+      await w.reporter.report(league.id);
+      await w.admin.dismissReports(league.id);
+
+      expect(await w.reporter.report(league.id)).toBe("reported");
+      expect(await reportCount()).toBe(0);
+
+      await w.admin.rename(league.id, "Les Gazelles");
+      await w.reporter.report(league.id);
+      expect(await reportCount()).toBe(1);
+    });
+
     it("reads the members, removes one, never the owner", async () => {
       const w = await world();
       const league = await w.creator.create(

@@ -58,6 +58,8 @@ export function createInMemoryLeagueStore(
   /** The official league (#553), at most one. */
   let officialId: string | null = null;
   const reports = new Map<string, Set<string>>();
+  /** The reports dismissed (`${leagueId}:${name}:${userId}`): not sent again under that name. */
+  const dismissedReports = new Set<string>();
   /** Wrong invite codes per player (#155): after 10, joining with a code is refused. */
   const wrongCodes = new Map<string, number>();
   const profiles = new Map<string, LeagueMember>();
@@ -237,7 +239,10 @@ export function createInMemoryLeagueStore(
         },
         async dismissReports(leagueId) {
           if (!options.isAdmin) return "not_admin";
-          if (!leagues.has(leagueId)) return "unknown";
+          const league = leagues.get(leagueId);
+          if (!league) return "unknown";
+          for (const userId of reports.get(leagueId) ?? [])
+            dismissedReports.add(`${leagueId}:${league.name}:${userId}`);
           reports.delete(leagueId);
           return "done";
         },
@@ -444,7 +449,9 @@ export function createInMemoryLeagueStore(
           return [...league.jokers];
         },
         async report(leagueId) {
-          if (!leagues.get(leagueId)?.isPublic) return "unknown";
+          const league = leagues.get(leagueId);
+          if (!league?.isPublic) return "unknown";
+          if (dismissedReports.has(`${leagueId}:${league.name}:${me}`)) return "reported";
           reports.set(leagueId, (reports.get(leagueId) ?? new Set()).add(me));
           return "reported";
         },

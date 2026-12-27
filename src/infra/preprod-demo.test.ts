@@ -91,6 +91,8 @@ function loadTwice(): [Counts, Counts, Counts, Counts] {
 }
 
 // The pre-production history (#1400), loaded after the demo set: a second load adds nothing.
+// `rowsWritten` counts the writes of this transaction only. The size of the tables cannot tell: it
+// also grows with the rows the other test files commit between the two loads.
 const history = readFileSync("supabase/preprod/history.sql", "utf8");
 const historyBody = history.replace(/^begin;$/m, "").replace(/^commit;$/m, "");
 
@@ -117,6 +119,8 @@ const historyCounts = `select json_build_object(
   'currentSeasonRows', (select count(*) from competitions c
                         where c.slug like 'hist-%'
                           and season_of(c.ends_on) >= season_of((now() at time zone 'Europe/Paris')::date)),
+  'rowsWritten', (select sum(n_tup_ins + n_tup_upd + n_tup_del) from pg_stat_xact_user_tables
+                  where schemaname = 'public'),
   'bytes', (select sum(pg_total_relation_size(c.oid)) from pg_class c
             join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'public' and c.relkind = 'r')
@@ -185,15 +189,11 @@ if (url && key) {
     });
   });
   describe("pre-production history", () => {
-    it("adds nothing when it is loaded a second time, in time and size", () => {
+    it("adds nothing when it is loaded a second time, and stays fast and small", () => {
       const { first, second, seconds } = loadHistoryTwice();
       const { bytes: firstBytes, ...firstRows } = first;
-      const { bytes: secondBytes, ...secondRows } = second;
 
-      expect(secondRows).toEqual(firstRows);
-      // Random uuid keys split index pages differently on each load: a few pages of noise are
-      // fine, a second load that really added rows would add megabytes.
-      expect(secondBytes! - firstBytes!).toBeLessThan(512 * 1024);
+      expect(second).toEqual({ ...firstRows, bytes: expect.any(Number) as number });
       expect(firstRows).toMatchObject({
         players: 300,
         clubs: 12,
@@ -203,6 +203,7 @@ if (url && key) {
         events: 48,
         currentSeasonRows: 0,
       });
+      expect(firstRows.rowsWritten).toBeGreaterThan(0);
       expect(firstRows.predictions).toBeGreaterThan(5000);
       expect(firstRows.points).toBe(firstRows.predictions);
       expect(firstRows.frozenRankings).toBe(12);
