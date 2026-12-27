@@ -4,7 +4,8 @@
 #   RESTE À FAIRE line in its message      -> its PR no longer closes the issue (Part of);
 #   failed on its plan's quota             -> wait (agent:waiting-quota), retried every hour;
 #   failed otherwise                       -> mention the owners;
-#   autonomous run that changed nothing    -> mention the owners.
+#   autonomous run that changed nothing    -> mention the owners;
+#   branch whose PR GitHub failed to open  -> mention the owners with its link (open-pr.sh).
 # Env: STATUS (success|failure), LOG (file to scan), MESSAGE (its final message), PR (number it
 # opened, may be empty), NUMBER, KIND (issue|pr), AUTO (true when started by a label).
 set -euo pipefail
@@ -68,9 +69,22 @@ $rest"
   done
 fi
 
+# GitHub kept open-pr.sh from opening the PR (#2261): the work is on the branch, not lost.
+no_pr=""
+if [ -n "${RUNNER_TEMP:-}" ] && [ -f "$RUNNER_TEMP/$no_pr_marker" ]; then
+  range=$(< "$RUNNER_TEMP/$no_pr_marker")
+  branch=${range#*...}
+  closes=Closes
+  if unfinished <<< "${MESSAGE:-}"; then closes="Part of"; fi
+  web="${GITHUB_SERVER_URL:-https://github.com}/$repo"
+  no_pr="GitHub a échoué : la PR de la branche [\`$branch\`]($web/tree/$branch) n'a pas été ouverte. [Ouvrir la PR]($web/compare/$range?quick_pull=1) avec \`$closes #$NUMBER\` dans le texte, le milestone et les labels de l'issue."
+fi
+
 question=$(grep -m1 -E '^[[:space:]]*NEEDS-ANSWER:' <<< "${MESSAGE:-}" | sed -E 's/^[[:space:]]*NEEDS-ANSWER:[[:space:]]*//' || true)
 if [ -n "$question" ]; then
-  ask_owner "$NUMBER" "**Claude** a besoin d'une réponse : $question"
+  ask_owner "$NUMBER" "**Claude** a besoin d'une réponse : $question${no_pr:+
+
+$no_pr}"
   exit 0
 fi
 
@@ -83,6 +97,11 @@ if [ "$STATUS" != success ]; then
   else
     ask_owner "$NUMBER" "**Claude** a échoué sur cette tâche (voir le run)."
   fi
+  exit 0
+fi
+
+if [ -n "$no_pr" ]; then
+  ask_owner "$NUMBER" "**Claude** a terminé. $no_pr"
   exit 0
 fi
 

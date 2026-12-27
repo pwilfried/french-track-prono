@@ -256,6 +256,20 @@ it("sends a check that failed on the code back to Claude (#1012)", () => {
   expect(out).not.toContain("gh run rerun");
 });
 
+it("gives Claude the failed tests, not what Postgres said after them (#2169)", () => {
+  const log = [
+    "AssertionError: expected 2 to be 3",
+    "##[group]Postgres log",
+    ...Array.from({ length: 80 }, (_, i) => `ERROR:  unknown league ${i}`),
+    "##[endgroup]",
+    "##[error]Process completed with exit code 1.",
+  ].map((line) => `Database\tDatabase tests\t2026-12-27T01:00:00.0000000Z ${line}`);
+  const out = sweep("MERGEABLE", [red], "workflow_run", log.join("\n"));
+  expect(out).toContain("AssertionError: expected 2 to be 3");
+  expect(out).toContain("Process completed with exit code 1.");
+  expect(out).not.toContain("unknown league");
+});
+
 it("tells Claude to scope every click of the same name after a strict mode violation (#1673)", () => {
   const out = sweep(
     "MERGEABLE",

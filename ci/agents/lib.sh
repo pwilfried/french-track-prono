@@ -14,6 +14,9 @@ OWNER=${OWNERS%% *}
 mention_owners=$(sed -E 's/(^| +)/\1@/g' <<< "$OWNERS")
 is_owner() { [[ " $OWNERS " == *" $1 "* ]]; }
 run_url="${GITHUB_SERVER_URL:-https://github.com}/$repo/actions/runs/${GITHUB_RUN_ID:-0}"
+# File of $RUNNER_TEMP where open-pr.sh leaves "<base>...<branch>" when GitHub kept it from opening
+# the PR, for after-agent.sh, a later step of the same job (#2261).
+no_pr_marker=agents-no-pr
 # Messages Claude Code prints when the plan has no usage left.
 quota_re='usage limit|rate.?limit|limit reached|hit your .*limit|quota|credit balance|too many requests|(^|[^0-9])429([^0-9]|$)|resets? (at|in)|try again (later|in)|out of (credits|usage)'
 

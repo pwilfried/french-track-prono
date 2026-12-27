@@ -35,12 +35,14 @@ checks_with() { # $1 PR JSON, $2 conclusions regex: the details URLs of the matc
   jq -r --arg re "$2" '.statusCheckRollup[] | select((.conclusion // "") | test($re)) | .detailsUrl // empty' <<< "$1"
 }
 
+# Without what Postgres said (ci/db-log.sh, #2169): printed last, it would hide the failed tests.
 failed_logs() { # last lines of each failed job of a PR's checks, at most 2 jobs
   { checks_with "$1" '^(FAILURE|TIMED_OUT|STARTUP_FAILURE)$' | grep -oE '/job/[0-9]+' || true; } |
     head -2 | while read -r j; do
       echo "#### job ${j#/job/}"
       echo '```'
-      as_bot gh run view -R "$repo" --job "${j#/job/}" --log-failed 2>/dev/null | cut -f3- | tail -60
+      as_bot gh run view -R "$repo" --job "${j#/job/}" --log-failed 2>/dev/null | cut -f3- |
+        sed '/##\[group\]Postgres log/,/##\[endgroup\]/d' | tail -60
       echo '```'
     done
 }
