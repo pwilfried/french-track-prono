@@ -2,6 +2,7 @@ import { messages } from "@/app/messages.fr";
 import type { RankedPlayer } from "@/domain/ranking";
 import { cn } from "@/lib/utils";
 
+import { OutfitFigure } from "./outfit-figure";
 import { PlayerCard } from "./player-card";
 import { PlayerName, RankingItem } from "./player-name";
 import { ArrowDown, ArrowUp } from "@/components/game/icons";
@@ -61,7 +62,8 @@ function detailOf(row: LeaderboardRow, me: boolean, lantern: boolean): string {
 }
 
 /**
- * One line of a ranking (#551): rank, bib, pseudo, move, points. The player's own
+ * One line of a ranking (#551): rank, head of the figure (#2584), pseudo,
+ * move, points. The player's own
  * line is highlighted and is the target of « Autour de moi » (`#moi`). Lives in an `<ol>`.
  */
 export function RankingRow({
@@ -87,7 +89,7 @@ export function RankingRow({
       card={
         <PlayerCard
           pseudo={row.pseudo}
-          bib={row.outfit}
+          outfit={row.outfit}
           club={row.club ?? null}
           rank={row.rank}
           total={total}
@@ -109,6 +111,7 @@ export function RankingRow({
           </span>
         )}
       </span>
+      <OutfitFigure outfit={row.outfit} view="head" size={36} decorative />
       <span className="min-w-0 flex-1 font-bold [overflow-wrap:anywhere]">
         <PlayerName pseudo={row.pseudo}>{row.pseudo}</PlayerName>
         {detail && (

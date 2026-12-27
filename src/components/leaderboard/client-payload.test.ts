@@ -10,6 +10,8 @@ import { ClubList } from "./club-list";
 import { RaceLanes } from "./race-lanes";
 import type { LeaderboardRow } from "./ranking-row";
 import { RankingRace } from "./ranking-race";
+import { Podium } from "./podium";
+import { PodiumSteps } from "./podium-steps";
 
 // Invented players, with ids that stand out in the serialised props.
 const ids = ["id-alpha-1111", "id-bravo-2222", "id-charlie-3333"];
@@ -64,6 +66,13 @@ describe("the ranking's client components (#1544)", () => {
     expect(cut).toMatchObject({ total: 100, fixed: true });
     const [full] = propsOf(RankingRace({ rows: many, meId: "id-many-50" }), RaceLanes);
     expect(full!.lanes).toHaveLength(100);
+  });
+
+  it("hand the podium steps to the browser without any player id (#2584)", () => {
+    const steps = propsOf(Podium({ rows, meId: ids[1] }), PodiumSteps);
+    expect(steps).toHaveLength(1);
+    expect(leaks(steps)).toEqual([]);
+    expect((steps[0]!.steps as { me: boolean }[]).map((s) => s.me)).toEqual([false, true, false]);
   });
 
   it("hand the club lines to the browser without any player id", () => {

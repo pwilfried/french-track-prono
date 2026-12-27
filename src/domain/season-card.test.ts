@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_OUTFIT } from "./outfit";
 import { seasonCardOf } from "./season-card";
 
 const season = {
@@ -16,11 +17,13 @@ describe("seasonCardOf", () => {
       seasonCardOf({
         profile: { pseudo: "Démo Gazelle" },
         club: { name: "Démo Club", validated: true },
+        outfit: DEFAULT_OUTFIT,
         season,
       }),
     ).toEqual({
       pseudo: "Démo Gazelle",
       animal: "guepard",
+      outfit: DEFAULT_OUTFIT,
       club: "Démo Club",
       points: 42,
       rank: 3,
@@ -37,6 +40,7 @@ describe("seasonCardOf", () => {
         email: "demo@example.test",
       } as never,
       club: { name: "Club à valider", validated: false, city: "Testville" } as never,
+      outfit: { ...DEFAULT_OUTFIT, owner: "demo@example.test" } as never,
       season: {
         ...season,
         sex: "F",
@@ -62,20 +66,11 @@ describe("seasonCardOf", () => {
     const card = seasonCardOf({
       profile: { pseudo: "Démo" },
       club: null,
+      outfit: DEFAULT_OUTFIT,
       season: { points: 0, rank: null, players: 10, bestShot: null, animal: null },
     });
     expect(card.best).toBeNull();
     expect(card.rank).toBeNull();
     expect(card.animal).toBeNull();
-  });
-
-  it("never carries the bib number: the card wears the player's animal instead", () => {
-    const card = seasonCardOf({
-      profile: { pseudo: "Démo", bib: { number: 4321, color: "blue" } } as never,
-      club: null,
-      season,
-    });
-    expect(JSON.stringify(card)).not.toContain("4321");
-    expect(card.animal).toBe("guepard");
   });
 });

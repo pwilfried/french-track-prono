@@ -75,10 +75,10 @@ test("two friends in the same league see the same ranking", async ({ browser }) 
   for (const page of [annaPage, bobPage]) {
     await expect(page.getByRole("button", { name: /Les Foulées E2E.*Changer/ })).toBeVisible();
   }
-  // Two players: the same race for both (#1131, #1488).
-  const raceByAnna = await annaPage.getByRole("list", { name: "Classement" }).innerText();
-  const raceByBob = await bobPage.getByRole("list", { name: "Classement" }).innerText();
-  expect(raceByAnna).toBe(raceByBob);
+  // Two players with points: both on the podium, the same for both (#1131, #2584).
+  const podiumByAnna = await annaPage.getByRole("list", { name: "Podium" }).innerText();
+  const podiumByBob = await bobPage.getByRole("list", { name: "Podium" }).innerText();
+  expect(podiumByAnna).toBe(podiumByBob);
   // Under the race: Bob is 9 points behind Anna.
   await expect(bobPage.getByText(/est à 9\spts devant toi/)).toBeVisible();
 

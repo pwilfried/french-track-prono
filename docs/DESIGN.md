@@ -260,13 +260,16 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   le nouvel animal, « Le kangourou est à toi », l'épreuve qui l'a donné, « Le porter » ou
   « Garder » l'actuel ; plusieurs animaux gagnés tiennent sur ce seul écran, où l'on choisit
   lequel porter.
-- **Carte de saison** (image à partager, `/profil/carte`, #900) : 1080 × 1920, sans dossard, aux
-  couleurs de l'animal du joueur (le lièvre, mascotte, tant qu'il n'en a pas) ; de haut en bas :
-  marque et saison, l'animal en grand dans son médaillon cerclé de blanc avec sa famille
-  (« GUÉPARD · SPRINT »), le pseudo, les points en très grand et le rang, le meilleur coup, la
-  phrase d'appel, une bande de piste. Fonds dans `SEASON_CARD_PALETTE`
-  (`src/components/band/season-card-palette.ts`) : texte bleu `#084595` sur les fonds clairs,
-  crème `#F3E3C7` sur le brun de l'ours, contraste AA testé pour chaque animal.
+- **Carte de saison** (image à partager, `/profil/carte`, #900, #2587) : 1080 × 1920 ; de haut en
+  bas : marque et saison, l'athlète du joueur en tenue (avec son dossard) dans un cadre aux couleurs
+  de son animal, l'animal et sa famille (« GUÉPARD, SPRINT » ; « Mascotte » pour un lièvre sans
+  points dans sa famille), le pseudo, les points en très grand et le rang, le meilleur coup, la
+  phrase d'appel, une bande de piste. Cadres dans `SEASON_CARD_PALETTE`
+  (`src/components/band/season-card-palette.ts`).
+- **Athlète sur les cartes de partage** (#2587, `src/app/profil/share-figure.tsx`), saison et
+  soirée (à droite du titre) : le buste de `PlayerFigure` en couleurs fixes, sur le bleu clair
+  `#BCD0EE`, entouré d'un contour nuit (contraste AA testé) pour que chaque animal et chaque
+  couleur de maillot se détache.
 - **Dossard** (badge, #768) : carte blanche à deux épingles, bande du niveau en haut (dégradés or,
   argent, bronze), l'animal de la discipline en grand, le numéro et le nom en bas ; grisé avec le
   « ? » tant qu'il est à débloquer.
@@ -289,7 +292,7 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   trophées comme vus : elle ne revient pas. Distincte de **BadgeCelebration** (bandeau en haut
   du profil, un seul bloc pour tous les niveaux) : formes et durées de vie différentes, rien à
   factoriser.
-- **Leaderboard** et **RankingRow** (#551, #661) : place, dossard, pseudo, ▲ n vert / ▼ n rouge
+- **Leaderboard** et **RankingRow** (#551, #661) : place, tête du joueur (#2584), pseudo, ▲ n vert / ▼ n rouge
   (« – » sinon ; lu « gagne n places »), points (chiffre seul sous l'en-tête « Pts », lu « 12 points ») ; dans l'onglet Classement, l'évolution compare au
   classement d'avant la dernière compétition terminée de la portée, ailleurs à la veille ; ex æquo signalés, ma ligne surlignée (cible `#moi` du lien « Autour de
   moi »), raison du départage sous le pseudo, pas de badge de série. Le classement général se lit
@@ -297,12 +300,13 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   chaque côté ; sous la liste, « Précédents » et « Voir plus » autour de « 1–50 sur 1 000 »
   (**RankingPages**). Le podium n'est que sur la première page.
 - **Podium** (#551, #1131, #1488, direction « Jeu ») : les trois premiers sur des marches 2-1-3 de
-  hauteurs différentes (cerclées or, argent, bronze), dossard, pseudo et points, sans emoji ; la marche du joueur est entourée ; lu
-  dans l'ordre 1-2-3 ; absent tant que personne n'a de points. La liste commence au 4e.
+  hauteurs différentes (or, argent, bronze), le buste du joueur dessus (#2584), rang, pseudo sur deux lignes au plus et points,
+  sans emoji ; mon pseudo est marqué ; toucher un joueur ouvre sa fiche sous le podium ; lu dans l'ordre 1-2-3 ; absent tant que
+  personne n'a de points. La liste (« Général ») ou la course (« Ligues ») commence au 4e.
 - **Course du classement** (`RankingRace`, #1488) : dans « Ligues » et « Ce soir » (direction « Jeu »),
   une piste tartan avec un couloir par joueur : rang à gauche (or, argent, bronze pour le podium),
-  dossard d'autant plus à droite qu'il a de points (« +24 » le soir), ligne d'arrivée en damier,
-  dossard or pour le joueur, « Lanterne rouge » sur le dernier d'une ligue ; au-delà de 15 joueurs,
+  la tête du joueur d'autant plus à droite qu'il a de points, les points à droite de la ligne d'arrivée en damier
+  (« +24 » le soir), couloir bleu nuit et points or pour le joueur (#2584), « Lanterne rouge » sur le dernier d'une ligue ; au-delà de 15 joueurs,
   le podium, le joueur et ses voisins, le dernier, et un bouton « tout le monde ». Dans le HTML, `RankingItem`
   n'écrit jamais l'id du joueur (id React, #1487). Les onglets, la place (`MyPlaceCard`, dossard) et les cartes
   club et visiteur de « Général » suivent le même style. L'ancienne description de l'onglet
@@ -356,7 +360,7 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   segmentés **Classement · Pronos · Jokers** (`ViewTabs` ton « game », pastille rouge des podiums à
   faire), dans l'URL (`?onglet=`) ; ouverture sur Pronos s'il reste un podium à faire, sinon sur
   Classement (`src/domain/league-pronos.ts`). Classement : `LeagueRanking` (lignes fines, rangs or /
-  argent / bronze, cible = podium parfait, médaille = vainqueur trouvé, légende ; flèches seulement
+  argent / bronze, tête du joueur, cible = podium parfait, médaille = vainqueur trouvé, légende ; flèches seulement
   s'il y a un mouvement) ; dessous, « Plus sur la ligue » (Fil, Membres, Inviter, en sous-vues
   `?onglet=fil|membres|inviter`), compétitions, saison, clôture. Pronos : `CompetitionPicker`
   (feuille « Choisir une compétition », recherche, En cours / À venir / Terminées, « Tout ce qui se
