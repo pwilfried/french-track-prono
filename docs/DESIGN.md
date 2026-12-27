@@ -259,13 +259,16 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   plus de points de la saison (égalité : les points les plus récents, `src/domain/band.ts`) ; les
   relais ne comptent pour aucun animal. Un changement s'annonce une fois en haut du profil
   (« Tu es passé Guépard ! »), retenu sur l'appareil.
-- **Carte de saison** (image à partager, `/profil/carte`, #900) : 1080 × 1920, sans dossard, aux
-  couleurs de l'animal du joueur (le lièvre, mascotte, tant qu'il n'en a pas) ; de haut en bas :
-  marque et saison, l'animal en grand dans son médaillon cerclé de blanc avec sa famille
-  (« GUÉPARD · SPRINT »), le pseudo, les points en très grand et le rang, le meilleur coup, la
-  phrase d'appel, une bande de piste. Fonds dans `SEASON_CARD_PALETTE`
-  (`src/components/band/season-card-palette.ts`) : texte bleu `#084595` sur les fonds clairs,
-  crème `#F3E3C7` sur le brun de l'ours, contraste AA testé pour chaque animal.
+- **Carte de saison** (image à partager, `/profil/carte`, #900, #2587) : 1080 × 1920 ; de haut en
+  bas : marque et saison, l'athlète du joueur en tenue (avec son dossard) dans un cadre aux couleurs
+  de son animal, l'animal et sa famille (« GUÉPARD, SPRINT » ; « Mascotte » pour un lièvre sans
+  points dans sa famille), le pseudo, les points en très grand et le rang, le meilleur coup, la
+  phrase d'appel, une bande de piste. Cadres dans `SEASON_CARD_PALETTE`
+  (`src/components/band/season-card-palette.ts`).
+- **Athlète sur les cartes de partage** (#2587, `src/app/profil/share-figure.tsx`), saison et
+  soirée (à droite du titre) : le buste de `PlayerFigure` en couleurs fixes, sur le bleu clair
+  `#BCD0EE`, entouré d'un contour nuit (contraste AA testé) pour que chaque animal et chaque
+  couleur de maillot se détache.
 - **Dossard** (badge, #768) : carte blanche à deux épingles, bande du niveau en haut (dégradés or,
   argent, bronze), l'animal de la discipline en grand, le numéro et le nom en bas ; grisé avec le
   « ? » tant qu'il est à débloquer.

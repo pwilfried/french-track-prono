@@ -1,11 +1,11 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { ImageResponse } from "next/og";
 
 import type { EveningCard } from "@/domain/evening-card";
+import type { Outfit } from "@/domain/outfit";
 
 import { messages } from "../../messages.fr";
+import { loadCardFonts } from "../card-fonts";
+import { SHARE_FIGURE, shareFigure } from "../share-figure";
 
 const text = messages.eveningCard;
 
@@ -30,47 +30,6 @@ const pseudoSize = (pseudo: string) => (pseudo.length <= 14 ? 48 : pseudo.length
 
 /** The bib number's size: four digits stay inside the bib. */
 const numberSize = (n: number) => (n < 100 ? 288 : n < 1000 ? 260 : 220);
-
-const BARLOW = "node_modules/@fontsource/barlow-condensed/files";
-
-const FONT_FILES = [
-  // The text font first: the default of next/og, which fonts given replace.
-  {
-    name: "geist",
-    weight: 400,
-    file: "node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf",
-  },
-  {
-    name: "Barlow Condensed",
-    weight: 800,
-    file: `${BARLOW}/barlow-condensed-latin-800-normal.woff`,
-  },
-  {
-    name: "Barlow Condensed",
-    weight: 900,
-    file: `${BARLOW}/barlow-condensed-latin-900-normal.woff`,
-  },
-] as const;
-
-type Font = { name: string; data: Buffer; weight: 400 | 800 | 900; style: "normal" };
-
-let fonts: Promise<Font[]> | null = null;
-
-/**
- * Barlow Condensed for the title, the bib and the board (the game direction), Geist for the text.
- * When a file cannot be read, the card is drawn with the default font rather than not at all.
- */
-function loadFonts(): Promise<Font[]> {
-  fonts ??= Promise.all(
-    FONT_FILES.map(async ({ name, weight, file }) => ({
-      name,
-      data: await readFile(join(process.cwd(), file)),
-      weight,
-      style: "normal" as const,
-    })),
-  ).catch(() => []);
-  return fonts;
-}
 
 /** A safety pin of the bib, as in the mock-up. */
 function Pin({ left, rotate }: { left: boolean; rotate: number }) {
@@ -101,10 +60,11 @@ function Pin({ left, rotate }: { left: boolean; rotate: number }) {
 /**
  * « Ma soirée » as a story image (1080 × 1920, #1353), « le dossard devant le tableau »: the bib
  * says who and how much (number, pseudo, total, place and move in the league), the LED board says
- * where the points came from (five rows at most). The player's own figures only.
+ * where the points came from (five rows at most), the athlete in their outfit beside the title
+ * (#2587). The player's own figures only.
  */
-export async function eveningCardImage(card: EveningCard, site: string) {
-  const loaded = await loadFonts();
+export async function eveningCardImage(card: EveningCard, outfit: Outfit, site: string) {
+  const loaded = await loadCardFonts();
   const display = loaded.length > 0 ? "Barlow Condensed" : undefined;
   const best = card.best;
   return new ImageResponse(
@@ -119,11 +79,25 @@ export async function eveningCardImage(card: EveningCard, site: string) {
         fontSize: 36,
       }}
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "66px 60px 0" }}>
-        <div style={{ fontFamily: display, fontWeight: 900, fontSize: 132, lineHeight: 0.95 }}>
-          {text.title}
+      <div style={{ display: "flex", alignItems: "center", gap: 30, padding: "48px 60px 0" }}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ fontFamily: display, fontWeight: 900, fontSize: 132, lineHeight: 0.95 }}>
+            {text.title}
+          </div>
+          <div style={{ fontSize: 36, color: INK_SOFT }}>
+            {text.when(card.competition, card.day)}
+          </div>
         </div>
-        <div style={{ fontSize: 36, color: INK_SOFT }}>{text.when(card.competition, card.day)}</div>
+        <div
+          style={{
+            display: "flex",
+            padding: "12px 12px 0",
+            borderRadius: 30,
+            background: SHARE_FIGURE.backdrop,
+          }}
+        >
+          {shareFigure(outfit, 240, display)}
+        </div>
       </div>
 
       {/* The board comes first so the bib, drawn after it, lies in front (satori has no

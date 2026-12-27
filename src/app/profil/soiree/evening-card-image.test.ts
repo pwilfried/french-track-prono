@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import type { EveningCard, EveningFinal } from "@/domain/evening-card";
 
 import { eveningCardImage } from "./evening-card-image";
@@ -42,7 +43,7 @@ async function sizeOf(response: Response) {
 
 describe("eveningCardImage", () => {
   it("draws a 1080 × 1920 PNG, private to the player", async () => {
-    const response = await eveningCardImage(card, "example.test");
+    const response = await eveningCardImage(card, DEFAULT_OUTFIT, "example.test");
     expect(response.headers.get("content-type")).toBe("image/png");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(await sizeOf(response)).toEqual({ width: 1080, height: 1920 });
@@ -72,6 +73,7 @@ describe("eveningCardImage", () => {
         },
         best: null,
       },
+      { ...DEFAULT_OUTFIT, animal: "ours", color: "night", accessory: "laurel", number: 999 },
       "example.test",
     );
     expect(await sizeOf(response)).toEqual({ width: 1080, height: 1920 });
