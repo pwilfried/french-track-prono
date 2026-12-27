@@ -78,6 +78,20 @@ function touchedRoutes(files: string[]): string[] {
   return [...new Set(appFiles.map(routeOf).filter((r): r is string => r !== undefined))].sort();
 }
 
+/** An invented athlete on the start list of an event. Their id. */
+function addAthlete(eventId: string, slug: string, name: string, gender: string): string {
+  const athleteId = sql(`insert into athletes (slug, name, country_code, gender)
+    values ('${slug}', '${name}', 'FRA', '${gender}') returning id`);
+  sql(`insert into entries (event_id, athlete_id) values ('${eventId}', '${athleteId}')`);
+  return athleteId;
+}
+
+/** Deletes an invented competition and its athletes: the pages captured next do not show them. */
+function deleteInvented(slug: string) {
+  deleteCompetition(slug);
+  sql(`delete from athletes where slug like '${slug}-%'`, { idempotent: true });
+}
+
 const EVENING = "captures-express";
 const EVENING_EVENTS = [
   { key: "100m", discipline: "100 m", gender: "F" },
@@ -106,10 +120,12 @@ function createEvening(published: boolean): string {
     sql(`insert into express_events (evening_id, event_id, position)
       values ('${eveningId}', '${eventId}', ${i + 1})`);
     EVENING_PRICES.forEach((price, n) => {
-      const athleteId = sql(`insert into athletes (slug, name, country_code, gender)
-        values ('${EVENING}-${key}-${n + 1}', 'Athlète ${discipline} ${n + 1}', 'FRA', '${gender}')
-        returning id`);
-      sql(`insert into entries (event_id, athlete_id) values ('${eventId}', '${athleteId}')`);
+      const athleteId = addAthlete(
+        eventId,
+        `${EVENING}-${key}-${n + 1}`,
+        `Athlète ${discipline} ${n + 1}`,
+        gender,
+      );
       sql(`insert into express_prices (evening_id, event_id, athlete_id, price)
         values ('${eveningId}', '${eventId}', '${athleteId}', ${price})`);
     });
@@ -121,10 +137,41 @@ function createEvening(published: boolean): string {
   return eveningId;
 }
 
-/** Deletes the evening, so that the pages captured next do not show its competition. */
-function deleteEvening() {
-  deleteCompetition(EVENING);
-  sql(`delete from athletes where slug like '${EVENING}-%'`, { idempotent: true });
+const PLAYER = "captures-joueur";
+
+/**
+ * An invented player (#2685) with something to show in their file: a member of the league, with one
+ * scored prediction in a competition of their own. Their id.
+ */
+function createPlayer(leagueId: string): string {
+  const competitionId = sql(`insert into competitions (slug, name, starts_on, ends_on)
+    values ('${PLAYER}', 'Meeting des captures', current_date + 10, current_date + 10)
+    returning id`);
+  const eventId =
+    sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+    values ('${competitionId}', '${PLAYER}-100m', '100 m', 'F',
+            now() + interval '10 days', now() + interval '10 days')
+    returning id`);
+  const podium = [1, 2, 3].map((n) =>
+    addAthlete(eventId, `${PLAYER}-${n}`, `Athlète des captures ${n}`, "F"),
+  );
+  const playerId = sql(`with u as (
+      insert into auth.users (id, email) values (gen_random_uuid(), '${PLAYER}@example.test')
+      returning id
+    )
+    insert into profiles (id, pseudo, age_confirmed_at)
+    select id, 'Joueur des captures', now() from u returning id`);
+  sql(`insert into league_members (league_id, user_id) values ('${leagueId}', '${playerId}')`);
+  sql(`insert into predictions (user_id, event_id, p1, p2, p3)
+    values ('${playerId}', '${eventId}', '${podium.join("', '")}')`);
+  sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+    values ('${playerId}', '${competitionId}', '${eventId}', 'prediction', 12, 'prediction')`);
+  return playerId;
+}
+
+function deletePlayer() {
+  sql(`delete from auth.users where email = '${PLAYER}@example.test'`, { idempotent: true });
+  deleteInvented(PLAYER);
 }
 
 /** An example value for a dynamic segment. Undefined: the page is listed as not captured. */
@@ -151,13 +198,11 @@ function segmentValue(
       return league()[0];
     case "invite":
       return league()[1];
-    // The player of the seeded data with the most to show in their file.
     case "player":
-      return sql(`select p.id from profiles p where not p.is_admin
-                  order by (select count(*) from predictions r where r.user_id = p.id) desc, p.id
-                  limit 1`);
+      deletePlayer();
+      return createPlayer(league()[0]);
     case "evening":
-      deleteEvening();
+      deleteInvented(EVENING);
       return createEvening(!isAdminRoute(route));
     default:
       return undefined;
@@ -228,8 +273,9 @@ test("screenshots of the touched pages", async ({ page }) => {
         fullPage: true,
       });
     }
-    // The capture ran on the evening made for this page: the next pages do without it.
-    if (route.includes("/express/[id]")) deleteEvening();
+    // The capture ran on the evening or player made for this page: the next pages do without it.
+    if (route.includes("/express/[id]")) deleteInvented(EVENING);
+    if (route.includes("/joueurs/[id]")) deletePlayer();
     lines.push(captureLine(url, fileName(route), { secondFactor: redirected, notFound }));
     if (redirected) console.error(`::warning::ui-shots: ${url} ends on ${SECOND_FACTOR}`);
     if (notFound) console.error(`::warning::ui-shots: ${url} answers "not found" (404)`);
