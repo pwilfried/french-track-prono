@@ -11,42 +11,62 @@ const executable = (path: string, body: string) => {
   chmodSync(path, 0o755);
 };
 
+// The billing cycle of the check's date (2026-12-21), and the one before it.
+const cycle = { start: "2026-12-05T08:00:00.000Z", end: "2027-01-05T08:00:00.000Z" };
+const lastCycle = { start: "2026-11-05T08:00:00.000Z", end: "2026-12-05T08:00:00.000Z" };
+
+type Line = {
+  service: string;
+  quantity?: number;
+  unit?: string;
+  /** Cost before the monthly credit (USD). */
+  cost?: number;
+  /** Part of it the credit does not cover (USD). */
+  billed?: number;
+  category?: string;
+  period?: typeof cycle;
+};
+
 // One FOCUS charge line of GET /v1/billing/charges, as the Vercel API documents it (JSONL, one
-// row per product and day, quantities as strings).
-const charge = (service: string, quantity: number, unit: string, day = "2026-12-14") =>
+// row per product and day).
+const charge = ({
+  service,
+  quantity,
+  unit,
+  cost = 0,
+  billed = 0,
+  category = "Usage",
+  period = cycle,
+}: Line) =>
   JSON.stringify({
-    BilledCost: "0",
+    BilledCost: billed,
     BillingAccountId: "team_abc",
     BillingCurrency: "USD",
-    ChargeCategory: "Usage",
+    BillingPeriodStart: period.start,
+    BillingPeriodEnd: period.end,
+    ChargeCategory: category,
     ChargeDescription: service,
-    ChargePeriodStart: `${day}T08:00:00.000Z`,
-    ChargePeriodEnd: `${day}T08:00:00.000Z`,
-    ConsumedQuantity: String(quantity),
-    ConsumedUnit: unit,
+    ConsumedQuantity: quantity ?? null,
+    ConsumedUnit: unit ?? null,
+    EffectiveCost: cost,
     ServiceName: service,
     SubAccountId: "team_abc",
-    x_ServiceCategory: "Vercel Functions",
   });
 
-// A quiet month: every resource well under 60 % of the Hobby allowance.
-const quiet = [
-  charge("Fluid Active CPU", 1800, "Seconds", "2026-12-13"),
-  charge("Fluid Active CPU", 1800, "Seconds", "2026-12-14"), // 1 h of 4 h: 25 %
-  charge("Function Invocations", 120000, "Invocations"),
-  charge("Fast Data Transfer", 2.5, "GB"),
-  charge("Fast Origin Transfer", 512, "MB"),
-  charge("Image Optimization Transformations", 40, "Transformations"),
-  charge("Edge Requests", 900000, "Requests"), // not one of the watched resources
-].join("\n");
+const platformFee = charge({ service: "Pro", category: "Purchase", cost: 20, billed: 20 });
+const cpu = (cost: number, billed = 0, period = cycle) =>
+  charge({ service: "Fluid Active CPU", quantity: 3, unit: "Hours", cost, billed, period });
+const requests = (quantity: number, period = cycle) =>
+  charge({ service: "Edge Requests", quantity, unit: "Requests", period });
+const transfer = (quantity: number, unit = "GB") =>
+  charge({ service: "Fast Data Transfer", quantity, unit });
+const month = (...lines: string[]) => [platformFee, ...lines].join("\n");
 
-// The active CPU reaches 62.5 % (2.5 h of 4 h); the rest stays low.
-const busy = [
-  charge("Fluid Active CPU", 1.5, "Hours", "2026-12-13"),
-  charge("Fluid Active CPU", 60, "Minutes", "2026-12-14"),
-  charge("Function Invocations", 120000, "Invocations"),
-  charge("Fast Origin Transfer", 1, "GB"),
-].join("\n");
+// A quiet cycle: $5 of the $20 credit, the CDN far under its capacity.
+const quiet = month(cpu(3), cpu(2), requests(150000), requests(50000), transfer(2500, "MB"));
+
+// $12.60 of usage: 63 % of the credit.
+const busy = month(cpu(10), cpu(2.6), requests(120000));
 
 type Issue = { number: number; title: string; body: string };
 
@@ -57,7 +77,8 @@ function check({
   body = quiet,
   open = [] as Issue[],
   unset,
-}: { status?: number; body?: string; open?: Issue[]; unset?: string } = {}) {
+  now = "2026-12-21T07:00:00Z",
+}: { status?: number; body?: string; open?: Issue[]; unset?: string; now?: string } = {}) {
   const root = mkdtempSync(join(tmpdir(), "vercel-usage-"));
   const bin = join(root, "bin");
   mkdirSync(bin);
@@ -113,7 +134,7 @@ exit 0`,
       GITHUB_REPOSITORY: "owner/repo",
       GITHUB_RUN_ID: "99",
       AGENTS_OWNER: "alice",
-      VERCEL_USAGE_NOW: "2026-12-21T07:00:00Z",
+      VERCEL_USAGE_NOW: now,
       ...(unset ? { [unset]: "" } : {}),
     },
   });
@@ -136,19 +157,22 @@ exit 0`,
 }
 
 describe("ci/vercel-usage.sh", () => {
-  it("does nothing on GitHub when every resource is under 60 % of the Hobby allowance", () => {
+  it("does nothing on GitHub under 60 % of what the Pro plan includes, with no extra spend", () => {
     const run = check();
 
     expect(run.status).toBe(0);
     expect(run.calls.filter((c) => c.startsWith("gh"))).toEqual([]);
-    expect(run.output).toContain("Active CPU: 1 h of 4 h (25 %)");
+    expect(run.output).toContain("Monthly credit: 5,00 $ of 20,00 $ (25 %)");
+    expect(run.output).toContain("CDN requests: 200 000 of 1 000 000 (20 %)");
+    expect(run.output).toContain("Fast Data Transfer: 2,5 Go of 1 000 Go (0 %)");
+    expect(run.output).toContain("Billed beyond the plan: 0,00 $");
   });
 
-  it("reads the charges of the team over the last 30 days, the token in a header only", () => {
+  it("reads the charges of the team over the last 70 days, the token in a header only", () => {
     const run = check();
 
     expect(run.calls[0]).toBe(
-      "curl GET https://api.vercel.com/v1/billing/charges?teamId=team_abc&from=2026-11-21T07:00:00.000Z&to=2026-12-21T07:00:00.000Z",
+      "curl GET https://api.vercel.com/v1/billing/charges?teamId=team_abc&from=2026-10-12T07:00:00.000Z&to=2026-12-21T07:00:00.000Z",
     );
     expect(run.headers).toContain("Authorization: Bearer token-secret-value");
     expect(run.output).not.toContain("token-secret-value");
@@ -156,7 +180,7 @@ describe("ci/vercel-usage.sh", () => {
     expect(run.calls.filter((c) => c.startsWith("curl") && !c.startsWith("curl GET"))).toEqual([]);
   });
 
-  it("opens one issue at 60 % of a resource, with the figures, the labels and the owner", () => {
+  it("opens one issue at 60 % of the credit, with the figures, the labels and the owner", () => {
     const run = check({ body: busy });
 
     expect(run.status).toBe(0);
@@ -166,10 +190,63 @@ describe("ci/vercel-usage.sh", () => {
     ]);
     expect(run.title).toBe("Vercel : consommation à 63 %");
     expect(run.body).toContain("@alice");
-    expect(run.body).toContain("| Active CPU | 2,5 h | 4 h | 63 % |");
-    expect(run.body).toContain("| Function Invocations | 120 000 | 1 000 000 | 12 % |");
+    expect(run.body).toContain("| Monthly credit | 12,60 $ | 20,00 $ | 63 % |");
+    expect(run.body).toContain("| CDN requests | 120 000 | 1 000 000 | 12 % |");
+    expect(run.body).toContain("Spend Management");
     expect(run.body).toContain("<!-- vercel-usage -->");
     expect(run.body).not.toContain("token-secret-value");
+  });
+
+  it("counts the current billing cycle only", () => {
+    const run = check({ body: month(cpu(3), cpu(19, 0, lastCycle)) });
+
+    expect(run.output).toContain("Monthly credit: 3,00 $ of 20,00 $ (15 %)");
+    expect(run.calls.filter((c) => c.startsWith("gh"))).toEqual([]);
+  });
+
+  it("reports usage billed beyond the credit", () => {
+    const run = check({ body: month(cpu(18), cpu(5.4, 3.4)) });
+
+    expect(run.title).toBe("Vercel : dépense au-delà du plan Pro (3,40 $)");
+    expect(run.body).toContain("| Monthly credit | 23,40 $ | 20,00 $ | 117 % |");
+    expect(run.body).toContain("3,40 $ d'usage");
+  });
+
+  it("reports a paid seat or add-on on top of the platform fee", () => {
+    const seat = charge({ service: "Team seat", category: "Purchase", cost: 20, billed: 20 });
+    const run = check({ body: month(cpu(1), seat) });
+
+    expect(run.title).toBe("Vercel : dépense au-delà du plan Pro (20,00 $)");
+    expect(run.body).toContain("20,00 $ d'abonnements");
+  });
+
+  it("ignores taxes", () => {
+    const tax = charge({ service: "VAT", category: "Tax", cost: 4, billed: 4 });
+    const run = check({ body: month(cpu(1), tax) });
+
+    expect(run.calls.filter((c) => c.startsWith("gh"))).toEqual([]);
+  });
+
+  it("warns at 60 % of the CDN capacity the plan includes", () => {
+    const run = check({ body: month(requests(700000)) });
+
+    expect(run.title).toBe("Vercel : consommation à 70 %");
+  });
+
+  it("still reports what the cycle that ended since the last check spent beyond the plan", () => {
+    const run = check({
+      body: month(cpu(1), cpu(22, 2, lastCycle)),
+      now: "2026-12-07T07:00:00Z",
+    });
+
+    expect(run.title).toBe("Vercel : dépense au-delà du plan Pro (2,00 $)");
+    expect(run.body).toContain("période de facturation close");
+  });
+
+  it("forgets a cycle that ended more than 8 days ago", () => {
+    const run = check({ body: month(cpu(1), cpu(22, 2, lastCycle)) });
+
+    expect(run.calls.filter((c) => c.startsWith("gh"))).toEqual([]);
   });
 
   it("gives the labels chore, zone:ci, p1 and needs-human to the issue", () => {
@@ -222,7 +299,14 @@ describe("ci/vercel-usage.sh", () => {
   });
 
   it("fails with its code on a unit it does not know, rather than guess", () => {
-    const run = check({ body: charge("Fast Data Transfer", 3, "Parsecs") });
+    const run = check({ body: transfer(3, "Parsecs") });
+
+    expect(run.status).not.toBe(0);
+    expect(run.output).toContain("::error::vercel_usage_unreadable");
+  });
+
+  it("fails with its code on a charge without a cost, rather than count it as free", () => {
+    const run = check({ body: platformFee.replace('"BilledCost":20,', "") });
 
     expect(run.status).not.toBe(0);
     expect(run.output).toContain("::error::vercel_usage_unreadable");
