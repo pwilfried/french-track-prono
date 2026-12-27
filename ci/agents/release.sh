@@ -257,9 +257,10 @@ prs_touching() {
 }
 boxes=$(prs_touching "$sha" '^src/(app|components)/' '- [ ]')
 
-# Whether the app changed between the latest tag and commit $1 (#2294). When in doubt, it did: an
+# Whether what the production serves changed between the latest tag and commit $1 (#2294):
+# dependencies, Next.js and Vercel config included (#2721). When in doubt, it did: an
 # unreadable list, or one of 300 files, where GitHub cuts it.
-app_re='^(src|supabase|public)/'
+app_re='^((src|supabase|public)/|(next\.config\.ts|package\.json|package-lock\.json|vercel\.json)$)'
 app_changed() {
   local files
   files=$(as_bot gh api "repos/$repo/compare/$latest...$1" \
@@ -328,7 +329,7 @@ if [ "$go_state" = open ] && grep -qiE "$go_ahead_re" <<< "$criterion"; then
     unused_marker="<!-- agents:go-ahead-unused -->"
     if said=$(comments_of "$go_number") && [[ "$said" != *"$unused_marker"* ]]; then
       app_prs=$(prs_touching "$go_sha" "$app_re" -)
-      comment as_bot "$go_number" "$mention_owners Go donné d'avance non utilisé : entre $latest et ${go_sha:0:7}, des fichiers de l'app ont changé (\`src/\`, \`supabase/\` ou \`public/\`), ou leur liste est illisible. Rien ne part en prod sans ton accord.
+      comment as_bot "$go_number" "$mention_owners Go donné d'avance non utilisé : entre $latest et ${go_sha:0:7}, des fichiers de l'app ont changé (\`src/\`, \`supabase/\`, \`public/\`, \`next.config.ts\`, \`package.json\`, \`package-lock.json\` ou \`vercel.json\`), ou leur liste est illisible. Rien ne part en prod sans ton accord.
 
 PR concernées :
 ${app_prs:-- aucune trouvée : à vérifier dans https://github.com/$repo/compare/$latest...$go_sha}
@@ -441,7 +442,7 @@ Pour chaque erreur : ce qui s'est passé, la cause vérifiée, l'action pour ne 
 
 Une action qui change la chaîne ou une règle devient une issue \`p2\`, citée dans le REX, du milestone correctif \`$actions\` (décision du propriétaire du 14 déc. 2026) : la chaîne le traite avant la version suivante. Crée ce milestone s'il n'existe pas (\`gh api repos/$repo/milestones -f title=…\`), avec pour description son critère « It works when… », et sans issues de pilotage (\`milestone-plan\`, \`refactor-check\`, \`break-check\`, \`docs-check\`) : les actions sont petites. Sans action de ce genre, pas de milestone.
 
-Go d'avance : si aucune de ces actions ne touche \`src/\`, \`supabase/\` ni \`public/\` (outillage, tests, docs : rien ne change pour les joueurs), ajoute la ligne « Go prod : donné » à la description du milestone, telle quelle (la forme « donné par le propriétaire » est réservée au propriétaire). Si une action touche l'app ou la base, pas de go d'avance : l'issue « Go prod » habituelle." || true)
+Go d'avance : si aucune de ces actions ne touche \`src/\`, \`supabase/\`, \`public/\`, \`next.config.ts\`, \`package.json\`, \`package-lock.json\` ni \`vercel.json\` (outillage, tests, docs : rien ne change pour les joueurs), ajoute la ligne « Go prod : donné » à la description du milestone, telle quelle (la forme « donné par le propriétaire » est réservée au propriétaire). Si une action touche l'un d'eux, pas de go d'avance : l'issue « Go prod » habituelle." || true)
 if [ -n "$rex" ]; then
   as_owner gh issue edit "${rex##*/}" -R "$repo" --add-label agent:claude >/dev/null || true
 fi
