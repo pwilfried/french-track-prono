@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 
-import { sql } from "./contract/database";
+import { seedAthletes, sql } from "./contract/database";
 import { oddsRepositoryContract } from "./contract/odds-repository.contract";
 import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import { createInMemoryOddsStore, createSupabaseOddsRepository } from "./index";
@@ -36,10 +36,9 @@ if (url && key) {
       values ('odds-${tag}', 'Inventée ${tag}', 'FRA', 'F') returning id`);
     const ids = [
       invented,
-      ...sql(
-        `select string_agg(id::text, ',' order by id)
-         from (select id from athletes where id <> '${invented}' order by id limit 5) a`,
-      ).split(","),
+      ...sql(`select string_agg(id::text, ',' order by id) from (${seedAthletes} limit 5) a`).split(
+        ",",
+      ),
     ];
     const competition = sql(`insert into competitions (slug, name, starts_on, ends_on)
       values ('odds-${tag}', 'Odds ${tag}', current_date, current_date + 1) returning id`);
