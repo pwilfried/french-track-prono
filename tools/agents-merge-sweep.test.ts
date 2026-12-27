@@ -652,6 +652,11 @@ it.each([
   ["the sign-in routes", { files: [{ path: "src/app/auth/callback/route.ts" }] }],
   ["server actions", { files: [{ path: "src/app/ligues/actions.ts" }] }],
   ["a single server action", { files: [{ path: "src/app/pseudo-report-action.ts" }] }],
+  ["a route handler", { files: [{ path: "src/app/api/push-open/route.ts" }] }],
+  ["a route handler that renders", { files: [{ path: "src/app/profil/carte/route.tsx" }] }],
+  ["an Edge Function", { files: [{ path: "supabase/functions/push-notifications/index.ts" }] }],
+  ["the Auth config", { files: [{ path: "supabase/config.toml" }] }],
+  ["the review itself", { files: [{ path: "ci/agents/security-review.sh" }] }],
   [
     "100 files, the most GitHub lists",
     { files: Array.from({ length: 100 }, (_, i) => ({ path: `src/domain/${i}.ts` })) },
@@ -666,7 +671,13 @@ it.each([
 it("merges a zone:app PR without a sensitive file, with no security review (#1360)", () => {
   const out = sweep("MERGEABLE", [green], "workflow_run", "", {
     pr: { labels: [{ name: "zone:app" }] },
-    files: [{ path: "src/app/ligues/page.tsx" }, { path: "src/domain/admin-actions.test.ts" }],
+    files: [
+      { path: "src/app/ligues/page.tsx" },
+      { path: "src/domain/admin-actions.test.ts" },
+      { path: "src/app/api/push-open/route.test.ts" },
+      { path: "src/app/admin/trace-route.tsx" },
+      { path: "ci/e2e-scope.sh" },
+    ],
   });
   expect(out).not.toContain(asked);
   expect(out).toContain("Merging #70");
