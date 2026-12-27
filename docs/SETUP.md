@@ -584,6 +584,21 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   (`.github/workflows/preprod.yml`) : migrations sur la base de préprod (`supabase db push` par `ci/preprod/db-push.sh` : un seul nouvel essai après 2 min sur une erreur de connexion, jamais sur une erreur de migration, #1993 ; puis les tâches `pg_cron` ralenties en préprod, `ci/preprod/cron-preprod.sql`, #2084), puis
   les notifications push (#1150, plus bas), puis `supabase/seed.sql` et le jeu de démo `supabase/preprod/demo.sql` (idempotents, voir plus bas ; rechargés seulement s'ils ont changé, #1993),
   et rien sur Vercel.
+- **Advisors de sécurité Supabase** (#1360) : `ci/preprod/advisors.sh` lit, après chaque fusion, les
+  avertissements de sécurité de Supabase sur la préprod et ouvre une issue (`supabase-advisors`,
+  sans milestone) pour les `WARN` et `ERROR` qu'aucune issue de ce label ne liste déjà ; la première
+  liste donc tous ceux qui existent. Fermer l'issue vaut acceptation. L'étape de `preprod.yml` qui
+  le lance est à ajouter à la main (l'app GitHub des agents ne peut pas pousser de workflow) :
+  permission `issues: write` sur le job `database`, puis, à la fin de ses étapes :
+  ```yaml
+  - name: Report the new security warnings of Supabase
+    continue-on-error: true
+    env:
+      BOT_TOKEN: ${{ github.token }}
+      PAT_TOKEN: ${{ github.token }}
+      AGENTS_OWNER: ${{ vars.AGENTS_OWNER }}
+    run: ci/preprod/advisors.sh
+  ```
 - **Mise en ligne du site** : une fois par version, après sa passe e2e verte, ou à la main (Actions →
   « Pre-production » → Run workflow, sans cocher `e2e`) : build et déploiement Vercel, puis test de
   fumée sur l'adresse de préprod (`ci/preprod/deploy.sh`). Un déploiement par fusion épuisait le plan
