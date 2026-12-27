@@ -89,8 +89,41 @@ test("the admin saves one results sheet: prediction points and the Manager head-
   await expect(cards.nth(1)).toContainText("Aligné · à saisir");
   await expect(page.getByText("2 athlètes alignés sans performance (sur 2)")).toBeVisible();
 
-  // A finisher with neither a place nor a mark is refused.
   const card = (name: string) => page.getByRole("listitem", { name, exact: true });
+
+  // On a phone, no field leaves its card and the page does not scroll sideways (#2772).
+  const phone = page.viewportSize()!;
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: phone.height });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    const overflowing = await cards.evaluateAll((items) =>
+      items.flatMap((item) => {
+        const right = item.getBoundingClientRect().right;
+        return [...item.querySelectorAll("select, input:not(.sr-only)")].filter(
+          (field) => field.getBoundingClientRect().right > right,
+        );
+      }),
+    );
+    expect(overflowing).toHaveLength(0);
+    // The longest status has the width it needs: the list is not squeezed below its own size.
+    expect(
+      await card(alpha)
+        .getByLabel("Statut")
+        .evaluate((select: HTMLSelectElement) => {
+          const free = select.cloneNode(true) as HTMLSelectElement;
+          free.style.cssText = "position:absolute;width:auto;min-width:0";
+          select.after(free);
+          const needed = free.offsetWidth;
+          free.remove();
+          return select.offsetWidth >= needed;
+        }),
+    ).toBe(true);
+  }
+  await page.setViewportSize(phone);
+
+  // A finisher with neither a place nor a mark is refused.
   await card(charlie).getByLabel("Statut").selectOption({ label: "Arrivé" });
   // The check before sending (#1303) refuses it already.
   await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
