@@ -11,8 +11,9 @@ numéro correctif libre : l'issue « REX vX.Y.Z » donne le nom. L'agent du REX 
 
 - sa description est son critère « It works when… » ;
 - pas d'issues de pilotage (`milestone-plan`, `refactor-check`, `break-check`, `docs-check`) ;
-- la ligne « Go prod : donné » seulement si aucune action ne touche `src/` ni `supabase/`
-  (outillage, tests, docs : rien ne change pour les joueurs) ; sinon, l'issue « Go prod » habituelle.
+- la ligne « Go prod : donné » seulement si aucune action ne touche `src/`, `supabase/` ni `public/`
+  (outillage, tests, docs : rien ne change pour les joueurs), jamais « donné par le propriétaire »,
+  réservé au propriétaire (#2294) ; sinon, l'issue « Go prod » habituelle.
 
 Sans action de ce genre, pas de milestone. La chaîne le traite et le tague avant la version suivante.
 
