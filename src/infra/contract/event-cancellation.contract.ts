@@ -6,6 +6,8 @@ import type { Cancellation } from "@/domain/event-cancellation";
 export type EventCancellationWorld = {
   admin: EventCancellationRepository;
   player: EventCancellationRepository;
+  /** The competition of the three events below, with no other. */
+  competitionSlug: string;
   /** A final predicted by one player, with one joker on it. */
   predicted: { id: string; slug: string };
   /** A final with its result. */
@@ -48,8 +50,33 @@ export function eventCancellationContract(
       expect(await w.admin.effects(crypto.randomUUID())).toBe("unknown");
     });
 
+    it("cancels the finals left of a competition at once, once (#2383)", async () => {
+      const { admin, competitionSlug, predicted, withResult, heat, read } = await world();
+      expect(await admin.restEffects(competitionSlug)).toEqual({
+        finals: 1,
+        jokers: 1,
+        unchanged: 1,
+      });
+      const storm = { reason: "other", note: "Orage de grêle" } as const;
+      expect(await admin.cancelRest(competitionSlug, storm)).toBe(1);
+      expect(await read(predicted.slug)).toEqual(storm);
+      expect(await read(withResult.slug)).toBeNull();
+      expect(await read(heat.slug)).toBeNull();
+      expect(await admin.restEffects(competitionSlug)).toEqual({
+        finals: 0,
+        jokers: 0,
+        unchanged: 2,
+      });
+      expect(await admin.cancelRest(competitionSlug, { reason: "weather", note: null })).toBe(0);
+      expect(await admin.restEffects("no-such-competition")).toBe("unknown");
+      expect(await admin.cancelRest("no-such-competition", storm)).toBe("unknown");
+    });
+
     it("refuses a player", async () => {
       const w = await world();
+      const weather = { reason: "weather", note: null } as const;
+      expect(await w.player.restEffects(w.competitionSlug)).toBe("not_admin");
+      expect(await w.player.cancelRest(w.competitionSlug, weather)).toBe("not_admin");
       const { id, slug } = w.predicted;
       expect(await w.player.effects(id)).toBe("not_admin");
       expect(await w.player.cancel(slug, { reason: "weather", note: null })).toBe("not_admin");

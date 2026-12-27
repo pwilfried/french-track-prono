@@ -723,6 +723,11 @@ programme, « à saisir »). Un code qui cherche une finale ouverte passe par `i
   rejouée ailleurs.
 - **Manager** : les points sont recalculés aussitôt. Un titulaire sans marque compte comme forfait
   (M18) ; une marque de ses séries compte toujours (M10).
+- **Le reste de la compétition** (#2383) : dans « Soirées », un seul motif annule toutes les finales
+  sans résultat, tous jours compris. Les séries et les demi-finales ne changent pas, ni les finales
+  corrigées ou déjà annulées. `admin_cancel_competition_rest()` appelle `admin_cancel_event()` pour
+  chacune, dans une seule transaction : une ligne d'Historique par finale, et chacune se rétablit
+  seule. Le bouton est sur la première soirée où il reste une finale, une fois la compétition commencée.
 
 ### Podium incomplet (#2382)
 
@@ -1970,6 +1975,7 @@ résultats (`src/domain/result-import.ts`, #666).
 | R32 | Nouvel admin d'une ligue (#1326) : un visiteur, un membre, ou un admin sans second facteur, lit la fiche ou désigne ; l'admin désigne un joueur hors de la ligue ou parti, un suspendu, un inactif, tape deux fois, ou change l'admin actif d'une ligue ou celui de la ligue officielle ; il annule deux fois, ou après le départ de l'ancien admin | 42501 ; P0002 ; FT136 ; FT135 ; FT069, FT070 ; un refus ne change rien ; une notification à chacun des deux, une fois, aucune si c'est annulé avant l'envoi |
 | R33 | Ligue officielle (#1327) : un visiteur, un joueur (sa propre ligue, par la fonction ou en écrivant dans la table) ou un admin sans second facteur change le statut ; l'admin choisit une ligue privée, clôturée ou inconnue, tape deux fois ; il annule après un autre changement ou une clôture ; le créateur clôture la ligue officielle ou change son code, retire un membre, la confie ou la quitte (#2673) ; un joueur rejoint une ligue de plus de 200 membres qui a perdu le statut | 42501, aucune ligne touchée ; FT137, P0002 ; un seul changement, une seule ligne ; FT070, rien n'est annulé à moitié ; 42501, FT138 pour quitter ; 54000, sans exclure personne |
 | R34 | L'admin annule une finale pronostiquée (`admin_cancel_event`, #2302), puis la rétablit | second facteur et motif obligatoires, refusé avec un résultat (FT061) ; pronos gardés, 0 point, jokers rendus ; pronos, jokers et feuille refusés tant qu'elle est annulée (FT139) ; rétablie, un joker rejoué ailleurs y reste et le verrou passé ne se rouvre pas |
+| R35 | L'admin annule le reste d'une compétition (`admin_cancel_competition_rest`, #2383) | second facteur et motif obligatoires ; seules les finales sans résultat, tout ou rien, un motif et une ligne d'Historique chacune ; renvoyée, elle ne change rien ; une finale rétablie laisse les autres annulées |
 
 **Domaine TypeScript** : aperçu des points possibles (mêmes cas que S1 à S5), état d'une épreuve
 selon l'heure (ouverte, verrouillée, terminée), compte à rebours (limites : 1 s avant, pile

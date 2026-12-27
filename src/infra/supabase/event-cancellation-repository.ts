@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { CancellationEffects, EventCancellationRepository } from "@/application/cancel-event";
+import type {
+  CancellationEffects,
+  EventCancellationRepository,
+  RestEffects,
+} from "@/application/cancel-event";
 import { UseCaseError } from "@/application/errors";
 
 /**
@@ -47,6 +51,27 @@ export function createSupabaseEventCancellationRepository(
       const outcome = refusedBy(error);
       if (outcome === "not_admin" || outcome === "unknown") return outcome;
       throw new UseCaseError("EVENTS_UNAVAILABLE");
+    },
+    async restEffects(competitionSlug) {
+      const { data, error } = await client
+        .rpc("admin_competition_cancellation", { p_slug: competitionSlug })
+        .maybeSingle<RestEffects>();
+      if (error?.code === "42501") return "not_admin";
+      if (error) throw new UseCaseError("EVENTS_UNAVAILABLE");
+      return data ?? "unknown";
+    },
+    async cancelRest(competitionSlug, { reason, note }) {
+      const { data, error } = await client.rpc("admin_cancel_competition_rest", {
+        p_slug: competitionSlug,
+        p_reason: reason,
+        p_note: note,
+      });
+      if (!error) return data as number;
+      const outcome = refusedBy(error);
+      if (outcome === "has_result" || outcome === "already") {
+        throw new UseCaseError("EVENTS_UNAVAILABLE");
+      }
+      return outcome;
     },
   };
 }

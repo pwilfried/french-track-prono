@@ -47,6 +47,8 @@ export type EveningBlock = {
   /** Events of the next 48 hours missing a step, and heats whose qualifiers wait. */
   toPrepare: number;
   rows: EveningRow[];
+  /** « Annuler le reste » sits here: the first evening with a final left of a competition begun. */
+  cancelRest: boolean;
 };
 
 export type AdminEvenings = {
@@ -133,6 +135,7 @@ export function listAdminEvenings(ports: AdminEveningsPorts) {
           toEnter: 0,
           toPrepare: 0,
           rows: [],
+          cancelRest: false,
         };
         blocks.set(key, block);
         block.rows.push({
@@ -152,7 +155,16 @@ export function listAdminEvenings(ports: AdminEveningsPorts) {
         ([, a], [, b]) =>
           a.day.localeCompare(b.day) || a.competitionName.localeCompare(b.competitionName),
       );
+      const today = competitionDay(now.toISOString());
+      const begun = new Set(
+        ordered.filter(([, b]) => b.day <= today).map(([, b]) => b.competitionSlug),
+      );
       for (const [key, block] of ordered) {
+        block.cancelRest =
+          begun.has(block.competitionSlug) &&
+          block.rows.some((r) => r.event.round === "final" && r.event.status !== "finished");
+        // Once per competition.
+        if (block.cancelRest) begun.delete(block.competitionSlug);
         block.rows.sort(byStart);
         tabs[eveningTab({ ...block, resultsLeft: resultsLeft.get(key) ?? 0 })].push(block);
       }

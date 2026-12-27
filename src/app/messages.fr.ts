@@ -3442,6 +3442,28 @@ export const messages = {
     steps: "Étapes",
     /** Under a cancelled event, in place of its steps (#2302). */
     cancelled: (why: string) => `Annulée : ${why}`,
+    /** A storm stops the evening (#2383). */
+    cancelRest: {
+      open: "Annuler le reste de la compétition",
+      title: "Annuler le reste",
+      subtitle: (competition: string, finals: number) =>
+        `${competition}, ${finals} ${finals <= 1 ? "finale" : "finales"}`,
+      /** Each after its number, set apart. */
+      finals: (n: number) =>
+        n <= 1
+          ? "finale annulée, 0 point pour tout le monde"
+          : "finales annulées, 0 point pour tout le monde",
+      unchanged: (n: number) =>
+        n <= 1
+          ? "finale déjà corrigée ou annulée, rien ne change"
+          : "finales déjà corrigées ou annulées, rien ne change",
+      submit: (n: number) => (n <= 1 ? "Annuler la finale" : `Annuler les ${n} finales`),
+      footnote: "Tu pourras rétablir chaque finale depuis sa page. Noté dans l'Historique.",
+      done: (n: number) =>
+        n <= 1
+          ? "✓ 1 finale annulée. Elle se rétablit depuis sa page."
+          : `✓ ${n} finales annulées. Chacune se rétablit depuis sa page.`,
+    },
     step: (label: string, state: "done" | "missing" | "later" | "none") =>
       `${label} : ${{ done: "fait", missing: "manquant", later: "pas encore", none: "sans objet" }[state]}`,
     qualify: {
@@ -9957,6 +9979,8 @@ export const messages = {
     EVENT_CANCELLED: "Cette épreuve est annulée : rien ne s'y joue ni ne s'y saisit.",
     CANCELLATION_INVALID: "Choisis un motif. Un autre motif s'écrit en 80 caractères au plus.",
     CANCELLATION_HAS_RESULT: "Le résultat de cette épreuve est saisi : elle ne s'annule plus.",
+    CANCELLATION_NOTHING_LEFT:
+      "Il ne reste aucune finale à annuler : toutes ont un résultat ou sont déjà annulées.",
     EVENT_LOCKED:
       "L'épreuve est verrouillée : horaire, tour et verrou ne changent qu'avec « Corriger une erreur » et un motif.",
     EVENT_INVALID: "Il faut une discipline, une catégorie, un tour, un horaire et un verrouillage.",
