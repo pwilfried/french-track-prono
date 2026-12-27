@@ -43,6 +43,22 @@ it("skips the suite when the PR touches no app, database or test file", () => {
   });
 });
 
+// The e2e teardown runs this script in the CI too (e2e/teardown.ts): #2524 changed it without the
+// suite and turned the next PRs red (#2734).
+it("runs the whole suite when only the e2e cleanup script changes, on a PR and on main", () => {
+  const cleanup = "ci/preprod/cleanup-e2e.sql";
+  const full = { e2e: "true", mode: "full", specs: "" };
+  expect(pr([cleanup])).toEqual(full);
+  expect(pr([cleanup], [cleanup])).toEqual(full);
+  expect(scope({ EVENT: "push", PR_FILES: cleanup })).toEqual(full);
+});
+
+it("skips the suite when only other scripts of ci/ change, on a PR and on main", () => {
+  const others = ["ci/preprod/load-sql.sh", "ci/preprod/restore-ultimate.sql", "ci/db-log.sh"];
+  expect(pr(others).mode).toBe("none");
+  expect(scope({ EVENT: "push", PR_FILES: others.join("\n") }).mode).toBe("none");
+});
+
 it("runs only the changed spec files when the latest push touches e2e specs only", () => {
   expect(pr(["src/app/page.tsx", SPEC, OTHER_SPEC], [SPEC, OTHER_SPEC])).toEqual({
     e2e: "true",

@@ -25,7 +25,10 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
 3. `agents.yml` lance Claude Code : il travaille sur une branche `claude/…`, la pousse, et le
    workflow ouvre la PR (`Closes #n`, labels et milestone de l'issue). Si GitHub échoue, `open-pr.sh`
    réessaie 3 fois, puis cherche la PR une dernière fois (#2724) ; en dernier recours, les propriétaires reçoivent le lien pour ouvrir la PR à la
-   main, la branche restant poussée (#2261). Le modèle suit les labels
+   main, la branche restant poussée (#2261). Le jeton de Claude ne vaut qu'une
+   heure : après chaque run, issue ou PR, `push-left.sh` pousse avec `AGENTS_PAT` les commits restés
+   sur le runner (jamais sur `main`, jamais en force) ; si GitHub refuse, les propriétaires sont
+   prévenus (#2735). Le modèle suit les labels
    (`model_for`, `lib.sh`, #1012) : Opus pour `p1`, `p2`, `zone:db`, `c:scoring`,
    `milestone-plan`, `break-check` ou `model:opus`, Sonnet pour le reste. Pour forcer Opus sur une issue `p3`,
    mets-lui le label `model:opus`.
@@ -49,7 +52,9 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    `lib.sh`) ne repart pas à Claude ; elle reçoit un commentaire qui nomme les tests et le run de
    `main`, puis attend. Quand `main` repasse au vert, `main` est fusionnée dans sa branche et sa CI
    repart, sans Claude. Seule la prochaine PR à fusionner est mise à jour avec `main` : les autres
-   attendent leur tour au lieu de refaire leur CI après chaque fusion. Passe en premier une PR qui
+   attendent leur tour au lieu de refaire leur CI après chaque fusion. Elle garde son tour tant que
+   sa CI tourne sur ce commit de fusion (#2747) ; rouge, en conflit, sans CI ou sans relecture
+   sécurité passée, elle ne retient plus les suivantes. Passe en premier une PR qui
    ferme une issue « Flaky… », ou qui ne touche que `e2e/` quand `main` est rouge.
    Chaque renvoi à Claude (checks rouges, conflit, migrations) prend un créneau
    `AGENTS_CLAUDE_SLOTS`, comme une issue ; tant qu'ils sont tous pris, la PR attend le passage

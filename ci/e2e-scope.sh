@@ -7,6 +7,7 @@
 # 1. Skipped (owner's decision, 22 Nov 2026): a PR, or a push to main, that touches neither the
 #    app, the database nor the tests (docs, agents, pre-production scripts, GitHub settings). The
 #    critical journeys still run against pre-production once per version (ci/agents/release.sh).
+#    ci/preprod/cleanup-e2e.sql counts as a test file: the e2e teardown runs it in the CI (#2734).
 # 2. Partial (#1678): on a PR, when the latest push only changes spec files of e2e/ (a test
 #    repaired), only those files run: the app is the code that the previous pass ran. A change to
 #    src/, supabase/, an e2e helper (fixtures, players…), the config or anything else runs all.
@@ -19,7 +20,7 @@
 # PR_FILES and PUSHED_FILES, one per line, stand for the API in the tests (tools/e2e-scope.test.ts).
 set -uo pipefail
 
-APP='^(src/|supabase/|e2e/|public/|package\.json$|package-lock\.json$|next\.config\.ts$|playwright\.config\.ts$|tsconfig\.json$|vercel\.json$|\.nvmrc$|\.github/workflows/ci\.yml$|ci/supabase-env\.sh$|ci/e2e-scope\.sh$)'
+APP='^(src/|supabase/|e2e/|public/|package\.json$|package-lock\.json$|next\.config\.ts$|playwright\.config\.ts$|tsconfig\.json$|vercel\.json$|\.nvmrc$|\.github/workflows/ci\.yml$|ci/supabase-env\.sh$|ci/preprod/cleanup-e2e\.sql$|ci/e2e-scope\.sh$)'
 SPEC='^e2e/.*\.spec\.ts$'
 
 out() { # $1 mode, $2 reason, $3 specs

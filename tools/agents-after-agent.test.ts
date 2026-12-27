@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import { expect, it } from "vitest";
 
@@ -44,7 +44,8 @@ esac
   );
   chmodSync(join(dir, "gh"), 0o755);
   if (noPr) writeFileSync(join(dir, "agents-no-pr"), noPr);
-  const run = spawnSync("bash", ["ci/agents/after-agent.sh"], {
+  const run = spawnSync("bash", [resolve("ci/agents/after-agent.sh")], {
+    cwd: dir, // not this repository: push-left.sh would look at its commits
     encoding: "utf8",
     env: {
       ...process.env,

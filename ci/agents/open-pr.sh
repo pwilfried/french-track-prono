@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Opens the PR for the branch an agent pushed for issue $NUMBER, when it has commits and no PR yet,
+# Pushes the commits the agent could not push (push-left.sh), then
+# opens the PR for the branch an agent pushed for issue $NUMBER, when it has commits and no PR yet,
 # with the issue's labels and milestone and a conventional title (pr_title). Opened as the owner
 # (AGENTS_PAT) so the CI runs on it.
 # GitHub fails now and then (#2261): the lookup and the creation are tried again 3 times, then the
@@ -12,23 +13,10 @@ here=$(dirname "$0")
 # shellcheck source=ci/agents/lib.sh
 . "$here/lib.sh"
 agent=$1
-pause=${AGENTS_RETRY_PAUSE:-30}
-
-# Runs "$@" until it succeeds, 4 times at most. set -e does not apply inside "$@": it returns its
-# failures itself.
-retry() {
-  local try
-  for try in 1 2 3 4; do
-    "$@" && return 0
-    [ "$try" -eq 4 ] && return 1
-    echo "GitHub failed (try $try of 4): trying again in ${pause}s." >&2
-    sleep "$pause"
-  done
-}
 
 give_up() {
   [ -z "${RUNNER_TEMP:-}" ] || echo "$BASE...$BRANCH" > "$RUNNER_TEMP/$no_pr_marker"
-  echo "::error::GitHub failed: no PR opened for branch $BRANCH."
+  echo "::error::No PR opened for branch $BRANCH."
   exit 1
 }
 
@@ -70,6 +58,8 @@ open_pr() {
   number=${url##*/}
 }
 
+# A branch pushed in part gets no PR: it would close the issue without the rest.
+"$here/push-left.sh" || give_up
 retry count_commits || give_up
 if [ "$ahead" -eq 0 ]; then
   echo "Branch $BRANCH was not pushed or has no commit: no PR."
@@ -77,7 +67,7 @@ if [ "$ahead" -eq 0 ]; then
 fi
 
 if ! retry open_pr; then
-  sleep "$pause"
+  sleep "$retry_pause"
   look_only=1
   if ! open_pr; then
     [ -n "$number" ] || give_up
