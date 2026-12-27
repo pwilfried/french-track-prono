@@ -1,7 +1,7 @@
 -- pgTAP: a corrected result gives back the PB and SB its wrong mark had replaced (#2304). A record
 -- of another source, or changed since, does not move. Rolled back at the end.
 begin;
-select plan(19);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('23040000-0000-0000-0000-000000000001', 'records-admin@example.test');
@@ -25,21 +25,21 @@ $$ select string_agg(kind || ' ' || mark, ', ' order by kind) from athlete_recor
 
 insert into athletes (id, slug, name, country_code, gender)
 select pg_temp.athlete(n), 'corrected-record-' || n, 'Fictive ' || n, 'FRA', 'F'
-from generate_series(1, 7) n;
+from generate_series(1, 8) n;
 insert into competitions (id, slug, name, starts_on, ends_on) values
   ('23040000-cccc-0000-0000-000000000001', 'corrected-records', 'Meeting Records', '2027-06-01', '2027-06-03');
 insert into events (id, competition_id, slug, discipline, gender, starts_at, lock_at)
 select pg_temp.event(n), '23040000-cccc-0000-0000-000000000001', 'corrected-records-' || n, '100 m',
        'F', at, at
 from (select n, timestamptz '2027-06-01 18:00Z' + (n - 1) * interval '1 day' as at
-      from generate_series(1, 2) n) e;
+      from generate_series(1, 3) n) e;
 insert into entries (event_id, athlete_id)
-select pg_temp.event(e), pg_temp.athlete(a) from generate_series(1, 2) e, generate_series(1, 7) a;
+select pg_temp.event(e), pg_temp.athlete(a) from generate_series(1, 3) e, generate_series(1, 8) a;
 
 -- Every athlete but the second has a PB read on World Athletics and an SB typed by the admin.
 insert into athlete_records
   (athlete_id, discipline, kind, mark, mark_value, record_date, meeting_name, verified, source)
-select pg_temp.athlete(n), '100 m', v.* from generate_series(1, 7) n,
+select pg_temp.athlete(n), '100 m', v.* from generate_series(1, 8) n,
   (values ('pr', '10.85', 10.85, date '2025-07-01', 'Meeting Ancien', false, 'world_athletics'),
           ('sb', '10.90', 10.90, date '2027-05-01', null, true, 'admin')) v
 where n <> 2;
@@ -79,11 +79,14 @@ select is(pg_temp.marks(3), 'pr 10.12, sb 10.80',
 -- 4: a good result hidden by the wrong one.
 select pg_temp.sheet(1, 4, '10.12');
 select pg_temp.sheet(2, 4, '10.80');
+select pg_temp.sheet(3, 4, '10.82');
 select is(pg_temp.marks(4), 'pr 10.12, sb 10.12', 'the wrong mark hides a later good result');
 select pg_temp.sheet(1, 4, '10.92');
 select is(pg_temp.marks(4), 'pr 10.80, sb 10.80', 'the correction brings the hidden result out');
 select pg_temp.sheet(2, 4, '10.99');
-select is(pg_temp.marks(4), 'pr 10.85, sb 10.90', 'correcting that one too gives the first records back');
+select is(pg_temp.marks(4), 'pr 10.82, sb 10.82', 'correcting that one too brings the next one out');
+select pg_temp.sheet(3, 4, '10.95');
+select is(pg_temp.marks(4), 'pr 10.85, sb 10.90', 'correcting the last one gives the first records back');
 
 -- 5: two wrong marks, one over the other, corrected in the order they came.
 select pg_temp.sheet(1, 5, '10.12');
@@ -107,6 +110,12 @@ update athlete_records set result_event_id = null, before_results = null
 where athlete_id = pg_temp.athlete(7);
 select pg_temp.sheet(1, 7, '10.92');
 select is(pg_temp.marks(7), 'pr 10.12, sb 10.12', 'a record of unknown origin does not move');
+
+-- 8: another mark written over the record, as the merge of a duplicate athlete does.
+select pg_temp.sheet(1, 8, '10.12');
+update athlete_records set mark = '10.40', mark_value = 10.40 where athlete_id = pg_temp.athlete(8);
+select pg_temp.sheet(1, 8, '10.92');
+select is(pg_temp.marks(8), 'pr 10.40, sb 10.40', 'a record whose mark changed since does not move');
 
 -- 2 again: an athlete deleted while two results hold a record nothing came before.
 select pg_temp.sheet(1, 2, '10.12');

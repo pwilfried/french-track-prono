@@ -77,10 +77,7 @@ declare
   before athlete_records%rowtype;
   o record;
 begin
-  -- An athlete being deleted takes their records away with them.
-  if not exists (select 1 from athletes where id = p_athlete) then
-    return;
-  end if;
+  -- The mark too: merging a duplicate athlete can write another one over it.
   for rec in
     select * from athlete_records
     where athlete_id = p_athlete and source = 'results' and result_event_id = p_event
