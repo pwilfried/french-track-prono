@@ -1149,8 +1149,11 @@ Records (v0.8, issue #196) : le trigger `update_records_from_result` met à jour
 à chaque ligne de résultat. Les marques texte sont lues par `parse_mark()` (secondes, mètres ou
 points) et comparées par `is_better_mark()` : temps plus bas pour les courses (discipline avec une
 distance en mètres, haies, steeple, marche, relais), valeur plus haute sinon. Le SB repart à zéro
-avec la première course d'une nouvelle année civile (règle de l'athlé : il ne suit pas la saison du jeu, #1225). Un résultat corrigé à la baisse ne fait pas
-reculer un record déjà établi. WR et WB se saisissent à la main.
+avec la première course d'une nouvelle année civile (règle de l'athlé : il ne suit pas la saison du jeu, #1225). Une marque corrigée
+ou retirée rend le PB et le SB qu'elle avait remplacés (#2304) : le record garde son épreuve
+(`result_event_id`) et ce qui existait avant nos résultats (`before_results`), puis les autres
+résultats saisis depuis comptent à nouveau. Un record écrit depuis par une autre source ne bouge pas,
+ni un record tiré d'un résultat avant #2304. WR et WB se saisissent à la main.
 
 Fiche athlète (v0.18, #679) : `/athletes/[slug]`, ouverte depuis le podium d'une épreuve, le
 catalogue du mercato ou une équipe Manager, montre **seulement les records** (décision du
