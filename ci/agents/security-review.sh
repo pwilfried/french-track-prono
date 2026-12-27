@@ -111,15 +111,28 @@ $(findings "$2" <<< "$3")
 $mark"
 }
 
+# Reads the review of a PR's current diff into the caller's locals diff, id, comments and state;
+# false when its comments cannot be read.
+read_review() { # $1 number, $2 PR JSON
+  diff=$(as_bot gh pr diff "$1" -R "$repo" 2>/dev/null) || diff=""
+  id=$(diff_id "$diff" "$(jq -r .headRefOid <<< "$2")")
+  comments=$(as_bot gh api --paginate "repos/$repo/issues/$1/comments" | jq -s 'add // []') &&
+    state=$(review_state "$id" <<< "$comments")
+}
+
+# True when the PR needs no review or passed it. Only reads: asks for nothing.
+security_passed() { # $1 number, $2 PR JSON
+  local diff id comments state
+  is_sensitive "$2" || return 0
+  read_review "$1" "$2" && [ "$state" = ok ]
+}
+
 # True when the PR may be merged as far as security goes; otherwise does the next step (asks for
 # the review, sends the PR back, asks the owners) and the PR waits. An unreadable PR waits too.
 security_cleared() { # $1 number, $2 PR JSON
   local n=$1 diff id comments state
   is_sensitive "$2" || return 0
-  diff=$(as_bot gh pr diff "$n" -R "$repo" 2>/dev/null) || diff=""
-  id=$(diff_id "$diff" "$(jq -r .headRefOid <<< "$2")")
-  comments=$(as_bot gh api --paginate "repos/$repo/issues/$n/comments" | jq -s 'add // []') &&
-    state=$(review_state "$id" <<< "$comments") ||
+  read_review "$n" "$2" ||
     { echo "::warning::#$n: its comments cannot be read, no merge without its security review"; return 1; }
   # Its review stopped on the quota: merge-sweep.sh asks for it again on its hourly retry.
   jq -e '[.labels[].name] | index("agent:waiting-quota")' <<< "$2" >/dev/null && [ "$state" != ok ] && state=pending
