@@ -309,6 +309,23 @@ export function createInMemoryAthleteAdminStore(
           const found = stored.find((a) => a.slug === slug);
           return found ? structuredClone(found) : null;
         },
+        async pricingFiles() {
+          // As the admin_athletes view: empty for a player.
+          if (!options.isAdmin) return [];
+          return stored.map((a) => ({
+            athleteId: a.athleteId,
+            slug: a.slug,
+            name: a.name,
+            countryCode: a.countryCode,
+            gender: a.gender,
+            managerPrice: a.managerPrice,
+            condition: a.condition,
+            disciplines: a.disciplines.map((d) => ({ ...d })),
+            records: a.records.flatMap(({ discipline, kind, mark, date }) =>
+              kind === "pr" || kind === "sb" ? [{ discipline, kind, mark, date }] : [],
+            ),
+          }));
+        },
         async create(fields) {
           if (!options.isAdmin) return "not_admin";
           let slug = fields.slug;

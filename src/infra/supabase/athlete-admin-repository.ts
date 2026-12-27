@@ -345,6 +345,50 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
       };
     },
 
+    async pricingFiles() {
+      const { data, error } = await readAll((from, to) =>
+        client
+          .from("admin_athletes")
+          .select(
+            "id, slug, name, country_code, gender, manager_price, manager_condition, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date)",
+          )
+          // As `find`: the price reads the outdoor marks (#1968).
+          .eq("athlete_records.surface", "outdoor")
+          .in("athlete_records.kind", ["pr", "sb"])
+          .order("id")
+          .range(from, to)
+          .returns<
+            (AthleteRow & {
+              manager_price: number | null;
+              manager_condition: AthleteCondition;
+              athlete_disciplines: { discipline: string; is_primary: boolean }[];
+              athlete_records: {
+                discipline: string;
+                kind: RecordKind;
+                mark: string;
+                record_date: string | null;
+              }[];
+            })[]
+          >(),
+      );
+      if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
+      return data.map((row) => ({
+        ...summary(row),
+        managerPrice: row.manager_price,
+        condition: row.manager_condition,
+        disciplines: row.athlete_disciplines.map((d) => ({
+          discipline: d.discipline,
+          isPrimary: d.is_primary,
+        })),
+        records: row.athlete_records.map((r) => ({
+          discipline: r.discipline,
+          kind: r.kind,
+          mark: r.mark,
+          date: r.record_date,
+        })),
+      }));
+    },
+
     async listToReview() {
       const { data, error } = await readAll((from, to) =>
         client
@@ -490,16 +534,13 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
     setPrice: (athleteId, price) =>
       call("admin_set_athlete_price", { p_athlete: athleteId, p_price: price }),
     async participation(athleteId) {
-      const { data, error } = await readAll<{
-        athlete_id: string;
-        season: number;
-        races: number;
-        scheduled: number;
-      }>((from, to) =>
-        client.rpc("admin_athlete_participation", { p_athlete: athleteId }).range(from, to),
-      );
+      // Everyone comes as one value: by rows, each page of 1,000 would compute it all again (#2653).
+      const { data, error } = await (athleteId === null
+        ? client.rpc("admin_every_athlete_participation")
+        : client.rpc("admin_athlete_participation", { p_athlete: athleteId }));
       if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
-      return data.map((r) => ({
+      const rows = data as { athlete_id: string; season: number; races: number; scheduled: number }[];
+      return rows.map((r) => ({
         athleteId: r.athlete_id,
         season: r.season,
         races: r.races,

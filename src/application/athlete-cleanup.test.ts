@@ -64,6 +64,7 @@ function fakeAthletes(
     linkSafeWikidata: no,
     undoSafeWikidata: no,
     find: no,
+    pricingFiles: no,
     update: no,
     create: no,
     setDiscipline: no,
