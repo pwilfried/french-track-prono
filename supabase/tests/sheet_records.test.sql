@@ -2,7 +2,7 @@
 -- (#2396), on the surface of the competition; a draft writes nothing before it is published, and a
 -- corrected sheet follows #2304 for every place. Rolled back at the end.
 begin;
-select plan(24);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('23960000-0000-0000-0000-000000000001', 'sheet-records@example.test');
@@ -38,15 +38,16 @@ insert into competitions (id, slug, name, starts_on, ends_on, venue, is_draft) v
   ('23960000-cccc-0000-0000-000000000001', 'sheet-records', 'Meeting Plein Air', '2027-06-01', '2027-06-03', 'outdoor', false),
   ('23960000-cccc-0000-0000-000000000002', 'sheet-records-hall', 'Meeting Salle', '2027-02-01', '2027-02-02', 'indoor', false),
   ('23960000-cccc-0000-0000-000000000003', 'sheet-records-draft', 'Meeting Brouillon', '2027-07-01', '2027-07-02', 'outdoor', true);
--- Events 1 to 3 outdoors, 4 and 5 indoors, 6 in the draft.
+-- Events 1 to 3 outdoors, 4 and 5 indoors, 6 and 7 in the draft.
 insert into events (id, competition_id, slug, discipline, gender, starts_at, lock_at)
 select pg_temp.event(n), ('23960000-cccc-0000-0000-00000000000' || c)::uuid, 'sheet-records-' || n,
        '100 m', 'F', at, at
 from (values (1, 1, timestamptz '2027-06-01 18:00Z'), (2, 1, '2027-06-02 18:00Z'),
              (3, 1, '2027-06-03 18:00Z'), (4, 2, '2027-02-01 18:00Z'),
-             (5, 2, '2027-02-02 18:00Z'), (6, 3, '2027-07-01 18:00Z')) e(n, c, at);
+             (5, 2, '2027-02-02 18:00Z'), (6, 3, '2027-07-01 18:00Z'),
+             (7, 3, '2027-07-02 18:00Z')) e(n, c, at);
 insert into entries (event_id, athlete_id)
-select pg_temp.event(e), pg_temp.athlete(a) from generate_series(1, 6) e, generate_series(1, 9) a;
+select pg_temp.event(e), pg_temp.athlete(a) from generate_series(1, 7) e, generate_series(1, 9) a;
 -- Athletes 4 to 9 have a PB of 2025 and an SB of May 2027, outdoors.
 insert into athlete_records
   (athlete_id, discipline, kind, mark, mark_value, record_date, meeting_name, source)
@@ -115,11 +116,15 @@ select is(pg_temp.marks(8), 'pr 10.70, sb 10.70', 'an indoor correction leaves t
 
 -- 9: a draft.
 select pg_temp.sheet(6, 9, 4, '10.70');
+select pg_temp.sheet(7, 9, 4, '10.80');
 select is(pg_temp.marks(9), 'pr 10.85, sb 10.90', 'a draft writes no record');
 select admin_publish_competition('sheet-records-draft');
 select is(pg_temp.marks(9), 'pr 10.70, sb 10.70', 'publishing it writes the record of a fourth place');
 select pg_temp.sheet(6, 9, 4, '10.95');
-select is(pg_temp.marks(9), 'pr 10.85, sb 10.90', 'corrected once published, the first records come back');
+select is(pg_temp.marks(9), 'pr 10.80, sb 10.80',
+  'corrected once published, the other mark of the draft comes out');
+select pg_temp.sheet(7, 9, 4, '10.99');
+select is(pg_temp.marks(9), 'pr 10.85, sb 10.90', 'both corrected, the first records come back');
 
 -- 5 again: an athlete deleted with marks off the podium that hold a record.
 select pg_temp.sheet(1, 5, 5, '10.12');

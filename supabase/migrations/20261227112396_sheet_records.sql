@@ -143,6 +143,13 @@ begin
     from events e where e.id = p.event_id and e.competition_id = v_id and p.mark is not null;
     update results r set mark = r.mark
     from events e where e.id = r.event_id and e.competition_id = v_id and r.mark is not null;
+    -- Published together, none of these marks came before the others: correcting one brings the
+    -- next one out (#2304).
+    update athlete_records r
+    set before_results = jsonb_set(r.before_results, '{events}', (r.before_results -> 'events')
+          - array(select id::text from events where competition_id = v_id))
+    from events e
+    where e.id = r.result_event_id and e.competition_id = v_id and r.source = 'results';
     perform private.log_admin_action('publish_competition', null,
       jsonb_build_object('competition', p_slug, 'name', v_name));
   end if;
