@@ -529,6 +529,11 @@ leur identifiant (`filter((p) => p.competitionId === w.pentathlonId)`, `find((l)
 jamais tout ce que rend une saison ou une table. Une saison tirée au hasard peut servir à deux
 tests, et leurs lignes restent dans la base. En v0.68.0, #2496 a été renvoyée à Claude pour cela :
 `trophy-repository.contract` comparait tous les pentathlons de sa saison (REX v0.68.0, #2511).
+Un test ne mesure pas non plus un état commun à toute la base (taille, nombre total de lignes) : les
+autres fichiers de test y écrivent en même temps. Il compte ce que sa propre transaction a écrit
+(`pg_stat_xact_user_tables`, modèle : `rowsWritten` dans `src/infra/preprod-demo.test.ts`). En
+v0.71.1, #2692 a été renvoyée à Claude pour cela : ce test comparait la taille des tables avant et
+après un second chargement (REX v0.71.1, #2698).
 
 Base de données : toute nouvelle fonction SQL commence par `revoke execute … from public, anon`
 (et `authenticated` si elle est réservée au serveur), avec son test pgTAP de droits dans la même
@@ -538,6 +543,11 @@ Dans un test pgTAP, une fonction `pg_temp` appelée après `set local role anon`
 `authenticated`) reçoit `grant execute on function pg_temp.<nom>(…) to <rôle>;` juste après sa
 création (modèle : `supabase/tests/manager_jokers.test.sql`) ; sans ce droit, le fichier s'arrête
 net (« Bad plan ») : #2218 en v0.62.0, #2237 en v0.62.1 (#2241).
+Quand le code testé compare à la date de Paris, la date du jour d'un test (pgTAP ou contrat) est
+`(now() at time zone 'Europe/Paris')::date`, jamais `current_date` : la base est en UTC, encore la
+veille entre minuit et 1 h à Paris (2 h en été). En v0.71.1, #2690 a été renvoyée à Claude pour
+cela : `player_sanctions.test.sql` finissait une compétition à `current_date`, déjà passée à Paris
+(REX v0.71.1, #2698).
 
 Beaucoup de joueurs fictifs (REX v0.61.0, #2189) : un test (pgTAP, contrat, e2e) qui crée plus de
 100 joueurs fictifs les crée une fois par fichier, pas à chaque test, et les supprime à la fin par
