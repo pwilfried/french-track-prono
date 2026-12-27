@@ -137,7 +137,8 @@ select is((select array_agg(distinct cancel_note) from events
 select is((select points from score_events where event_id = pg_temp.id('2', 3)), 9,
   'the final already scored keeps its points');
 select results_eq($$select event_id, reason, payload from admin_actions
-                    where action = 'cancel_event' and reason = 'Orage de grêle' order by event_id$$,
+                    where action = 'cancel_event' and reason <> 'withdrawn'
+                      and event_id::text like 'c2383000-%' order by event_id$$,
   $$values (pg_temp.id('2', 1), 'Orage de grêle', '{"players": 2, "jokers": 2, "teams": 0}'::jsonb),
            (pg_temp.id('2', 2), 'Orage de grêle', '{"players": 1, "jokers": 1, "teams": 0}'::jsonb)$$,
   'the history has one line per final');
