@@ -49,7 +49,9 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    `lib.sh`) ne repart pas à Claude ; elle reçoit un commentaire qui nomme les tests et le run de
    `main`, puis attend. Quand `main` repasse au vert, `main` est fusionnée dans sa branche et sa CI
    repart, sans Claude. Seule la prochaine PR à fusionner est mise à jour avec `main` : les autres
-   attendent leur tour au lieu de refaire leur CI après chaque fusion. Passe en premier une PR qui
+   attendent leur tour au lieu de refaire leur CI après chaque fusion. Elle garde son tour tant que
+   sa CI tourne sur ce commit de fusion (#2747) ; rouge, en conflit, sans CI ou sans relecture
+   sécurité passée, elle ne retient plus les suivantes. Passe en premier une PR qui
    ferme une issue « Flaky… », ou qui ne touche que `e2e/` quand `main` est rouge.
    Chaque renvoi à Claude (checks rouges, conflit, migrations) prend un créneau
    `AGENTS_CLAUDE_SLOTS`, comme une issue ; tant qu'ils sont tous pris, la PR attend le passage

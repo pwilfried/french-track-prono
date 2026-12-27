@@ -8,9 +8,10 @@
 # for its CI again, so what is merged was tested on top of the latest main. One merge per run.
 # Main red (#1515): a red PR that fails only tests main fails too waits, without Claude, until main
 # is green again, then gets main merged in. Only the next PR to merge is brought up to date with
-# main (the others would run their CI again after each merge); a PR fixing a flaky test, or one
-# touching only e2e/ while main is red, comes first. Every Claude run on a PR takes one of the
-# AGENTS_CLAUDE_SLOTS, like an issue: none is sent while they are all busy.
+# main, and keeps its turn while its CI runs (#2747), as the others would run their CI again after
+# each merge; a PR fixing a flaky test, or one touching only e2e/ while main is red, comes first.
+# Every Claude run on a PR takes one of the AGENTS_CLAUDE_SLOTS, like an issue: none is sent while
+# they are all busy.
 # A green PR that touches data, sign-in or server actions is first reviewed by another Claude
 # session (#1360, security-review.sh): no merge without its verdict on the current diff.
 # Env: BOT_TOKEN, PAT_TOKEN, EVENT, AGENTS_CLAUDE_SLOTS.
@@ -258,11 +259,26 @@ candidates=$(jq -c --arg m "$current" --argjson flaky "$flaky" --arg red "$main_
       (if .milestone == null then 0 else 1 end),
       ([.labels[].name] | if index("p1") then 0 elif index("p2") then 1 elif index("p3") then 2 else 3 end), .number) | .[]' <<< "$prs")
 
+# A PR that got main merged in keeps its turn while its CI runs (#2747): the sweeps in between
+# would bring the next green PR up to date, and merge it first. Its head is then a merge commit; a
+# PR running its first CI holds nobody, nor does one whose security review has not passed.
+keeps_turn() { # $1 number, $2 PR JSON
+  local parents
+  parents=$(as_bot gh api "repos/$repo/commits/$(jq -r .headRefOid <<< "$2")" --jq '.parents | length' 2>/dev/null || true)
+  [ "${parents:-0}" -gt 1 ] && security_passed "$1" "$2"
+}
+
+next_up="" # the PR whose turn it is: those after it wait
 while read -r -u 3 pr; do
   [ -n "$pr" ] || continue
   n=$(jq -r .number <<< "$pr"); sha=$(jq -r '.headRefOid[0:7]' <<< "$pr"); full=$(jq -r .headRefOid <<< "$pr")
   state=$(check_state "$pr"); mergeable=$(jq -r .mergeable <<< "$pr")
   echo "#$n $sha: $state, $mergeable"
+  # Whatever its mergeability, which GitHub computes again after each merge into main.
+  if [ "$state" = pending ] && [ "$mergeable" != CONFLICTING ] && [ -z "$next_up" ] && keeps_turn "$n" "$pr"; then
+    echo "#$n is up next: its CI runs since main was merged in"
+    next_up=$n
+  fi
   # A conflict first: GitHub runs no CI on a head that conflicts with main, so such a PR stays
   # at "none" forever and would never be sent back otherwise (#713).
   case $mergeable in
@@ -287,7 +303,7 @@ while read -r -u 3 pr; do
   security_cleared "$n" "$pr" || continue
   # Only the next PR to merge is brought up to date (#1515): the others wait for their turn
   # rather than run their CI again after each merge. Red and conflicting ones are still sent back.
-  [ -z "${next_up:-}" ] || { echo "#$n waits for #$next_up"; continue; }
+  [ -z "$next_up" ] || { echo "#$n waits for #$next_up"; continue; }
   behind=$(as_bot gh api "repos/$repo/compare/$full...main" --jq .ahead_by)
   if [ "$behind" -gt 0 ]; then
     echo "#$n is $behind commit(s) behind main: merging main in, its CI runs again"

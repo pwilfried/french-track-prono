@@ -65,6 +65,7 @@ function sweep(
     review = [],
     diff = "",
     waitingPr = false,
+    updated = [],
   }: {
     milestone?: { title: string } | null;
     milestones?: string;
@@ -93,6 +94,8 @@ function sweep(
     diff?: string;
     /** #694, waiting for quota, is a PR. */
     waitingPr?: boolean;
+    /** Head commits that merge main into their PR; the others have one parent. */
+    updated?: string[];
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "agents-sweep-"));
@@ -138,6 +141,8 @@ case "$*" in
   *"workflows/ci.yml/runs"*) cat "${dir}/main-ci.txt" ;;
   *"run view 4400 "*) cat "${dir}/main.log" ;;
   *compare*) echo ${behind} ;;
+${updated.map((sha) => `  *"/commits/${sha} "*) echo 2 ;;`).join("\n")}
+  *"/commits/"*) echo 1 ;;
   *milestones*) cat "${dir}/milestones.txt" ;;
   *contents/supabase/migrations*) cat "${dir}/main.txt" ;;
   *"run view"*) cat "${dir}/job.log" ;;
@@ -492,6 +497,84 @@ it("brings only the next PR to merge up to date with main (#1515)", () => {
   expect(out).toContain("#71 waits for #70");
   expect(out).toContain("#72 waits for #70");
   expect(out).not.toContain("#71 is 2 commit(s) behind");
+});
+
+// #70 got main merged in by an earlier sweep: its CI runs on the merge commit (#2747).
+const updatedHead = "7070707070707070";
+const turnOf70 = { behind: 2, updated: [updatedHead], pr: { headRefOid: updatedHead } };
+const updates = (n: number) => `#${n} is 2 commit(s) behind main: merging main in`;
+
+it("keeps the turn of a PR brought up to date until its CI ends (#2747)", () => {
+  const first = sweep("MERGEABLE", [green], "workflow_run", "", { behind: 2, others: [other(71)] });
+  expect(first).toContain(updates(70));
+  expect(first).not.toContain(updates(71));
+
+  // Main moved meanwhile, or GitHub has not computed the mergeability again yet.
+  for (const mergeable of ["MERGEABLE", "UNKNOWN"]) {
+    const second = sweep(mergeable, [pending], "workflow_run", "", {
+      ...turnOf70,
+      others: [other(71)],
+    });
+    expect(second).toContain("#71 waits for #70");
+    expect(second).not.toContain(updates(71));
+  }
+});
+
+it("still sends red and conflicting PRs back to Claude while a PR keeps its turn (#2747)", () => {
+  const out = sweep("MERGEABLE", [pending], "workflow_run", "AssertionError", {
+    ...turnOf70,
+    others: [
+      other(71, { statusCheckRollup: [red] }),
+      other(72, { mergeable: "CONFLICTING", headRefOid: "7272727272" }),
+    ],
+  });
+  expect(out).toContain("agents:fix sha=7100000");
+  expect(out).toContain("agents:conflict sha=7272727");
+});
+
+it.each([
+  ["runs its first CI", "MERGEABLE", [pending], { updated: [] }],
+  ["is red", "MERGEABLE", [red], {}],
+  ["conflicts with main", "CONFLICTING", [pending], {}],
+  ["has no CI", "MERGEABLE", [], {}],
+  ["waits for an answer", "MERGEABLE", [pending], { labels: ["agent:needs-answer"] }],
+  ["waits for a later tag", "MERGEABLE", [pending], { labels: ["agent:held"], later: true }],
+  ["has not passed its security review", "MERGEABLE", [pending], { labels: ["zone:db"] }],
+] as [string, string, Check[], { updated?: string[]; labels?: string[]; later?: boolean }][])(
+  "does not hold the next PRs for one that %s (#2747)",
+  (_, mergeable, checks, { updated = [updatedHead], labels = [], later = false }) => {
+    const out = sweep(mergeable, checks, "workflow_run", "AssertionError", {
+      ...turnOf70,
+      updated,
+      milestones: v20,
+      milestone: later ? { title: "v0.21 Next" } : null,
+      pr: { headRefOid: updatedHead, labels: labels.map((name) => ({ name })) },
+      others: [other(71)],
+    });
+    expect(out).toContain(updates(71));
+    expect(out).not.toContain(asked);
+  },
+);
+
+it("holds the next PRs for a sensitive one whose security review passed (#2747)", () => {
+  const out = sweep("MERGEABLE", [pending], "workflow_run", "", {
+    ...turnOf70,
+    ...migration,
+    review: reviewed("OK", updatedHead.slice(0, 12)),
+    others: [other(71)],
+  });
+  expect(out).toContain("#71 waits for #70");
+});
+
+it("lets a PR placed before go ahead of the one whose CI runs (#2747)", () => {
+  const e2eOnly = other(71, { files: [{ path: "e2e/leagues.spec.ts" }] });
+  const out = sweep("MERGEABLE", [pending], "workflow_run", "", {
+    ...turnOf70,
+    mainCi: mainRed,
+    others: [e2eOnly, other(72)],
+  });
+  expect(out).toContain(updates(71));
+  expect(out).toContain("#72 waits for #71");
 });
 
 it("merges a PR that only touches e2e/ first while main is red (#1515)", () => {
