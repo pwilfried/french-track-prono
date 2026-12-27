@@ -1,5 +1,7 @@
 import type { SingletPattern } from "@/domain/outfit";
 
+export type { SingletPattern };
+
 /** An athlete's singlet in the colours of their country (#1456), from its flag. */
 export type SingletKit = {
   /** The body of the singlet. */
