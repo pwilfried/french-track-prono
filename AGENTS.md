@@ -83,7 +83,8 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    (plan Pro depuis le 22 déc. 2026, jadis le plan gratuit Hobby, dont le dépassement avait mis
    l'équipe en pause le 21 déc. 2026) : on limite la dépense. Avant de tester, la passe attend (20 min au plus) que la base de préprod ne soit
    plus affamée (`ci/preprod/db-probe.sh`, #2084) ; arrêtée par cette sonde, elle ne compte pas et
-   `release.sh` en relance une 30 min plus tard. Une équipe Vercel en pause ne rougit pas le déploiement de préprod : une ligne
+   `release.sh` en relance une 30 min plus tard. Un accès refusé (401, 403, 404) n'est pas de la lenteur : la passe
+   s'arrête et une issue `needs-human` le dit au propriétaire (#2723). Une équipe Vercel en pause ne rougit pas le déploiement de préprod : une ligne
    dans le résumé du run, rien de déployé (`ci/preprod/deploy.sh`). Tant qu'elle est en
    pause, `release.sh` ne pose aucun tag, même avec un go. L'entrée `full` de `preprod.yml` relance toute la suite en préprod,
    pour un diagnostic ; `preprod-weekly.yml` la rejoue en quatre lots chaque dimanche vers 2 h (#1592),
