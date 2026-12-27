@@ -4,7 +4,10 @@ import type { LeaderboardRow } from "./ranking-row";
  * One lane of the race as the browser gets it (#1544): no player id, only `me` for the player's
  * own lane and a `key` for React. The race is a client component, so these props land in the page.
  */
-export type RaceLane = Pick<LeaderboardRow, "rank" | "pseudo" | "points" | "bib" | "departure"> & {
+export type RaceLane = Pick<
+  LeaderboardRow,
+  "rank" | "pseudo" | "points" | "outfit" | "departure"
+> & {
   key: string;
   me: boolean;
   club: string | null;
@@ -26,7 +29,7 @@ export function raceLanes(rows: readonly LeaderboardRow[], meId: string | undefi
     rank: row.rank,
     pseudo: row.pseudo,
     points: row.points,
-    bib: row.bib,
+    outfit: row.outfit,
     club: row.club ?? null,
     ...(row.departure ? { departure: row.departure } : {}),
   }));

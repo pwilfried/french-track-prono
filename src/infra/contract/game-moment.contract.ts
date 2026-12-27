@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { GameMomentRepository } from "@/application/game-moments";
 import type { GameMoment } from "@/domain/game-moments";
 
+import { TEST_OUTFIT } from "./test-player";
+
 /**
  * A competition `competitionSlug` named `competitionName`; two players, `leaderId` (pseudo
  * `leaderPseudo`) and `otherId` (`otherPseudo`). `admin` acts as an admin, `leader` as the first
@@ -64,6 +66,7 @@ export function gameMomentContract(name: string, world: () => Promise<GameMoment
         competitionName: w.competitionName,
         competitionSlug: w.competitionSlug,
         pseudo: w.leaderPseudo,
+        outfit: TEST_OUTFIT,
         points: 30,
         otherPseudo: w.otherPseudo,
         otherPoints: 12,
@@ -103,8 +106,8 @@ export function gameMomentContract(name: string, world: () => Promise<GameMoment
         season: w.season,
         isMe: false,
         podium: [
-          { pseudo: w.leaderPseudo, points: 2184, rank: 1, isMe: false },
-          { pseudo: w.otherPseudo, points: 2170, rank: 2, isMe: false },
+          { pseudo: w.leaderPseudo, outfit: TEST_OUTFIT, points: 2184, rank: 1, isMe: false },
+          { pseudo: w.otherPseudo, outfit: TEST_OUTFIT, points: 2170, rank: 2, isMe: false },
         ],
       });
       expect(seen?.competitionSlug).toBeUndefined();

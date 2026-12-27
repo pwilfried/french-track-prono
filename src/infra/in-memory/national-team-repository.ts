@@ -4,11 +4,11 @@ import type {
   PublishedSelection,
 } from "@/application/national-selection";
 import type { MyNationalTeam, NationalTeamRepository } from "@/application/national-team";
-import { DEFAULT_BIB } from "@/domain/bib";
 import { parisDay } from "@/domain/competition";
 import type { AnnouncementPoints, FrenchAthlete } from "@/domain/national-selection";
 import { nationalTeamScore, type FrenchFinalist } from "@/domain/national-team-finals";
 import { applyPick, teamStanding, type PickableAthlete } from "@/domain/national-team-picks";
+import { DEFAULT_OUTFIT, type Outfit } from "@/domain/outfit";
 
 import { rankTotals } from "./championship-ranking";
 import { isValidNewAthlete, nameKey } from "./new-athlete";
@@ -29,6 +29,8 @@ export function createInMemoryNationalTeamStore(fixture: {
   athletes: PickableAthlete[];
   /** The pseudo of each player, by id. */
   players?: Record<string, string>;
+  /** What every player wears. */
+  outfit?: Outfit;
   leagues?: { id: string; name: string; members: string[] }[];
 }) {
   const { competitions, athletes } = fixture;
@@ -37,6 +39,7 @@ export function createInMemoryNationalTeamStore(fixture: {
   const selections = new Map<string, PublishedSelection & AnnouncementPoints>();
   /** The French athletes in the finals of a competition, as its results are now. */
   const finals = new Map<string, FrenchFinalist[]>();
+  const outfit = fixture.outfit ?? DEFAULT_OUTFIT;
   const pseudoOf = (id: string) => fixture.players?.[id] ?? id;
   const leagueOf = (id: string, userId: string) => {
     const league = fixture.leagues?.find((l) => l.id === id);
@@ -115,7 +118,13 @@ export function createInMemoryNationalTeamStore(fixture: {
         },
         async ranking(slug, { leagueId, offset, limit }) {
           const members = leagueId === null ? undefined : leagueOf(leagueId, userId).members;
-          const page = rankTotals(totals(slug, members), { pseudoOf, me: userId, offset, limit });
+          const page = rankTotals(totals(slug, members), {
+            pseudoOf,
+            outfit,
+            me: userId,
+            offset,
+            limit,
+          });
           return {
             ...page,
             lines: page.lines.map((l) => ({ ...l, playerId: members ? l.playerId : null })),
@@ -138,7 +147,11 @@ export function createInMemoryNationalTeamStore(fixture: {
           const team = picks.get(`${playerId} ${slug}`) ?? [];
           if (!game || !passed(game.rules.lockAt) || !members.includes(playerId)) return null;
           if (team.length === 0) return null;
-          return structuredClone({ pseudo: pseudoOf(playerId), bib: DEFAULT_BIB, picks: team });
+          return structuredClone({
+            pseudo: pseudoOf(playerId),
+            outfit,
+            picks: team,
+          });
         },
       };
     },

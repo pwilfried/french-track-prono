@@ -112,7 +112,11 @@ export function NextMatchdayCard({
         >
           <span>{text.you}</span>
           <span className={`text-sm ${soft}`}>{text.vs}</span>
-          <Bib number={String(next.opponent.bib.number)} band={next.opponent.bib.color} size="sm" />
+          <Bib
+            number={String(next.opponent.outfit.number)}
+            band={next.opponent.outfit.color}
+            size="sm"
+          />
           <span className="min-w-0 break-words">{next.opponent.pseudo}</span>
           <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold">
             {text.venue(next.home ?? true)}
@@ -232,7 +236,11 @@ export function AfterMatchdayCard({
           {text.score(after.myScore, after.theirScore)}
         </span>
         <span className={`text-sm ${soft}`}>{text.vs}</span>
-        <Bib number={String(after.opponent.bib.number)} band={after.opponent.bib.color} size="sm" />
+        <Bib
+          number={String(after.opponent.outfit.number)}
+          band={after.opponent.outfit.color}
+          size="sm"
+        />
         <span className="min-w-0 break-words">{after.opponent.pseudo}</span>
       </p>
       <dl className="flex flex-col gap-2">
@@ -335,8 +343,8 @@ export function MiniStandings({
               {r.rank}
             </span>
             <Bib
-              number={String(r.participant.bib.number)}
-              band={r.participant.bib.color}
+              number={String(r.participant.outfit.number)}
+              band={r.participant.outfit.color}
               size="sm"
             />
             <span className="min-w-0 flex-1 break-words font-semibold">
@@ -550,7 +558,11 @@ export function LiveMatchdayCard({ leagueId, live }: { leagueId: string; live: H
           <span className="font-game text-2xl font-black tabular-nums">
             {text.score(live.myScore, live.theirScore)}
           </span>
-          <Bib number={String(live.opponent.bib.number)} band={live.opponent.bib.color} size="sm" />
+          <Bib
+            number={String(live.opponent.outfit.number)}
+            band={live.opponent.outfit.color}
+            size="sm"
+          />
           <span className="min-w-0 break-words">{live.opponent.pseudo}</span>
         </p>
       ) : (

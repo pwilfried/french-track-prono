@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
+
 import { UseCaseError } from "./errors";
 import {
   dismissPodiumFlag,
@@ -18,7 +20,7 @@ const MEETING = "meeting-2027";
 const line = (userId: string, points: number): RankingLine => ({
   userId,
   pseudo: userId.toUpperCase(),
-  bib: { number: 1, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 1, color: "blue" },
   points,
   reasons: [],
   eventId: `100m-${userId}`,

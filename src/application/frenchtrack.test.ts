@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import { DEFAULT_RULES } from "@/domain/scoring";
 
 import { computeEventPoints, type PointsRepository } from "./compute-event-points";
@@ -154,12 +155,12 @@ describe("getHomeChallenge", () => {
 
 describe("getChallengeSeason", () => {
   it("ranks who beats FrenchTrack most often, with my place", async () => {
-    const bib = { number: 7, color: "red" as const };
+    const outfit = { ...DEFAULT_OUTFIT, number: 7, color: "red" } as const;
     const line = (userId: string, eventId: string, points: number) => ({
       eventId,
       userId,
       pseudo: userId,
-      bib,
+      outfit,
       points,
       frenchTrackPoints: 5,
     });
@@ -171,7 +172,7 @@ describe("getChallengeSeason", () => {
 
     expect(season.challenges).toBe(2);
     expect(season.standings.map((s) => s.userId)).toEqual(["me", "zoe"]);
-    expect(season.mine).toMatchObject({ rank: 1, wins: 1, played: 2, bib });
+    expect(season.mine).toMatchObject({ rank: 1, wins: 1, played: 2, outfit });
   });
 });
 

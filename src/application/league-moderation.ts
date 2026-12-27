@@ -1,5 +1,5 @@
 import { isBannedName } from "@/domain/banned-names";
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import { validateLeagueName } from "@/domain/league";
 import { leagueHeirs, type LeagueActivity } from "@/domain/league-heir";
 import { leagueSlugsOfSeason, openingLeagueSeason } from "@/domain/league-season";
@@ -33,7 +33,7 @@ export type AdminLeague = {
 export type AdminLeagueMember = LeagueActivity & {
   userId: string;
   pseudo: string;
-  bib: Bib;
+  outfit: Outfit;
   isOwner: boolean;
   points: number;
   /** Null for a member excluded from the ranking (#1316). */
@@ -166,7 +166,7 @@ export function getLeagueFile(ports: Ports & { ranking: RankingRepository }) {
           return {
             ...lately,
             pseudo: m.pseudo,
-            bib: m.bib,
+            outfit: m.outfit,
             isOwner: m.userId === ownerId,
             points: place.get(m.userId)?.points ?? 0,
             rank: place.get(m.userId)?.rank ?? null,

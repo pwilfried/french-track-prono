@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { ManagerReplacementRepository } from "@/application/manager-replacement";
 
+import { TEST_OUTFIT } from "./test-player";
+
 /**
  * A Manager league whose mercato is open, with three participants (the creator, the player who
  * goes, another one), and two players outside it: the invitee and a stranger. No matchday is
@@ -40,10 +42,12 @@ export function managerReplacementContract(name: string, world: () => Promise<Re
         "not_allowed",
       );
 
-      // The search: by pseudo, pseudo and bib only, participants shown as such.
+      // The search: by pseudo, pseudo and outfit only, participants shown as such.
       const found = await w.leaving.search(w.leagueId, w.leavingId, w.inviteePseudo);
-      expect(found).toEqual([expect.objectContaining({ pseudo: w.inviteePseudo, member: false })]);
-      expect(Object.keys((found as object[])[0]).sort()).toEqual(["bib", "member", "pseudo"]);
+      expect(found).toEqual([
+        expect.objectContaining({ pseudo: w.inviteePseudo, member: false, outfit: TEST_OUTFIT }),
+      ]);
+      expect(Object.keys((found as object[])[0]).sort()).toEqual(["member", "outfit", "pseudo"]);
       expect(await w.leaving.search(w.leagueId, w.leavingId, w.creatorPseudo)).toEqual([
         expect.objectContaining({ pseudo: w.creatorPseudo, member: true }),
       ]);
@@ -55,14 +59,14 @@ export function managerReplacementContract(name: string, world: () => Promise<Re
       expect(await w.leaving.invite(w.leagueId, w.leavingId, w.inviteePseudo)).toBe("pending");
       const place = await w.leaving.place(w.leagueId, w.leavingId);
       if (place === "not_allowed") throw new Error("the player who goes reads their place");
-      expect(place.leaving.pseudo).toBe(w.leavingPseudo);
-      expect(place.pending?.invitee.pseudo).toBe(w.inviteePseudo);
+      expect(place.leaving).toEqual({ pseudo: w.leavingPseudo, outfit: TEST_OUTFIT });
+      expect(place.pending?.invitee).toEqual({ pseudo: w.inviteePseudo, outfit: TEST_OUTFIT });
 
       // The invitee reads the numbers, not the athletes.
       const [received] = await w.invitee.received();
       expect(received).toMatchObject({
         leagueId: w.leagueId,
-        leaving: { pseudo: w.leavingPseudo },
+        leaving: { pseudo: w.leavingPseudo, outfit: TEST_OUTFIT },
         leavingIsOwner: false,
         numbers: { members: 3 },
         takesOverAt: null,
@@ -148,7 +152,7 @@ export function managerReplacementContract(name: string, world: () => Promise<Re
         expect.objectContaining({
           id: received.id,
           leagueId: w.leagueId,
-          invitee: expect.objectContaining({ pseudo: w.inviteePseudo }),
+          invitee: { pseudo: w.inviteePseudo, outfit: TEST_OUTFIT },
           noticeUntil: received.takesOverAt,
         }),
       ]);

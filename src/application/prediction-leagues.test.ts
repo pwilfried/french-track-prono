@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
+
 import { UseCaseError } from "./errors";
 import type { League, LeagueMember, LeagueRepository } from "./leagues";
 import {
@@ -27,7 +29,7 @@ const league = (
 const member = (userId: string, countedEvents: string[]): LeagueMember => ({
   userId,
   pseudo: userId,
-  bib: { number: 7, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" },
   countedEvents,
 });
 const leagues = (
@@ -57,7 +59,7 @@ const leagues = (
 const line = (userId: string, points: number, eventId: string): RankingLine => ({
   userId,
   pseudo: userId,
-  bib: { number: 7, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" },
   points,
   reasons: [],
   eventId,

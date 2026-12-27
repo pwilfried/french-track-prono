@@ -8,6 +8,7 @@ import { getGeneralRankingPage, type RankingPageRepository } from "@/application
 import type { RankingLine } from "@/application/rankings";
 import type { ScoringRuleRepository } from "@/application/scoring-rules";
 import type { EventDetail } from "@/domain/event";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import { createInMemoryRankingPageRepository } from "@/infra";
 
 import {
@@ -171,7 +172,7 @@ describe("public data cache", () => {
 const line = (userId: string, pseudo: string, points: number): RankingLine => ({
   userId,
   pseudo,
-  bib: { number: 7, color: "blue" },
+  outfit: { ...DEFAULT_OUTFIT, number: 7, color: "blue" },
   points,
   reasons: [],
   eventId: "e1",
@@ -257,6 +258,6 @@ describe("no player data in the shared cache", () => {
 
     await ranked.page(query);
 
-    expect(keys).toEqual([JSON.stringify(["ranking-page", query])]);
+    expect(keys).toEqual([JSON.stringify(["ranking-page-outfits", query])]);
   });
 });

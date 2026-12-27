@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import type { PentathlonRepository } from "@/application/pentathlon";
 
+import { TEST_OUTFIT } from "./test-player";
+
 export type PentathlonWorld = {
   ana: PentathlonRepository;
   bob: PentathlonRepository;
@@ -111,9 +113,16 @@ export function pentathlonRepositoryContract(name: string, world: () => Promise<
       const ranking = await w.bob.ranking(w.openSlug, page);
       expect(ranking.players).toBe(3);
       expect(ranking.lines).toMatchObject([
-        { line: 1, rank: 1, pseudo: w.pseudos.ana, points: 2000, isMe: false },
-        { line: 2, rank: 2, pseudo: w.pseudos.cleo, points: 1000, isMe: false },
-        { line: 3, rank: 3, pseudo: w.pseudos.bob, points: 800, isMe: true },
+        { line: 1, rank: 1, pseudo: w.pseudos.ana, outfit: TEST_OUTFIT, points: 2000, isMe: false },
+        {
+          line: 2,
+          rank: 2,
+          pseudo: w.pseudos.cleo,
+          outfit: TEST_OUTFIT,
+          points: 1000,
+          isMe: false,
+        },
+        { line: 3, rank: 3, pseudo: w.pseudos.bob, outfit: TEST_OUTFIT, points: 800, isMe: true },
       ]);
       const first = await w.bob.ranking(w.openSlug, { offset: 0, limit: 1 });
       expect(first.lines.map((l) => l.line)).toEqual([1, 3]);

@@ -1,5 +1,6 @@
 import type { LeagueMomentRepository, MomentLeague } from "@/application/league-moments";
 import { unpublished, type FeedMoment, type LeagueMoment } from "@/domain/league-moments";
+import type { Outfit } from "@/domain/outfit";
 
 /** An event as the feed tells it. */
 export type MomentEventFixture = {
@@ -19,6 +20,8 @@ type Stored = LeagueMoment & { leagueId: string; happenedAt: string };
 export function createInMemoryLeagueMomentStore(world: {
   leagues: MomentLeague[];
   pseudos?: Record<string, string>;
+  /** What every player wears. */
+  outfit?: Outfit;
   events?: Record<string, MomentEventFixture>;
   now?: () => Date;
 }): {
@@ -67,6 +70,7 @@ export function createInMemoryLeagueMomentStore(world: {
               kind: s.kind,
               happenedAt: s.happenedAt,
               pseudo: world.pseudos?.[s.userId] ?? s.userId,
+              ...(world.outfit ? { outfit: world.outfit } : {}),
               ...(event
                 ? {
                     competitionName: event.competitionName,

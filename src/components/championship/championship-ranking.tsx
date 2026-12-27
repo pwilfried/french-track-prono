@@ -35,7 +35,7 @@ export function ChampionshipRankingList<Line extends ChampionshipRankedLine>({
             <span className="min-w-9 shrink-0 font-game text-xl font-black">
               {messages.leaderboard.position(line.rank)}
             </span>
-            <Bib number={String(line.bib.number)} band={line.bib.color} />
+            <Bib number={String(line.outfit.number)} band={line.outfit.color} />
             <b className="min-w-0 flex-1 [overflow-wrap:anywhere]">
               {line.isMe ? text.me : line.pseudo}
             </b>

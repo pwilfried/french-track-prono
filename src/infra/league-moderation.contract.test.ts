@@ -2,7 +2,7 @@ import { describe, it } from "vitest";
 
 import { sql } from "./contract/database";
 import { leagueModerationContract } from "./contract/league-moderation.contract";
-import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
+import { promoteToAdmin, signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import {
   createInMemoryLeagueStore,
   createSupabaseLeagueModerationRepository,
@@ -12,7 +12,11 @@ import {
 leagueModerationContract("in-memory fake", async () => {
   const store = createInMemoryLeagueStore();
   const player = (id: string) =>
-    store.session({ userId: id, pseudo: id, bib: { number: 7, color: "blue" } });
+    store.session({
+      userId: id,
+      pseudo: id,
+      outfit: TEST_OUTFIT,
+    });
   return {
     creator: player("creator"),
     reporter: player("reporter"),

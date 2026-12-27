@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_BIB } from "@/domain/bib";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import { UseCaseError } from "./errors";
 import {
@@ -740,9 +740,9 @@ describe("deleteManagerLeague", () => {
 
 describe("participantLookup", () => {
   it("finds a participant of the league and reads anyone else as an unknown player", () => {
-    const ana = { userId: "ana", pseudo: "Ana", bib: DEFAULT_BIB };
+    const ana = { userId: "ana", pseudo: "Ana", outfit: DEFAULT_OUTFIT };
     const participant = participantLookup([ana]);
     expect(participant("ana")).toEqual(ana);
-    expect(participant("gone")).toEqual({ userId: "gone", pseudo: "?", bib: DEFAULT_BIB });
+    expect(participant("gone")).toEqual({ userId: "gone", pseudo: "?", outfit: DEFAULT_OUTFIT });
   });
 });

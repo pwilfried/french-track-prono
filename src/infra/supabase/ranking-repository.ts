@@ -2,11 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { RankingLine, RankingRepository } from "@/application/rankings";
-import { bibOf } from "@/domain/bib";
 import type { DisciplineFamily } from "@/domain/discipline";
 import { disciplineRulesOf } from "@/domain/discipline-rules";
 import { jokerValuesOf } from "@/domain/joker-values";
 import type { JokerPoints } from "@/domain/league-jokers";
+import { outfitOf } from "@/domain/outfit";
 import type { ScoreReason } from "@/domain/scoring";
 
 import { scaleOf, type RuleRow } from "./scoring-rule-repository";
@@ -18,8 +18,7 @@ type Row = {
   detail: { reasons?: ScoreReason[]; jokers?: Partial<JokerPoints>; winnerMark?: number };
   profiles: {
     pseudo: string;
-    bib_number: number;
-    bib_color: string;
+    outfit: unknown;
     club: { id: string; name: string } | null;
   };
   events: {
@@ -68,7 +67,7 @@ export function createSupabaseRankingRepository(client: SupabaseClient): Ranking
         for (;;) {
           let query = client
             .from("score_events")
-            .select("user_id, event_id, points, detail, profiles!inner(pseudo, bib_number, bib_color, club:clubs(id, name)), events!inner(starts_at, lock_at, discipline, disciplines(family))")
+            .select("user_id, event_id, points, detail, profiles!inner(pseudo, outfit, club:clubs(id, name)), events!inner(starts_at, lock_at, discipline, disciplines(family))")
             .eq("competition_id", id)
             .eq("source", "prediction");
           if (players) query = query.in("user_id", players);
@@ -107,7 +106,7 @@ export function createSupabaseRankingRepository(client: SupabaseClient): Ranking
         (row): RankingLine => ({
           userId: row.user_id,
           pseudo: row.profiles.pseudo,
-          bib: bibOf(row.profiles.bib_number, row.profiles.bib_color),
+          outfit: outfitOf(row.profiles.outfit),
           // Only when there is one: the line stays as the contract describes it otherwise.
           ...(row.profiles.club ? { club: row.profiles.club.name, clubId: row.profiles.club.id } : {}),
           points: row.points,

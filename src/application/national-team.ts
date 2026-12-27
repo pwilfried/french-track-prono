@@ -1,4 +1,4 @@
-import type { Bib } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import { isLocked } from "@/domain/championship-game";
 import { competitionDay, parisDay } from "@/domain/competition";
 import type { SelectedAthlete } from "@/domain/national-selection";
@@ -44,7 +44,7 @@ export type NationalTeamLeague = {
 };
 
 /** The team of a member of one of the player's leagues, once locked. */
-export type LeagueMateTeam = { pseudo: string; bib: Bib; picks: PickableAthlete[] };
+export type LeagueMateTeam = { pseudo: string; outfit: Outfit; picks: PickableAthlete[] };
 
 /**
  * Port: the signed-in player and « Ma sélection » (#2098): their own picks, the ranking, and the

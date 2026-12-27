@@ -1,5 +1,6 @@
 import { UseCaseError } from "@/application/errors";
 import type { PentathlonAthlete, PentathlonRepository } from "@/application/pentathlon";
+import type { Outfit } from "@/domain/outfit";
 import type { PentathlonQuestion } from "@/domain/pentathlon";
 import { isPentathlonAnswer } from "@/domain/pentathlon-answer";
 import type { ChampionshipFinal } from "@/domain/pentathlon-result";
@@ -29,6 +30,8 @@ export function createInMemoryPentathlonStore(fixture: {
   >;
   /** The pseudo of each player, by id. */
   players?: Record<string, string>;
+  /** What every player wears. */
+  outfit?: Outfit;
   now?: () => Date;
 }) {
   /** Answers by « player question ». */
@@ -119,6 +122,7 @@ export function createInMemoryPentathlonStore(fixture: {
           }
           return rankTotals(totals, {
             pseudoOf: (id) => fixture.players?.[id] ?? id,
+            outfit: fixture.outfit,
             me: userId,
             offset,
             limit,

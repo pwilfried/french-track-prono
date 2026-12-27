@@ -2,8 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { FrenchTrackRepository } from "@/application/frenchtrack";
-import { bibOf } from "@/domain/bib";
 import type { EventGender } from "@/domain/event";
+import { outfitOf } from "@/domain/outfit";
 
 type ChallengeRow = {
   locked: boolean;
@@ -31,8 +31,7 @@ type SeasonRow = {
   frenchtrack_points: number;
   user_id: string;
   pseudo: string;
-  bib_number: number;
-  bib_color: string;
+  outfit: unknown;
   points: number;
 };
 
@@ -87,7 +86,7 @@ export function createSupabaseFrenchTrackRepository(client: SupabaseClient): Fre
         eventId: row.event_id,
         userId: row.user_id,
         pseudo: row.pseudo,
-        bib: bibOf(row.bib_number, row.bib_color),
+        outfit: outfitOf(row.outfit),
         points: row.points,
         frenchTrackPoints: row.frenchtrack_points,
       }));
