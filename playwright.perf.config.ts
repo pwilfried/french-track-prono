@@ -27,7 +27,8 @@ export default defineConfig({
   testDir: "perf",
   retries: 0,
   workers: 1,
-  timeout: 45 * 60_000,
+  // The cold measurement (#2528) waits before each page.
+  timeout: (process.env.PERF_COLD ? 240 : 45) * 60_000,
   globalSetup: ["./e2e/vercel-bypass.ts"],
   reporter: "list",
   use: {
