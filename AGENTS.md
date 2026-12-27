@@ -335,6 +335,12 @@ Quand tu tournes là-bas :
   corrige tous les usages dans la même PR, scripts de données compris. En v0.54.0, #1870 a supprimé
   `leagues.emoji` alors que `supabase/preprod/demo.sql`, `supabase/preprod/history.sql` et
   `supabase/dev/demo_state.sql` l'inséraient encore (REX v0.54.0, `docs/rex/v0.54.0.md`).
+- Ta PR ajoute un état à une ligne (annulé, masqué, suspendu, retiré…) : cherche tout ce qui lit ou
+  écrit cette table (`grep -rnw <table> supabase/migrations/ src/` ; pour une fonction SQL, seule sa
+  dernière version compte), décide pour chacun, écris ces décisions dans la description de la PR et
+  teste ceux qui changent. En v0.73.0, #2302 a ajouté `events.cancelled_at` sans revoir le Manager
+  express, `my_season` ni `set_event_scores` : la version est partie avec #2763, #2767 et #2768
+  (REX v0.73.0, #2775).
 - Tu ajoutes un texte dans un bloc commun à toutes les pages (pied de page, en-tête) : cherche
   dans `e2e/` les `getByText` à regex et les sélecteurs larges que ce texte peut atteindre
   (`grep -rn "getByText(/" e2e/`), et resserre-les dans la même PR. En v0.54.0, #1868 a ajouté
