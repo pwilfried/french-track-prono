@@ -20,9 +20,9 @@ test("a participant lines up their team before a competition and can no longer c
   ] as const;
   for (const [key, name, discipline] of athletes) {
     sql(`insert into athletes (slug, name, country_code, gender, manager_price)
-         values ('align-${key}-${tag}', '${name}', 'FRA', 'F', 10)`);
+         values ('e2e-align-${key}-${tag}', '${name}', 'FRA', 'F', 10)`);
     sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
-         select id, '${discipline}', true from athletes where slug = 'align-${key}-${tag}'`);
+         select id, '${discipline}', true from athletes where slug = 'e2e-align-${key}-${tag}'`);
   }
   const [sprinter, hurdler, runner, jumper, thrower] = athletes.map(([, name]) => name);
 
@@ -35,8 +35,8 @@ test("a participant lines up their team before a competition and can no longer c
             now() + interval '2 days') returning id`);
   sql(`insert into entries (event_id, athlete_id)
        select '${event}', id from athletes
-       where slug in ('align-sprint-${tag}', 'align-haies-${tag}', 'align-demi-${tag}',
-                      'align-saut-${tag}')`);
+       where slug in ('e2e-align-sprint-${tag}', 'e2e-align-haies-${tag}', 'e2e-align-demi-${tag}',
+                      'e2e-align-saut-${tag}')`);
 
   // A second competition with no start list yet: none of the team is entered (#839).
   const bare = `Meeting Vide ${tag}`;
@@ -67,7 +67,7 @@ test("a participant lines up their team before a competition and can no longer c
   sql(`insert into manager_awards (league_id, athlete_id, user_id, amount, round)
        select '${id}', a.id, l.owner_id, 10, 1
        from athletes a, manager_leagues l
-       where a.slug like 'align-%-${tag}' and l.id = '${id}'`);
+       where a.slug like 'e2e-align-%-${tag}' and l.id = '${id}'`);
 
   // From the league to the competitions, then to the stadium.
   await page.reload();
@@ -192,9 +192,9 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
     values ('sheet-${tag}', '${meeting}', current_date + 2, current_date + 2) returning id`);
   for (const [key, discipline] of athletes) {
     sql(`insert into athletes (slug, name, country_code, gender, manager_price)
-         values ('sheet-${key}-${tag}', '${nameOf(key)}', 'FRA', 'F', 10)`);
+         values ('e2e-sheet-${key}-${tag}', '${nameOf(key)}', 'FRA', 'F', 10)`);
     sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
-         select id, '${discipline}', true from athletes where slug = 'sheet-${key}-${tag}'`);
+         select id, '${discipline}', true from athletes where slug = 'e2e-sheet-${key}-${tag}'`);
   }
   for (const discipline of new Set(athletes.map(([, d]) => d))) {
     const event =
@@ -203,7 +203,7 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
               now() + interval '2 days', now() + interval '2 days') returning id`);
     sql(`insert into entries (event_id, athlete_id)
          select '${event}', a.id from athletes a join athlete_disciplines d on d.athlete_id = a.id
-         where a.slug like 'sheet-%-${tag}' and d.discipline = '${discipline}'`);
+         where a.slug like 'e2e-sheet-%-${tag}' and d.discipline = '${discipline}'`);
   }
 
   const owner = newPlayer("sheet-owner");
@@ -224,7 +224,7 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
   sql(`insert into manager_awards (league_id, athlete_id, user_id, amount, round)
        select '${id}', a.id, l.owner_id, 10, 1
        from athletes a, manager_leagues l
-       where a.slug like 'sheet-%-${tag}' and l.id = '${id}'`);
+       where a.slug like 'e2e-sheet-%-${tag}' and l.id = '${id}'`);
 
   await page.goto(`/manager/${id}/alignement/sheet-${tag}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(meeting);

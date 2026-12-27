@@ -11,7 +11,7 @@ test("the admin enters two results of an evening in a row, from the results page
   const names = ["Alpha", "Bravo", "Charlie"].map((n) => `${n} Soirée ${tag}`);
   for (const [n, name] of names.entries()) {
     sql(`insert into athletes (slug, name, country_code, gender)
-         values ('chain-${n}-${tag}', '${name}', 'FRA', 'F')`);
+         values ('e2e-chain-${n}-${tag}', '${name}', 'FRA', 'F')`);
   }
 
   // A meeting of its own, over since yesterday: two finals last evening (20:00:07 and 20:00:08 in
@@ -30,7 +30,7 @@ test("the admin enters two results of an evening in a row, from the results page
       sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
       values ('${competition}', '${e.slug}', '${e.discipline}', 'F', ${e.at}, ${e.at}) returning id`);
     sql(`insert into entries (event_id, athlete_id)
-         select '${id}', id from athletes where slug like 'chain-_-${tag}'`);
+         select '${id}', id from athletes where slug like 'e2e-chain-_-${tag}'`);
     return { ...e, id };
   });
   const [first, second] = events as [(typeof events)[0], (typeof events)[0]];
@@ -95,5 +95,5 @@ test("the admin enters two results of an evening in a row, from the results page
   ).toBe("2");
 
   sql(`delete from competitions where id = '${competition}'`);
-  sql(`delete from athletes where slug like 'chain-_-${tag}'`);
+  sql(`delete from athletes where slug like 'e2e-chain-_-${tag}'`);
 });

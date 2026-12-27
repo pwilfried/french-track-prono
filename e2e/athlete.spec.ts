@@ -35,10 +35,10 @@ test("an athlete sheet shows the PB of each surface, and only the surfaces with 
   page,
 }) => {
   const tag = `${Date.now() % 1000000}${Math.floor(Math.random() * 1000)}`;
-  const both = { name: `Surfaces E2E ${tag}`, slug: `surfaces-e2e-${tag}` };
-  const outdoorOnly = { name: `Plein air E2E ${tag}`, slug: `plein-air-e2e-${tag}` };
+  const both = { name: `Surfaces E2E ${tag}`, slug: `e2e-surfaces-${tag}` };
+  const outdoorOnly = { name: `Plein air E2E ${tag}`, slug: `e2e-plein-air-${tag}` };
   // A failed run leaves its athletes behind (pre-production is never reset, #819).
-  sql(`delete from athletes where slug like 'surfaces-e2e-%' or slug like 'plein-air-e2e-%'`);
+  sql(`delete from athletes where slug like 'e2e-surfaces-%' or slug like 'e2e-plein-air-%'`);
   for (const athlete of [both, outdoorOnly]) {
     sql(`insert into athletes (slug, name, country_code, gender)
       values ('${athlete.slug}', '${athlete.name}', 'FRA', 'F')`);

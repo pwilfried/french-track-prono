@@ -5,17 +5,17 @@ import { sql } from "../src/infra/contract/database";
 // Two athletes of the test's own, priced (pre-production is never reset: a failed run's are
 // deleted first).
 const tag = `annuaire${Date.now().toString(36)}`;
-const cleanUp = () => sql(`delete from athletes where slug like 'annuaire%-e2e'`);
+const cleanUp = () => sql(`delete from athletes where slug like 'e2e-annuaire%'`);
 
 test.beforeAll(() => {
   cleanUp();
   sql(`with a as (
          insert into athletes (slug, name, country_code, gender, manager_price) values
-           ('${tag}-une-e2e', 'Une ${tag}', 'FRA', 'F', 31),
-           ('${tag}-deux-e2e', 'Deux ${tag}', 'KEN', 'M', 14)
+           ('e2e-${tag}-une', 'Une ${tag}', 'FRA', 'F', 31),
+           ('e2e-${tag}-deux', 'Deux ${tag}', 'KEN', 'M', 14)
          returning id, slug)
        insert into athlete_disciplines (athlete_id, discipline, is_primary)
-       select id, case when slug like '%-une-e2e' then '100 m' else 'Lancer du poids' end, true from a`);
+       select id, case when slug like '%-une' then '100 m' else 'Lancer du poids' end, true from a`);
 });
 test.afterAll(cleanUp);
 

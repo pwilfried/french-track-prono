@@ -139,7 +139,7 @@ test("a suspended participant reads the mercato but cannot bid, even on a page a
   const tag = Date.now().toString(36);
   const league = `Suspendus ${tag}`;
   const athlete = `Mercato Suspendu ${tag}`;
-  const slug = `enchere-suspendu-${tag}`;
+  const slug = `e2e-enchere-suspendu-${tag}`;
   const player = newPlayer("susp-bid");
   sql(`insert into athletes (slug, name, country_code, gender, manager_price)
        values ('${slug}', '${athlete}', 'FRA', 'F', 10)`);

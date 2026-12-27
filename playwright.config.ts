@@ -52,13 +52,15 @@ export default defineConfig({
   // Against pre-production: Vercel's bypass cookie, the hourly e-mail cap raised
   // (e2e/preprod-auth.ts), what earlier passes left deleted (e2e/fresh-start.ts,
   // #1361), then the events opened (e2e/preprod-events.ts). Locally and in the CI
-  // of a PR, what the database holds is noted, for the teardown to check nothing is left (#947).
+  // of a PR, what the database holds is noted, for the teardown to check nothing is left (#947), then
+  // every new athlete, to check that the clean-up knows its slug (#2400).
   globalSetup: [
     "./e2e/vercel-bypass.ts",
     "./e2e/preprod-auth.ts",
     "./e2e/fresh-start.ts",
     "./e2e/preprod-events.ts",
     "./e2e/leftovers.ts",
+    "./e2e/test-athletes.ts",
   ],
   globalTeardown: "./e2e/teardown.ts",
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",

@@ -12,7 +12,7 @@ test("the admin prices an athlete, who then shows in the catalogue of a Manager 
 }) => {
   const tag = `${Date.now() % 1000000}`;
   const name = `Lanceuse Catalogue ${tag}`;
-  const slug = `lanceuse-catalogue-${tag}`;
+  const slug = `e2e-lanceuse-catalogue-${tag}`;
   sql(
     `insert into athletes (slug, name, country_code, gender) values ('${slug}', '${name}', 'FRA', 'F')`,
   );

@@ -9,9 +9,9 @@ test("the admin drops a meeting of the past and sees the race on the athlete pag
 }) => {
   // A failed run leaves its athlete and meeting behind (pre-production is never reset, #819).
   sql(`delete from race_history_meetings where name like 'Meeting passé e2e %'`);
-  sql(`delete from athletes where slug like 'courses-e2e-%'`);
+  sql(`delete from athletes where slug like 'e2e-courses-%'`);
   const tag = `${Date.now() % 1000000}`;
-  const slug = `courses-e2e-${tag}`;
+  const slug = `e2e-courses-${tag}`;
   const name = `Coureuse Passée${tag.replace(/\d/g, (d) => "abcdefghij"[Number(d)]!)}`;
   const meeting = `Meeting passé e2e ${tag}`;
   sql(
@@ -73,10 +73,10 @@ test("the admin drops a meeting of the past and sees the race on the athlete pag
 
 test("the admin creates an unknown athlete from the preview of a meeting", async ({ page }) => {
   sql(`delete from race_history_meetings where name like 'Meeting créé e2e %'`);
-  sql(`delete from athletes where name like 'Creee Zzinventee%'`);
+  sql(`delete from athletes where name like 'Inventée Zz%'`);
   const tag = `${Date.now() % 1000000}`;
   const letters = tag.replace(/\d/g, (d) => "abcdefghij"[Number(d)]!);
-  const name = `Creee Zzinventee${letters}`;
+  const name = `Inventée Zz${letters}`;
   const meeting = `Meeting créé e2e ${tag}`;
   const admin = newPlayer("creation");
   await page.goto("/profil");
@@ -116,12 +116,12 @@ test("the admin confirms a name almost recognised in a meeting and the name is k
   page,
 }) => {
   sql(`delete from race_history_meetings where name like 'Meeting proche e2e %'`);
-  sql(`delete from athletes where slug like 'proche-e2e-%'`);
+  sql(`delete from athletes where slug like 'e2e-proche-%'`);
   const tag = `${Date.now() % 1000000}`;
   const letters = tag.replace(/\d/g, (d) => "abcdefghij"[Number(d)]!);
   const known = `Proche Zzconnue${letters}`;
   const read = `Proche Zzconnuee${letters}`;
-  const slug = `proche-e2e-${tag}`;
+  const slug = `e2e-proche-${tag}`;
   const meeting = `Meeting proche e2e ${tag}`;
   const admin = newPlayer("proche");
   await page.goto("/profil");

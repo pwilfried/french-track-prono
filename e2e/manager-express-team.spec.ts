@@ -20,10 +20,10 @@ test("a visitor builds a Manager express team, signs in to validate it, then cha
   page,
 }) => {
   // A failed run leaves its competition and athletes behind (pre-production is never reset).
-  sql(`delete from competitions where slug like 'express-team-e2e-%';
-       delete from athletes where slug like 'express-team-e2e-%'`);
+  sql(`delete from competitions where slug like 'e2e-express-team-%';
+       delete from athletes where slug like 'e2e-express-team-%'`);
   const tag = `${Date.now() % 1000000}`;
-  const slug = `express-team-e2e-${tag}`;
+  const slug = `e2e-express-team-${tag}`;
   const competitionId = sql(`insert into competitions (slug, name, starts_on, ends_on)
     values ('${slug}', 'Soirée Équipe ${tag}', current_date + 10, current_date + 10) returning id`);
   // The evening as the admin publishes it (#2039): 30 credits, three events, five priced athletes.
@@ -40,14 +40,14 @@ test("a visitor builds a Manager express team, signs in to validate it, then cha
       values ('${eveningId}', '${eventId}', ${i + 1})`);
     sql(`with a as (
         insert into athletes (slug, name, country_code, gender)
-        select 'express-team-e2e-${tag}-${e.key}-' || n, 'Équipe ${tag} ${e.key} ' || n, 'FRA', '${e.gender}'
+        select 'e2e-express-team-${tag}-${e.key}-' || n, 'Équipe ${tag} ${e.key} ' || n, 'FRA', '${e.gender}'
         from generate_series(1, ${PRICES.length}) n
         returning id
       )
       insert into entries (event_id, athlete_id) select '${eventId}', id from a`);
     sql(`insert into express_prices (evening_id, event_id, athlete_id, price)
       select '${eveningId}', '${eventId}', a.id, (array[${PRICES.join(",")}])[split_part(a.slug, '-', 6)::int]
-      from athletes a where a.slug like 'express-team-e2e-${tag}-${e.key}-%'`);
+      from athletes a where a.slug like 'e2e-express-team-${tag}-${e.key}-%'`);
     return PRICES.map((_, n) => `Équipe ${tag} ${e.key} ${n + 1}`);
   });
   sql(`update express_evenings set published_at = now(),
@@ -114,6 +114,6 @@ test("a visitor builds a Manager express team, signs in to validate it, then cha
     ).toBeVisible();
   } finally {
     deleteCompetition(slug);
-    sql(`delete from athletes where slug like 'express-team-e2e-${tag}-%'`, { idempotent: true });
+    sql(`delete from athletes where slug like 'e2e-express-team-${tag}-%'`, { idempotent: true });
   }
 });

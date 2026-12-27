@@ -14,10 +14,10 @@ const PRICES = [15, 12, 10, 7, 4];
 
 test("the admin prepares a Manager express evening and publishes it", async ({ page }) => {
   // A failed run leaves its competition and athletes behind (pre-production is never reset).
-  sql(`delete from competitions where slug like 'express-e2e-%';
-       delete from athletes where slug like 'express-e2e-%'`);
+  sql(`delete from competitions where slug like 'e2e-express-%';
+       delete from athletes where slug like 'e2e-express-%'`);
   const tag = `${Date.now() % 1000000}`;
-  const slug = `express-e2e-${tag}`;
+  const slug = `e2e-express-${tag}`;
   const competitionId = sql(`insert into competitions (slug, name, starts_on, ends_on)
     values ('${slug}', 'Soirée Express ${tag}', current_date + 10, current_date + 10) returning id`);
   const events = EVENTS.map((e, i) => {
@@ -30,7 +30,7 @@ test("the admin prepares a Manager express evening and publishes it", async ({ p
     const names = PRICES.map((_, n) => `Express ${tag} ${e.key} ${n + 1}`);
     sql(`with a as (
         insert into athletes (slug, name, country_code, gender)
-        select 'express-e2e-${tag}-${e.key}-' || n, 'Express ${tag} ${e.key} ' || n, 'FRA', '${e.gender}'
+        select 'e2e-express-${tag}-${e.key}-' || n, 'Express ${tag} ${e.key} ' || n, 'FRA', '${e.gender}'
         from generate_series(1, ${PRICES.length}) n
         returning id, slug
       )
@@ -116,6 +116,6 @@ test("the admin prepares a Manager express evening and publishes it", async ({ p
     ).toBe("1");
   } finally {
     deleteCompetition(slug);
-    sql(`delete from athletes where slug like 'express-e2e-${tag}-%'`, { idempotent: true });
+    sql(`delete from athletes where slug like 'e2e-express-${tag}-%'`, { idempotent: true });
   }
 });
