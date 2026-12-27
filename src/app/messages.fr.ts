@@ -4871,6 +4871,17 @@ export const messages = {
     bibUnknown: "Dossard sans numéro",
     bibLoading: "Chargement du dossard…",
     singletLoading: "Chargement du débardeur…",
+    /** The player figure (#2580): its name for screen readers. */
+    figure: (animal: string, n: number, accessory: string | null) =>
+      `${animal} en maillot, dossard ${n}${accessory ? `, ${accessory}` : ""}`,
+    figureShirt: (pattern: string) => `Maillot ${pattern}`,
+    figureLoading: "Chargement de l'athlète…",
+    figurePatterns: { plain: "uni", band: "à bande", diag: "à écharpe", side: "à côtés" },
+    figureAccessories: {
+      headband: "avec bandeau",
+      glasses: "avec lunettes",
+      laurel: "avec laurier",
+    },
     jokerBanner: "Joker",
     jokerCount: (n: number, total: number) => `${n}/${total}`,
     jokerLabel: (name: string, n: number, total: number) => `${name}, joker ${n} sur ${total}`,
