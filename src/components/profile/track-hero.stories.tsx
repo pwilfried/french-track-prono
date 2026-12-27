@@ -37,7 +37,7 @@ export const Default: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { name: "Profil" })).toBeVisible();
     await expect(
-      canvas.getByRole("img", { name: "Guépard en maillot, dossard 127, avec des lunettes" }),
+      canvas.getByRole("img", { name: "Guépard en maillot, dossard 127, avec lunettes" }),
     ).toBeVisible();
   },
 };
