@@ -2,7 +2,12 @@ import { nextToEnter, placeToEnter } from "@/domain/admin-backlog";
 import type { EventStatus, EventSummary } from "@/domain/event";
 
 /** A locked event still waiting for its official result, with its competition (#1208). */
-export type BacklogEvent = EventSummary & { competitionSlug: string; competitionName: string };
+export type BacklogEvent = EventSummary & {
+  competitionSlug: string;
+  competitionName: string;
+  /** Its competition is not published: only an admin reads it. */
+  competitionDraft?: boolean;
+};
 
 /** An event whose lock is coming (#1292), with the rounds leading to it. */
 export type UpcomingEvent = BacklogEvent & {

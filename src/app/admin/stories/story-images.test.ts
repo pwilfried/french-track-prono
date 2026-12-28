@@ -19,7 +19,7 @@ const athlete = (
   countryCode: string,
   [first, second, third]: [number, number, number],
   rank: 1 | 2 | 3 | null = null,
-) => ({ athleteId: id, name, countryCode, first, second, third, rank });
+) => ({ athleteId: id, name, countryCode, first, second, third, rank, withoutOdds: false });
 
 /** The extreme cases of the `*Long` mock-ups: 100 %, 1 %, 0 %, long names, big numbers. */
 const counts: StoryCounts = {
@@ -33,6 +33,7 @@ const counts: StoryCounts = {
     athlete("d", "Sacha Fourcade", "ESP", [0, 1, 0]),
     athlete("e", "Malo Le Goff", "XXX", [0, 0, 0]),
   ],
+  others: { first: 0, second: 0, third: 0 },
   challenge: { podium: ["a", "b", "c"], points: 1, players: 100, beatenBy: 1 },
 };
 

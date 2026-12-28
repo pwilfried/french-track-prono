@@ -19,7 +19,7 @@ import { cancelRestAction } from "./[slug]/actions";
 import { AdminShell } from "./competitions/admin-shell";
 import { loadAdminEvenings } from "./evenings";
 import { adminOnly } from "./guard";
-import { storiesHref } from "./stories/story-view";
+import { hasStories, storiesHref } from "./stories/story-view";
 
 const text = messages.admin;
 const checks = messages.adminDashboard.checks;
@@ -177,7 +177,7 @@ function Block({ block, now, rest }: { block: EveningBlock; now: Date; rest: Res
           action={cancelRestAction}
         />
       )}
-      {block.rows.some((r) => r.event.round === "final" && !r.event.cancellation) && (
+      {hasStories(block) && (
         <Link
           href={storiesHref({ competition: block.competitionSlug, day: block.day })}
           className="inline-flex min-h-11 items-center self-start font-bold text-brand underline dark:text-secondary"
