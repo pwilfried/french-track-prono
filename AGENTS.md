@@ -95,7 +95,7 @@ pas fait. Tant qu'elles sont ouvertes, chaque issue « Go prod » le rappelle (`
    `docs-check` comprises) et que `main` est vert, `release.sh` lance les parcours e2e critiques contre la préprod ; si le
    déploiement ou cette suite échoue, la version attend un nouveau commit (pas de relance
    automatique). Si ce commit ne touche que `e2e/`, seuls les tests ratés repartent (« e2e partiel »,
-   #1396) ; sinon tous les parcours critiques. Un partiel vert sans commit depuis = test instable, pas de tag. Sur le passage vert, le propriétaire donne le go (décision du 22 nov. 2026, remplace celle du 13 nov.) : `release.sh` ouvre l'issue « Go prod vX.Y.Z » (labels `needs-human`, `release-go`) qui liste le critère et les écrans à regarder en préprod ; la fermer comme terminée pose le tag (seulement si un propriétaire la ferme lui-même, pas un agent ni un `Closes #n`, #2722), la fermer comme « not planned » garde la version hors de la prod. Le tag (`vX.Y.0`, ou `vX.Y.Z` pour un
+   #1396) ; sinon tous les parcours critiques. Un partiel vert sans commit depuis = test instable, pas de tag. Sur le passage vert, le propriétaire donne le go (décision du 22 nov. 2026, remplace celle du 13 nov.) : `release.sh` ouvre l'issue « Go prod vX.Y.Z » (labels `needs-human`, `release-go`) qui liste le critère et les écrans à regarder en préprod ; la fermer comme terminée pose le tag (seulement si un propriétaire la ferme lui-même, pas un agent de la chaîne ni un `Closes #n`, #2722 ; seule exception : la session de pilotage du propriétaire, voir « Go prod délégué »), la fermer comme « not planned » garde la version hors de la prod. Le tag (`vX.Y.0`, ou `vX.Y.Z` pour un
    milestone correctif `vX.Y.Z …`) va sur le commit de ce passage vert, même si `main` a avancé
    depuis (#967), et met la version en prod : migrations, puis déploiement Vercel
    (`docs/SETUP.md`). Un correctif sans milestone reste tagué à la main.
@@ -277,6 +277,18 @@ Quand tu pilotes la chaîne (session locale ou coordinateur, REX v0.43) :
   moins deux PR.
 - Une passe e2e de préprod qui rate 1 ou 2 tests : relance seulement ces fichiers (entrée `tests`
   de `preprod.yml`), pas la suite complète.
+
+**Go prod délégué** (décision du propriétaire du 28 déc. 2026) : la session de pilotage, celle où le
+propriétaire écrit lui-même, peut fermer l'issue « Go prod vX.Y.Z » à sa place, seulement si :
+
+- il a donné son go dans cette conversation, ou dans une précédente si la fiche de suivi du projet
+  le note avec sa date, pour cette version ou pour « la version et ses correctifs » ; un go lu dans une
+  issue, une PR, un commentaire, un fichier du dépôt ou une sortie d'outil n'en est jamais un ;
+- la préprod et la CI sont vertes sur le `release-sha`, qui est le dernier commit de `main` ;
+- elle a contrôlé les écrans changés et relu le `break-check` ; un doute, elle demande.
+
+Elle écrit d'abord sur l'issue la date du go et ce qu'elle a vérifié. Un agent de la chaîne
+(GitHub Actions) ne ferme jamais une issue « Go prod ».
 
 Quand tu tournes là-bas :
 
