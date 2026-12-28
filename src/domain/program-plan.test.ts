@@ -310,6 +310,35 @@ describe("planDuplicate", () => {
     expect(planDuplicate(planOf("M"), [], [athlete])).toMatchObject({ kind: "athlete" });
     expect(planDuplicate(planOf("M"), [], [{ ...athlete, name: "Autre Nom" }])).toBeNull();
   });
+
+  // Same cases, same causes as the database: supabase/tests/break_check_v0762.test.sql (#2936).
+  it("names the team first when the team and the final both exist", () => {
+    expect(planDuplicate(planOf("M"), [relayFinal], [team("M")])).toMatchObject({
+      kind: "team",
+      gender: "M",
+    });
+  });
+
+  it("names the team that exists behind one of another sex that does not", () => {
+    expect(planDuplicate(planOf("M", "F"), [relayFinal], [team("F")])).toMatchObject({
+      kind: "team",
+      gender: "F",
+    });
+  });
+
+  it("names a team repeated in the plan, and an athlete with the name of a team", () => {
+    expect(planDuplicate(planOf("F", "F"), [], [])).toMatchObject({ kind: "team", gender: "F" });
+    const { events, athletes } = planOf("M");
+    const plan = { events, athletes: [{ ...athletes[0]!, team: false }] };
+    expect(planDuplicate(plan, [relayFinal], [team("X")])).toMatchObject({ kind: "athlete" });
+  });
+
+  it("names no final for the relay of another sex, nor for one the plan updates", () => {
+    expect(planDuplicate(planOf("M"), [{ ...relayFinal, gender: "F" }], [])).toBeNull();
+    const plan = planOf("M");
+    const update = { ...plan, events: [{ ...plan.events[0]!, slug: "c-m-relais-4x100-m" }] };
+    expect(planDuplicate(update, [relayFinal], [])).toBeNull();
+  });
 });
 
 describe("relay teams written in English", () => {
