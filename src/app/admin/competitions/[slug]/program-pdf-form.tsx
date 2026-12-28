@@ -59,8 +59,14 @@ const eventName = (e: MatchedFinal) =>
 /** What the database refused, named when it is known. */
 const refusal = (error: ErrorCode, duplicate: ProgramDuplicate | null) => {
   if (!duplicate) return messages.errors[error];
-  return duplicate.kind === "final"
-    ? text.duplicate.final(messages.events.name(duplicate.discipline, duplicate.gender))
+  if (duplicate.kind === "final") {
+    return text.duplicate.final(messages.events.name(duplicate.discipline, duplicate.gender));
+  }
+  return duplicate.kind === "team"
+    ? text.duplicate.team(
+        messages.events.name(duplicate.name, duplicate.gender),
+        duplicate.countryCode,
+      )
     : text.duplicate.athlete(duplicate.name, duplicate.countryCode);
 };
 

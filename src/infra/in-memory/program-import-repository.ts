@@ -1,7 +1,6 @@
 import type { ProgramImportRepository } from "@/application/import-program-pdf";
 import type { EventGender } from "@/domain/event";
-import type { ExistingFinal, NewAthlete } from "@/domain/program-plan";
-import { nameKey } from "@/domain/start-list-import";
+import { isSameAthlete, type ExistingFinal } from "@/domain/program-plan";
 
 type Athlete = {
   athleteId: string;
@@ -26,14 +25,6 @@ type Line = {
   athletes: string[];
   undone: boolean;
 };
-
-/** As admin_create_athletes: two teams are compared by sex, then country or name; others by name. */
-function isDuplicate(a: NewAthlete, known: Omit<Athlete, "athleteId">): boolean {
-  const sameName = nameKey(a.name) === nameKey(known.name);
-  return a.team && known.team
-    ? a.gender === known.gender && (sameName || a.countryCode === known.countryCode)
-    : sameName;
-}
 
 /** Test double of the ProgramImportRepository port: one store, a session per player. */
 export function createInMemoryProgramImportStore(known: Athlete[]) {
@@ -82,7 +73,7 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
           if (plan.events.length === 0 || plan.events.length > 100) return "invalid";
           const before = structuredClone(finals);
           const twice = plan.athletes.some((a, i) =>
-            [...catalogue, ...plan.athletes.slice(0, i)].some((known) => isDuplicate(a, known)),
+            [...catalogue, ...plan.athletes.slice(0, i)].some((known) => isSameAthlete(a, known)),
           );
           if (twice) return "duplicate";
           for (const e of plan.events) {

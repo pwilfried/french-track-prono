@@ -286,7 +286,26 @@ export function programPlan(
 /** What the database refused because it exists already: a final, or an athlete to create. */
 export type ProgramDuplicate =
   | { kind: "final"; discipline: string; gender: EventGender }
-  | { kind: "athlete"; name: string; countryCode: string };
+  | { kind: "athlete"; name: string; countryCode: string }
+  | { kind: "team"; name: string; countryCode: string; gender: EventGender };
+
+type CatalogueAthlete = {
+  name: string;
+  countryCode: string;
+  gender?: EventGender;
+  team?: boolean;
+};
+
+/**
+ * As admin_create_athletes: two teams are compared by sex, then country or name (the teams of a
+ * country share its name); every other pair by name.
+ */
+export function isSameAthlete(a: CatalogueAthlete, b: CatalogueAthlete): boolean {
+  const sameName = nameKey(a.name) === nameKey(b.name);
+  return a.team && b.team
+    ? a.gender === b.gender && (sameName || a.countryCode === b.countryCode)
+    : sameName;
+}
 
 /**
  * The line of a refused plan that exists already, read against the finals and the athletes as they
@@ -296,12 +315,18 @@ export type ProgramDuplicate =
 export function planDuplicate(
   plan: ProgramPlan,
   existing: Pick<ExistingFinal, "discipline" | "gender">[],
-  athletes: { name: string }[],
+  athletes: CatalogueAthlete[],
 ): ProgramDuplicate | null {
-  const names = new Set(athletes.map((a) => nameKey(a.name)));
-  for (const { name, countryCode } of plan.athletes) {
-    if (names.has(nameKey(name))) return { kind: "athlete", name, countryCode };
-    names.add(nameKey(name));
+  const known = [...athletes];
+  for (const athlete of plan.athletes) {
+    const same = known.find((k) => isSameAthlete(athlete, k));
+    if (same) {
+      const { name, countryCode, gender } = athlete;
+      return athlete.team && same.team
+        ? { kind: "team", name, countryCode, gender }
+        : { kind: "athlete", name, countryCode };
+    }
+    known.push(athlete);
   }
   const key = (f: Pick<ExistingFinal, "discipline" | "gender">) =>
     `${f.gender}|${disciplineKey(f.discipline)}`;
