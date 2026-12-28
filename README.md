@@ -53,8 +53,8 @@ npm run dev           # http://localhost:3000, la liste des épreuves est sur /c
 ```
 
 Autres commandes : `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`,
-`npm run storybook` (http://localhost:6006), `npm run test:storybook` (première fois :
-`npx playwright install chromium`), `supabase test db`.
+`npm run storybook` (http://localhost:6006), `npm run test:storybook` (installe
+Chromium s'il manque), `supabase test db`.
 
 ## Structure
 
