@@ -53,6 +53,8 @@ export type CompetitionEvent = {
   entries: number;
   /** The event has an official result (#1663). */
   finished: boolean;
+  /** The event is cancelled (#2302): no story of it. */
+  cancelled: boolean;
   /** Who is on the start list (#1306), by name: the « Engagés » tab lists them per event. */
   entrants: { athleteId: string; name: string; countryCode: string }[];
 };

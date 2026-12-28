@@ -175,3 +175,87 @@ test("an evening of a draft competition is not offered for stories (#2901)", asy
     deleteCompetition(draft);
   }
 });
+
+test("the programme of a competition leads to the stories of each day with a final (#2917)", async ({
+  page,
+}) => {
+  const tag = `e2e-storyfile-${Date.now() % 1000000}`;
+  const name = `Test stories ${tag}`;
+  const draft = `${tag}-draft`;
+  // Noon UTC, so many days ago: the same day in Paris, winter or summer.
+  const noon = (daysAgo: number, hour = 12) => {
+    const date = new Date(Date.now() - daysAgo * 86_400_000);
+    date.setUTCHours(hour, 0, 0, 0);
+    return date;
+  };
+  // Ten days ago, past what « Soirées » lists: a final at noon and one at 2 am the next night (1 am
+  // UTC), the same evening. Eight days ago, only a cancelled final; six days ago, only a heat.
+  const old = noon(10);
+  const events = [
+    { slug: "100m", at: old, round: "final", cancelled: false },
+    { slug: "200m", at: noon(9, 1), round: "final", cancelled: false },
+    { slug: "400m", at: noon(8), round: "final", cancelled: true },
+    { slug: "800m", at: noon(6), round: "series", cancelled: false },
+  ];
+  // The published one has its 100 m with enough predictions for the recap to be ready (#2904),
+  // made while it was still open.
+  const soon = new Date(Date.now() + 60 * 60_000);
+  storyEvening(tag, { startsAt: soon, lockAt: soon, players: STORY_MIN_PREDICTIONS });
+  sql(`update events set starts_at = '${old.toISOString()}', lock_at = '${old.toISOString()}',
+         status = 'finished' where slug = '${tag}-100m'`);
+  sql(`update competitions set starts_on = current_date - 11, ends_on = current_date
+       where slug = '${tag}'`);
+  sql(`insert into competitions (slug, name, starts_on, ends_on, is_draft)
+    values ('${draft}', 'Test stories ${draft}', current_date - 11, current_date, true)`);
+  for (const [slug, missing] of [
+    [tag, events.slice(1)],
+    [draft, events],
+  ] as const) {
+    for (const e of missing) {
+      const at = e.at.toISOString();
+      sql(`insert into events (competition_id, slug, discipline, gender, round, starts_at, lock_at,
+                               status, cancelled_at, cancel_reason)
+        select id, '${slug}-${e.slug}', '${e.slug.replace("m", " m")}', 'F', '${e.round}', '${at}',
+               '${at}', 'finished', ${e.cancelled ? "now(), 'weather'" : "null, null"}
+        from competitions where slug = '${slug}'`);
+    }
+  }
+  const back = page.getByRole("link", { name: `‹ ${messages.adminStories.backToCompetition}` });
+  const link = page.getByRole("link", { name: messages.adminStories.title, exact: true });
+
+  try {
+    const player = await newSignedInPlayer(page, "storyfile");
+    sql(
+      `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
+    );
+    await passSecondFactor(page);
+
+    // A draft has no link.
+    await page.goto(`/admin/competitions/${draft}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(draft);
+    await expect(link).toHaveCount(0);
+
+    // One link for three days: the evening of the two finals.
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(`/admin/competitions/${tag}`);
+    await expect(link).toHaveCount(1);
+    const box = (await link.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    await link.click();
+    await page.waitForURL(
+      new RegExp(`competition=${tag}&jour=${competitionDay(old.toISOString())}`),
+    );
+    const choice = page.getByLabel(messages.adminStories.evening, { exact: true });
+    await expect(choice.locator("option:checked")).toContainText(name);
+
+    // « Retour » goes back to the competition, from an opened image too.
+    await page.getByRole("link", { name: "Ouvrir : La soirée en chiffres" }).click();
+    await page.getByRole("link", { name: "‹ Stories" }).click();
+    await back.click();
+    await page.waitForURL(new RegExp(`/admin/competitions/${tag}$`));
+  } finally {
+    removeStoryEvening(tag);
+    deleteCompetition(draft);
+  }
+});

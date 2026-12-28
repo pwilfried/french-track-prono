@@ -33,29 +33,45 @@ async function load(
 }
 
 /**
- * Back-office « Stories » (#2618): the images of an evening to publish, opened from « Soirées ».
+ * Back-office « Stories » (#2618): the images of an evening to publish, opened from « Soirées » or
+ * from the page of a competition (#2917, `depuis`).
  * Without an evening in the address, the latest one begun.
  */
 export default async function StoriesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ competition?: string; jour?: string; visuel?: string; finale?: string }>;
+  searchParams: Promise<{
+    competition?: string;
+    jour?: string;
+    depuis?: string;
+    visuel?: string;
+    finale?: string;
+  }>;
 }) {
   const { client } = await adminOnly();
-  const { competition, jour, visuel, finale } = await searchParams;
+  const { competition, jour, depuis, visuel, finale } = await searchParams;
+  // A competition slug only: it becomes the address of « Retour ».
+  const from = depuis && /^[a-z0-9-]{1,200}$/.test(depuis) ? depuis : undefined;
   const now = new Date();
   const listed = await loadAdminEvenings(client, now);
   const evenings = listed === "error" ? [] : storyEvenings(listed);
   const today = competitionDay(now.toISOString());
-  const evening =
+  const chosen =
     competition && jour
       ? { competition, day: jour }
       : (evenings.findLast((e) => e.day <= today) ?? evenings[0]);
+  const evening = chosen && { ...chosen, from };
 
   const choice = (list: (Evening & { label: string })[]) =>
-    list.map((e) => ({ value: `${e.competition} ${e.day}`, label: e.label, href: storiesHref(e) }));
+    list.map((e) => ({
+      value: `${e.competition} ${e.day}`,
+      label: e.label,
+      href: storiesHref({ ...e, from }),
+    }));
   const story = evening ? await load(client, evening) : null;
-  const back = { href: "/admin", label: text.back };
+  const back = from
+    ? { href: `/admin/competitions/${from}`, label: text.backToCompetition }
+    : { href: "/admin", label: text.back };
   if (!evening || !story || typeof story === "string") {
     return (
       <AdminShell title={text.title} back={back} section="results">

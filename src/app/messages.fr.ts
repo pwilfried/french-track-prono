@@ -7955,6 +7955,8 @@ export const messages = {
     title: "Stories",
     /** The link on an evening of « Soirées », and the way back there. */
     back: "Soirées",
+    /** The way back to the page of the competition the admin came from. */
+    backToCompetition: "Compétition",
     evening: "Soirée",
     chooseEvening: "Choisir une soirée",
     /** « Meeting de Rivemont, 8 janvier », « …, ce soir »; `day` is YYYY-MM-DD. */

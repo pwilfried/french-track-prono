@@ -139,7 +139,10 @@ test("an admin creates a French competition, an event and its entered athletes, 
     .getByRole("tablist", { name: "Contenu de la compétition" })
     .getByRole("tab", { name: "Programme" })
     .click();
-  await page.getByRole("region", { name: "épreuves" }).getByRole("link").first().click();
+  await page
+    .getByRole("region", { name: "épreuves" })
+    .getByRole("link", { name: /100\sm femmes/ })
+    .click();
   await page.getByRole("link", { name: "Modifier la liste" }).click();
   const matches = page.getByRole("list", { name: "Athlètes trouvés" }).getByRole("button");
   await page.getByRole("searchbox", { name: "Rechercher un athlète" }).fill("Richardson");
