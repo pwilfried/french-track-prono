@@ -5,8 +5,10 @@ import { ANIMAL_DRAWINGS, INK as OUTLINE } from "@/components/band/animal-drawin
 import { SINGLET_OUTLINE, SingletPatternShapes } from "@/components/game/singlet";
 import { kitOf } from "@/components/game/singlet-kits";
 import { animalOf, BAND_ORDER } from "@/domain/band";
-import type {
-  EveningStory,
+import {
+  STORY_FIGURE,
+  type StoryVisual,
+  type EveningStory,
   OfficialPodium,
   PlayersPodium,
   StoryChallenge,
@@ -18,10 +20,6 @@ import { loadCardFonts } from "../../profil/card-fonts";
 import { intrinsic } from "../../profil/share-figure";
 
 const text = messages.storyImages;
-
-/** The four images, by their address. */
-export const STORY_VISUALS = ["pronos", "podium", "defi", "bilan"] as const;
-export type StoryVisual = (typeof STORY_VISUALS)[number];
 
 export type StoryImageInput = {
   story: EveningStory;
@@ -716,10 +714,7 @@ function recap(input: StoryImageInput) {
 export function storyDrawing(visual: StoryVisual, input: StoryImageInput) {
   if (visual === "bilan") return recap(input);
   const { story } = input;
-  const key = ({ pronos: "playersPodium", podium: "officialPodium", defi: "challenge" } as const)[
-    visual
-  ];
-  const id = input.eventId ?? story.proposed[key];
+  const id = input.eventId ?? story.proposed[STORY_FIGURE[visual]];
   const final = story.finals.find((f) => f.eventId === id);
   if (!final) return null;
   if (visual === "pronos") {

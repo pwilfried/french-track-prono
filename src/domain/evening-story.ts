@@ -3,6 +3,17 @@ import { DISCIPLINE_FAMILIES, type DisciplineFamily } from "./discipline";
 import type { EventGender } from "./event";
 import { DEFAULT_RULES } from "./scoring";
 
+/** The four images, by their address. */
+export const STORY_VISUALS = ["pronos", "podium", "defi", "bilan"] as const;
+export type StoryVisual = (typeof STORY_VISUALS)[number];
+
+/** Which figures of a final each image of one final draws. */
+export const STORY_FIGURE = {
+  pronos: "playersPodium",
+  podium: "officialPodium",
+  defi: "challenge",
+} as const;
+
 /** Under this many predictions on a final, no percentage is published (#2618). */
 export const STORY_MIN_PREDICTIONS = 30;
 
@@ -256,4 +267,85 @@ export function eveningStory(evening: EveningCounts): EveningStory {
     },
     recap: eveningRecap(evening),
   };
+}
+
+/** An image as the « Stories » page shows it (#2618). */
+export type StoryTile = {
+  visual: StoryVisual;
+  /** The final it opens on, or the one that says why it waits; null for the recap. */
+  final: StoryFinal | null;
+  /** The finals it can be drawn for. */
+  choices: StoryFinal[];
+} & ({ ready: true } | { ready: false; gap: StoryGap });
+
+/** From the nearest to being published to the furthest. */
+const GAP_ORDER: StoryGap["reason"][] = [
+  "NOT_SCORED",
+  "NO_RESULT",
+  "PODIUM_INCOMPLETE",
+  "TOO_FEW_PREDICTIONS",
+  "NOT_LOCKED",
+  "NO_CHALLENGE",
+  "CANCELLED",
+  "FINALS_LEFT",
+];
+
+/** Between two finals with the same gap: more predictions, or an earlier lock, comes first. */
+function closer(a: { final: StoryFinal; gap: StoryGap }, b: { final: StoryFinal; gap: StoryGap }) {
+  const byReason = GAP_ORDER.indexOf(a.gap.reason) - GAP_ORDER.indexOf(b.gap.reason);
+  if (byReason !== 0) return byReason;
+  if (a.gap.reason === "TOO_FEW_PREDICTIONS" && b.gap.reason === "TOO_FEW_PREDICTIONS") {
+    return b.gap.predictions - a.gap.predictions;
+  }
+  return a.gap.reason === "NOT_LOCKED"
+    ? Date.parse(a.final.lockAt) - Date.parse(b.final.lockAt)
+    : 0;
+}
+
+/** No final of the evening is locked: nothing may be published yet. */
+export function nothingLocked({ finals }: EveningStory): boolean {
+  const reasons = finals.map(({ playersPodium: p }) => (p.ready ? null : p.gap.reason));
+  return (
+    reasons.includes("NOT_LOCKED") && reasons.every((r) => r === "NOT_LOCKED" || r === "CANCELLED")
+  );
+}
+
+/** The final whose lock opens the evening. */
+const firstToLock = (finals: StoryFinal[]) =>
+  finals
+    .filter(({ playersPodium: p }) => !p.ready && p.gap.reason === "NOT_LOCKED")
+    .sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt))[0]!;
+
+function finalTile(story: EveningStory, visual: keyof typeof STORY_FIGURE): StoryTile {
+  const figure = STORY_FIGURE[visual];
+  const choices = story.finals.filter((f) => f[figure].ready);
+  const proposed = choices.find((f) => f.eventId === story.proposed[figure]);
+  if (proposed) return { visual, final: proposed, choices, ready: true };
+  const [nearest] = story.finals
+    .flatMap((final) => {
+      const value = final[figure];
+      return value.ready ? [] : [{ final, gap: value.gap }];
+    })
+    .sort(closer);
+  // An evening always has a final (the port gives null otherwise), and none is ready here.
+  return { visual, final: nearest!.final, choices, ready: false, gap: nearest!.gap };
+}
+
+function recapTile(story: EveningStory): StoryTile {
+  const tile: { visual: StoryVisual; choices: StoryFinal[] } = { visual: "bilan", choices: [] };
+  if (nothingLocked(story)) {
+    const final = firstToLock(story.finals);
+    return { ...tile, final, ready: false, gap: { reason: "NOT_LOCKED" } };
+  }
+  const { recap } = story;
+  return recap.ready
+    ? { ...tile, final: null, ready: true }
+    : { ...tile, final: null, ready: false, gap: recap.gap };
+}
+
+/** The four images of an evening, ready or saying why they wait. */
+export function storyTiles(story: EveningStory): StoryTile[] {
+  return STORY_VISUALS.map((visual) =>
+    visual === "bilan" ? recapTile(story) : finalTile(story, visual),
+  );
 }

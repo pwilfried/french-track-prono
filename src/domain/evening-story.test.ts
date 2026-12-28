@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   eveningStory,
+  nothingLocked,
+  storyTiles,
   type StoryCounts,
   type StoryFinalCounts,
   type StoryGap,
@@ -283,5 +285,66 @@ describe("the evening in figures", () => {
     const story = evening(final("e", { cancelled: true, finished: false, counts: null }));
 
     expect(story.recap).toEqual(waits({ reason: "CANCELLED" }));
+  });
+});
+
+describe("the four images on the page", () => {
+  const open = (id: string, lockAt: string) =>
+    final(id, { locked: false, finished: false, counts: null, lockAt });
+  const tileOf = (story: ReturnType<typeof evening>, visual: string) =>
+    storyTiles(story).find((t) => t.visual === visual)!;
+
+  it("waits for the first lock on every image while the predictions are open", () => {
+    const story = evening(
+      open("late", "2031-01-08T20:00:00Z"),
+      open("soon", "2031-01-08T19:00:00Z"),
+    );
+
+    expect(nothingLocked(story)).toBe(true);
+    expect(storyTiles(story).map((t) => [t.visual, t.ready ? null : t.gap.reason])).toEqual([
+      ["pronos", "NOT_LOCKED"],
+      ["podium", "NOT_LOCKED"],
+      ["defi", "NOT_LOCKED"],
+      ["bilan", "NOT_LOCKED"],
+    ]);
+    expect(tileOf(story, "bilan")).toMatchObject({ final: { lockAt: "2031-01-08T19:00:00Z" } });
+  });
+
+  it("opens a ready image on the proposed final and offers the other ready ones", () => {
+    const story = evening(
+      final("few", { counts: counts({ predictions: 35 }) }),
+      final("many", { counts: counts({ predictions: 45 }) }),
+    );
+
+    expect(nothingLocked(story)).toBe(false);
+    expect(tileOf(story, "pronos")).toMatchObject({
+      ready: true,
+      final: { eventId: "many" },
+      choices: [{ eventId: "few" }, { eventId: "many" }],
+    });
+    expect(tileOf(story, "bilan")).toMatchObject({ ready: true, final: null, choices: [] });
+  });
+
+  it("tells why an image waits from the final closest to being ready", () => {
+    const story = evening(
+      open("open", "2031-01-08T20:00:00Z"),
+      final("few", { counts: counts({ predictions: 3 }) }),
+      final("more", { counts: counts({ predictions: 12 }) }),
+      final("running", { finished: false }),
+    );
+
+    expect(tileOf(story, "podium")).toMatchObject({
+      gap: { reason: "NO_RESULT" },
+      final: { eventId: "running" },
+    });
+    expect(tileOf(story, "bilan")).toMatchObject({ gap: { reason: "FINALS_LEFT", left: 2 } });
+    const locked = evening(
+      final("few", { counts: counts({ predictions: 3 }) }),
+      final("more", { counts: counts({ predictions: 12 }) }),
+    );
+    expect(tileOf(locked, "pronos")).toMatchObject({
+      gap: { reason: "TOO_FEW_PREDICTIONS", predictions: 12 },
+      final: { eventId: "more" },
+    });
   });
 });

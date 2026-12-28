@@ -1,0 +1,122 @@
+import type { AdminEvenings } from "@/application/admin-evenings";
+import type { StoryBoardTile } from "@/components/admin/story-board";
+import {
+  STORY_MIN_PREDICTIONS,
+  storyTiles,
+  type EveningStory,
+  type StoryFinal,
+  type StoryTile,
+  type StoryVisual,
+} from "@/domain/evening-story";
+
+import { messages } from "../../messages.fr";
+
+const text = messages.adminStories;
+
+export type Evening = { competition: string; day: string };
+
+/** The address of the page, on an evening and possibly one of its images. */
+export function storiesHref(evening: Evening, visual?: StoryVisual, finalId?: string): string {
+  const query = new URLSearchParams({ competition: evening.competition, jour: evening.day });
+  if (visual) query.set("visuel", visual);
+  if (finalId) query.set("finale", finalId);
+  return `/admin/stories?${query}`;
+}
+
+const imageSrc = (evening: Evening, visual: StoryVisual, final: StoryFinal | null) => {
+  const query = new URLSearchParams({ competition: evening.competition, jour: evening.day });
+  if (final) query.set("finale", final.eventId);
+  return `/admin/stories/${visual}?${query}`;
+};
+
+const eventName = (final: StoryFinal) => messages.events.name(final.discipline, final.gender);
+
+function why(tile: StoryTile & { ready: false }): string {
+  const { gap, final } = tile;
+  switch (gap.reason) {
+    case "NOT_LOCKED":
+      return text.lockAt(final!.lockAt);
+    case "NO_RESULT":
+      return text.noResult(eventName(final!));
+    case "NOT_SCORED":
+      return text.notScored(eventName(final!));
+    case "TOO_FEW_PREDICTIONS":
+      return text.tooFew(gap.predictions, STORY_MIN_PREDICTIONS);
+    case "PODIUM_INCOMPLETE":
+      return text.podiumIncomplete(eventName(final!));
+    case "NO_CHALLENGE":
+      return text.noChallenge;
+    case "CANCELLED":
+      return text.cancelled;
+    case "FINALS_LEFT":
+      return text.finalsLeft(gap.left);
+  }
+}
+
+/** Under the name of an image: its final, or how many the evening has. */
+function subtitle(tile: StoryTile, finals: number): string {
+  if (!tile.ready && tile.gap.reason === "NOT_LOCKED") return text.upcomingFinal;
+  if (tile.final) return eventName(tile.final);
+  return tile.ready ? text.finals(finals) : text.programme(finals);
+}
+
+/**
+ * The four images of an evening as the page draws them. `opened` is the image on screen and the
+ * final asked for it: a final it cannot be drawn for gives the proposed one.
+ */
+export function storyBoardTiles(
+  story: EveningStory,
+  evening: Evening,
+  opened: { visual?: string; finalId?: string },
+): StoryBoardTile[] {
+  const finals = story.finals.filter((f) => {
+    const p = f.playersPodium;
+    return p.ready || p.gap.reason !== "CANCELLED";
+  }).length;
+  return storyTiles(story).map((tile) => {
+    const { visual } = tile;
+    const chosen =
+      visual === opened.visual ? tile.choices.find((f) => f.eventId === opened.finalId) : undefined;
+    const shown = chosen ? { ...tile, final: chosen } : tile;
+    const base = {
+      id: visual,
+      name: text.names[visual],
+      event: subtitle(shown, finals),
+      fileName: text.fileName(evening.day, visual),
+    };
+    if (!shown.ready) {
+      return { ...base, ready: false, title: text.waits[shown.gap.reason], why: why(shown) };
+    }
+    return {
+      ...base,
+      ready: true,
+      src: imageSrc(evening, visual, shown.final),
+      href: storiesHref(evening, visual),
+      choice:
+        visual !== "bilan" && shown.choices.length > 1
+          ? {
+              hint: text.hints[visual],
+              value: shown.final!.eventId,
+              options: shown.choices.map((f) => ({
+                value: f.eventId,
+                label: eventName(f),
+                href: storiesHref(evening, visual, f.eventId),
+              })),
+            }
+          : null,
+    };
+  });
+}
+
+/** An evening of the choice, as `admin-evenings` lists them: those with a final left to tell. */
+export function storyEvenings(evenings: AdminEvenings) {
+  return Object.values(evenings.tabs)
+    .flat()
+    .filter((b) => b.rows.some((r) => r.event.round === "final" && !r.event.cancellation))
+    .map((b) => ({
+      competition: b.competitionSlug,
+      day: b.day,
+      label: text.eveningOption(b.competitionName, b.day, b.when),
+    }))
+    .sort((a, b) => a.day.localeCompare(b.day) || a.label.localeCompare(b.label));
+}

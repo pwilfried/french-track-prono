@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { reportError } from "@/lib/report-error";
 
+import { shareFiles } from "./share-files";
 import type { ShareImageText } from "./share-image-text";
 
 /**
@@ -28,21 +29,7 @@ export function ShareImageButton(props: {
       const response = await fetch(props.href);
       if (!response.ok) throw new Error(`${props.name}: ${response.status}`);
       const file = new File([await response.blob()], text.fileName, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: text.shareTitle });
-        } catch (error) {
-          // Closing the share sheet is not an error.
-          if (!(error instanceof DOMException && error.name === "AbortError")) throw error;
-        }
-      } else {
-        const url = URL.createObjectURL(file);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = text.fileName;
-        link.click();
-        URL.revokeObjectURL(url);
-      }
+      await shareFiles([file], text.shareTitle);
       setState("idle");
     } catch (error) {
       reportError(error, props.name);

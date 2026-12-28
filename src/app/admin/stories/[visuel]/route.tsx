@@ -1,12 +1,13 @@
 import { UseCaseError } from "@/application/errors";
 import { getEveningStory } from "@/application/evening-story";
 import { requireAdmin } from "@/application/require-admin";
+import { STORY_VISUALS } from "@/domain/evening-story";
 import { createSupabaseEveningStoryReader, createSupabaseProfileRepository } from "@/infra";
 
 import { getSessionClient, getVerifiedUser } from "../../../session";
 import { shareSite } from "../../../share-site";
 import { secondFactorAccess } from "../../guard";
-import { STORY_HEADERS, STORY_VISUALS, storyImage } from "../story-images";
+import { STORY_HEADERS, storyImage } from "../story-images";
 
 /** An answer without an image, hence without a figure; never kept either. */
 const nothing = (status: 404 | 503) => new Response(null, { status, headers: STORY_HEADERS });

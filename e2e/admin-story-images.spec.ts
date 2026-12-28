@@ -58,3 +58,70 @@ test("the story images of an evening are drawn for an admin only (#2620)", async
     deleteCompetition(tag);
   }
 });
+
+test("the « Stories » page shares the images of an evening opened from « Soirées » (#2618)", async ({
+  page,
+}) => {
+  const tag = `e2e-storypage-${Date.now() % 1000000}`;
+  const name = `Test stories ${tag}`;
+  // One final still open, in three days.
+  const opening = new Date(Date.now() + 3 * 86_400_000);
+  sql(`with c as (
+      insert into competitions (slug, name, starts_on, ends_on)
+      values ('${tag}', '${name}', current_date - 3, current_date + 5)
+      returning id
+    )
+    insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+    select id, '${tag}-100m', '100 m', 'F', '${opening.toISOString()}', '${opening.toISOString()}'
+    from c`);
+  const address = (startsAt: Date) =>
+    `/admin/stories?competition=${tag}&jour=${competitionDay(startsAt.toISOString())}`;
+  const heading = (title: string) => page.getByRole("heading", { level: 1, name: title });
+
+  try {
+    // A player does not find the page.
+    const player = newPlayer("storypage");
+    await page.goto("/profil");
+    await signUp(page, player);
+    await page.waitForURL(/\/profil$/);
+    expect((await page.goto(address(opening)))?.status()).toBe(404);
+    await expect(heading("Stories")).toHaveCount(0);
+    sql(
+      `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
+    );
+    await passSecondFactor(page);
+
+    // Before the lock: nothing to share.
+    await page.goto(address(opening));
+    await expect(heading("Stories")).toBeVisible();
+    await expect(page.getByText("Rien à publier avant le verrou des pronos")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Partager/ })).toHaveCount(0);
+
+    // Once the final is over, the evening of « Soirées » leads to its images.
+    const run = new Date(Date.now() - 60_000);
+    sql(`update events set starts_at = '${run.toISOString()}', lock_at = '${run.toISOString()}',
+           status = 'finished' where slug = '${tag}-100m'`);
+    // Without a native share, the images are downloaded.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true });
+    });
+    await page.goto("/admin?onglet=terminees");
+    await page.getByRole("region", { name }).getByRole("link", { name: "Stories" }).click();
+    await expect(heading("Stories")).toBeVisible();
+    // Under 30 predictions, only the recap is ready.
+    await expect(page.getByText("0 joueur sur cette finale, il en faut 30.").first()).toBeVisible();
+    const all = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Partager le visuel prêt" }).click();
+    expect((await all).suggestedFilename()).toMatch(/-bilan\.png$/);
+
+    await page.getByRole("link", { name: "Ouvrir : La soirée en chiffres" }).click();
+    await expect(heading("La soirée en chiffres")).toBeVisible();
+    const one = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Télécharger" }).click();
+    expect((await one).suggestedFilename()).toMatch(/-bilan\.png$/);
+    await page.getByRole("link", { name: "‹ Stories" }).click();
+    await expect(heading("Stories")).toBeVisible();
+  } finally {
+    deleteCompetition(tag);
+  }
+});
