@@ -182,8 +182,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<la clé « Publishable » affichée par supabase 
 
 Après toute modification de `.env.local`, redémarre `npm run dev`.
 
-Pour les composants : `npm run storybook` (http://localhost:6006). Pour leurs tests, installe une
-fois le navigateur : `npx playwright install chromium`, puis `npm run test:storybook`.
+Pour les composants : `npm run storybook` (http://localhost:6006). Pour leurs tests :
+`npm run test:storybook`, ou un seul fichier avec `-- src/components/ui/x.stories.tsx`. Chromium
+s'installe tout seul s'il manque ; si c'est impossible, la commande dit « NOT RUN » (#2831).
 
 ## Devenir admin en local
 
