@@ -20,12 +20,14 @@ import {
   isManagerPlayerCount,
   mercatoRounds,
   seasonFormat,
+  splitByStart,
 } from "@/domain/manager-league";
 
 /**
  * Test double of the ManagerLeagueRepository port: one store, a session per player. `rules` is
  * read at each creation, like the table of the rules: change it to test that leagues keep theirs.
- * `available` are the competitions a league can be created with (eligible, not finished).
+ * `available` are the competitions a league can be created with (eligible), offered until
+ * their first event starts.
  */
 export function createInMemoryManagerLeagueStore(
   rules: { current: ManagerRuleSet },
@@ -71,15 +73,16 @@ export function createInMemoryManagerLeagueStore(
         if (isOpen(league)) return "mercato_open" as const;
         return league;
       };
+      const coming = () => splitByStart(available, new Date().toISOString()).coming;
       /** The competitions chosen, first one first, or null if one is not available. */
       const pick = (ids: string[]) => {
-        const chosen = available.filter((c) => ids.includes(c.id));
+        const chosen = coming().filter((c) => ids.includes(c.id));
         if (chosen.length !== new Set(ids).size) return null;
         return [...chosen].sort((a, b) => a.firstEventAt.localeCompare(b.firstEventAt));
       };
       return {
         async availableCompetitions() {
-          return pick(available.map((c) => c.id))!;
+          return pick(coming().map((c) => c.id))!;
         },
         async setJokers(id, sent) {
           const league = own(id);
@@ -196,7 +199,9 @@ export function createInMemoryManagerLeagueStore(
           if (!isManagerPlayerCount(players) || players < league.members.length) {
             return "players_refused";
           }
-          const competitions = pick(competitionIds);
+          // One the league had and that has started since leaves it (#2818).
+          const { started } = splitByStart(league.competitions, new Date().toISOString());
+          const competitions = pick(competitionIds.filter((c) => !started.some((s) => s.id === c)));
           if (!competitions || !seasonFormat(players, competitions.length)) {
             return "competitions_refused";
           }

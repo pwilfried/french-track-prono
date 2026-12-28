@@ -72,3 +72,47 @@ test("the creator changes the players and the competitions before the mercato, a
   await expect(friend.getByText("Compétitions de la saison")).toBeHidden();
   await expect(friend.getByRole("button", { name: "Enregistrer les compétitions" })).toBeHidden();
 });
+
+test("a competition already started is not offered, and leaves a league not launched yet without blocking its creator", async ({
+  page,
+  season,
+}) => {
+  test.slow();
+  const league = `Partis ${Date.now() % 1000000}`;
+  // Nothing moves the status of a competition once it starts: it stays « upcoming » (#2818).
+  const start = (n: number) =>
+    sql(`update competitions set starts_on = current_date - 2, ends_on = current_date + 1
+         where id = '${season.ids[n - 1]}'`);
+  const row = (n: number) =>
+    page.getByRole("checkbox", { name: new RegExp(`^${season.name} ${n}( |$)`) });
+  const search = page.getByRole("searchbox", { name: "Rechercher une compétition" });
+  start(10);
+
+  await page.goto("/manager/creer");
+  await signUp(page, newPlayer("mgr-started"));
+  await page.waitForURL(/\/manager\/creer$/);
+  await search.fill(season.name);
+  await expect(row(9)).toBeVisible();
+  await expect(row(10)).toHaveCount(0);
+  await search.fill("");
+  await page.getByLabel("Nom de la ligue").fill(league);
+  await choosePlayers(page, 4);
+  await chooseSeason(page, season, 5);
+  await createLeague(page);
+
+  // The first of the five starts before the mercato: the creator is told, and saves the others.
+  start(1);
+  await page.reload();
+  const form = page
+    .locator("form")
+    .filter({ has: page.getByRole("button", { name: "Enregistrer les compétitions" }) });
+  const notice = form.getByText(`${season.name} 1 a déjà commencé : elle ne compte plus.`);
+  await expect(notice).toBeVisible();
+  await expect(form.getByText("4 compétitions, 4 joueurs, aller simple")).toBeVisible();
+  await form.getByRole("button", { name: "Enregistrer les compétitions" }).click();
+  await expect(form.getByText("Compétitions enregistrées.")).toBeVisible();
+  await expect(notice).toBeHidden();
+  expect(
+    sql(`select cardinality(competition_ids) from manager_leagues where name = '${league}'`),
+  ).toBe("4");
+});

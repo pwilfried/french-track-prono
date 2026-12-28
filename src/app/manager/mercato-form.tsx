@@ -55,13 +55,16 @@ function FormOutcome({ state, saved }: { state: MercatoFormState; saved: string 
 export function CompetitionsForm({
   leagueId,
   competitions,
+  started,
   chosen,
   players,
   members,
 }: {
   leagueId: string;
-  /** The league's competitions and those still available, first one first. */
+  /** The league's competitions still to come and those available, first one first. */
   competitions: SeasonCompetition[];
+  /** The league's competitions already started (#2818): out at the next save. */
+  started: SeasonCompetition[];
   chosen: string[];
   players: number;
   /** The players already in. */
@@ -74,6 +77,11 @@ export function CompetitionsForm({
       className="flex flex-col gap-4 rounded-card border border-border bg-card p-4"
     >
       <input type="hidden" name="league" value={leagueId} />
+      {started.length > 0 && (
+        <p className="rounded-2xl px-3.5 py-3 text-sm ring-2 ring-game-gold-stroke">
+          {text.competitionsStarted(started.map((c) => c.name))}
+        </p>
+      )}
       <SeasonCompetitionPicker
         competitions={competitions}
         chosen={chosen}

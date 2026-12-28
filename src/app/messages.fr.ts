@@ -1453,7 +1453,7 @@ export const messages = {
     mercatoHint: "Seul le créateur règle le mercato, jusqu'à son lancement.",
     competitionsLabel: "Compétitions de la saison",
     competitionsHint:
-      "Parmi celles qui ne sont pas terminées. S'il y en a assez, vous vous affrontez deux fois, sinon une seule.",
+      "Parmi celles qui n'ont pas encore commencé. S'il y en a assez, vous vous affrontez deux fois, sinon une seule.",
     /** The number of players, chosen by the creator before the competitions (#2100). */
     playersLabel: "Nombre de joueurs",
     playersHint: "Toi compris. Tu peux le changer jusqu'au lancement du mercato.",
@@ -1466,7 +1466,7 @@ export const messages = {
     formatNotYet: "Pas encore",
     formatMissing: (missing: number) => `il en manque ${missing}`,
     competitionsNone:
-      "Il n'y a pas encore assez de compétitions disponibles : reviens quand le calendrier sera complété.",
+      "Il n'y a pas assez de compétitions à venir pour ce nombre de joueurs : reviens quand le calendrier sera complété.",
     competitionsEditLabel: "Compétitions de la saison",
     competitionsEditHint:
       "Tu peux changer le nombre de joueurs et les compétitions jusqu'au lancement du mercato, jamais sous le nombre d'inscrits.",
@@ -1493,6 +1493,11 @@ export const messages = {
     toSingleRoundTitle: "La ligue est passée en aller simple",
     toSingleRoundBody: (players: number) =>
       `Il faut ${seasonRounds(players, 2)} compétitions pour que ${players} joueurs s'affrontent deux fois.`,
+    /** Competitions of the league that started before its mercato (#2818). */
+    competitionsStarted: (names: readonly string[]) =>
+      names.length === 1
+        ? `${names[0]} a déjà commencé : elle ne compte plus. Elle sera retirée quand tu enregistreras.`
+        : `Ces compétitions ont déjà commencé et ne comptent plus : ${names.join(", ")}. Elles seront retirées quand tu enregistreras.`,
     saveCompetitions: "Enregistrer les compétitions",
     competitionsSaved: "Compétitions enregistrées.",
     /** The custom mercato ends less than 1 hour before the first competition. */
@@ -10257,7 +10262,7 @@ export const messages = {
     MANAGER_COMPETITIONS_TOO_FEW:
       "Il manque des compétitions : il en faut au moins une de moins que le nombre de joueurs.",
     MANAGER_COMPETITIONS_REFUSED:
-      "Une de ces compétitions n'est plus disponible (terminée ou retirée). Recharge la page et choisis à nouveau.",
+      "Une de ces compétitions n'est plus disponible (déjà commencée ou retirée). Recharge la page et choisis à nouveau.",
     MANAGER_COMPETITIONS_UNDER_PLAYERS:
       "La ligue compte déjà plus d'inscrits que ce nombre de joueurs : choisis-en davantage.",
     MANAGER_PLAYERS_INVALID: "Choisis 4, 6, 8 ou 10 joueurs.",
