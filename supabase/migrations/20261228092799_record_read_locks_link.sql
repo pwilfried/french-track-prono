@@ -2,7 +2,7 @@
 -- (#2799). The reading now locks the athlete before it checks the link: it waits for a removal under
 -- way, then finds no link; a removal waits for a reading under way, then forgets what it wrote.
 -- No deadlock between them: both take the athlete first, then the records. A shared lock: two
--- readings of an athlete do not wait for each other, nor does a result being entered.
+-- readings of an athlete do not wait for each other on it.
 
 -- As in 20261228092798_unlinked_page_gives_records_back.sql, with the lock.
 create or replace function admin_wa_save_record(
