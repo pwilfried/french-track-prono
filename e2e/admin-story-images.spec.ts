@@ -1,4 +1,6 @@
+import { messages } from "../src/app/messages.fr";
 import { competitionDay } from "../src/domain/competition";
+import { STORY_MIN_PREDICTIONS } from "../src/domain/evening-story";
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
 import { deleteCompetition } from "./competitions";
@@ -40,7 +42,7 @@ test("the story images of an evening are drawn for an admin only (#2620)", async
     expect((await answer("bilan")).status()).toBe(404);
     await passSecondFactor(page);
 
-    // Without the result, nor under 30 predictions, the answer holds no figure.
+    // Without the result, nor under the minimum of predictions, the answer holds no figure.
     for (const visual of ["pronos", "podium", "defi", "bilan"]) {
       const response = await answer(visual);
       expect(response.status()).toBe(404);
@@ -108,8 +110,10 @@ test("the « Stories » page shares the images of an evening opened from « Soir
     await page.goto("/admin?onglet=terminees");
     await page.getByRole("region", { name }).getByRole("link", { name: "Stories" }).click();
     await expect(heading("Stories")).toBeVisible();
-    // Under 30 predictions, only the recap is ready.
-    await expect(page.getByText("0 joueur sur cette finale, il en faut 30.").first()).toBeVisible();
+    // Under the minimum of predictions, only the recap is ready.
+    await expect(
+      page.getByText(messages.adminStories.tooFew(0, STORY_MIN_PREDICTIONS)).first(),
+    ).toBeVisible();
     const all = page.waitForEvent("download");
     await page.getByRole("button", { name: "Partager le visuel prêt" }).click();
     expect((await all).suggestedFilename()).toMatch(/-bilan\.png$/);

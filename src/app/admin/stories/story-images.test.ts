@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   eveningStory,
+  STORY_MIN_PREDICTIONS,
   STORY_VISUALS,
   type EveningCounts,
   type StoryCounts,
@@ -102,9 +103,9 @@ describe("storyImage", () => {
   });
 
   it.each(["pronos", "podium", "defi"] as const)(
-    "draws nothing for « %s » under 30 predictions",
+    "draws nothing for « %s » under the minimum of predictions",
     (visual) => {
-      const few = evening({ counts: { ...counts, predictions: 29 } });
+      const few = evening({ counts: { ...counts, predictions: STORY_MIN_PREDICTIONS - 1 } });
       expect(storyDrawing(visual, input(few))).toBeNull();
     },
   );

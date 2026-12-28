@@ -1,6 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+/** The family of the titles. */
+export const CARD_DISPLAY_FONT = "Barlow Condensed";
+
 const BARLOW = "node_modules/@fontsource/barlow-condensed/files";
 
 const FONT_FILES = [
@@ -11,12 +14,12 @@ const FONT_FILES = [
     file: "node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf",
   },
   {
-    name: "Barlow Condensed",
+    name: CARD_DISPLAY_FONT,
     weight: 800,
     file: `${BARLOW}/barlow-condensed-latin-800-normal.woff`,
   },
   {
-    name: "Barlow Condensed",
+    name: CARD_DISPLAY_FONT,
     weight: 900,
     file: `${BARLOW}/barlow-condensed-latin-900-normal.woff`,
   },
@@ -27,11 +30,13 @@ type Font = { name: string; data: Buffer; weight: 400 | 800 | 900; style: "norma
 let fonts: Promise<Font[]> | null = null;
 
 /**
- * Barlow Condensed for the titles, the bibs and the board (the game direction), Geist for the
- * text of the share cards. When a file cannot be read, a card is drawn with the default font
- * rather than not at all.
+ * The fonts of every image shared (« Ma soirée », the season card, the stories): Barlow Condensed
+ * for the titles, the bibs and the board (the game direction), Geist for the text. When a file
+ * cannot be read, an image is drawn with the default font rather than not at all.
+ *
+ * `options` goes into `ImageResponse`; `display` is the title family, absent with the default font.
  */
-export function loadCardFonts(): Promise<Font[]> {
+export async function loadCardFonts() {
   fonts ??= Promise.all(
     FONT_FILES.map(async ({ name, weight, file }) => ({
       name,
@@ -40,5 +45,8 @@ export function loadCardFonts(): Promise<Font[]> {
       style: "normal" as const,
     })),
   ).catch(() => []);
-  return fonts;
+  const loaded = await fonts;
+  return loaded.length > 0
+    ? { options: { fonts: loaded }, display: CARD_DISPLAY_FONT }
+    : { options: {}, display: undefined };
 }

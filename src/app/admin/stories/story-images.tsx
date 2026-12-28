@@ -16,7 +16,7 @@ import {
 } from "@/domain/evening-story";
 
 import { messages } from "../../messages.fr";
-import { loadCardFonts } from "../../profil/card-fonts";
+import { CARD_DISPLAY_FONT as DISPLAY, loadCardFonts } from "../../card-fonts";
 import { intrinsic } from "../../profil/share-figure";
 
 const text = messages.storyImages;
@@ -45,7 +45,6 @@ const TRACK = "#C24A33";
 const SLATE = "#4A5A78";
 const SEAT_OFF = "#2A5796";
 const MEDALS = ["#E9B949", "#C9CDD3", "#B9774A"];
-const DISPLAY = "Barlow Condensed";
 
 /** The mock-ups are drawn at a third of the image: 360 × 640. */
 const px = (n: number) => Math.round(n * 3);
@@ -733,12 +732,11 @@ export function storyDrawing(visual: StoryVisual, input: StoryImageInput) {
 export async function storyImage(visual: StoryVisual, input: StoryImageInput) {
   const drawing = storyDrawing(visual, input);
   if (!drawing) return null;
-  const fonts = await loadCardFonts();
+  const { options } = await loadCardFonts();
   return new ImageResponse(drawing, {
     width: 1080,
     height: 1920,
-    // None read: the default font of next/og.
-    ...(fonts.length > 0 ? { fonts } : {}),
+    ...options,
     headers: STORY_HEADERS,
   });
 }

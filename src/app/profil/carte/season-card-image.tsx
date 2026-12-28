@@ -4,7 +4,7 @@ import { SEASON_CARD_PALETTE } from "@/components/band/season-card-palette";
 import type { SeasonCard } from "@/domain/season-card";
 
 import { messages } from "../../messages.fr";
-import { loadCardFonts } from "../card-fonts";
+import { loadCardFonts } from "../../card-fonts";
 import { SHARE_FIGURE, shareFigure } from "../share-figure";
 
 const text = messages.seasonCard;
@@ -27,7 +27,7 @@ const TARTAN = "#C24A33";
  * Never the e-mail, the sex or the disciplines.
  */
 export async function seasonCardImage(card: SeasonCard) {
-  const fonts = await loadCardFonts();
+  const { display, options } = await loadCardFonts();
   const event = card.best ? messages.events.name(card.best.discipline, card.best.gender) : null;
   const { animal } = card.outfit;
   const { background: ring } = SEASON_CARD_PALETTE[animal];
@@ -97,7 +97,7 @@ export async function seasonCardImage(card: SeasonCard) {
                 background: SHARE_FIGURE.backdrop,
               }}
             >
-              {shareFigure(card.outfit, 290, fonts.length > 0 ? "Barlow Condensed" : undefined)}
+              {shareFigure(card.outfit, 290, display)}
             </div>
           </div>
           <div
@@ -206,8 +206,7 @@ export async function seasonCardImage(card: SeasonCard) {
     {
       width: 1080,
       height: 1920,
-      // None read: the default font of next/og.
-      ...(fonts.length > 0 ? { fonts } : {}),
+      ...options,
       // A pseudo may hold an emoji.
       emoji: "twemoji",
       headers: { "Cache-Control": "private, no-store" },

@@ -421,6 +421,12 @@ deux e-mails de connexion invitent à installer l'appli, vers `/installer`. Maqu
   haute (pas de code sur une ligue publique).
 - **Carte « Ma saison »** (`/profil/carte`) : image verticale 1080×1920 prête pour les stories,
   partagée par le partage natif ou téléchargée ; « Mon podium du 100 m » viendra plus tard.
+- **Stories d'une soirée** (`/admin/stories`, admin seulement, #2618) : quatre images 1080×1920 (le
+  podium des joueurs, le vrai podium, Battez FrenchTrack, la soirée en chiffres), une seule version,
+  direction « Jeu » sur fond nuit, ni pseudo ni photo. La page les montre en grille de deux (un visuel
+  qui attend : cadre en pointillés, cadenas et raison), avec « Partager les n visuels » ; un visuel
+  touché s'ouvre seul, avec le choix de la finale, « Partager » et « Télécharger ». Maquettes :
+  `boards/2618`.
 - **Liste du back-office** (clubs, joueurs, ligues) : recherche, puces de filtre avec leur
   nombre, tableau triable, actions groupées sur la sélection, panneau de détail ; même gabarit
   pour les trois listes.

@@ -7,6 +7,7 @@ import {
   type StoryCounts,
   type StoryFinalCounts,
   type StoryGap,
+  STORY_MIN_PREDICTIONS,
 } from "./evening-story";
 
 /** Places given by the players to an athlete, then its official rank. */
@@ -76,13 +77,18 @@ describe("the players' podium of a final", () => {
     ]);
   });
 
-  it("gives a reason and no percentage under 30 predictions", () => {
-    const few = only({ counts: counts({ predictions: 29 }) });
+  it("gives a reason and no percentage under the minimum of predictions", () => {
+    const few = only({ counts: counts({ predictions: STORY_MIN_PREDICTIONS - 1 }) });
 
-    const gap = waits({ reason: "TOO_FEW_PREDICTIONS", predictions: 29 });
+    const gap = waits({
+      reason: "TOO_FEW_PREDICTIONS",
+      predictions: STORY_MIN_PREDICTIONS - 1,
+    });
     expect(few.playersPodium).toEqual(gap);
     expect(few.officialPodium).toEqual(gap);
-    expect(only({ counts: counts({ predictions: 30 }) }).playersPodium.ready).toBe(true);
+    expect(
+      only({ counts: counts({ predictions: STORY_MIN_PREDICTIONS }) }).playersPodium.ready,
+    ).toBe(true);
   });
 
   it("waits for the lock", () => {
@@ -247,7 +253,7 @@ describe("the evening in figures", () => {
       final("eeee", { family: "hurdles", cancelled: true, finished: false, counts: null }),
     );
 
-    // The best guessed final has at least 30 predictions: 12 players all right do not make it.
+    // The best guessed final has at least the minimum of predictions: 12 players all right do not make it.
     expect(recap).toEqual({
       ready: true,
       players: 50,

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
-import { downloadFile, shareFiles } from "@/components/share/share-files";
+import { ShareButton } from "@/components/share/share-button";
+import { downloadFile, fetchImageFile } from "@/components/share/share-files";
 import { reportError } from "@/lib/report-error";
 import { cn } from "@/lib/utils";
 
@@ -84,9 +85,7 @@ function useImageFiles(tiles: ReadyTile[]) {
   const load = useCallback(async (src: string, fileName: string) => {
     asked.current.add(src);
     try {
-      const response = await fetch(src);
-      if (!response.ok) throw new Error(`story image: ${response.status}`);
-      const file = new File([await response.blob()], fileName, { type: "image/png" });
+      const file = await fetchImageFile(src, fileName, "story-image");
       setFiles((all) => ({ ...all, [src]: file }));
     } catch (error) {
       reportError(error, "story-image");
@@ -119,8 +118,6 @@ function Picture({ file, alt }: { file: File; alt: string }) {
 
 const FRAME = "aspect-[9/16] w-full overflow-hidden rounded-xl border border-border";
 const NOTICE = "flex flex-col justify-center gap-2 border-dashed p-4 text-muted-foreground";
-const PRIMARY =
-  "inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-game-action px-3 text-center font-extrabold text-white shadow-[0_3px_0_var(--game-action-shadow)] focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none active:translate-y-px disabled:opacity-60";
 
 /** The image once drawn; while it is, or when it could not be, what is going on. */
 function Drawn({
@@ -178,35 +175,18 @@ function Waiting({ title, why }: { title: string; why: string }) {
   );
 }
 
-/** Sends the files, with the wait and the failure shown on the spot. */
-function ShareButton({ files, label }: { files: File[] | null; label: string }) {
-  const [state, setState] = useState<"idle" | "busy" | "error">("idle");
-  async function share(all: File[]) {
-    setState("busy");
-    try {
-      await shareFiles(all, text.shareTitle);
-      setState("idle");
-    } catch (error) {
-      reportError(error, "story-share");
-      setState("error");
-    }
-  }
+/** « Partager » for images already drawn: disabled until they all are. */
+function ShareStories({ files, label }: { files: File[] | null; label: string }) {
   return (
-    <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        onClick={() => files && share(files)}
-        disabled={!files || state === "busy"}
-        className={PRIMARY}
-      >
-        {!files ? text.loading : state === "busy" ? text.sharing : label}
-      </button>
-      {state === "error" && (
-        <p role="alert" className="text-sm font-semibold text-game-alert-text">
-          {text.shareError}
-        </p>
-      )}
-    </div>
+    <ShareButton
+      files={files && (() => files)}
+      title={text.shareTitle}
+      label={files ? label : text.loading}
+      busyLabel={text.sharing}
+      errorText={text.shareError}
+      name="story-share"
+      className="min-h-13"
+    />
   );
 }
 
@@ -257,7 +237,7 @@ export function StoryBoard({
         </div>
         {!failed && (
           <>
-            <ShareButton key={opened.src} files={all} label={text.share} />
+            <ShareStories key={opened.src} files={all} label={text.share} />
             <button
               type="button"
               onClick={() => file && downloadFile(file)}
@@ -277,7 +257,7 @@ export function StoryBoard({
       {locked && <p className="rounded-xl bg-muted px-4 py-3">{text.beforeLock}</p>}
       {ready.length > 0 && (
         <>
-          {!failed && <ShareButton key={key} files={all} label={text.shareAll(ready.length)} />}
+          {!failed && <ShareStories key={key} files={all} label={text.shareAll(ready.length)} />}
           <p className="text-sm text-muted-foreground">{text.tapHint}</p>
         </>
       )}

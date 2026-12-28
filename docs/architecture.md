@@ -770,8 +770,9 @@ personne n'a le bonus du podium parfait. Aucun classé : l'épreuve s'annule. `s
   soirée, lue sur la seule ligne du joueur de `ranking_page` (#2319). Elle sert la carte « Hier soir » de l'accueil le lendemain
   (`src/components/home/morning-recap.tsx`) et l'image partagée (`/profil/soiree`), qui montre aussi
   l'athlète du joueur en tenue (#2587), comme la carte de saison. Le bouton de
-  partage d'une image est commun à cette carte et à la carte de saison
-  (`src/components/share/share-image-button.tsx`).
+  partage d'une image (`src/components/share/share-button.tsx`) et les polices des images
+  (`src/app/card-fonts.ts`) sont communs à cette carte, à la carte de saison et aux stories ;
+  `share-image-button.tsx` charge au toucher l'image des deux premières.
 - **Photo-finish** (#1839) : après le verrouillage de la dernière finale d'une soirée, « Il me
   faut quoi pour gagner ? » compare le joueur au joueur juste devant lui dans la ligue
   (`src/domain/photo-finish.ts`, `src/application/photo-finish.ts`, bloc de `/epreuves/[slug]`).
@@ -1333,7 +1334,8 @@ compris) compte en base les pronos des finales d'une soirée ; ni pseudo, ni e-m
 sur une finale encore ouverte (même pour un admin), annulée ou en brouillon. Les comptes bloqués et les comptes de
 démo ou de test (`@example.test`) ne comptent pas : en préprod et dans les tests, un joueur fictif qui doit compter
 porte donc une autre adresse inventée (`@players.example`). Port `EveningStoryReader`, cas d'usage `getEveningStory`,
-règles dans `src/domain/evening-story.ts` : aucun pourcentage sous 30 pronos (`STORY_MIN_PREDICTIONS`), et chaque
+règles dans `src/domain/evening-story.ts` : aucun pourcentage sous le minimum de pronos
+(`STORY_MIN_PREDICTIONS`, écrit là seulement), et chaque
 visuel qui attend donne une raison énumérée (`StoryGap`). « Surprise » : le vainqueur mis premier par moins de 15 %
 des joueurs, le seuil du coup de flair. Finale la mieux devinée : le plus de places exactes par prono.
 Les quatre images (#2620, `src/app/admin/stories/`, 1080 × 1920) : `/admin/stories/<pronos|podium|defi|bilan>`
@@ -1342,7 +1344,9 @@ au second facteur passé, `private, no-store` ; une image pas prête, comme un a
 La page « Stories » (#2618, `/admin/stories?competition=…&jour=…`, puis `&visuel=…&finale=…`) s'ouvre depuis une
 soirée de « Soirées », sans entrée de menu ; `storyTiles` (domaine) dit quel visuel est prêt, sur quelle finale, et
 sinon pourquoi il attend. Le navigateur charge chaque image une fois avant « Partager » : le partage natif n'est
-permis que juste après le toucher ; sans partage natif, les fichiers se téléchargent (`shareFiles`).
+permis que juste après le toucher ; sans partage natif, les fichiers se téléchargent (`shareFiles`). Les trois images
+partagées (« Ma soirée », carte de saison, stories) ont le même chargement des polices (`src/app/card-fonts.ts`) et
+le même bouton (`src/components/share/share-button.tsx`).
 La santé de l'app (#1294) : chaque tâche planifiée écrit son passage dans `job_runs` (lecture admin
 seulement, écriture par la clé `service_role`, l'Edge Function ou `private.cron_run`) — les scripts des
 workflows (`scripts/job-run.mjs`), l'Edge Function `push-notifications` (ses envois et échecs) et les
