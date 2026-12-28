@@ -324,6 +324,11 @@ Quand tu tournes là-bas :
   l'écran changé (#1585), et chaque renvoi coûte un passage de Claude. Le test de fumée ne tourne
   qu'après la fusion, en préprod : en v0.47, le nouveau titre de `/connexion` y a annulé un
   déploiement (#1704).
+- Tu ajoutes, retires ou déplaces un lien ou un bouton dans une région ou une liste : cherche dans
+  `e2e/` les clics par position qui la visent (`grep -rn "first()\|nth(\|last()" e2e/`) et
+  remplace-les par le nom du lien ou du bouton dans la même PR. En v0.76.1, #2926 a ajouté un lien
+  « Stories » dans l'en-tête des journées : `e2e/admin-competitions.spec.ts` cliquait le premier lien
+  de la région et a ouvert « Stories » au lieu de l'épreuve, un renvoi à Claude (REX v0.76.1, #2942).
 - Tu ajoutes, renommes ou réordonnes un paramètre d'URL (`?saison=`, `?onglet=`…) : cherche les
   attentes d'URL (`grep -rn "toHaveURL\|waitForURL" e2e/ scripts/smoke.sh`) et desserre dans la
   même PR les regex ancrées par `$` qui ne prévoient pas ce paramètre. En v0.65.0, #2332 a ajouté
