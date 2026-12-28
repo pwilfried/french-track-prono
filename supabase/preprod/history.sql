@@ -266,7 +266,7 @@ analyze predictions, results, hist_new_events, hist_players;
 
 -- Same rules and same query as « Points of the demo players » in demo.sql (scoring_rules of the
 -- database, as src/domain/scoring.ts): exact place, on the podium at another place, perfect
--- podium, flair; no league joker is played here. Keep both in step.
+-- podium, flair; no league joker nor FrenchTrack podium here. Keep both in step.
 create temp table hist_scores on commit drop as
 with rules as (
   select max(value) filter (where key = 'exact_slot') as exact_slot,

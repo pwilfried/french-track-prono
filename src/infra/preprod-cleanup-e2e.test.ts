@@ -48,10 +48,12 @@ const setUp = `
     from unnest(array[${list([...testSlugs, ...keptSlugs, predictedSlug])}]) s;
   insert into auth.users (id, email) values
     ('00000000-0000-4000-9f00-000000002400', 'demo-cleanup-${tag}@example.test'),
+    ('00000000-0000-4000-9f00-000000002402', 'demo-cleanup-${tag}@players.example'),
     ('00000000-0000-4000-9f00-000000002401', 'someone-${tag}@example.org');
   insert into profiles (id, pseudo, age_confirmed_at) values
     ('00000000-0000-4000-9f00-000000002400', 'Net ${tag} A', now()),
-    ('00000000-0000-4000-9f00-000000002401', 'Net ${tag} B', now());
+    ('00000000-0000-4000-9f00-000000002401', 'Net ${tag} B', now()),
+    ('00000000-0000-4000-9f00-000000002402', 'Net ${tag} C', now());
   with c as (
     insert into competitions (slug, name, starts_on, ends_on)
       values ('cleanup-${tag}', 'Meeting Nettoyage ${tag}', current_date, current_date + 2) returning id
@@ -66,6 +68,7 @@ const setUp = `
   insert into predictions (user_id, event_id, p1, p2, p3)
     select u.id, e.id, a1.id, a2.id, a3.id
     from (values ('00000000-0000-4000-9f00-000000002400'::uuid, 'result-0-${tag}'),
+                 ('00000000-0000-4000-9f00-000000002402'::uuid, 'early-1-${tag}'),
                  ('00000000-0000-4000-9f00-000000002401'::uuid, '${predictedSlug}')) u(id, slug)
     join events e on e.slug = 'cleanup-100-${tag}'
     join athletes a1 on a1.slug = u.slug
