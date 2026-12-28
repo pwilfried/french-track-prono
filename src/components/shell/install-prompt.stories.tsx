@@ -8,6 +8,7 @@ import {
   InstallPrompt,
   SESSIONS_KEY,
 } from "./install-prompt";
+import { forgetBrowserPrompt } from "./browser-install-prompt";
 
 const meta = {
   title: "Shell/InstallPrompt",
@@ -27,8 +28,6 @@ type Story = StoryObj<typeof meta>;
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
-const INSTAGRAM =
-  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 357.0.0.25.101 (iPhone15,2; iOS 18_1; fr_FR; fr; scale=3.00; 1179x2556; 658245390)";
 
 /** Pretends to be another device for one story; the cleanup brings the real user agent back. */
 const asDevice = (userAgent: string) => () => {
@@ -47,6 +46,7 @@ const offerFromBrowser = () => {
 };
 
 const freshVisit = (sessionsBefore: string) => {
+  forgetBrowserPrompt();
   localStorage.setItem(SESSIONS_KEY, sessionsBefore);
   localStorage.removeItem(DISMISSED_KEY);
   sessionStorage.clear();
@@ -140,43 +140,12 @@ export const Visitor: Story = {
   },
 };
 
-const inProfile = () => (
-  <div className="mx-auto flex max-w-md flex-col gap-2 p-4">
-    <InstallEntry />
-  </div>
-);
-
-/** Profile, iPhone: the row opens on the two steps. */
-export const ProfileIPhone: Story = {
-  render: inProfile,
-  beforeEach: asDevice(IPHONE),
+/** Settings: the row leads to the install page, whatever the device. */
+export const SettingsRow: Story = {
+  render: () => <InstallEntry />,
+  parameters: { nextjs: { appDirectory: true } },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByText("Installer l'appli"));
-    await expect(canvas.getByText(/Sur l'écran d'accueil/)).toBeVisible();
-  },
-};
-
-/** Profile, Instagram's browser: the row says how to open the real browser. */
-export const ProfileInAppBrowser: Story = {
-  render: inProfile,
-  beforeEach: asDevice(INSTAGRAM),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByText("Installer l'appli"));
-    await expect(canvas.getByText(/Ouvrir dans le navigateur/)).toBeVisible();
-  },
-};
-
-/** Profile, Chrome: the row appears once the browser allows the install, and opens its prompt. */
-export const ProfileBrowser: Story = {
-  render: inProfile,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.queryByText("Installer l'appli")).toBeNull();
-    const prompt = offerFromBrowser();
-    await userEvent.click(await canvas.findByRole("button", { name: "Installer l'appli" }));
-    await expect(prompt).toHaveBeenCalled();
-    await expect(canvas.queryByText("Installer l'appli")).toBeNull();
+    const link = await within(canvasElement).findByRole("link", { name: "Installer l'appli" });
+    await expect(link).toHaveAttribute("href", "/installer");
   },
 };
