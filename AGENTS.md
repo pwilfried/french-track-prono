@@ -584,6 +584,13 @@ Base de données : toute nouvelle fonction SQL commence par `revoke execute … 
 (et `authenticated` si elle est réservée au serveur), avec son test pgTAP de droits dans la même
 PR ; un `security definer` fixe `search_path`. Une tâche `pg_cron` sort tout de suite quand elle
 n'a rien à faire et ne se chevauche pas avec elle-même (#1410).
+Un déclencheur `security definer` qui lit des données d'après les valeurs de `new` contrôle d'abord
+l'appelant (`auth.uid()`, `auth.role()`) : un `before` passe avant le `with check` de la RLS, donc
+`new.id` peut être celui d'un autre joueur. Son test pgTAP, dans la même PR, rejoue l'appel avec
+l'identifiant d'un autre joueur, puis en visiteur (`anon`), et attend le même refus quoi que cet
+autre joueur ait en base (modèle : `private.dress_player()` et
+`supabase/tests/player_outfit.test.sql`). En v0.74.0, #2809 a été renvoyée à Claude pour cela : le
+code d'erreur disait ce qu'un autre joueur avait gagné (REX v0.74.0, #2830).
 Dans un test pgTAP, une fonction `pg_temp` appelée après `set local role anon` (ou
 `authenticated`) reçoit `grant execute on function pg_temp.<nom>(…) to <rôle>;` juste après sa
 création (modèle : `supabase/tests/manager_jokers.test.sql`) ; sans ce droit, le fichier s'arrête
