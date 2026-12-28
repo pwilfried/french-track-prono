@@ -203,7 +203,7 @@ from unnest(array['anon', 'authenticated']) r,
      unnest(array['private.put_record_back(uuid, text, text, text, jsonb)',
                   'private.kept_record(athlete_records)',
                   'private.before_reading(athlete_records, text)',
-                  'private.before_without_source(jsonb, text, boolean)']) f;
+                  'private.before_without_source(jsonb, text)']) f;
 
 select * from finish();
 rollback;

@@ -20,9 +20,9 @@ $$;
 revoke execute on function private.kept_record(athlete_records) from public, anon, authenticated;
 
 -- What stood before a record ({ record, events }, as before_read and before_results keep it),
--- without what this source gave. p_under_result: it stands under one of our results.
-create function private.before_without_source(p_before jsonb, p_source text, p_under_result boolean)
-returns jsonb language plpgsql immutable set search_path = public as $$
+-- without what this source gave.
+create function private.before_without_source(p_before jsonb, p_source text) returns jsonb
+language plpgsql immutable set search_path = public as $$
 declare
   rec jsonb := nullif(p_before -> 'record', 'null');
 begin
@@ -33,32 +33,29 @@ begin
     return private.before_without_source(
       -- Read before #2798: what it replaced is not known.
       coalesce(nullif(rec -> 'before_read', 'null'), jsonb_set(p_before, '{record}', 'null')),
-      p_source, p_under_result);
+      p_source);
   end if;
   if rec ->> 'source' = 'results' and rec ->> 'result_event_id' is not null then
-    -- Under another of our results, this one is no record to keep: its event is drawn again.
-    if p_under_result then
-      return private.before_without_source(rec -> 'before_results', p_source, true);
-    end if;
     return jsonb_set(p_before, '{record,before_results}',
-      private.before_without_source(rec -> 'before_results', p_source, true));
+      private.before_without_source(rec -> 'before_results', p_source));
   end if;
   if nullif(rec -> 'before_read', 'null') is not null then
     return jsonb_set(p_before, '{record,before_read}',
-      private.before_without_source(rec -> 'before_read', p_source, false));
+      private.before_without_source(rec -> 'before_read', p_source));
   end if;
   return p_before;
 end $$;
-revoke execute on function private.before_without_source(jsonb, text, boolean)
+revoke execute on function private.before_without_source(jsonb, text)
   from public, anon, authenticated;
 
--- What a mark read replaces when it takes the place of this record.
+-- What a mark read replaces when it takes the place of this record; read again from the same
+-- source, it keeps what the first reading replaced.
 create function private.before_reading(r athlete_records, p_source text) returns jsonb
 language sql stable security definer set search_path = public as $$
   select private.before_without_source(
     jsonb_build_object('record', private.kept_record(r),
                        'events', private.marks_by_event(r.athlete_id, r.discipline)),
-    p_source, false)
+    p_source)
 $$;
 revoke execute on function private.before_reading(athlete_records, text)
   from public, anon, authenticated;
@@ -100,9 +97,9 @@ update athlete_records r
 set before_read = case
   when g.previous is not null then private.before_without_source(
     jsonb_build_object('record', g.previous - 'events', 'events', g.previous -> 'events'),
-    r.source, false)
+    r.source)
   when r.result_event_id is not null and r.before_results is not null
-    then private.before_without_source(r.before_results, r.source, false)
+    then private.before_without_source(r.before_results, r.source)
   else jsonb_build_object('record', null,
                           'events', private.marks_by_event(r.athlete_id, r.discipline)) end
 from athlete_records k
@@ -116,7 +113,7 @@ update athlete_records r
 set before_results = jsonb_set(r.before_results, '{record,before_read}',
   private.before_without_source(
     jsonb_build_object('record', g.previous - 'events', 'events', g.previous -> 'events'),
-    g.source, false))
+    g.source))
 from athlete_record_gaps g
 where g.athlete_id = r.athlete_id and g.discipline = r.discipline and g.kind = r.kind
   and g.surface = r.surface and g.settled = 'taken' and g.previous is not null
@@ -136,8 +133,8 @@ begin
       verified = r.verified or (r.source = 'results'
         and coalesce((k.before_results #>> '{record,verified}')::boolean, false))
   from (select o.discipline, o.kind, o.surface,
-               private.before_without_source(o.before_results, p_source, true) as before_results,
-               private.before_without_source(o.before_read, p_source, false) as before_read
+               private.before_without_source(o.before_results, p_source) as before_results,
+               private.before_without_source(o.before_read, p_source) as before_read
         from athlete_records o where o.athlete_id = p_athlete) k
   where r.athlete_id = p_athlete and r.discipline = k.discipline and r.kind = k.kind
     and r.surface = k.surface
@@ -271,8 +268,7 @@ begin
   on conflict (athlete_id, discipline, kind, surface) do update
     set mark = excluded.mark, mark_value = excluded.mark_value, record_date = excluded.record_date,
         meeting_name = excluded.meeting_name, source = 'world_athletics',
-        before_read = case when r.source = 'world_athletics' then r.before_read
-                           else private.before_reading(r, 'world_athletics') end
+        before_read = private.before_reading(r, 'world_athletics')
     where not r.verified
       and private.wa_mark_replaces(r.discipline, r.kind, r.source, r.mark_value, r.record_date,
                                    excluded.mark_value, excluded.record_date);
@@ -283,10 +279,7 @@ begin
     set before_results = jsonb_set(r.before_results, '{record}', jsonb_build_object(
           'mark', p_mark, 'mark_value', p_value, 'record_date', p_date,
           'meeting_name', left(p_meeting, 200), 'source', 'world_athletics',
-          'before_read', case when r.before_results #>> '{record,source}' = 'world_athletics'
-                              then r.before_results #> '{record,before_read}'
-                              else private.before_without_source(r.before_results,
-                                                                 'world_athletics', false) end))
+          'before_read', private.before_without_source(r.before_results, 'world_athletics')))
     where r.athlete_id = p_athlete and r.discipline = p_discipline and r.kind = p_kind
       and r.surface = p_surface and r.source = 'results' and r.result_event_id is not null
       and private.wa_mark_replaces(r.discipline, r.kind, r.before_results #>> '{record,source}',
@@ -344,8 +337,7 @@ begin
   on conflict (athlete_id, discipline, kind, surface) do update
     set mark = excluded.mark, mark_value = excluded.mark_value, record_date = excluded.record_date,
         meeting_name = excluded.meeting_name, source = 'wikidata',
-        before_read = case when r.source = 'wikidata' then r.before_read
-                           else private.before_reading(r, 'wikidata') end
+        before_read = private.before_reading(r, 'wikidata')
     where not r.verified
       and r.source is distinct from 'world_athletics'
       and (r.source is distinct from 'results'
