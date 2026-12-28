@@ -252,7 +252,8 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   fusion. Faille : `agent:needs-answer` et renvoi à Claude avec les constats, 2 fois, puis le
   propriétaire. Un `grant … to anon` (ou `public`) voulu se justifie dans un commentaire SQL à côté
   du droit, sinon la relecture le refuse. Quand on te demande cette relecture : lis, ne modifie rien,
-  et finis par la ligne de verdict demandée.
+  et finis par la ligne de verdict demandée. Un défaut vu hors sécurité va dans le bloc
+  `OTHER-DEFECTS:` décrit dans la demande : la chaîne en ouvre une issue (#2869).
 - Rouge : renvoyée à Claude 2 fois, puis au propriétaire ; si l'échec vient
   de l'outil (GitHub, réseau, runner), les jobs sont d'abord relancés une fois, sans Claude. Si
   `main` est rouge sur les mêmes tests, la PR attend sans Claude que `main` repasse au vert, puis

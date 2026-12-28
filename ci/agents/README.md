@@ -74,6 +74,10 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    propriétaire ; tout de suite le propriétaire si Claude répond sans changer le code). Pas de
    verdict (relecture finie sans, ou jamais partie au bout de 3 h) : le propriétaire est prévenu, un
    `@claude` en redemande une. Constat faux : le propriétaire fusionne la PR à la main.
+   Défauts vus hors sécurité (#2869) : le relecteur les écrit sous une ligne `OTHER-DEFECTS:`, avant
+   la fin de son commentaire, et n'ouvre pas d'issue lui-même. Au verdict (« OK » ou « FLAW »), la
+   chaîne ouvre une issue `bug`, sans milestone, qui les cite, une seule fois par diff. La fusion
+   ne l'attend pas : si GitHub refuse l'issue après 4 essais, le run le dit (`::warning::`).
 5. Chaque fusion dans `main` met à jour la base de préprod (`preprod.yml`), correctifs `vX.Y.Z`
    compris : migrations, seed et jeu de démo, sans la suite e2e (#743, `docs/SETUP.md`,
    « Préproduction »). Le site https://french-track-preprod.vercel.app est déployé une fois par
