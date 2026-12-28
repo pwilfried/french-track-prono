@@ -262,6 +262,9 @@ const shortLeagueNames = (names: string[]) => {
   return `${names.slice(0, 2).join(", ")} et ${more} ${more === 1 ? "autre" : "autres"}`;
 };
 
+/** A discipline inside a sentence: « au saut en longueur », « au 100 m ». */
+const inSentence = (name: string) => name.charAt(0).toLocaleLowerCase("fr") + name.slice(1);
+
 export const messages = {
   /** The only way to write points (#706). */
   format: { pts, ptsUnit, gain, points },
@@ -7892,6 +7895,40 @@ export const messages = {
     error: "La carte n'a pas pu être créée. Réessaie dans un instant.",
     fileName: "ma-soiree-french-track-prono.png",
     shareTitle: "Ma soirée sur French Track Prono",
+  },
+  /** The four images of an evening the admin publishes as stories (#2620). No emoji. */
+  storyImages: {
+    playersTitle: ["Le podium", "des joueurs"],
+    beforeFinal: "avant la finale",
+    /** Under the lanes; « le » or « la » follows the athletes of the final. */
+    playersNote: (gender: "F" | "M" | "X") =>
+      `Part des joueurs qui ${{ F: "la", M: "le", X: "les" }[gender]} mettent sur leur podium`,
+    /** « Surprise au 1500 m », « Le podium de l'heptathlon », on two lines. */
+    officialTitle: (discipline: string, surprise: boolean) => {
+      const noun = inSentence(discipline);
+      const elided = /^[aàeéèiîoôuh]/i.test(noun);
+      return surprise
+        ? ["Surprise", `${elided ? "à l'" : "au "}${noun}`]
+        : ["Le podium", `${elided ? "de l'" : "du "}${noun}`];
+    },
+    /** A step of the podium: « l'avaient 1er », « l'avaient 1re », « l'avaient 3e ». */
+    had: (rank: number, gender: "F" | "M" | "X") =>
+      `l'avaient ${rank === 1 ? (gender === "F" ? "1re" : "1er") : `${rank}e`}`,
+    seen: "Les joueurs voyaient ce podium",
+    perfect: (percent: number) =>
+      `${percent}\u00a0% ${percent <= 1 ? "a" : "ont"} trouvé le podium parfait`,
+    percent: (percent: number) => `${percent}\u00a0%`,
+    beaten: (percent: number) => `des joueurs ${percent <= 1 ? "a" : "ont"} battu FrenchTrack`,
+    /** The alternative text of the hundred spectators. */
+    crowd: (percent: number) => `${percent} spectateurs allumés sur 100`,
+    theirPodium: (event: string) => `Son podium au ${inSentence(event)}`,
+    pointsUnit: (points: number) => (points <= 1 ? "pt" : "pts"),
+    recapTitle: ["La soirée", "en chiffres"],
+    players: (n: number) => (n <= 1 ? "joueur" : "joueurs"),
+    predictions: (n: number) => (n <= 1 ? "prono" : "pronos"),
+    finals: (n: number) => (n <= 1 ? "finale" : "finales"),
+    perfectPodiums: (n: number) => (n <= 1 ? "podium parfait" : "podiums parfaits"),
+    bestGuessed: (event: string) => `Mieux devinée : ${event}`,
   },
   /** « Hier soir » (#805): the morning-after card on the home page. No emoji. */
   morningRecap: {
