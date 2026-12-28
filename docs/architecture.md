@@ -1373,7 +1373,9 @@ départ posé et avant le verrou), résultat. Onglets (`eveningTab`) : « À tra
 sexe, tour) ; `parseTimetable` et `timetableReport` (`src/domain/timetable-import.ts`) le lisent et signalent chaque ligne
 (discipline inconnue, heure invalide, sexe inconnu, doublon) avant tout ajout ; `addCompetitionEvents`
 vérifie toutes les lignes (200 au plus) puis ajoute les épreuves avec le même délai de verrouillage,
-et une ligne invalide n'ajoute rien (`EVENT_INVALID`). Lectures groupées (#1210) : la page lit les
+et une ligne invalide n'ajoute rien (`EVENT_INVALID`). Équipes de relais (#2919) : un pays a une équipe hommes,
+une femmes et une mixte, du même nom ; `admin_create_athletes` refuse une deuxième équipe du même sexe
+pour ce pays ou ce nom, et compare tout le reste par nom. Lectures groupées (#1210) : la page lit les
 pseudos en une requête (`ProfileRepository`) et cherche les athlètes dans la base (`search_athletes()`,
 `searchAthletesPage`, une page à la fois) au lieu de tout charger ; `listAthletes` ne sert plus qu'aux
 traitements en lot. Athlètes en bloc (v0.36, #1214) : `parseAthletesCsv` et `athleteImportReport`
