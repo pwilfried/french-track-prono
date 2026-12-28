@@ -342,6 +342,9 @@ la commande écrit « NOT RUN » et sort sans erreur.
 - Le test crée un joueur `e2e-…@example.test` à chaque passage ; `supabase db reset` remet tout à
   zéro.
 
+Pour jouer l'app comme en vrai, à plusieurs rôles et sur un meeting inventé : `npm run rehearsal`
+(`docs/repetition/README.md`).
+
 ## 4 quater. Migrations de la base en production
 
 Le schéma de production suit le dépôt, jamais de modification à la main
