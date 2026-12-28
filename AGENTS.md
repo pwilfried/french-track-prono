@@ -385,6 +385,13 @@ Quand tu tournes là-bas :
   l'issue. Après la fusion de la PR `Part of`, `next.sh` retire `agent:claude` de l'issue : elle ne
   tient plus de créneau ni le verrou des migrations, et repart quand #m est fermée (#1653 : en
   v0.46, #1305 a ainsi retenu #1518 et #1637).
+- Ta PR laisse un geste au propriétaire (réglage à changer, texte à coller, vérification sur un vrai
+  appareil demandée par un critère) : avant de finir, ouvre une issue `needs-human` sans milestone,
+  avec les étapes à suivre (modèle : #2870), sauf si une issue ouverte le suit déjà, et donne son
+  numéro dans ton résumé. Ce n'est pas un `RESTE À FAIRE` : la chaîne reprendrait l'issue pour un
+  geste qu'aucun agent ne peut faire. En v0.75.0, #2854 a fermé #2598 alors que les modèles d'e-mail
+  restaient à coller dans Supabase : l'agent ne l'a dit que dans son résumé, et aucune issue ouverte
+  ne suivait ce geste (REX v0.75.0, #2868).
 
 ## Planning a milestone
 
@@ -394,6 +401,11 @@ construit d'abord le plus petit parcours bout en bout, puis on enrichit. Le plan
 le propriétaire : tant que l'issue `milestone-plan` est ouverte, la chaîne ne prend aucune
 feature du milestone. Avant de découper, il lit les actions du dernier REX (`docs/rex/`) et en
 tient compte (priorités, modèle, ordre des refontes d'écran).
+
+Un critère que seul le propriétaire peut remplir (réglage, texte à coller, vérification sur un vrai
+appareil) ne va pas dans une issue que la PR ferme : `milestone-plan` lui ouvre sa propre issue
+`needs-human`, sans milestone (sinon le tag l'attendrait), avec les étapes (voir « Agents on
+GitHub », #2868).
 
 ## Closing a milestone: adversarial check
 
