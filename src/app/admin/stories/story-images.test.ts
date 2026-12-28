@@ -148,6 +148,11 @@ describe("storyImage", () => {
     expect(text).toContain(storyImages.bestGuessed(events.name("Relais mixte 4x400 m", "X")));
   });
 
+  // The drawn font has no narrow no-break space (U+202F), which French puts in big numbers: « 12?480 ».
+  it("writes big numbers with a space the font can draw", () => {
+    expect(words("bilan")).toContain("12\u00a0480");
+  });
+
   it("names the surprise when few players had the winner first", () => {
     const surprise = evening({
       discipline: "Heptathlon",
