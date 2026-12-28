@@ -893,11 +893,27 @@ Le fichier `supabase/config.toml` ne règle que le Supabase local. En prod **et 
 | Où | Réglage |
 |---|---|
 | Sign In / Providers → Email | « Confirm email » **activé** et « Secure email change » **activé** (un code à l'ancienne adresse et un à la nouvelle, #1278 ; sans « Confirm email », Supabase ignore le code de l'ancienne adresse et change l'adresse dès le premier code. Se connecter avec le code à 6 chiffres confirme l'adresse : rien ne change pour le joueur) ; OTP valable 600 s |
-| Emails → Templates → Magic Link et Confirm signup | contenu de `supabase/templates/sign_in.html` |
+| Emails → Templates | les quatre modèles de « Modèles d'e-mails » ci-dessous |
 | Attack Protection → Captcha | Turnstile activé avec la **clé secrète** du widget Cloudflare ; la clé publique va dans Vercel (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, #331). Sans clé publique, la page de connexion n'affiche pas de captcha (local, CI). **Ordre** : clé publique dans Vercel et redéploiement d'abord, captcha Supabase ensuite (sinon plus personne ne reçoit de code) |
-| Emails → Templates → Change Email Address | sujet « Confirme le changement d'adresse French Track Prono », contenu de `supabase/templates/email_change.html` (envoyé aux deux adresses) |
-| Emails → Templates → Security → Email address changed | notification **activée**, sujet « Ton adresse e-mail French Track Prono a changé », contenu de `supabase/templates/email_changed_notification.html` (part à l'ancienne adresse, #1278) |
 | Multi-Factor (Configuration) → TOTP (App Authenticator) | **Enabled** (inscription et vérification ; c'est le réglage par défaut de Supabase, à vérifier) (#1296 : le back-office exige la double vérification ; sans ce réglage, aucun admin n'ouvre plus le back-office). **Ordre** : préprod avant la fusion de #1296 (chaque fusion part en préprod), prod avant le tag de la version |
+
+### Modèles d'e-mails
+
+Les quatre fichiers sont écrits par `node scripts/email-templates.mjs` (#2598), qui sert aussi
+à l'e-mail des comptes inactifs : on change le script, pas les fichiers. Dans Supabase, on colle
+le sujet et tout le contenu du fichier :
+
+| Modèle Supabase (Emails → Templates) | Fichier | Sujet |
+|---|---|---|
+| Magic Link | `supabase/templates/sign_in.html` | Ton code de connexion French Track Prono |
+| Confirm signup | `supabase/templates/first_sign_in.html` | Bienvenue, ton dossard t'attend |
+| Change Email Address (envoyé aux deux adresses) | `supabase/templates/email_change.html` | Confirme ton changement d'adresse French Track Prono |
+| Security → Email address changed (notification **activée**, part à l'ancienne adresse, #1278) | `supabase/templates/email_changed_notification.html` | Ton adresse e-mail French Track Prono a changé |
+
+Les images viennent du site (« Site URL » du projet Supabase) : on colle les modèles **après** la
+mise en ligne de la version qui les sert (`/brand/email/`, `/installer`), en préprod d'abord,
+puis en prod, et on se connecte une fois sur chacun. Le suivi des ouvertures et des clics reste
+désactivé chez le service d'envoi (Resend) : ni pixel, ni lien réécrit.
 
 ## Comptes inactifs (2 ans)
 

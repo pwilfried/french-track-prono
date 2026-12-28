@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Bienvenue, ton dossard t'attend</title>
+<style>
+@media (prefers-color-scheme: dark) {
+  .page { background: #052B5C !important; }
+  .band { background: #041F45 !important; }
+  .ink { color: #F8F8F8 !important; }
+  .muted { color: #B7C6E0 !important; }
+  .navy-button { background: #F8F8F8 !important; }
+  .navy-button a { color: #052B5C !important; }
+}
+</style>
+</head>
+<body class="page" style="margin:0;padding:0;background:#FDFBF5">
+<div data-preview style="display:none;max-height:0;overflow:hidden;mso-hide:all">Il manque quelqu'un sur la ligne de départ.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="page" bgcolor="#FDFBF5" style="background:#FDFBF5">
+<tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width:480px;margin:0 auto;text-align:left">
+<tr><td bgcolor="#052B5C" style="background:#052B5C"><img src="{{ .SiteURL }}/brand/email/bienvenue.png" alt="Quatre athlètes sur la ligne de départ et un dossard libre, le tien" width="480" style="display:block;width:100%;max-width:480px;height:auto;border:0;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#FFFFFF"></td></tr>
+<tr><td style="padding:24px 24px 28px"><h1 class="ink" style="margin:0;font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-weight:900;font-size:36px;line-height:38px;text-transform:uppercase;color:#052B5C">Ton dossard t'attend</h1>
+<p class="ink" style="margin:12px 0 0;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#052B5C">Il manque quelqu'un sur la ligne de départ. Saisis ce code et choisis ton pseudo. Il est valable 10 minutes.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="margin-top:20px;background:#FFFFFF;border:2px solid #D6CFBB;border-radius:14px;border-collapse:separate;overflow:hidden">
+<tr><td bgcolor="#E03020" style="height:14px;line-height:14px;font-size:1px;background:#E03020">&nbsp;</td></tr>
+<tr><td align="center" style="padding:14px 8px 0;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#4A5A78;font-weight:600">Ton code pour entrer</td></tr>
+<tr><td align="center" style="padding:2px 0 14px 6px;font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-weight:900;font-size:56px;line-height:64px;letter-spacing:6px;color:#111214">{{ .Token }}</td></tr>
+</table>
+<p class="muted" style="margin:12px 0 0;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:21px;color:#4A5A78">Garde-le pour toi : on ne te le demandera jamais par message ni au téléphone.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:20px;border-collapse:separate">
+<tr><td align="center" bgcolor="#E03020" style="background:#E03020;border-radius:14px;text-align:center;border-bottom:5px solid #9E1F14"><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email" style="display:block;padding:14px 16px;font-family:Inter,Arial,sans-serif;font-size:17px;line-height:24px;color:#FFFFFF;font-weight:700;text-decoration:none">Entrer dans le jeu</a></td></tr>
+</table></td></tr>
+<tr><td bgcolor="#052B5C" style="background:#052B5C"><img src="{{ .SiteURL }}/brand/email/ecran.png" alt="French Track Prono sur l'écran d'accueil d'un téléphone" width="480" style="display:block;width:100%;max-width:480px;height:auto;border:0;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#FFFFFF"></td></tr>
+<tr><td class="band" bgcolor="#F1EDE1" style="padding:24px;background:#F1EDE1"><h2 class="ink" style="margin:0;font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-weight:900;font-size:26px;line-height:28px;text-transform:uppercase;color:#052B5C">Garde le jeu sous le pouce</h2>
+<p class="muted" style="margin:12px 0 0;font-family:Inter,Arial,sans-serif;font-size:15px;line-height:22px;color:#4A5A78">Installe l'appli sur ton écran d'accueil : tes pronos s'ouvrent en un geste, et tu peux recevoir un rappel avant le verrou. Gratuit, sans passer par un store.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:16px;border-collapse:separate">
+<tr><td align="center" bgcolor="#052B5C" class="navy-button" style="background:#052B5C;border-radius:14px;text-align:center"><a href="{{ .SiteURL }}/installer" style="display:block;padding:14px 16px;font-family:Inter,Arial,sans-serif;font-size:17px;line-height:24px;color:#FFFFFF;font-weight:700;text-decoration:none">Installer l'appli</a></td></tr>
+</table></td></tr>
+<tr><td class="muted" style="padding:20px 24px 28px;font-family:Inter,Arial,sans-serif;font-size:13px;line-height:20px;color:#4A5A78">Tu n'as rien demandé ? Ignore ce message : personne n'entre sans ce code.<p style="margin:12px 0 0">French Track Prono, le jeu du podcast FrenchTrack<br><a href="{{ .SiteURL }}/confidentialite" class="muted" style="color:#4A5A78;text-decoration:underline">Confidentialité</a></p></td></tr>
+</table></td></tr>
+</table>
+</body>
+</html>
