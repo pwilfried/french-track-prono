@@ -24,6 +24,7 @@ import { AdminShell } from "../../competitions/admin-shell";
 import { adminOnly } from "../../guard";
 import { wikidataUrl } from "../to-link";
 import { queueAction } from "./actions";
+import { singleParams } from "@/app/search-params";
 
 const text = messages.adminAthletes.queue;
 
@@ -340,7 +341,7 @@ export default async function AthleteQueuePage({
   }>;
 }) {
   const { client } = await adminOnly();
-  const search = await searchParams;
+  const search = singleParams(await searchParams);
   const passed = parsePassed(search.passes);
   const done = Math.max(0, Math.min(Number(search.fait) || 0, 99_999));
   const error =
