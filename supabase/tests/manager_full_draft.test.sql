@@ -4,7 +4,7 @@
 -- in pre-production: the test counts the reads of the race history, not the seconds.
 -- Rolled back at the end.
 begin;
-select plan(19);
+select plan(21);
 
 -- Only the athletes of this test are in the catalogue.
 update athletes set manager_price = null where manager_price is not null;
@@ -113,7 +113,17 @@ select throws_ok(
   'P0002', null, 'no draft line on ' || a.why)
 from (values (41, 'an athlete without a price'), (42, 'a team'), (43, 'a mixed entry'),
              (44, 'an athlete without a main discipline'), (45, 'a relay runner')) a(n, why);
+
+-- A line no longer valid -------------------------------------------------------------------------
+select pg_temp.draft_first(1, 3);
 reset role;
+update athletes set manager_price = 11 where id = pg_temp.athlete(1);
+set local role authenticated;
+select results_eq($$select draft_athlete, refusal from validate_manager_draft(pg_temp.league())$$,
+  $$values (pg_temp.athlete(1), 'below_price')$$,
+  'a line below a price raised since is set aside, with why');
+reset role;
+select is(pg_temp.bids_of(1), 2, 'and the other lines are bids');
 
 select * from finish();
 rollback;
