@@ -8,16 +8,19 @@ import {
   type StoryTile,
   type StoryVisual,
 } from "@/domain/evening-story";
+import type { Round } from "@/domain/rounds";
 
 import { messages } from "../../messages.fr";
 
 const text = messages.adminStories;
 
-export type Evening = { competition: string; day: string };
+/** `from` is the competition page the admin came from; without it, « Soirées ». */
+export type Evening = { competition: string; day: string; from?: string };
 
 /** The address of the page, on an evening and possibly one of its images. */
 export function storiesHref(evening: Evening, visual?: StoryVisual, finalId?: string): string {
   const query = new URLSearchParams({ competition: evening.competition, jour: evening.day });
+  if (evening.from) query.set("depuis", evening.from);
   if (visual) query.set("visuel", visual);
   if (finalId) query.set("finale", finalId);
   return `/admin/stories?${query}`;
@@ -110,7 +113,17 @@ export function storyBoardTiles(
 
 /** A published evening with a final left to tell: `admin_evening_story()` refuses a draft. */
 export function hasStories(block: EveningBlock): boolean {
-  return !block.draft && block.rows.some((r) => r.event.round === "final" && !r.event.cancellation);
+  return (
+    !block.draft &&
+    hasStoryFinal(
+      block.rows.map(({ event }) => ({ round: event.round, cancelled: !!event.cancellation })),
+    )
+  );
+}
+
+/** An evening has stories to tell with at least one final that is not cancelled. */
+export function hasStoryFinal(events: readonly { round: Round; cancelled?: boolean }[]): boolean {
+  return events.some((e) => e.round === "final" && !e.cancelled);
 }
 
 /** An evening of the choice, as `admin-evenings` lists them: those with stories. */

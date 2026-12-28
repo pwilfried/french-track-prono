@@ -43,6 +43,7 @@ import {
   setAthleteAction,
 } from "../actions";
 import { ActionNotice, AdminShell } from "../admin-shell";
+import { hasStoryFinal, storiesHref } from "../../stories/story-view";
 import { undoProgramImportAction } from "./program-pdf-actions";
 import { ProgramPdfForm } from "./program-pdf-form";
 import { TimetableForm } from "./timetable-form";
@@ -248,6 +249,14 @@ export default async function AdminCompetitionPage({
     : file.eventList;
   const nowIso = new Date().toISOString();
   const programDays = groupByDay(shownEvents);
+  // Every event counts, not only those the filter shows; a draft has no story (#2901).
+  const storyDays = new Set(
+    file.draft
+      ? []
+      : groupByDay(file.eventList)
+          .filter((d) => hasStoryFinal(d.events))
+          .map((d) => d.day),
+  );
   const opened = openDay(
     programDays.map((d) => d.day),
     competitionDay(new Date().toISOString()),
@@ -442,8 +451,8 @@ export default async function AdminCompetitionPage({
                       open={d.day === opened}
                       className="rounded-2xl border border-border bg-card"
                     >
-                      <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 px-3.5 py-2 font-bold">
-                        <span className="first-letter:uppercase">
+                      <summary className="flex min-h-12 cursor-pointer flex-wrap items-center justify-end gap-x-2 px-3.5 py-0.5 font-bold">
+                        <span className="mr-auto py-2.5 first-letter:uppercase">
                           {dayName.format(new Date(`${d.day}T12:00:00Z`))}
                         </span>
                         <span className="text-sm font-semibold text-muted-foreground">
@@ -458,6 +467,14 @@ export default async function AdminCompetitionPage({
                           >
                             {messages.adminCompetitions.dayToEnter(summary.toEnter)}
                           </span>
+                        )}
+                        {storyDays.has(d.day) && (
+                          <Link
+                            href={storiesHref({ competition: slug, day: d.day, from: slug })}
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-brand underline dark:text-secondary"
+                          >
+                            {messages.adminStories.title}
+                          </Link>
                         )}
                       </summary>
                       <ul className="flex flex-col gap-2 p-2 pt-0">

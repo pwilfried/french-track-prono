@@ -87,7 +87,7 @@ export function createSupabaseCompetitionAdminRepository(
       const { data, error } = await client
         .from("competitions")
         .select(
-          `${COLUMNS}, eventList:events(slug, discipline, gender, round, starts_at, status, entries(athletes(id, name, country_code))), athletes:competition_athletes(athletes(id, slug, name, country_code, gender))`,
+          `${COLUMNS}, eventList:events(slug, discipline, gender, round, starts_at, status, cancel_reason, entries(athletes(id, name, country_code))), athletes:competition_athletes(athletes(id, slug, name, country_code, gender))`,
         )
         .eq("slug", slug)
         .maybeSingle<
@@ -99,6 +99,7 @@ export function createSupabaseCompetitionAdminRepository(
               round: Round;
               starts_at: string;
               status: string;
+              cancel_reason: string | null;
               entries: { athletes: { id: string; name: string; country_code: string } }[];
             }[];
             athletes: {
@@ -118,6 +119,7 @@ export function createSupabaseCompetitionAdminRepository(
           startsAt: new Date(e.starts_at).toISOString(),
           entries: e.entries.length,
           finished: e.status === "finished",
+          cancelled: e.cancel_reason !== null,
           entrants: e.entries
             .map(({ athletes: a }) => ({ athleteId: a.id, name: a.name, countryCode: a.country_code }))
             .sort((a, b) => a.name.localeCompare(b.name)),

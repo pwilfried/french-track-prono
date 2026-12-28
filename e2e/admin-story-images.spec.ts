@@ -179,3 +179,79 @@ test("an evening of a draft competition is not offered for stories (#2901)", asy
     deleteCompetition(draft);
   }
 });
+
+test("the programme of a competition leads to the stories of each day with a final (#2917)", async ({
+  page,
+}) => {
+  const tag = `e2e-storyfile-${Date.now() % 1000000}`;
+  const name = `Test stories ${tag}`;
+  const draft = `${tag}-draft`;
+  // Noon UTC, so many days ago: the same day in Paris, winter or summer.
+  const noon = (daysAgo: number, hour = 12) => {
+    const date = new Date(Date.now() - daysAgo * 86_400_000);
+    date.setUTCHours(hour, 0, 0, 0);
+    return date;
+  };
+  // Ten days ago, past what « Soirées » lists: a final at noon and one at 2 am the next night (1 am
+  // UTC), the same evening. Eight days ago, only a cancelled final; six days ago, only a heat.
+  const old = noon(10);
+  const events = [
+    { slug: "100m", at: old, round: "final", cancelled: false },
+    { slug: "200m", at: noon(9, 1), round: "final", cancelled: false },
+    { slug: "400m", at: noon(8), round: "final", cancelled: true },
+    { slug: "800m", at: noon(6), round: "series", cancelled: false },
+  ];
+  for (const [slug, isDraft] of [
+    [tag, false],
+    [draft, true],
+  ] as const) {
+    sql(`insert into competitions (slug, name, starts_on, ends_on, is_draft)
+      values ('${slug}', 'Test stories ${slug}', current_date - 11, current_date, ${isDraft})`);
+    for (const e of events) {
+      const at = e.at.toISOString();
+      sql(`insert into events (competition_id, slug, discipline, gender, round, starts_at, lock_at,
+                               status, cancelled_at, cancel_reason)
+        select id, '${slug}-${e.slug}', '${e.slug.replace("m", " m")}', 'F', '${e.round}', '${at}',
+               '${at}', 'finished', ${e.cancelled ? "now(), 'weather'" : "null, null"}
+        from competitions where slug = '${slug}'`);
+    }
+  }
+  const back = page.getByRole("link", { name: `‹ ${messages.adminStories.backToCompetition}` });
+  const link = page.getByRole("link", { name: messages.adminStories.title, exact: true });
+
+  try {
+    const player = await newSignedInPlayer(page, "storyfile");
+    sql(
+      `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
+    );
+    await passSecondFactor(page);
+
+    // A draft has no link.
+    await page.goto(`/admin/competitions/${draft}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(draft);
+    await expect(link).toHaveCount(0);
+
+    // One link for three days: the evening of the two finals.
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(`/admin/competitions/${tag}`);
+    await expect(link).toHaveCount(1);
+    const box = (await link.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    await link.click();
+    await page.waitForURL(
+      new RegExp(`competition=${tag}&jour=${competitionDay(old.toISOString())}`),
+    );
+    const choice = page.getByLabel(messages.adminStories.evening, { exact: true });
+    await expect(choice.locator("option:checked")).toContainText(name);
+
+    // « Retour » goes back to the competition, from an opened image too.
+    await page.getByRole("link", { name: "Ouvrir : La soirée en chiffres" }).click();
+    await page.getByRole("link", { name: "‹ Stories" }).click();
+    await back.click();
+    await page.waitForURL(new RegExp(`/admin/competitions/${tag}$`));
+  } finally {
+    deleteCompetition(tag);
+    deleteCompetition(draft);
+  }
+});

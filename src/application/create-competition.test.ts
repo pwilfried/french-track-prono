@@ -104,6 +104,7 @@ function repository(isAdmin = true) {
                 startsAt: "2027-06-26T18:00:00.000Z",
                 entries: 0,
                 finished: false,
+                cancelled: false,
                 entrants: [],
               },
               {
@@ -114,6 +115,7 @@ function repository(isAdmin = true) {
                 startsAt: "2027-06-25T18:00:00.000Z",
                 entries: 0,
                 finished: false,
+                cancelled: false,
                 entrants: [],
               },
             ],

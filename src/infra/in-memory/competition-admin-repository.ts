@@ -140,6 +140,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
             startsAt: event.startsAt,
             entries: 0,
             finished: false,
+            cancelled: false,
             entrants: [],
           });
           setLock(slug, event.lockAt);
