@@ -66,14 +66,14 @@ const NOTHING = { status: 404, size: 0 };
 test("no address gives the trend of a final before its lock, nor to a player after it", async ({
   page,
 }) => {
-  const tag = `e2e-storyattack-${Date.now() % 1000000}`;
+  const tag = `e2e-storyhack-${Date.now() % 1000000}`;
   const startsAt = new Date(Date.now() + 60 * 60_000);
   const day = competitionDay(startsAt.toISOString());
   const nextDay = competitionDay(new Date(startsAt.getTime() + 86_400_000).toISOString());
   try {
     const finale = predictedFinal(tag, startsAt, startsAt);
     predict(tag);
-    const player = await newSignedInPlayer(page, "storyattack");
+    const player = await newSignedInPlayer(page, "storyhack");
     sql(
       `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
     );
