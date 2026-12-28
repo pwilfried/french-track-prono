@@ -56,6 +56,33 @@ export function outfitRepositoryContract(
       }
     });
 
+    it("keeps one whole outfit, never a mix, when two tabs save at the same time", async () => {
+      const { userId, outfits } = await newPlayer({ winner: false });
+      const other: Outfit = {
+        ...outfit,
+        pattern: "side",
+        color: "gold",
+        patternColor: "blue",
+        number: 7,
+        accessory: "headband",
+      };
+
+      await Promise.all([outfits.save(userId, outfit), outfits.save(userId, other)]);
+
+      expect([outfit, other]).toContainEqual(await outfits.find(userId));
+    });
+
+    it("leaves the outfit of another player alone", async () => {
+      const { outfits } = await newPlayer({ winner: true });
+      const victim = await newPlayer({ winner: false });
+      const before = await victim.outfits.find(victim.userId);
+
+      // Nothing is won in this one, so only the row security stands in the way.
+      await outfits.save(victim.userId, outfit);
+
+      expect(await victim.outfits.find(victim.userId)).toEqual(before);
+    });
+
     it("lets a player wear the animal and the laurel they won", async () => {
       const { userId, outfits } = await newPlayer({ winner: true });
       const won: Outfit = { ...outfit, animal: "ours", accessory: "laurel" };
