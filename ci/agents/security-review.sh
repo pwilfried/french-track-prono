@@ -19,10 +19,31 @@ is_sensitive() { # $1 PR JSON
     <<< "$1" >/dev/null
 }
 
-# Identifies what a PR changes, whatever the commit and the line numbers. Without a diff (GitHub
-# refuses the largest ones): its commit.
+# A diff (on stdin) without the context lines of the files under docs/, its hunk headers recounted:
+# git patch-id reads as many lines as they announce. The path is read before the first hunk only: a
+# removed SQL comment also starts with « --- ».
+without_docs_context() {
+  awk '
+    function flush() {
+      if (hunk) printf "@@ -1,%d +1,%d @@\n%s", minus, plus, lines
+      hunk = minus = plus = 0; lines = ""
+    }
+    /^diff --git /{ flush(); header = 1; from = docs = 0 }
+    header && /^--- /{ from = /^--- a\/docs\// }
+    header && /^\+\+\+ /{ docs = from && /^\+\+\+ b\/docs\// }
+    /^@@ /{ header = 0; if (docs) { flush(); hunk = 1; next } }
+    !hunk { print; next }
+    /^-/{ minus++ }
+    /^\+/{ plus++ }
+    /^[-+]/{ lines = lines $0 "\n" }
+    END { flush() }'
+}
+
+# Identifies what a PR changes, whatever the commit, the line numbers and the text around its
+# changes under docs/, which main often rewrites (#2832). Elsewhere the context counts: it may
+# change what the same lines do. Without a diff (GitHub refuses the largest ones): its commit.
 diff_id() { # $1 diff, $2 head commit
-  local id; id=$(git patch-id --verbatim <<< "$1" | cut -c1-12)
+  local id; id=$(without_docs_context <<< "$1" | git patch-id --verbatim | cut -c1-12)
   echo "${id:-${2:0:12}}"
 }
 
