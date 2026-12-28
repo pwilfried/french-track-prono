@@ -109,6 +109,58 @@ describe("a full storage freed while another tab is open", () => {
     // The podium sheet was never shown here: only « C'est déjà fait » can hold it back.
     expect(takePodiumSheet()).toBe(false);
   });
+
+  // The attacks of the v0.75.3 break check that the app pushes back (#2874).
+  it("saves « C'est déjà fait » kept by this tab over a refusal saved by the other", async () => {
+    local.full = true;
+    markDone();
+    local.full = false;
+    (await otherTab()).refuse();
+    expect(saved().done).toBe(false);
+    refuse();
+    expect(saved().done).toBe(true);
+  });
+
+  it("keeps what each tab knows when neither could save", async () => {
+    const other = await otherTab();
+    local.full = true;
+    expect(takePodiumSheet()).toBe(true);
+    other.markDone();
+    local.full = false;
+    refuse();
+    other.refuse();
+    expect(saved()).toMatchObject({ done: true, podiumSheetShown: true });
+    session.clear();
+    expect(takePodiumSheet()).toBe(false);
+  });
+
+  it("does not open the podium sheet that the other tab already showed", async () => {
+    local.full = true;
+    refuse();
+    local.full = false;
+    expect((await otherTab()).takePodiumSheet()).toBe(true);
+    session.clear();
+    expect(takePodiumSheet()).toBe(false);
+  });
+
+  it.each([
+    { kept: "2026-12-01", savedByOther: "2026-12-10" },
+    { kept: "2026-12-10", savedByOther: "2026-12-01" },
+  ])(
+    "waits from the latest refusal: kept on $kept, saved by the other tab on $savedByOther",
+    async ({ kept, savedByOther }) => {
+      const now = vi.spyOn(Date, "now");
+      now.mockReturnValue(Date.parse(kept));
+      local.full = true;
+      refuse();
+      local.full = false;
+      now.mockReturnValue(Date.parse(savedByOther));
+      (await otherTab()).refuse();
+      expect(takePodiumSheet()).toBe(true);
+      now.mockRestore();
+      expect(saved().refusedAt).toBe(Date.parse("2026-12-10"));
+    },
+  );
 });
 
 describe("a blocked storage", () => {
