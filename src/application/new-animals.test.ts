@@ -65,6 +65,16 @@ describe("new animals", () => {
     expect(await getNewAnimals(ports).execute()).toEqual([]);
   });
 
+  it("keeps the outfit saved from another tab since the announcement was shown", async () => {
+    const ports = given();
+    const since = { ...DEFAULT_OUTFIT, number: 7, accessory: "glasses" } as const;
+    await ports.outfits.save("me", since);
+
+    await wearAnimal(ports).execute({ userId: "me", animal: "ours", shown: ["ours"] });
+
+    expect(await ports.outfits.find("me")).toEqual({ ...since, animal: "ours" });
+  });
+
   it("refuses an animal not won and keeps the announcement", async () => {
     const ports = given();
 

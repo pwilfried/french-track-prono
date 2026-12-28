@@ -27,5 +27,17 @@ export function newAnimalRepositoryContract(
 
       expect(await newAnimals.mine()).toEqual([]);
     });
+
+    it("keeps what several tabs mark at the same time", async () => {
+      const newAnimals = await newPlayer();
+
+      await Promise.all(
+        (["chat", "ours", "renard", "ours"] as const).map((animal) =>
+          newAnimals.markSeen([animal]),
+        ),
+      );
+
+      expect(await newAnimals.mine()).toEqual([]);
+    });
   });
 }

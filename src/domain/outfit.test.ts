@@ -53,8 +53,26 @@ describe("validateOutfit", () => {
     [{ pattern: "plain", patternColor: "pink" }, "BIB_COLOR_INVALID"],
     [{ number: "1000" }, "BIB_NUMBER_INVALID"],
     [{ number: "007" }, "BIB_NUMBER_INVALID"],
+    // The attacks of the v0.74 break check (#2589): a form sent by hand.
+    [{ number: "" }, "BIB_NUMBER_INVALID"],
+    [{ number: "-1" }, "BIB_NUMBER_INVALID"],
+    [{ number: "1e2" }, "BIB_NUMBER_INVALID"],
+    [{ number: "4.5" }, "BIB_NUMBER_INVALID"],
+    [{ number: "٧" }, "BIB_NUMBER_INVALID"],
+    [{ number: "7,8" }, "BIB_NUMBER_INVALID"],
+    [{ animal: "OURS" }, "OUTFIT_INVALID"],
+    [{ animal: "ours " }, "OUTFIT_INVALID"],
+    [{ animal: "ours,chat" }, "OUTFIT_INVALID"],
+    [{ pattern: "" }, "OUTFIT_INVALID"],
+    [{ accessory: "constructor" }, "OUTFIT_INVALID"],
   ])("refuses %j with %s", (change, code) => {
     expect(validateOutfit({ ...typed, ...change })).toEqual({ ok: false, code });
+  });
+
+  it("refuses a very long value in each part", () => {
+    for (const part of Object.keys(typed)) {
+      expect(validateOutfit({ ...typed, [part]: "7".repeat(100_000) }).ok).toBe(false);
+    }
   });
 
   it.each(["band", "diag", "side"])(
