@@ -3,7 +3,7 @@
 -- predictions are open, and leaves out blocked and invented accounts (@example.test). The players who
 -- must count therefore carry a reserved .example address, invented too. Rolled back at the end.
 begin;
-select plan(24);
+select plan(30);
 
 select ok(not has_function_privilege('anon', 'admin_evening_story(text, date)', 'execute'),
   'a visitor cannot call admin_evening_story');
@@ -96,7 +96,7 @@ where slug in ('story-e1', 'story-e3', 'story-e4', 'story-e5', 'story-e6', 'stor
 
 select is(pg_temp.final(1) -> 'counts' -> 'predictions', '4'::jsonb,
   'the blocked player and the demo account do not count');
-select is(pg_temp.athlete(1, 1), '{"first": 3, "second": 1, "third": 0, "rank": null}'::jsonb,
+select is(pg_temp.athlete(1, 1), '{"first": 3, "second": 1, "third": 0, "rank": null, "without_odds": true}'::jsonb,
   'an athlete comes with the number of players at each place');
 select is(pg_temp.final(1) -> 'counts' -> 'perfect', '0'::jsonb,
   'nobody has a perfect podium before the result');
@@ -126,6 +126,28 @@ select is((pg_temp.final(1) -> 'counts' -> 'challenge') - 'podium'::text,
   'the challenge counts the scored players, and those strictly above FrenchTrack');
 select is(pg_temp.final(8) -> 'counts' -> 'perfect', '1'::jsonb,
   '« autre athlète » finds the place of an athlete without odds, as in the scoring');
+
+-- « autre athlète » is counted apart, by place, and never on an athlete (#2896).
+select is(pg_temp.final(8) -> 'counts' -> 'others', '{"first": 0, "second": 0, "third": 2}'::jsonb,
+  'the players with « autre athlète » are counted at each place');
+select is(pg_temp.athlete(8, 3),
+  '{"first": 0, "second": 0, "third": 0, "rank": 3, "without_odds": true}'::jsonb,
+  'an athlete without odds says so, its own counts unchanged');
+select is(pg_temp.athlete(8, 1) -> 'without_odds', 'false'::jsonb, 'an athlete with odds says so');
+select is(pg_temp.final(1) -> 'counts' -> 'others', '{"first": 0, "second": 0, "third": 0}'::jsonb,
+  'nobody has « autre athlète » on a final without odds');
+-- A winner without odds: 3 wins, and one of the two players put « autre athlète » first.
+update predictions set p1 = null, p3 = 'b2619000-0000-0000-0000-0000000000a1'
+where event_id = 'b2619000-0000-0000-0000-0000000000e8'
+  and user_id = 'b2619000-0000-0000-0000-000000000002';
+update results set rank = case athlete_id when 'b2619000-0000-0000-0000-0000000000a3' then 1
+                                          when 'b2619000-0000-0000-0000-0000000000a1' then 3
+                                          else 2 end
+where event_id = 'b2619000-0000-0000-0000-0000000000e8';
+select is(pg_temp.final(8) -> 'counts' -> 'others' -> 'first', '1'::jsonb,
+  'the player who put « autre athlète » first is counted on a win without odds');
+select is(pg_temp.final(8) -> 'counts' -> 'perfect', '1'::jsonb,
+  'and has the perfect podium, as before');
 
 -- A tie for the bronze: either athlete is an exact hit.
 update results set rank = 3
