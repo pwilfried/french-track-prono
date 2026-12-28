@@ -14,7 +14,7 @@ import { WelcomeForm } from "./welcome-form";
 export default async function WelcomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string | string[] }>;
 }) {
   const next = safeRedirectPath((await searchParams).next);
   const user = await getCurrentUser();

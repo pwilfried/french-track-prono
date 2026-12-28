@@ -5,12 +5,13 @@ const DEFAULT_FALLBACK = "/";
  * Accepts only a path inside the app ("/something", optionally with a query).
  * Anything else (other sites, protocol-relative URLs, backslashes, control characters,
  * encoded slashes at the start, dots that resolve to "//site") is replaced by the fallback.
+ * So is a list, which Next.js gives for a parameter written twice in the address (#2875).
  */
 export function safeRedirectPath(
-  input: string | null | undefined,
+  input: string | string[] | null | undefined,
   fallback: string = DEFAULT_FALLBACK,
 ): string {
-  if (!input || !input.startsWith("/")) return fallback;
+  if (typeof input !== "string" || !input.startsWith("/")) return fallback;
   if (input.startsWith("//") || input.includes("\\")) return fallback;
   if (/[\u0000-\u001f\u007f]/.test(input)) return fallback;
   if (/^\/(%2f|%5c)/i.test(input)) return fallback;
