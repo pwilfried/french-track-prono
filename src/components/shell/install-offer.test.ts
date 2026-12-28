@@ -85,6 +85,32 @@ describe("a full storage", () => {
   });
 });
 
+describe("a full storage freed while another tab is open", () => {
+  /** A second copy of the module on the same storage, as another tab would have. */
+  async function otherTab() {
+    vi.resetModules();
+    return await import("./install-offer");
+  }
+
+  it("keeps « C'est déjà fait » saved by the other tab when this one saves its refusal", async () => {
+    local.full = true;
+    expect(takePodiumSheet()).toBe(true);
+    local.full = false;
+    (await otherTab()).markDone();
+    refuse();
+    expect(saved()).toMatchObject({ done: true, refusals: 1, podiumSheetShown: true });
+  });
+
+  it("offers nothing more once the other tab said it is done", async () => {
+    local.full = true;
+    refuse();
+    local.full = false;
+    (await otherTab()).markDone();
+    // The podium sheet was never shown here: only « C'est déjà fait » can hold it back.
+    expect(takePodiumSheet()).toBe(false);
+  });
+});
+
 describe("a blocked storage", () => {
   it("offers nothing, and no button fails", () => {
     local.blocked = true;

@@ -39,13 +39,19 @@ export const forgetUnsavedMemory = () => {
   unsaved = null;
 };
 
+/** Another tab may have saved since this one kept its copy: what either of them knows stays. */
 function readMemory(): InstallMemory {
-  return (
-    unsaved ?? {
-      ...NO_INSTALL_MEMORY,
-      ...(JSON.parse(localStorage.getItem(INSTALL_MEMORY_KEY) ?? "{}") as Partial<InstallMemory>),
-    }
-  );
+  const saved: InstallMemory = {
+    ...NO_INSTALL_MEMORY,
+    ...(JSON.parse(localStorage.getItem(INSTALL_MEMORY_KEY) ?? "{}") as Partial<InstallMemory>),
+  };
+  if (!unsaved) return saved;
+  return {
+    done: saved.done || unsaved.done,
+    refusals: Math.max(saved.refusals, unsaved.refusals),
+    refusedAt: Math.max(saved.refusedAt ?? 0, unsaved.refusedAt ?? 0) || null,
+    podiumSheetShown: saved.podiumSheetShown || unsaved.podiumSheetShown,
+  };
 }
 
 /** Storage can throw (private mode, blocked site data): nothing is then offered. */
