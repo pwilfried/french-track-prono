@@ -1328,6 +1328,14 @@ jamais une ligne de joueur ; port `GamePulseReader`, tendances dans `gamePulse`,
 `src/domain/admin-dashboard.ts`) : part des joueurs actifs qui ont joué la dernière soirée, actifs
 et nouveaux sur 7 jours face aux 7 jours d'avant, ligues créées, équipes Manager et mercatos en
 cours, pronos et finales de la dernière soirée. Le tableau de bord ne charge plus la liste des joueurs.
+Les chiffres des « Stories » (#2619) : `admin_evening_story(compétition, jour)` (admin seulement, second facteur
+compris) compte en base les pronos des finales d'une soirée ; ni pseudo, ni e-mail, ni identifiant de joueur, rien
+sur une finale encore ouverte (même pour un admin), annulée ou en brouillon. Les comptes bloqués et les comptes de
+démo ou de test (`@example.test`) ne comptent pas : en préprod et dans les tests, un joueur fictif qui doit compter
+porte donc une autre adresse inventée (`@players.example`). Port `EveningStoryReader`, cas d'usage `getEveningStory`,
+règles dans `src/domain/evening-story.ts` : aucun pourcentage sous 30 pronos (`STORY_MIN_PREDICTIONS`), et chaque
+visuel qui attend donne une raison énumérée (`StoryGap`). « Surprise » : le vainqueur mis premier par moins de 15 %
+des joueurs, le seuil du coup de flair. Finale la mieux devinée : le plus de places exactes par prono.
 La santé de l'app (#1294) : chaque tâche planifiée écrit son passage dans `job_runs` (lecture admin
 seulement, écriture par la clé `service_role`, l'Edge Function ou `private.cron_run`) — les scripts des
 workflows (`scripts/job-run.mjs`), l'Edge Function `push-notifications` (ses envois et échecs) et les
