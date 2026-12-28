@@ -197,13 +197,21 @@ test("the programme of a competition leads to the stories of each day with a fin
     { slug: "400m", at: noon(8), round: "final", cancelled: true },
     { slug: "800m", at: noon(6), round: "series", cancelled: false },
   ];
-  for (const [slug, isDraft] of [
-    [tag, false],
-    [draft, true],
+  // The published one has its 100 m with enough predictions for the recap to be ready (#2904),
+  // made while it was still open.
+  const soon = new Date(Date.now() + 60 * 60_000);
+  storyEvening(tag, { startsAt: soon, lockAt: soon, players: STORY_MIN_PREDICTIONS });
+  sql(`update events set starts_at = '${old.toISOString()}', lock_at = '${old.toISOString()}',
+         status = 'finished' where slug = '${tag}-100m'`);
+  sql(`update competitions set starts_on = current_date - 11, ends_on = current_date
+       where slug = '${tag}'`);
+  sql(`insert into competitions (slug, name, starts_on, ends_on, is_draft)
+    values ('${draft}', 'Test stories ${draft}', current_date - 11, current_date, true)`);
+  for (const [slug, missing] of [
+    [tag, events.slice(1)],
+    [draft, events],
   ] as const) {
-    sql(`insert into competitions (slug, name, starts_on, ends_on, is_draft)
-      values ('${slug}', 'Test stories ${slug}', current_date - 11, current_date, ${isDraft})`);
-    for (const e of events) {
+    for (const e of missing) {
       const at = e.at.toISOString();
       sql(`insert into events (competition_id, slug, discipline, gender, round, starts_at, lock_at,
                                status, cancelled_at, cancel_reason)
@@ -247,7 +255,7 @@ test("the programme of a competition leads to the stories of each day with a fin
     await back.click();
     await page.waitForURL(new RegExp(`/admin/competitions/${tag}$`));
   } finally {
-    deleteCompetition(tag);
+    removeStoryEvening(tag);
     deleteCompetition(draft);
   }
 });
