@@ -39,7 +39,7 @@ async function nextFinalPath(now: Date): Promise<string | null> {
 export default async function WelcomeTourPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; revoir?: string }>;
+  searchParams: Promise<{ next?: string | string[]; revoir?: string }>;
 }) {
   const params = await searchParams;
   const next = safeRedirectPath(params.next);
