@@ -242,7 +242,7 @@ function Summary({
  * the count (for the Manager: the number of players first, then the format and how to get a
  * home-and-away, #2100) and the
  * submit button, disabled under the minimum. The bar stays at the end of the list, never stuck
- * over it, so that it covers no competition (#804, #980). Only competitions not finished are given. The ticked
+ * over it, so that it covers no competition (#804, #980). Only competitions a league can be made of are given. The ticked
  * ones are sent as hidden fields named `name`, so a closed month still counts.
  */
 export function SeasonCompetitionPicker({

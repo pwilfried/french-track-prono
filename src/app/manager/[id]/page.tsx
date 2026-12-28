@@ -49,6 +49,7 @@ import {
   mercatoDeadline,
   mercatoStatus,
   playersAwaited,
+  splitByStart,
 } from "@/domain/manager-league";
 import type { RoundRules } from "@/domain/manager-round";
 import {
@@ -80,7 +81,7 @@ const TABS = ["saison", "fil"] as const;
 /** The feed shows its 10 latest cards, then « Voir plus » (#979). */
 const FEED_PAGE = 10;
 
-/** The league's competitions, then those still available it does not have, first one first. */
+/** The league's competitions still to come, then those available it does not have, first one first. */
 function competitionChoices(league: SeasonCompetition[], available: SeasonCompetition[]) {
   const ids = new Set(league.map((c) => c.id));
   return [...league, ...available.filter((c) => !ids.has(c.id))].sort((a, b) =>
@@ -169,6 +170,8 @@ async function ManagerLeaguePage({
   const gameSeason = seasonName(
     seasonOf(competitionDay(lastStart || now.toISOString()), await loadSeasonCutover()),
   );
+  // Those already started do not count any more, ticked or not (#2818).
+  const { started, coming } = splitByStart(league.competitions, now.toISOString());
   // The creator may add competitions still available until the mercato opens.
   const available =
     isOwner && !open
@@ -305,8 +308,9 @@ async function ManagerLeaguePage({
                 <p className="text-sm text-game-ink-soft">{text.mercatoHint}</p>
                 <CompetitionsForm
                   leagueId={league.id}
-                  competitions={competitionChoices(league.competitions, available)}
-                  chosen={league.competitions.map((c) => c.id)}
+                  competitions={competitionChoices(coming, available)}
+                  started={started}
+                  chosen={coming.map((c) => c.id)}
                   players={mercato.target}
                   members={count}
                 />

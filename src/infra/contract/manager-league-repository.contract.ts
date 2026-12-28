@@ -20,6 +20,11 @@ export type ManagerLeagueWorld = {
   setRounds: (rounds: RoundRules) => Promise<void>;
   /** Opens the mercato of a league, whatever its players: nobody joins any more. */
   openMercato: (leagueId: string) => Promise<void>;
+  /**
+   * One more eligible competition, before the others, still « upcoming » whatever its days (#2818);
+   * `start` moves its first event into the past.
+   */
+  earlyCompetition: () => Promise<{ id: string; start: () => Promise<void> }>;
   restore: () => Promise<void>;
 };
 
@@ -240,6 +245,38 @@ export function managerLeagueRepositoryContract(
           4,
         ),
       ).toBe("competitions_refused");
+    });
+
+    it("no longer offers a competition once it has started, and refuses it", async () => {
+      const w = await world();
+      try {
+        const early = await w.earlyCompetition();
+        const offered = async () => (await w.creator.availableCompetitions()).map((c) => c.id);
+        expect(await offered()).toContain(early.id);
+        const four = [early.id, ...w.competitionIds.slice(0, 3)];
+        const created = await w.creator.create("Les Partants", false, four, 4);
+        if (typeof created === "string") throw new Error("the league is created");
+
+        await early.start();
+        expect(await offered()).not.toContain(early.id);
+        expect(await w.creator.create("Les Retardataires", false, four, 4)).toBe(
+          "competitions_refused",
+        );
+
+        // The league that had it: it leaves with the next change, and does not count any more.
+        const chosen = async () =>
+          (await w.creator.find(created.id))?.competitions.map((c) => c.id);
+        expect(await chosen()).toEqual(four);
+        expect(await w.creator.setCompetitions(created.id, four.slice(0, 3), 4)).toBe(
+          "competitions_refused",
+        );
+        expect(await w.creator.setCompetitions(created.id, four, 4)).toBe("set");
+        expect(await chosen()).toEqual(w.competitionIds.slice(0, 3));
+        // Once out, it cannot come back.
+        expect(await w.creator.setCompetitions(created.id, four, 4)).toBe("competitions_refused");
+      } finally {
+        await w.restore();
+      }
     });
 
     it("tells the city, scope, venue and level of each competition for the picker", async () => {

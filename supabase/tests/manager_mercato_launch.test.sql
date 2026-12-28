@@ -1,11 +1,11 @@
 -- pgTAP: the competitions and the mercato of a Manager league (#619, #644, #2100). The creator
 -- chooses the number of players (4, 6, 8 or 10) and at least N − 1 available competitions
--- (eligible, not finished); never fewer players than already in. Only the creator sets the
+-- (eligible, their first event to come, #2818); never fewer players than already in. Only the creator sets the
 -- competitions and the mercato, and launches it; launch only once the target is reached and
 -- enough competitions start at least 1 hour after the planned end of the mercato; the job opens
 -- the mercato at its time on the same conditions; nobody joins once it is open. Rolled back.
 begin;
-select plan(45);
+select plan(54);
 
 insert into auth.users (id, email)
 select ('a619a619-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'l' || n || '@example.test'
@@ -14,16 +14,25 @@ insert into profiles (id, pseudo, age_confirmed_at)
 select ('a619a619-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'Lanceur ' || n, now()
 from generate_series(1, 7) n;
 
--- Ten season competitions, far ahead, eligible; one tomorrow; one finished; one not eligible.
+-- Ten season competitions, far ahead, eligible; one tomorrow; one over and one under way, both
+-- still « upcoming » as nothing moves this status (#2818); one not eligible. Days in Paris time.
 insert into competitions (slug, name, starts_on, ends_on, status)
 select 'tap-season-' || n, 'Saison ' || n, current_date + 30 + 7 * n, current_date + 30 + 7 * n,
        'upcoming'::event_status
 from generate_series(1, 10) n
-union all select 'tap-soon', 'Demain', current_date + 1, current_date + 1, 'upcoming'
-union all select 'tap-finished', 'Finie', current_date + 30, current_date + 30, 'finished'
+union all select 'tap-soon', 'Demain', d + 1, d + 1, 'upcoming'
+          from (select (now() at time zone 'Europe/Paris')::date as d) today
+union all select 'tap-over', 'Passee', current_date - 6, current_date - 5, 'upcoming'
+union all select 'tap-under-way', 'En cours', current_date - 1, current_date + 2, 'upcoming'
 union all select 'tap-other', 'Pas eligible', current_date + 30, current_date + 30, 'upcoming';
 insert into manager_competitions (competition_id)
-select id from competitions where slug like 'tap-season-%' or slug in ('tap-soon', 'tap-finished');
+select id from competitions where slug like 'tap-season-%' or slug in ('tap-soon', 'tap-over', 'tap-under-way');
+insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+select c.id, e.slug, '100 m', 'M', e.at, e.at
+from (values ('tap-over', 'tap-over-1', now() - interval '5 days'),
+             ('tap-under-way', 'tap-under-way-1', now() - interval '1 minute'),
+             ('tap-under-way', 'tap-under-way-2', now() + interval '1 day')) as e(competition, slug, at)
+join competitions c on c.slug = e.competition;
 create function pg_temp.season(p_count int) returns uuid[] language sql stable as $$
   select array_agg(id order by starts_on) from (
     select id, starts_on from competitions where slug like 'tap-season-%'
@@ -44,10 +53,10 @@ grant execute on function pg_temp.as_player(int) to authenticated;
 
 set local role authenticated;
 select pg_temp.as_player(1);
--- The competitions available: eligible and not finished, first one first.
+-- The competitions available: eligible and not started, first one first.
 select is((select array_agg(competition_id) from list_manager_available_competitions()),
   array[pg_temp.comp('tap-soon')] || pg_temp.season(10),
-  'the competitions available are the eligible ones not finished, first one first');
+  'the competitions available are the eligible ones not started, first one first');
 select throws_ok($$select create_manager_league('Trop Courte', false, pg_temp.season(4), 6)$$,
   'FT027', null, 'a league of 6 players over 4 competitions is refused');
 select throws_ok($$select create_manager_league('Impaire', false, pg_temp.season(10), 5)$$,
@@ -55,8 +64,11 @@ select throws_ok($$select create_manager_league('Impaire', false, pg_temp.season
 select throws_ok($$select create_manager_league('Trop Grande', false, pg_temp.season(10), 12)$$,
   'FT025', null, 'a league of 12 players is refused');
 select throws_ok(
-  $$select create_manager_league('Finie', false, pg_temp.season(5) || pg_temp.comp('tap-finished'))$$,
-  'FT027', null, 'a finished competition is refused');
+  $$select create_manager_league('Passee', false, pg_temp.season(5) || pg_temp.comp('tap-over'))$$,
+  'FT027', null, 'a competition already over is refused, although still upcoming');
+select throws_ok(
+  $$select create_manager_league('En Cours', false, pg_temp.season(5) || pg_temp.comp('tap-under-way'))$$,
+  'FT027', null, 'a competition under way is refused, although events are still to come');
 select throws_ok(
   $$select create_manager_league('Autre', false, pg_temp.season(5) || pg_temp.comp('tap-other'))$$,
   'FT027', null, 'a competition that is not eligible is refused');
@@ -244,6 +256,51 @@ reset role;
 select is((select ends_at from private.manager_open_round(pg_temp.league('Ligue Gardee'))),
   now() + interval '12 hours', 'and round 1 lasts the duration the league holds');
 
+-- A competition of a league starts before its mercato (#2818): the creator still changes the
+-- others, the started one leaves the league; the rest of the choice is checked as ever.
+insert into competitions (slug, name, starts_on, ends_on)
+values ('tap-early', 'Bientot commencee', current_date + 20, current_date + 20);
+insert into manager_competitions (competition_id) select pg_temp.comp('tap-early');
+set local role authenticated;
+select pg_temp.as_player(1);
+select create_manager_league('Ligue Entamee', false,
+  pg_temp.comp('tap-early') || pg_temp.season(3), 4);
+reset role;
+insert into t_leagues select id, name, invite_code from manager_leagues where name = 'Ligue Entamee';
+create function pg_temp.chosen(p_name text) returns uuid[] language sql as $$
+  select competition_ids from manager_leagues where id = pg_temp.league(p_name)
+$$;
+update competitions set starts_on = current_date - 2, ends_on = current_date + 1
+where slug = 'tap-early';
+select is(pg_temp.chosen('Ligue Entamee'), pg_temp.comp('tap-early') || pg_temp.season(3),
+  'a competition that starts stays in the league until its creator changes them');
+set local role authenticated;
+select throws_ok(
+  $$select set_manager_competitions(pg_temp.league('Ligue Entamee'),
+      pg_temp.comp('tap-early') || pg_temp.season(2))$$,
+  'FT027', null, 'the started one does not count toward the N − 1');
+select throws_ok(
+  $$select set_manager_competitions(pg_temp.league('Ligue Entamee'),
+      pg_temp.comp('tap-over') || pg_temp.season(4))$$,
+  'FT027', null, 'a started competition the league did not have is refused');
+select lives_ok(
+  $$select set_manager_competitions(pg_temp.league('Ligue Entamee'),
+      pg_temp.comp('tap-early') || pg_temp.season(4))$$,
+  'the creator adds a competition although one of theirs has started');
+reset role;
+select is(pg_temp.chosen('Ligue Entamee'), pg_temp.season(4), 'and the started one leaves the league');
+
+-- A league already launched keeps its competitions, started or not.
+update competitions set starts_on = current_date - 2, ends_on = current_date - 2
+where slug = 'tap-season-1';
+select is(cardinality(pg_temp.chosen('Ligue Lancee')), 10,
+  'a launched league keeps its competitions once they start');
+
+select ok(not has_function_privilege('anon', 'list_manager_available_competitions()', 'execute'),
+  'a visitor does not list the competitions available');
+select ok(not has_function_privilege('anon',
+  'set_manager_competitions(uuid, uuid[], integer)', 'execute'),
+  'a visitor does not set the competitions of a league');
 select ok(not has_function_privilege('anon',
   'set_manager_mercato(uuid, timestamptz, text, int, int)', 'execute'),
   'a visitor does not set a mercato');

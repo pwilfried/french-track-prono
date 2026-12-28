@@ -73,6 +73,19 @@ managerLeagueRepositoryContract("in-memory fake", async () => {
       rules.current = { ...rules.current, rules: { ...rules.current.rules, rounds } };
     },
     openMercato: async (id) => store.openMercato(id),
+    earlyCompetition: async () => {
+      const early = {
+        ...competitions[1]!,
+        id: "early",
+        name: "Saison Manager 0",
+        firstEventAt: "2029-12-15T18:00:00.000Z",
+      };
+      competitions.push(early);
+      return {
+        id: early.id,
+        start: async () => void (early.firstEventAt = new Date(Date.now() - 60_000).toISOString()),
+      };
+    },
     restore: async () => {},
   };
 });
@@ -103,13 +116,21 @@ if (url && key) {
       }
       write(key, value);
     };
+    let early: string | null = null;
     // The Manager rule tests replace the eligible competitions for a while: make them eligible
     // again right before each choice.
+    const makeEligible = () => {
+      managerSeasonCompetitions();
+      if (early) {
+        sql(`insert into manager_competitions (competition_id) values ('${early}')
+             on conflict do nothing`);
+      }
+    };
     const eligibleAgain = (repo: ManagerLeagueRepository): ManagerLeagueRepository => ({
       ...repo,
-      availableCompetitions: () => (managerSeasonCompetitions(), repo.availableCompetitions()),
-      create: (...args) => (managerSeasonCompetitions(), repo.create(...args)),
-      setCompetitions: (...args) => (managerSeasonCompetitions(), repo.setCompetitions(...args)),
+      availableCompetitions: () => (makeEligible(), repo.availableCompetitions()),
+      create: (...args) => (makeEligible(), repo.create(...args)),
+      setCompetitions: (...args) => (makeEligible(), repo.setCompetitions(...args)),
     });
     return {
       competitionIds: managerSeasonCompetitions(10),
@@ -120,7 +141,21 @@ if (url && key) {
       setRounds: (rounds) => change("rounds", JSON.stringify(rounds)),
       openMercato: async (id) =>
         void sql(`update manager_leagues set mercato_opened_at = now() where id = '${id}'`),
+      earlyCompetition: async () => {
+        const id = sql(`insert into competitions (slug, name, starts_on, ends_on)
+          values ('test-manager-early-${crypto.randomUUID().slice(0, 8)}', 'Saison Manager 0',
+                  '2029-12-15', '2029-12-15') returning id`);
+        early = id;
+        return {
+          id,
+          start: async () =>
+            void sql(`update competitions set starts_on = current_date - 2, ends_on = current_date + 1
+                      where id = '${id}'`),
+        };
+      },
       restore: async () => {
+        if (early) sql(`delete from competitions where id = '${early}'`);
+        early = null;
         if (!held) return;
         try {
           write("budget", held.budget);

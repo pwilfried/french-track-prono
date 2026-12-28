@@ -156,6 +156,21 @@ export function seasonCompetitions<C extends { firstEventAt: string }>(
     .sort((a, b) => Date.parse(a.firstEventAt) - Date.parse(b.firstEventAt));
 }
 
+/**
+ * The competitions already started at `now`, and those still to come (#2818): a league is created
+ * on the latter only, whatever the status of the others.
+ */
+export function splitByStart<C extends { firstEventAt: string }>(
+  competitions: readonly C[],
+  now: string,
+): { started: C[]; coming: C[] } {
+  const isComing = (c: C) => Date.parse(c.firstEventAt) > Date.parse(now);
+  return {
+    started: competitions.filter((c) => !isComing(c)),
+    coming: competitions.filter(isComing),
+  };
+}
+
 /** The first competition the mercato misses, if any, and the one the season starts with. */
 export function seasonStart<C extends { firstEventAt: string }>(
   competitions: readonly C[],
