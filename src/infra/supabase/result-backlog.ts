@@ -18,11 +18,11 @@ type Row = CancellationRow & {
   is_featured: boolean;
   status: EventStatus;
   round: Round;
-  competitions: { slug: string; name: string };
+  competitions: { slug: string; name: string; is_draft: boolean };
 };
 
 const COLUMNS =
-  `id, slug, discipline, gender, starts_at, lock_at, is_featured, status, round, ${CANCELLATION_COLUMNS}, competitions!inner(slug, name)` as const;
+  `id, slug, discipline, gender, starts_at, lock_at, is_featured, status, round, ${CANCELLATION_COLUMNS}, competitions!inner(slug, name, is_draft)` as const;
 
 const toEvent = (row: Row): BacklogEvent => ({
   id: row.id,
@@ -37,6 +37,7 @@ const toEvent = (row: Row): BacklogEvent => ({
   cancellation: toCancellation(row),
   competitionSlug: row.competitions.slug,
   competitionName: row.competitions.name,
+  competitionDraft: row.competitions.is_draft,
 });
 
 /**
