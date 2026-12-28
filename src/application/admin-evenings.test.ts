@@ -92,6 +92,22 @@ describe("listAdminEvenings", () => {
     expect(evenings.tabs.done[0]!.rows.map((r) => r.urgent)).toEqual([false, false]);
   });
 
+  it("says which evening belongs to a draft competition (#2901)", async () => {
+    const evenings = await run({
+      events: [
+        { ...event("a1", "2026-08-10T20:00", "a"), competitionDraft: true },
+        event("b1", "2026-08-10T20:00", "b"),
+      ],
+    });
+    const drafts = Object.values(evenings.tabs)
+      .flat()
+      .map((b) => [b.competitionSlug, b.draft]);
+    expect(drafts).toEqual([
+      ["a", true],
+      ["b", false],
+    ]);
+  });
+
   it("offers to cancel the rest of a competition begun, on its first evening with a final left (#2383)", async () => {
     const evenings = await run({
       events: [

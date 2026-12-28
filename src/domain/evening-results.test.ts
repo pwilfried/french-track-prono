@@ -140,3 +140,12 @@ describe("evening results", () => {
     });
   });
 });
+
+it("never attaches the results of a wheelchair race to the ordinary final (#2918)", () => {
+  const { finals } = splitEveningDocument(
+    "Men's 1500m Wheelchair Final\n1 Alex EXEMPLE FRA 2:58.10",
+  );
+  const [item] = matchEvening(finals, [ev("e1500", "1500 m", "M", ["Alex EXEMPLE"])]);
+  expect(item!.event).toBeNull();
+  expect(item!.problems).toEqual(["EVENT_UNKNOWN"]);
+});

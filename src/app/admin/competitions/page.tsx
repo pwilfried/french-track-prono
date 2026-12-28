@@ -29,6 +29,7 @@ import { messages } from "../../messages.fr";
 import { adminOnly } from "../guard";
 import { setFeaturedCompetitionAction } from "./actions";
 import { AdminShell } from "./admin-shell";
+import { singleParams } from "@/app/search-params";
 
 const t = messages.adminCompetitions;
 
@@ -169,7 +170,7 @@ export default async function AdminCompetitionsPage({
   searchParams: Promise<Params>;
 }) {
   const { client } = await adminOnly();
-  const search = await searchParams;
+  const search = singleParams(await searchParams);
   const today = currentDay();
   const query = (search.q ?? "").slice(0, 80).trim();
   let lists;

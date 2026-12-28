@@ -1,4 +1,5 @@
 import type { Discipline } from "@/domain/discipline";
+import { isParaEvent } from "@/domain/para-event";
 import {
   eventDiscipline,
   htmlLines,
@@ -142,8 +143,17 @@ export type MeetingSource =
   | { kind: "html"; bytes: Uint8Array }
   | { kind: "pdf"; bytes: Uint8Array };
 
-/** The lines a source gives; the codes say why none. */
+/**
+ * The lines a source gives; the codes say why none. The para events are left out, like the relays: a
+ * namesake in a wheelchair race would count one more race for an athlete of the game (#2918).
+ */
 async function readSource(source: MeetingSource, reader: DocumentReader): Promise<MeetingRow[]> {
+  const rows = (await readRows(source, reader)).filter((row) => !isParaEvent(row.event));
+  if (rows.length === 0) throw new UseCaseError("MEETING_EMPTY");
+  return rows;
+}
+
+async function readRows(source: MeetingSource, reader: DocumentReader): Promise<MeetingRow[]> {
   if (source.kind === "text") {
     const read = readPastedMeeting(source.text);
     if ("error" in read) throw new UseCaseError(read.error);
@@ -167,9 +177,7 @@ async function readSource(source: MeetingSource, reader: DocumentReader): Promis
     if (!/<(html|body|table)\b/i.test(html)) throw new UseCaseError("MEETING_FILE_UNREADABLE");
     lines = htmlLines(html);
   }
-  const rows = readMeetingLines(lines);
-  if (rows.length === 0) throw new UseCaseError("MEETING_EMPTY");
-  return rows;
+  return readMeetingLines(lines);
 }
 
 type ImportPorts = { races: RaceHistoryRepository; documents: DocumentReader };

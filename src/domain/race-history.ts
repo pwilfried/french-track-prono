@@ -4,6 +4,7 @@
 // pasted text); the competitions of the game count for the current season. Pure rules: reading the
 // lines of a file, linking the names to the catalogue, adding up the counts.
 
+import { isParaEvent } from "./para-event";
 import { levenshtein, MAX_DISTANCE, NAME_HEADERS, plain } from "./start-list-import";
 import { nameKey } from "./wikidata-match";
 
@@ -253,7 +254,7 @@ function nameInWords(words: string[]): string | null {
 }
 
 const EVENT_WORDS =
-  /(\b\d{2,5} ?m\b|\bmetres?\b|\bmile\b|hurdles|haies|steeple|high jump|pole vault|long jump|triple jump|shot put|discus|hammer|javelin|hauteur|perche|longueur|triple saut|\bpoids\b|disque|marteau|javelot|d[ée]cathlon|heptathlon|pentathlon|relay|relais|\b4 ?x ?\d)/i;
+  /(\b\d{2,5} ?m\b|\bmetres?\b|\bmile\b|hurdles|haies|steeple|high jump|pole vault|long jump|triple jump|shot put|discus|hammer|javelin|hauteur|perche|longueur|triple saut|\bpoids\b|disque|marteau|javelot|d[ée]cathlon|heptathlon|pentathlon|relay|relais|\b4 ?x ?\d|wheelchair|fauteuil)/i;
 const RELAY = /relay|relais|\b4 ?x ?\d/i;
 const MARK = /^\d{1,2}(?:[:.]\d{2}){1,2}$|^\d{1,2}[.,]\d{1,2}$/;
 
@@ -407,11 +408,11 @@ function suggestionsFor(
 
 /**
  * The discipline of the app an event title names (« 100m Women » is « 100 m »), to propose a PB
- * or SB; null for a relay or an event the app does not know.
+ * or SB; null for a relay, a para event or an event the app does not know.
  */
 export function eventDiscipline(title: string): string | null {
   const t = plain(title).replace(/(\d)[ ,.](\d{3})\b/g, "$1$2");
-  if (RELAY.test(t)) return null;
+  if (RELAY.test(t) || isParaEvent(t)) return null;
   if (/steeple/.test(t)) return "3000 m steeple";
   const field: [RegExp, string][] = [
     [/high jump|hauteur/, "Saut en hauteur"],

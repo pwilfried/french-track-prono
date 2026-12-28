@@ -1,3 +1,4 @@
+import { isParaEvent } from "./para-event";
 import { eventDiscipline } from "./race-history";
 import type { PdfFinal } from "./program-pdf";
 import { relayCountryCode, relayTeamName } from "./relay-country";
@@ -14,22 +15,20 @@ type KnownAthlete = {
 };
 
 /**
- * The name of the base a final's discipline should have, or null when it is unknown. Reuses
- * `eventDiscipline` (English titles to French names) and completes it for relays and the mile.
- * "Para" is never the ordinary discipline: unknown, the admin adds it or leaves it out.
+ * The name of the base a final's discipline should have. Reuses `eventDiscipline` (English titles to
+ * French names) and completes it for relays and the mile. A title the app does not know (a para
+ * event: never the ordinary discipline) stays as written: known only once the admin added it.
  */
-export function wantedName(
-  final: Pick<PdfFinal, "discipline" | "gender" | "relay">,
-): string | null {
+export function wantedName(final: Pick<PdfFinal, "discipline" | "gender" | "relay">): string {
   const title = final.discipline;
-  if (/\bpara\b/i.test(title)) return null;
+  if (isParaEvent(title)) return title;
   if (final.relay) {
     const relay = plain(title).match(/\b4 ?x ?(100|400)(?!\d)/);
-    if (!relay) return null;
+    if (!relay) return title;
     return final.gender === "X" ? `Relais mixte 4x${relay[1]} m` : `Relais 4x${relay[1]} m`;
   }
   if (/^mile\b/i.test(plain(title))) return "Mile";
-  return eventDiscipline(title);
+  return eventDiscipline(title) ?? title;
 }
 
 /** "800m", "800 m" and "800 M" are one discipline. */
@@ -60,7 +59,7 @@ export function matchProgram(
   const byKey = new Map(disciplines.map((d) => [disciplineKey(d.name), d]));
   return finals.map((final, index) => ({
     final,
-    discipline: byKey.get(disciplineKey(wantedName(final) ?? "\u0000")) ?? null,
+    discipline: byKey.get(disciplineKey(wantedName(final))) ?? null,
     athletes: final.relay
       ? matchRelayTeams(final, athletes, index, countries)
       : importReport(
