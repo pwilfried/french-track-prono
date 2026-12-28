@@ -16,6 +16,8 @@ import {
 } from "@/components/leagues/prediction-leagues";
 import { Check } from "@/components/game/icons";
 import type { ChainNext } from "@/components/my-predictions/href";
+import { takePodiumSheet } from "@/components/shell/install-offer";
+import { PodiumInstallSheet } from "@/components/shell/install-prompt";
 import { PodiumPicker, type PickerAthlete } from "@/components/podium/podium-picker";
 import { paidRules, ScaleRules } from "@/components/rules/scale-rules";
 import { parseMark, type DisciplineFamily, type MarkUnit } from "@/domain/discipline";
@@ -167,14 +169,22 @@ export function PredictionForm({
           : null,
     );
   }
-  // Chaining the evening (#1445): once saved, and the leagues sheet closed, on to the next final;
-  // the button says so meanwhile.
+  // A new podium saved offers the install once (#2597), after the leagues sheet if there is one.
+  const [newPodium] = useState(!isComplete(initial.draft));
+  const [installOpen, setInstallOpen] = useState(false);
+  useEffect(() => {
+    // Read from the device's storage, which only the browser has.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (newPodium && state.saved && !sheetOpen && takePodiumSheet()) setInstallOpen(true);
+  }, [newPodium, state, sheetOpen]);
+  // Chaining the evening (#1445): once saved, and the sheets closed, on to the next final; the
+  // button says so meanwhile.
   const chainHref = chainNext?.href;
   useEffect(() => {
-    if (!chainHref || !state.saved || sheetOpen) return;
+    if (!chainHref || !state.saved || sheetOpen || installOpen) return;
     const timer = setTimeout(() => router.push(chainHref), CHAIN_PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [chainHref, state, sheetOpen, router]);
+  }, [chainHref, state, sheetOpen, installOpen, router]);
   // The button shows the save until the player changes the podium or the marks.
   const [editedAfter, setEditedAfter] = useState<PredictionState | null>(null);
   const justSaved = state !== initial && state.saved === true && editedAfter !== state;
@@ -253,6 +263,7 @@ export function PredictionForm({
         )}
         <SaveNotice notice={notice} dismiss={setNotice} />
       </form>
+      {installOpen && <PodiumInstallSheet onClose={() => setInstallOpen(false)} />}
       {leagues && leagues.list.length > 0 && hasPodium && !locked && (
         <>
           <PredictionLeaguesBlock

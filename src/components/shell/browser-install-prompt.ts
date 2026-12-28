@@ -2,6 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 
+import { markDone } from "./install-offer";
+
 /** The browser event that lets a page offer "add to home screen" (Chrome, Edge, Android). */
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<unknown>;
@@ -27,7 +29,11 @@ if (typeof window !== "undefined") {
     event.preventDefault();
     set({ deferred: event as BeforeInstallPromptEvent, installed: false });
   });
-  window.addEventListener("appinstalled", () => set({ deferred: null, installed: true }));
+  window.addEventListener("appinstalled", () => {
+    // Installed: nothing left to offer on this device (#2597).
+    markDone();
+    set({ deferred: null, installed: true });
+  });
 }
 
 /** Forgets what the browser said (stories). */

@@ -11,7 +11,6 @@ import { EventCard, type MyEventState } from "@/components/events/event-card";
 import { EventFilters } from "@/components/events/event-filters";
 import { ProgramPending } from "@/components/events/program-pending";
 import { GameRail } from "@/components/my-predictions/game-rail";
-import { InstallPrompt } from "@/components/shell/install-prompt";
 import { buttonVariants } from "@/components/ui/button";
 import { daysUntil, nextCompetition } from "@/domain/competition";
 import type { EventSummary } from "@/domain/event";
@@ -282,7 +281,6 @@ export default async function CompetitionsPage({
           })
         )}
       </div>
-      <InstallPrompt signedIn={mine !== null} hasPredicted={(mine?.size ?? 0) > 0} />
     </main>
   );
 }
