@@ -1,7 +1,7 @@
 -- pgTAP: the attacks of the v0.73.3 break check that the database pushes back (#2787). The fix under
 -- attack: a mark waiting under one of our results goes with the page it was read on (#2786). Its own
 -- test plays the three gestures of the admin; here, the ways around them. What an unlinking does to
--- the records it had replaced is not played here: see #2798.
+-- the records it had replaced is in unlinked_page_gives_records_back.test.sql (#2798).
 -- Rolled back at the end.
 begin;
 select plan(17);
