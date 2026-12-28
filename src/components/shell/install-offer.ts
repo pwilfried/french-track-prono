@@ -31,11 +31,21 @@ export function thisDevice(): InstallWay | null {
   });
 }
 
+// A full storage still reads but refuses writes: what it refused is kept here until a reload.
+let unsaved: InstallMemory | null = null;
+
+/** Forgets what could not be saved (stories). */
+export const forgetUnsavedMemory = () => {
+  unsaved = null;
+};
+
 function readMemory(): InstallMemory {
-  return {
-    ...NO_INSTALL_MEMORY,
-    ...(JSON.parse(localStorage.getItem(INSTALL_MEMORY_KEY) ?? "{}") as Partial<InstallMemory>),
-  };
+  return (
+    unsaved ?? {
+      ...NO_INSTALL_MEMORY,
+      ...(JSON.parse(localStorage.getItem(INSTALL_MEMORY_KEY) ?? "{}") as Partial<InstallMemory>),
+    }
+  );
 }
 
 /** Storage can throw (private mode, blocked site data): nothing is then offered. */
@@ -54,9 +64,15 @@ function mayOffer(moment: InstallOffer, way: InstallWay | null): boolean {
 
 function remember(change: (memory: InstallMemory) => InstallMemory) {
   try {
-    localStorage.setItem(INSTALL_MEMORY_KEY, JSON.stringify(change(readMemory())));
+    const next = change(readMemory());
+    try {
+      localStorage.setItem(INSTALL_MEMORY_KEY, JSON.stringify(next));
+      unsaved = null;
+    } catch {
+      unsaved = next;
+    }
   } catch {
-    // Without storage nothing is offered in the first place.
+    // Storage that cannot be read offers nothing in the first place.
   }
   for (const listener of listeners) listener();
 }

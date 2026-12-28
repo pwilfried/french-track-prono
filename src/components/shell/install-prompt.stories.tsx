@@ -4,7 +4,12 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { messages } from "@/app/messages.fr";
 
 import { forgetBrowserPrompt } from "./browser-install-prompt";
-import { INSTALL_MEMORY_KEY, INSTALL_VISIT_KEY } from "./install-offer";
+import {
+  forgetUnsavedMemory,
+  INSTALL_MEMORY_KEY,
+  INSTALL_VISIT_KEY,
+  takePodiumSheet,
+} from "./install-offer";
 import {
   HomeInstallCard,
   InstallEntry,
@@ -27,6 +32,7 @@ const asDevice = (userAgent: string) => {
 
 const freshDevice = () => {
   forgetBrowserPrompt();
+  forgetUnsavedMemory();
   localStorage.removeItem(INSTALL_MEMORY_KEY);
   sessionStorage.removeItem(INSTALL_VISIT_KEY);
 };
@@ -59,6 +65,37 @@ export const HomeCard: Story = {
     await userEvent.click(canvas.getByRole("button", { name: text.later }));
     await expect(canvas.queryByRole("link", { name: text.action })).toBeNull();
     await expect(memory().refusals).toBe(1);
+  },
+};
+
+/** A full storage: it still reads, and refuses every write. */
+const fullStorage = () => {
+  const { setItem } = Storage.prototype;
+  Storage.prototype.setItem = () => {
+    throw new DOMException("full", "QuotaExceededError");
+  };
+  return () => {
+    Storage.prototype.setItem = setItem;
+  };
+};
+
+/** The refusal cannot be saved: the cross still closes the card, for as long as the tab lives. */
+export const HomeCardWithFullStorage: Story = {
+  beforeEach: fullStorage,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: text.later }));
+    await expect(canvas.queryByRole("link", { name: text.action })).toBeNull();
+  },
+};
+
+/** Nor can the sheet be marked as shown: it still opens only once. */
+export const PodiumSheetWithFullStorage: Story = {
+  render: () => <></>,
+  beforeEach: fullStorage,
+  play: async () => {
+    await expect(takePodiumSheet()).toBe(true);
+    await expect(takePodiumSheet()).toBe(false);
   },
 };
 
