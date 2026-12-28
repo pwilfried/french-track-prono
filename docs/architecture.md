@@ -166,16 +166,18 @@ Règles :
   démo `@example.test` (#637, `src/application/demo-login.ts`) : seul usage de la clé `service_role`
   dans l'application, côté serveur (`src/infra/supabase/demo-accounts.ts`).
 - L'adresse e-mail n'est jamais affichée ni copiée dans `profiles`. Pseudo : 2 à 24 caractères,
-  unique sans tenir compte de la casse ; avatar : un **dossard** (#537, `src/domain/bib.ts`),
-  numéro de 0 à 999 sans zéro devant et une couleur parmi six (bleu, rouge, or, vert, blanc,
-  nuit), pas unique. Un dossard est tiré au hasard à l'inscription (numéro 1 à 99), le joueur le
-  change dans « Modifier mon profil ». Un seul composant l'affiche (`Bib`) : grand format sur le
-  profil et le choix, pastille avec le numéro ailleurs.
+  unique sans tenir compte de la casse. Un **dossard** (#537, `src/domain/bib.ts`) : numéro de 0 à
+  999 sans zéro devant et une couleur parmi six (bleu, rouge, or, vert, blanc, nuit), pas unique.
+  Il est tiré au hasard à l'inscription (numéro 1 à 99), le joueur le change dans « Ma tenue ».
 - La **tenue** (#2579, `src/domain/outfit.ts`) ajoute au dossard, dont la couleur est celle du
   maillot, un animal, un motif, sa couleur et un accessoire (`profiles.animal`, `singlet_pattern`,
   `pattern_color`, `accessory`). La base tire au hasard le motif et sa couleur, et vérifie à chaque
   écriture ce que le joueur a gagné (`private.dress_player()`, FT140) ; règles dans
   `docs/decisions/profils.md`, « La tenue ».
+- **Dessiner un joueur** : un seul composant, `PlayerFigure` (`src/components/game/`), qui prend
+  la tenue du domaine ; un dessin par animal (`animal-drawings.tsx`) et par motif
+  (`SingletPatternShapes`), partagés avec `Animal`, le débardeur des athlètes et les images de
+  partage (`share-figure.tsx`).
 - **Lire une tenue** (#2583) : la colonne calculée `profiles.outfit` (jsonb) la réunit sous les noms
   de l'app ; toute lecture d'un classement ou d'un fil rend cette colonne avec le joueur, et
   `outfitOf` (`src/domain/outfit.ts`) la lit : absente ou inconnue, c'est la tenue par défaut. Les
@@ -183,7 +185,7 @@ Règles :
   (`docs/SETUP.md`, « Migrations rétrocompatibles ») ; seules les listes du back-office et le profil
   du joueur connecté lisent encore le dossard.
 - Pages : `/connexion`, `/bienvenue`, `/profil` ; l'en-tête affiche « Se connecter » ou le
-  dossard et le pseudo.
+  pseudo et la tête du joueur.
 - Profil express (#539) : `/bienvenue` ne demande que le pseudo, le dossard (tiré au hasard,
   modifiable) et la case des 15 ans, puis renvoie le joueur où il allait ; le club et les
   disciplines se complètent depuis l'accueil (« Complète ton profil », #540) ou le profil.
@@ -1397,7 +1399,8 @@ un palier par épreuve calculée, axes, détail au toucher d'un point ; `average
 dans `src/domain/player-season.ts`) ; carte « Ma saison »
 (`/profil/carte`, image 1080×1920 via `next/og`, #388) qui ne reprend que des données publiques
 (`seasonCardOf`, `src/domain/season-card.ts` : pseudo, animal, chiffres de la saison, club validé ;
-aux couleurs de l'animal, sans dossard depuis #900)
+l'athlète en tenue avec son dossard (#2587), aux couleurs de
+l'animal porté)
 et se partage par le partage natif du téléphone, ou se télécharge à défaut.
 
 « Le saviez-vous ? » (v0.19, #766) : une carte dorée sur l'accueil du joueur (#1451), un fait d'athlé,

@@ -9,7 +9,6 @@ import {
   getSessionProfiles,
 } from "@/app/session";
 import { lookUpProfile } from "@/application/get-profile";
-import { figureOf } from "@/components/game/figure-outfit";
 import { PlayerFigure } from "@/components/game/player-figure";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -68,7 +67,7 @@ export async function AccountMenu({ returnTo }: { returnTo: string }) {
         className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-border bg-card py-1 pl-4 pr-1 text-sm font-bold text-card-foreground"
       >
         <span className="truncate">{profile.pseudo}</span>
-        <PlayerFigure outfit={figureOf(outfit)} view="head" size={36} decorative />
+        <PlayerFigure outfit={outfit} view="head" size={36} decorative />
       </Link>
     </div>
   );

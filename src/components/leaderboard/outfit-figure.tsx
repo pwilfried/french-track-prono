@@ -1,6 +1,5 @@
 "use client";
 
-import { figureOf } from "@/components/game/figure-outfit";
 import { PlayerFigure, type FigureView } from "@/components/game/player-figure";
 import type { Outfit } from "@/domain/outfit";
 
@@ -18,5 +17,5 @@ export function OutfitFigure({
   decorative?: boolean;
   className?: string;
 }) {
-  return <PlayerFigure outfit={figureOf(outfit)} {...props} />;
+  return <PlayerFigure outfit={outfit} {...props} />;
 }

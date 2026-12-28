@@ -7,7 +7,7 @@ const text = messages.game;
 export type BibTone = "plain" | "gold" | "me";
 export type BibSize = "sm" | "md" | "lg";
 
-/** The colour a player chose: it paints the top band of the bib only, the paper stays white. */
+/** The six colours of a bib and of a singlet, as backgrounds: a top band, or a swatch to pick. */
 export const BIB_BAND: Record<BibColor, string> = {
   blue: "bg-game-bib-blue",
   red: "bg-game-action",
@@ -57,7 +57,7 @@ export function Bib({
   number: string | null;
   tone?: BibTone;
   size?: BibSize;
-  /** The colour the player chose, painted as the top band (the player's own bib only). */
+  /** A top band: the player's colour in the back-office, gold for a first place. */
   band?: BibColor;
   /** The number is on its way: an empty paper that pulses. */
   loading?: boolean;

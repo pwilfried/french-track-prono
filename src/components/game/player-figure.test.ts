@@ -3,14 +3,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { ANIMALS } from "@/domain/band";
+import { ACCESSORIES, type Outfit } from "@/domain/outfit";
 
-import { ACCESSORIES, PlayerFigure, type Outfit } from "./player-figure";
+import { PlayerFigure } from "./player-figure";
 
 const OUTFIT: Outfit = {
   animal: "guepard",
   pattern: "diag",
-  base: "blue",
-  stripe: "gold",
+  color: "blue",
+  patternColor: "gold",
   number: 127,
   accessory: "none",
 };

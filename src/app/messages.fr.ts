@@ -7670,10 +7670,9 @@ export const messages = {
       ours: "Lancers",
       renard: "Épreuves combinées",
     },
-    locked: "À gagner",
     noAnimal: "Pas encore d'animal",
     noAnimalHint:
-      "Marque tes premiers points : la famille où tu en gagnes le plus te donne ton animal.",
+      "Pas encore de point dans une famille cette saison. Un point marqué et son animal est à toi.",
     bestHint: "La famille où tu as marqué le plus de points cette saison.",
     toReach: (points: number, family: string, animal: string) =>
       `Encore ${pts(points)} en ${family.toLowerCase()} pour passer ${animal}`,
@@ -8400,9 +8399,6 @@ export const messages = {
     home: "Retour à l'accueil",
   },
   bib: {
-    /** Printed at the top of the big bib, like the organiser's name on a real one. */
-    brand: "FRENCH TRACK",
-    label: (number: number) => `Dossard ${number}`,
     legend: "Ta tenue",
     numberLabel: "Numéro",
     numberHint: "De 0 à 999. Plusieurs joueurs peuvent avoir le même.",

@@ -7,7 +7,6 @@ import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
 import { SubmitButton } from "@/components/account/submit-button";
 import { BIB_BAND } from "@/components/game/bib";
-import { figureOf } from "@/components/game/figure-outfit";
 import { ChevronLeft, Lock } from "@/components/game/icons";
 import { PlayerFigure } from "@/components/game/player-figure";
 import { PAGE_TITLE } from "@/components/game/section-title";
@@ -185,7 +184,7 @@ export function OutfitEditor({
           </button>
         </header>
         <div className="relative flex justify-center pt-4">
-          <PlayerFigure outfit={figureOf(outfit)} size={168} />
+          <PlayerFigure outfit={outfit} size={168} />
         </div>
       </div>
 
@@ -242,7 +241,7 @@ export function OutfitEditor({
                     className={cn(TILE, tileSurface(outfit.pattern === pattern))}
                   >
                     <PlayerFigure
-                      outfit={figureOf(withPattern(outfit, pattern, () => 0))}
+                      outfit={withPattern(outfit, pattern, () => 0)}
                       view="shirt"
                       size={52}
                       decorative
@@ -383,7 +382,7 @@ export function OutfitEditor({
         ) : null}
         <div className="flex items-center gap-3">
           <div className="flex shrink-0 items-center gap-2">
-            <PlayerFigure outfit={figureOf(outfit)} view="head" size={48} />
+            <PlayerFigure outfit={outfit} view="head" size={48} />
             <span className="w-20 text-xs text-game-ink-soft">{text.seenAs}</span>
           </div>
           <SubmitButton
@@ -425,7 +424,7 @@ function Choice({
       className={cn(TILE, tileSurface(selected))}
     >
       <PlayerFigure
-        outfit={figureOf(outfit)}
+        outfit={outfit}
         view="head"
         size={52}
         decorative

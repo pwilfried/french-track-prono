@@ -1,6 +1,5 @@
 import { Children, cloneElement, Fragment, isValidElement, type ReactNode } from "react";
 
-import { figureOf } from "@/components/game/figure-outfit";
 import { FigureDrawing, type FigurePaint } from "@/components/game/player-figure";
 import type { Outfit } from "@/domain/outfit";
 
@@ -50,7 +49,6 @@ function intrinsic(node: ReactNode, patch?: object): ReactNode {
  * over it, on the white of the chest bib.
  */
 export function shareFigure(outfit: Outfit, width: number, numberFont?: string) {
-  const figure = figureOf(outfit);
   const height = Math.round(width * 1.25);
   // One unit of the 120 × 150 grid of the figure.
   const unit = width / 120;
@@ -59,10 +57,10 @@ export function shareFigure(outfit: Outfit, width: number, numberFont?: string) 
       <svg width={width} height={height} viewBox="0 0 120 150">
         {/* The same shapes with a thick stroke, under the figure: only their outer edge shows. */}
         {intrinsic(
-          <FigureDrawing outfit={figure} paint={PAINT} clip="share-outline" part="silhouette" />,
+          <FigureDrawing outfit={outfit} paint={PAINT} clip="share-outline" part="silhouette" />,
           { stroke: SHARE_FIGURE.outline, strokeWidth: 3 },
         )}
-        {intrinsic(<FigureDrawing outfit={figure} paint={PAINT} clip="share-singlet" />)}
+        {intrinsic(<FigureDrawing outfit={outfit} paint={PAINT} clip="share-singlet" />)}
       </svg>
       <div
         style={{
@@ -81,7 +79,7 @@ export function shareFigure(outfit: Outfit, width: number, numberFont?: string) 
           color: PAINT.bibInk,
         }}
       >
-        {String(figure.number)}
+        {String(outfit.number)}
       </div>
     </div>
   );
