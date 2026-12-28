@@ -1,0 +1,281 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  eveningStory,
+  type StoryCounts,
+  type StoryFinalCounts,
+  type StoryGap,
+} from "./evening-story";
+
+/** Places given by the players to an athlete, then its official rank. */
+const athlete = (
+  id: string,
+  [first, second, third]: [number, number, number],
+  rank: number | null = null,
+) => ({ athleteId: id, name: `Inventée ${id}`, countryCode: "FRA", first, second, third, rank });
+
+const counts = (over: Partial<StoryCounts> = {}): StoryCounts => ({
+  predictions: 40,
+  exactPlaces: 60,
+  perfect: 10,
+  athletes: [
+    athlete("a", [20, 10, 4], 1),
+    athlete("b", [10, 20, 0], 2),
+    athlete("c", [10, 10, 16], 3),
+    athlete("d", [0, 0, 20]),
+  ],
+  challenge: null,
+  ...over,
+});
+
+const final = (id: string, over: Partial<StoryFinalCounts> = {}): StoryFinalCounts => ({
+  eventId: id,
+  slug: id,
+  discipline: "100 m",
+  gender: "F",
+  family: "sprint",
+  startsAt: `2031-01-08T18:0${id.length}:00Z`,
+  lockAt: "2031-01-08T18:00:00Z",
+  locked: true,
+  cancelled: false,
+  finished: true,
+  counts: counts(),
+  ...over,
+});
+
+const evening = (...finals: StoryFinalCounts[]) =>
+  eveningStory({ competitionName: "Meeting inventé", players: 50, finals });
+const only = (over: Partial<StoryFinalCounts>) => evening(final("e", over)).finals[0]!;
+const waits = (gap: StoryGap) => ({ ready: false, gap });
+
+describe("the players' podium of a final", () => {
+  it("gives the share of players who put each athlete on their podium, most chosen first", () => {
+    const { playersPodium } = only({ finished: false });
+
+    expect(playersPodium).toMatchObject({ ready: true, predictions: 40 });
+    if (!playersPodium.ready) return;
+    expect(playersPodium.athletes.map((a) => [a.athleteId, a.percent])).toEqual([
+      ["c", 90],
+      ["a", 85],
+      ["b", 75],
+      ["d", 50],
+    ]);
+    expect(playersPodium.athletes[1]!.places).toEqual({ first: 50, second: 25, third: 10 });
+  });
+
+  it("orders two athletes equally chosen by their first places", () => {
+    const { playersPodium } = only({
+      counts: counts({ athletes: [athlete("a", [0, 0, 20]), athlete("z", [20, 0, 0])] }),
+    });
+
+    expect(playersPodium.ready && playersPodium.athletes.map((a) => a.athleteId)).toEqual([
+      "z",
+      "a",
+    ]);
+  });
+
+  it("gives a reason and no percentage under 30 predictions", () => {
+    const few = only({ counts: counts({ predictions: 29 }) });
+
+    const gap = waits({ reason: "TOO_FEW_PREDICTIONS", predictions: 29 });
+    expect(few.playersPodium).toEqual(gap);
+    expect(few.officialPodium).toEqual(gap);
+    expect(only({ counts: counts({ predictions: 30 }) }).playersPodium.ready).toBe(true);
+  });
+
+  it("waits for the lock", () => {
+    const open = only({ locked: false, finished: false, counts: null });
+
+    expect(open.playersPodium).toEqual(waits({ reason: "NOT_LOCKED" }));
+    expect(open.officialPodium).toEqual(waits({ reason: "NOT_LOCKED" }));
+    expect(open.challenge).toEqual(waits({ reason: "NOT_LOCKED" }));
+  });
+
+  it("says when the event is cancelled", () => {
+    const off = only({ cancelled: true, finished: false, counts: null });
+
+    expect(off.playersPodium).toEqual(waits({ reason: "CANCELLED" }));
+    expect(off.officialPodium).toEqual(waits({ reason: "CANCELLED" }));
+    expect(off.challenge).toEqual(waits({ reason: "CANCELLED" }));
+  });
+});
+
+describe("the official podium of a final", () => {
+  it("gives the share of players who had each athlete at this exact place", () => {
+    const { officialPodium } = only({});
+
+    expect(officialPodium).toMatchObject({ ready: true, perfectPercent: 25, surprise: false });
+    expect(
+      officialPodium.ready && officialPodium.steps.map((s) => [s.rank, s.athleteId, s.percent]),
+    ).toEqual([
+      [1, "a", 50],
+      [2, "b", 50],
+      [3, "c", 40],
+    ]);
+  });
+
+  it("keeps tied athletes at the rank they share", () => {
+    const { officialPodium } = only({
+      counts: counts({
+        athletes: [
+          athlete("a", [4, 0, 0], 1),
+          athlete("b", [8, 0, 0], 1),
+          athlete("c", [0, 0, 20], 3),
+        ],
+      }),
+    });
+
+    expect(
+      officialPodium.ready && officialPodium.steps.map((s) => [s.rank, s.athleteId, s.percent]),
+    ).toEqual([
+      [1, "a", 10],
+      [1, "b", 20],
+      [3, "c", 50],
+    ]);
+  });
+
+  it("is a surprise when less than 15 % of the players had a winner first", () => {
+    const won = (first: number) =>
+      only({
+        counts: counts({
+          predictions: 100,
+          athletes: [
+            athlete("a", [first, 0, 0], 1),
+            athlete("b", [0, 0, 0], 2),
+            athlete("c", [0, 0, 0], 3),
+          ],
+        }),
+      }).officialPodium;
+
+    expect(won(14)).toMatchObject({ surprise: true });
+    expect(won(15)).toMatchObject({ surprise: false });
+  });
+
+  it("waits for the result, then says when fewer than three athletes are ranked", () => {
+    expect(only({ finished: false }).officialPodium).toEqual(waits({ reason: "NO_RESULT" }));
+    expect(
+      only({
+        counts: counts({ athletes: [athlete("a", [9, 0, 0], 1), athlete("b", [0, 9, 0], 2)] }),
+      }).officialPodium,
+    ).toEqual(waits({ reason: "PODIUM_INCOMPLETE" }));
+  });
+});
+
+describe("the FrenchTrack challenge of a final", () => {
+  const challenge = { podium: ["b", "a", "c"], points: 14, players: 40, beatenBy: 15 };
+
+  it("gives its podium, its points and the share of players who beat it", () => {
+    const figure = only({ counts: counts({ challenge }) }).challenge;
+
+    expect(figure).toMatchObject({ ready: true, points: 14, beatenPercent: 38 });
+    expect(figure.ready && figure.podium.map((a) => a.name)).toEqual([
+      "Inventée b",
+      "Inventée a",
+      "Inventée c",
+    ]);
+  });
+
+  it("says why it is not ready", () => {
+    const of = (over: object, finished = true) =>
+      only({ finished, counts: counts({ challenge: { ...challenge, ...over } }) }).challenge;
+
+    expect(only({}).challenge).toEqual(waits({ reason: "NO_CHALLENGE" }));
+    expect(of({ points: null }, false)).toEqual(waits({ reason: "NO_RESULT" }));
+    expect(of({ points: null })).toEqual(waits({ reason: "NOT_SCORED" }));
+    expect(of({ players: 12 })).toEqual(waits({ reason: "TOO_FEW_PREDICTIONS", predictions: 12 }));
+  });
+
+  it("says there are too few predictions before the result, as nothing can add any", () => {
+    const few = only({ finished: false, counts: counts({ predictions: 5, challenge }) });
+
+    expect(few.challenge).toEqual(waits({ reason: "TOO_FEW_PREDICTIONS", predictions: 5 }));
+  });
+});
+
+describe("the proposed finals", () => {
+  const winner = (first: number) =>
+    counts({
+      athletes: [
+        athlete("a", [first, 0, 0], 1),
+        athlete("b", [0, 5, 0], 2),
+        athlete("c", [0, 0, 5], 3),
+      ],
+    });
+
+  it("proposes the most predicted final, and the one whose winner was the least chosen", () => {
+    const story = evening(
+      final("e", { counts: winner(9) }),
+      final("ee", { counts: { ...winner(20), predictions: 60 } }),
+      final("eee", { counts: winner(2) }),
+    );
+
+    expect(story.proposed.playersPodium).toBe("ee");
+    expect(story.proposed.officialPodium).toBe("eee");
+  });
+
+  it("proposes the most predicted challenge", () => {
+    const challenge = { podium: ["a", "b", "c"], points: 3, players: 35, beatenBy: 1 };
+    const story = evening(
+      final("e", { counts: counts({ predictions: 90 }) }),
+      final("ee", { counts: counts({ predictions: 50, challenge }) }),
+      final("eee", { counts: counts({ predictions: 60, challenge }) }),
+    );
+
+    expect(story.proposed.challenge).toBe("eee");
+  });
+
+  it("proposes the first final of the evening on a tie, and only a ready one", () => {
+    const few = final("e", { counts: counts({ predictions: 12 }) });
+
+    expect(evening(few, final("ee"), final("eee")).proposed).toEqual({
+      playersPodium: "ee",
+      officialPodium: "ee",
+      challenge: null,
+    });
+    expect(evening(few).proposed.playersPodium).toBeNull();
+  });
+});
+
+describe("the evening in figures", () => {
+  it("adds up the finals run, a cancelled one left out", () => {
+    const { recap } = evening(
+      final("e", { family: "throws", counts: counts({ exactPlaces: 30 }) }),
+      final("ee", { counts: counts({ predictions: 12, exactPlaces: 36, perfect: 2 }) }),
+      final("eee", { family: "sprint", counts: counts({ exactPlaces: 60 }) }),
+      final("eeee", { family: "hurdles", cancelled: true, finished: false, counts: null }),
+    );
+
+    // The best guessed final has at least 30 predictions: 12 players all right do not make it.
+    expect(recap).toEqual({
+      ready: true,
+      players: 50,
+      predictions: 92,
+      finals: 3,
+      perfectPodiums: 22,
+      bestGuessed: "eee",
+      families: ["sprint", "throws"],
+    });
+  });
+
+  it("names no best guessed final when nobody found a place", () => {
+    const { recap } = evening(final("e", { counts: counts({ exactPlaces: 0, perfect: 0 }) }));
+
+    expect(recap).toMatchObject({ ready: true, bestGuessed: null });
+  });
+
+  it("waits until every final is run", () => {
+    const story = evening(
+      final("e"),
+      final("ee", { finished: false }),
+      final("eee", { locked: false, finished: false, counts: null }),
+    );
+
+    expect(story.recap).toEqual(waits({ reason: "FINALS_LEFT", left: 2 }));
+  });
+
+  it("says when every final is cancelled", () => {
+    const story = evening(final("e", { cancelled: true, finished: false, counts: null }));
+
+    expect(story.recap).toEqual(waits({ reason: "CANCELLED" }));
+  });
+});
