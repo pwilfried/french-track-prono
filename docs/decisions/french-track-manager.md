@@ -855,7 +855,8 @@ Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (
   meeting, épreuve) restent (`race_history_meetings`, `race_history_entries`). Les noms sont
   reliés au catalogue sans accents ni casse, dans les deux ordres, départagés par la date de
   naissance ; un nom inconnu se relie à la main parmi les noms proches, ou s'ignore ; aucun
-  athlète n'est créé. Plusieurs épreuves d'un meeting = une course ; des résultats remplacent la
+  athlète n'est créé. Une épreuve para (fauteuil, T54, F41…, `src/domain/para-event.ts`) est laissée de
+  côté comme un relais (#2918). Plusieurs épreuves d'un meeting = une course ; des résultats remplacent la
   liste de départ du même meeting (même nom, même jour), jamais l'inverse. Le RP et le SB lus dans
   un PDF sont proposés sur la fiche (`athlete_record_proposals`), écrits seulement si l'admin les
   reprend. Comptes par saison du jeu et par niveau (`athlete_race_counts`) : meetings passés, plus
