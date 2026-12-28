@@ -5,6 +5,7 @@ import type { PdfFinal } from "./program-pdf";
 import {
   absentKey,
   openPoints,
+  planDuplicate,
   programPlan,
   programUpdates,
   type ExistingFinal,
@@ -256,6 +257,58 @@ describe("a new version of the PDF", () => {
     ).toEqual([]);
     const plan = programPlan("c", events, at, [saved({ locked: true })], settled());
     expect(plan).toEqual({ events: [], athletes: [] });
+  });
+});
+
+describe("planDuplicate", () => {
+  const team = (gender: "M" | "F" | "X") => ({
+    name: "Grande-Bretagne",
+    countryCode: "GBR",
+    gender,
+    team: true,
+  });
+  const relayFinal = { discipline: "Relais 4x100 m", gender: "M" as const };
+  const planOf = (...genders: ("M" | "F")[]) => ({
+    events: [
+      {
+        slug: null,
+        newSlug: "c-m-relais-4x100-m",
+        ...relayFinal,
+        startsAt: "2099-06-28T18:00:00.000Z",
+        lockAt: "2099-06-28T17:55:00.000Z",
+        move: false,
+        entries: genders.map((_, n) => ({ new: n })),
+        remove: [],
+      },
+    ],
+    athletes: genders.map((gender, index) => ({
+      index,
+      slug: "grande-bretagne",
+      ...team(gender),
+    })),
+  });
+  const final = { kind: "final", ...relayFinal };
+
+  it("names the final when the catalogue only has the team of another sex (#2934)", () => {
+    expect(planDuplicate(planOf("M"), [relayFinal], [team("X")])).toEqual(final);
+  });
+
+  it("names the final when the plan creates the men's and the women's team (#2934)", () => {
+    expect(planDuplicate(planOf("M", "F"), [relayFinal], [])).toEqual(final);
+  });
+
+  it("names a team of the same sex and country, or of the same sex and name, with its sex", () => {
+    const duplicate = { kind: "team", name: "Grande-Bretagne", countryCode: "GBR", gender: "M" };
+    const sameCountry = { ...team("M"), name: "Royaume-Uni" };
+    const sameName = { ...team("M"), countryCode: "ENG" };
+    expect(planDuplicate(planOf("M"), [], [sameCountry])).toEqual(duplicate);
+    expect(planDuplicate(planOf("M"), [], [sameName])).toEqual(duplicate);
+  });
+
+  it("compares a team with an athlete by name only, and names no team then", () => {
+    const athlete = { name: "Grande Bretagne", countryCode: "FRA", gender: "F" as const };
+    expect(planDuplicate(planOf("M"), [], [athlete])).toMatchObject({ kind: "athlete" });
+    expect(planDuplicate(planOf("M"), [], [{ ...athlete, name: "Autre Nom" }])).toBeNull();
   });
 });
 

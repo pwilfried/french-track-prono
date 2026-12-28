@@ -7468,6 +7468,8 @@ export const messages = {
           `Création refusée : la finale ${event} existe déjà dans la compétition. Relis le PDF.`,
         athlete: (name: string, country: string) =>
           `Création refusée : ${name} (${country}) est déjà au catalogue. Relis le PDF.`,
+        team: (team: string, country: string) =>
+          `Création refusée : l'équipe ${team} (${country}) est déjà au catalogue. Relis le PDF.`,
       },
       country: {
         title: "Pays inconnu",
