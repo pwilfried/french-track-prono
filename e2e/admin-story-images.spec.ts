@@ -5,7 +5,7 @@ import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
 import { deleteCompetition } from "./competitions";
 import { expect, test } from "./fixtures";
-import { newPlayer, signUp } from "./players";
+import { newPlayer, newSignedInPlayer, signUp } from "./players";
 
 test("the story images of an evening are drawn for an admin only (#2620)", async ({ page }) => {
   // A competition of its own, far from any other, with one final already locked.
@@ -127,5 +127,55 @@ test("the « Stories » page shares the images of an evening opened from « Soir
     await expect(heading("Stories")).toBeVisible();
   } finally {
     deleteCompetition(tag);
+  }
+});
+
+test("an evening of a draft competition is not offered for stories (#2901)", async ({ page }) => {
+  const tag = `e2e-storydraft-${Date.now() % 1000000}`;
+  const startsAt = new Date(Date.now() - 60_000);
+  const day = competitionDay(startsAt.toISOString());
+  // The same evening twice: a published competition and a draft, each with its final.
+  const [open, draft] = [`${tag}-open`, `${tag}-draft`];
+  for (const [slug, isDraft] of [
+    [open, false],
+    [draft, true],
+  ] as const) {
+    sql(`with c as (
+        insert into competitions (slug, name, starts_on, ends_on, is_draft)
+        values ('${slug}', 'Test ${slug}', current_date - 1, current_date + 1, ${isDraft})
+        returning id
+      )
+      insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+      select id, '${slug}-100m', '100 m', 'F', '${startsAt.toISOString()}',
+             '${startsAt.toISOString()}'
+      from c`);
+  }
+
+  try {
+    const player = await newSignedInPlayer(page, "storydraft");
+    sql(
+      `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
+    );
+    await passSecondFactor(page);
+
+    // « Soirées » lists both, and leads to the images of the published one only.
+    await page.goto("/admin");
+    const evening = (slug: string) => page.getByRole("region", { name: `Test ${slug}` });
+    const link = { name: messages.adminStories.title };
+    await expect(evening(open).getByRole("link", link)).toBeVisible();
+    await expect(evening(draft)).toBeVisible();
+    await expect(evening(draft).getByRole("link", link)).toHaveCount(0);
+
+    // The address of the draft says so, and offers the other evenings.
+    await page.goto(`/admin/stories?competition=${draft}&jour=${day}`);
+    await expect(page.getByText(messages.errors.STORY_EVENING_UNKNOWN)).toBeVisible();
+    const choice = page.getByLabel(messages.adminStories.evening, { exact: true });
+    await expect(choice.locator("option", { hasText: `Test ${draft}` })).toHaveCount(0);
+    await choice.selectOption(`${open} ${day}`);
+    await page.waitForURL(new RegExp(`competition=${open}&`));
+    await expect(page.getByRole("button", { name: /Partager/ })).toBeVisible();
+  } finally {
+    deleteCompetition(open);
+    deleteCompetition(draft);
   }
 });

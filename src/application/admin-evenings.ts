@@ -42,6 +42,8 @@ export type EveningBlock = {
   when: EveningWhen;
   competitionSlug: string;
   competitionName: string;
+  /** A competition not published yet: its evening has no stories. */
+  draft: boolean;
   /** Locked events without a result. */
   toEnter: number;
   /** Events of the next 48 hours missing a step, and heats whose qualifiers wait. */
@@ -132,6 +134,7 @@ export function listAdminEvenings(ports: AdminEveningsPorts) {
           when: eveningWhen(day, now),
           competitionSlug: event.competitionSlug,
           competitionName: event.competitionName,
+          draft: event.competitionDraft ?? false,
           toEnter: 0,
           toPrepare: 0,
           rows: [],
