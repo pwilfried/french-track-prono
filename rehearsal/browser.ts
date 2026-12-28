@@ -178,6 +178,8 @@ export async function serve(name: string, width: number, show: boolean): Promise
       said = error instanceof Error ? error.message : String(error);
     }
     const ms = Date.now() - started;
+    // The picture shows the page, not its loading skeleton; the wait is not in the step's time.
+    await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     const file = join(folder, String(++count).padStart(3, "0"));
     const [picture, text] = [`${file}.png`, `${file}.txt`];
     await page.screenshot({ path: picture, fullPage: true }).catch(() => {});
