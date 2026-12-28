@@ -114,6 +114,8 @@ export { createInMemoryAdminTeamStore } from "./in-memory/admin-team-repository"
 export { createSupabaseAdminTeamRepository } from "./supabase/admin-team-repository";
 export { createInMemoryGamePulseStore } from "./in-memory/game-pulse-reader";
 export { createSupabaseGamePulseReader } from "./supabase/game-pulse-reader";
+export { createInMemoryEveningStoryStore } from "./in-memory/evening-story-reader";
+export { createSupabaseEveningStoryReader } from "./supabase/evening-story-reader";
 export { createInMemoryJobRunStore } from "./in-memory/job-run-reader";
 export { createSupabaseJobRunReader } from "./supabase/job-run-reader";
 export { createInMemoryErrorCounter } from "./in-memory/error-counter";

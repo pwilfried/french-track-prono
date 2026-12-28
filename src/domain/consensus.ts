@@ -45,7 +45,7 @@ export function roundedShares(counts: number[]): number[] {
   return shares;
 }
 
-const share = (count: number, total: number): Share => ({
+export const share = (count: number, total: number): Share => ({
   count,
   percent: total === 0 ? 0 : Math.round((count * 100) / total),
 });
