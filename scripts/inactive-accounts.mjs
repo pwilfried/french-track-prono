@@ -4,6 +4,7 @@
 // Management API (same secrets as the migrations) and sends the e-mails through Resend.
 // Without RESEND_API_KEY nobody is warned, so nobody is deleted. Each run is written in job_runs
 // (#1294), a failed one too, before the run turns red.
+import { inactiveEmail } from "./email-templates.mjs";
 import { jobRunSql } from "./job-run.mjs";
 
 const { SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF, RESEND_API_KEY, RESEND_FROM } = process.env;
@@ -26,9 +27,6 @@ async function query(sql) {
   return response.json();
 }
 
-const escape = (text) =>
-  text.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-
 async function warn(player) {
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -36,13 +34,7 @@ async function warn(player) {
     body: JSON.stringify({
       from: RESEND_FROM,
       to: player.email,
-      subject: "Ton compte French Track Prono sera bientôt supprimé",
-      html: `<p>Bonjour ${escape(player.pseudo)},</p>
-<p>Tu ne t'es pas connecté à French Track Prono depuis bientôt 2 ans. Sans nouvelle de toi, ton
-compte et tes pronos seront supprimés dans un mois, comme annoncé dans notre politique de
-confidentialité.</p>
-<p>Pour le garder, il suffit de te connecter : <a href="${SITE}/connexion">${SITE}/connexion</a></p>
-<p>L'équipe FrenchTrack</p>`,
+      ...inactiveEmail({ pseudo: player.pseudo, site: SITE }),
     }),
   });
   if (!response.ok) throw new Error(`Resend answered ${response.status}: ${await response.text()}`);

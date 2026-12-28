@@ -248,20 +248,21 @@ otp_expiry = 600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# One message holds the magic link and the 6-digit code. A new player gets the "confirmation"
-# template and a returning one the "magic_link" template: both use the same file.
+# One message holds the 6-digit code and the magic link. A new player gets the "confirmation"
+# template and a returning one the "magic_link" template. The files are written by
+# scripts/email-templates.mjs.
 [auth.email.template.magic_link]
-subject = "Ton lien de connexion French Track Prono"
+subject = "Ton code de connexion French Track Prono"
 content_path = "./supabase/templates/sign_in.html"
 
 [auth.email.template.confirmation]
-subject = "Ton lien de connexion French Track Prono"
-content_path = "./supabase/templates/sign_in.html"
+subject = "Bienvenue, ton dossard t'attend"
+content_path = "./supabase/templates/first_sign_in.html"
 
 # Changing the sign-in address (#341): sent to the current address and to the new one, each with
 # its own code (double_confirm_changes, #1278).
 [auth.email.template.email_change]
-subject = "Confirme le changement d'adresse French Track Prono"
+subject = "Confirme ton changement d'adresse French Track Prono"
 content_path = "./supabase/templates/email_change.html"
 
 # Uncomment to customize email template

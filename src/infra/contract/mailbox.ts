@@ -21,6 +21,19 @@ async function messagesTo(email: string): Promise<Summary[]> {
   );
 }
 
+/** The text of a message without its tags, on one line. */
+function readableText(message: string): string {
+  return message.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+}
+
+/** The 6-digit code under its label, in any of the e-mails (scripts/email-templates.mjs). */
+export function codeInMessage(message: string): string | undefined {
+  // Mailpit may render the code with markers around it: allow a few non-digits before it.
+  return /code (?:de connexion|pour entrer|de cette adresse)\D{0,20}(\d{6})/i.exec(
+    readableText(message),
+  )?.[1];
+}
+
 /** Reads the 6-digit code of the latest message sent to an address in the local test mailbox. */
 export async function latestCodeFromMailbox(email: string): Promise<string> {
   if (onPreprod()) return codeFromAdminApi(email);
@@ -33,12 +46,11 @@ export async function latestCodeFromMailbox(email: string): Promise<string> {
         HTML?: string;
         Subject?: string;
       };
-      // The template is HTML: read the text part when there is one, else the HTML without tags.
-      const body = message.Text || (message.HTML ?? "").replace(/<[^>]+>/g, " ");
-      // Mailpit may render the bold code with markers around it: allow a few non-digits before it.
-      const match = /Code de (?:connexion|confirmation)\D{0,20}(\d{6})/.exec(body);
-      if (match?.[1]) return match[1];
-      seen = `message "${message.Subject}" without the code, start of body: ${body.replace(/\s+/g, " ").slice(0, 600)}`;
+      // The template is HTML: read the text part when there is one, else the HTML.
+      const body = readableText(message.Text || (message.HTML ?? ""));
+      const code = codeInMessage(body);
+      if (code) return code;
+      seen = `message "${message.Subject}" without the code, start of body: ${body.slice(0, 600)}`;
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
