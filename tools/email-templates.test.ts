@@ -75,6 +75,23 @@ describe("the e-mails", () => {
     expect(html.includes("/installer")).toBe(SIGN_IN.includes(name));
   });
 
+  // A value a player chose (metadata, `redirect_to`) could carry a link or another site (#2599).
+  it.each(all)(
+    "%s takes from Supabase only the site, the codes and the addresses",
+    (_name, html) => {
+      const known = [".SiteURL", ".Token", ".TokenHash", ".Email", ".NewEmail"];
+      for (const [, value] of html.matchAll(/\{\{\s*(.*?)\s*\}\}/g)) expect(known).toContain(value);
+    },
+  );
+
+  it.each(all)("%s has no link that leaves the site, but to write to us", (_name, html) => {
+    for (const [, href] of html.matchAll(/href="([^"]*)"/g)) {
+      expect(href).toMatch(
+        /^(\{\{ \.SiteURL \}\}\/|https:\/\/example\.test\/|mailto:frenchtrackprono@gmail\.com$)/,
+      );
+    }
+  });
+
   it("escapes the nickname in the inactive-account e-mail", () => {
     expect(inactive.html).toContain("&lt;b&gt;Inventé&lt;/b&gt;");
     expect(inactive.html).not.toContain("<b>Inventé");
