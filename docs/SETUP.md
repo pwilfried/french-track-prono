@@ -652,12 +652,19 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   dans le journal. Au moindre doute (GitHub muet, aucun déploiement trouvé, commit introuvable) et à
   chaque lancement à la main : rechargement. Il contient :
   - 6 compétitions, « démo » dans le nom : une terminée avec résultats (Diamond League, il y a
-    10 jours), une en cours (championnat international : les épreuves d'hier ont leurs résultats),
+    2 jours), une en cours (championnat international : les épreuves d'hier ont leurs résultats),
     quatre à venir (championnats de France, un meeting en salle, deux Diamond League) ;
   - 60 athlètes inventés (30 F, 30 H) sur 7 disciplines par sexe, chacun avec PB et SB, et un prix
     Manager ;
   - 20 joueurs fictifs `demo-1…20@example.test` (Démo Gazelle, Démo Perche…), sans mot de passe,
     leurs pronos et leurs points sur les épreuves terminées ;
+  - 40 joueurs fictifs `demo-101…140@players.example` (« Démo Tribune 1 » à « Démo Tribune 40 », #2894),
+    avec un prono sur les 12 finales de la compétition terminée, et un défi FrenchTrack calculé sur son
+    100 m femmes : les chiffres des « Stories » écartent `@example.test`, en préprod comme en prod, et
+    demandent 30 pronos. Cette soirée a donc ses quatre visuels prêts. Le back-office liste les soirées
+    des 7 derniers jours : plus de 5 jours après le dernier chargement, relancer `preprod.yml` à la main
+    pour la retrouver. Domaine réservé (RFC 2606), qui ne reçoit aucun e-mail ; ces comptes ne sont pas
+    proposés par « Se connecter en tant que » ;
   - 3 ligues de pronos (dont une publique et une limitée aux sauts et lancers) et 3 ligues
     Manager : « Démo Manager » (4 joueurs, mercato fermé, équipes de 12, 6 journées tirées,
     compositions, scores de la 1re journée, donc un classement), « Démo Direct » et « Démo
@@ -768,7 +775,7 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   slug `e2e-…`, ou `inventee-…` quand le back-office le tire d'un nom sans chiffre
   (« Inventée … ») : le teardown refuse tout autre athlète créé pendant le passage, même supprimé
   par son test (`e2e/test-athletes.ts`, #2400). Le nettoyage enlève aussi les pronos des joueurs
-  inventés (`@example.test`) qui citent un athlète de test, sinon l'athlète resterait. Le même script tourne aussi
+  inventés (`@example.test`, `@players.example`) qui citent un athlète de test, sinon l'athlète resterait. Le même script tourne aussi
   au début de chaque passage sur la préprod (`e2e/fresh-start.ts`, #1361) : un passage coupé avant
   son teardown ne gêne pas le suivant. Les passages se suivent (groupe de concurrence `preprod`),
   donc rien de ce qui reste au début n'appartient à un passage en cours. Aucun test ne dépend d'un

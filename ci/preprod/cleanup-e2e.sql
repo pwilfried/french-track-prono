@@ -51,11 +51,11 @@ where slug like 'e2e-%' or slug like 'inventee-%'
    or slug like 'creee-zzinventee%';
 
 -- A prediction keeps its athletes from being deleted: those of the invented players (demo set,
--- history, all on example.test) that name a test athlete go first, with their points (#2400).
+-- history, on example.test or players.example, #2894) that name a test athlete go first, with their points (#2400).
 with gone as (
   delete from predictions p
   using auth.users u
-  where u.id = p.user_id and u.email like '%@example.test'
+  where u.id = p.user_id and (u.email like '%@example.test' or u.email like '%@players.example')
     and exists (select 1 from e2e_athletes t where t.id in (p.p1, p.p2, p.p3))
   returning p.user_id, p.event_id
 )

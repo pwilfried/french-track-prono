@@ -13,6 +13,10 @@
 --     Démo Nouveau (nothing yet), Démo Mercato (a mercato round under way), Démo Direct (a Manager
 --     head-to-head and a locked prediction event under way), Démo Joker (points, a badge, a league
 --     joker, the Double, spent on the ongoing competition, #1090);
+--   * 40 more players demo-101..140@players.example (#2894), who only predict the finished
+--     competition: the « Stories » figures leave @example.test out, as in production, and need 30
+--     predictions on a final. A reserved domain: never a real address, never an e-mail received.
+--     FrenchTrack's challenge, with its points, on that evening's women's 100 m;
 --   * 3 prediction leagues, and 3 Manager leagues: « Démo Manager » (mercato closed 12 days ago,
 --     first matchday scored, so the standings show), « Démo Direct » (season started on the
 --     ongoing competition, its first points in) and « Démo Mercato » (mercato open).
@@ -55,14 +59,29 @@ insert into demo_testers values
   (21, 'Démo Nouveau', 21, 'white'), (22, 'Démo Mercato', 22, 'gold'),
   (23, 'Démo Direct', 23, 'red'),    (24, 'Démo Joker', 24, 'night');
 
--- The competitions: start day relative to today, number of days.
+-- The players who count in the « Stories » figures (#2894): in no league.
+create temp table demo_fans (n int primary key, pseudo text, bib_number smallint, bib_color text)
+  on commit drop;
+insert into demo_fans
+select n, 'Démo Tribune ' || n - 100, n,
+       (array['blue', 'red', 'gold', 'green', 'white', 'night'])[n % 6 + 1]
+from generate_series(101, 140) n;
+
+create temp table demo_accounts on commit drop as
+select *, 'demo-' || n || '@example.test' as email from demo_players
+union all select *, 'demo-' || n || '@example.test' from demo_testers
+union all select *, 'demo-' || n || '@players.example' from demo_fans;
+
+-- The competitions: start day relative to today, number of days. The finished one is two days old:
+-- the back-office lists the evenings of the last week, so its « Stories » stay in reach for five
+-- days after a load (#2894).
 create temp table demo_competitions (
   k int primary key, slug text, name text, city text, country_code text, level text,
   scope text, venue text, start_offset int, days int, status event_status
 ) on commit drop;
 insert into demo_competitions values
   (1, 'demo-meeting-rabat', 'Meeting démo de Rabat', 'Rabat', 'MAR', 'diamond-league',
-   'international', 'outdoor', -10, 1, 'finished'),
+   'international', 'outdoor', -2, 1, 'finished'),
   (2, 'demo-jeux-lisbonne', 'Championnats démo de Lisbonne', 'Lisbonne', 'POR', 'championnat',
    'international', 'outdoor', -1, 3, 'live'),
   (3, 'demo-france-elite', 'Championnats de France démo', 'Albi', 'FRA', 'championnat',
@@ -142,7 +161,7 @@ create temp table demo_events (
   primary key (k, gender, key)
 ) on commit drop;
 insert into demo_events values
-  -- 1. Finished, ten days ago.
+  -- 1. Finished, two days ago.
   (1, 'F', '100m', 0, '21:40', true),       (1, 'M', '100m', 0, '21:50', true),
   (1, 'F', 'hurdles', 0, '21:05', false),   (1, 'M', 'hurdles', 0, '21:20', false),
   (1, 'F', '1500m', 0, '20:30', false),     (1, 'M', '1500m', 0, '20:45', false),
@@ -272,20 +291,20 @@ insert into auth.users (
 )
 select '00000000-0000-0000-0000-000000000000'::uuid,
        ('00000000-0000-4000-9000-' || lpad(n::text, 12, '0'))::uuid,
-       'demo-' || n || '@example.test', 'authenticated', 'authenticated', now(), now(), now(),
+       email, 'authenticated', 'authenticated', now(), now(), now(),
        '', '', '', '', '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
-from (select n from demo_players union all select n from demo_testers) x
+from demo_accounts
 on conflict (id) do nothing;
 
 insert into profiles (id, pseudo, bib_number, bib_color, age_confirmed_at)
 select ('00000000-0000-4000-9000-' || lpad(n::text, 12, '0'))::uuid, pseudo, bib_number, bib_color, now()
-from (select * from demo_players union all select * from demo_testers) x
+from demo_accounts
 on conflict (id) do nothing;
 
--- Every demo account (players and test accounts), and the 20 players only.
+-- Every demo account, and the 20 players only.
 create temp table demo_account_ids on commit drop as
 select n, ('00000000-0000-4000-9000-' || lpad(n::text, 12, '0'))::uuid as id
-from (select n from demo_players union all select n from demo_testers) x;
+from demo_accounts;
 create temp table demo_player_ids on commit drop as
 select * from demo_account_ids where n in (select n from demo_players);
 
@@ -337,21 +356,28 @@ on conflict do nothing;
 -- Every player on competitions 1 and 2, players 1 to 12 on the 3rd, 1 to 6 on the 4th. The podium
 -- letters a, b, c, d are the four strongest athletes of the start list; the pattern turns with the
 -- player and the event. Only open events: a later load never writes on a locked one.
+create temp table demo_podiums on commit drop as
 with patterns (i, p) as (
   select row_number() over () - 1, p from unnest(array[
     'abc', 'bac', 'acb', 'bca', 'cab', 'cba', 'abd', 'bad', 'adb', 'bda', 'dab', 'dba',
     'acd', 'cad', 'adc', 'cda', 'dac', 'dca', 'bcd', 'cbd', 'bdc', 'cdb', 'dbc', 'dcb']) as p
 )
-insert into predictions (user_id, event_id, p1, p2, p3)
-select pl.id, e.id,
-       s.s[ascii(substr(pt.p, 1, 1)) - 96], s.s[ascii(substr(pt.p, 2, 1)) - 96],
-       s.s[ascii(substr(pt.p, 3, 1)) - 96]
-from demo_player_ids pl
-join demo_event_ids e on e.k = 1 or e.k = 2 or (e.k = 3 and pl.n <= 12) or (e.k = 4 and pl.n <= 6)
+select pl.n, pl.id as user_id, e.id as event_id, e.k,
+       s.s[ascii(substr(pt.p, 1, 1)) - 96] as p1, s.s[ascii(substr(pt.p, 2, 1)) - 96] as p2,
+       s.s[ascii(substr(pt.p, 3, 1)) - 96] as p3
+from demo_account_ids pl
+cross join demo_event_ids e
 join demo_starts s on s.event_id = e.id
-join patterns pt on pt.i = (pl.n * 7 + e.ord * 5) % 24
-where e.lock_at > now()
-  and not exists (select 1 from predictions x where x.user_id = pl.id and x.event_id = e.id);
+join patterns pt on pt.i = (pl.n * 7 + e.ord * 5) % 24;
+
+insert into predictions (user_id, event_id, p1, p2, p3)
+select pl.user_id, pl.event_id, pl.p1, pl.p2, pl.p3
+from demo_podiums pl
+join demo_event_ids e on e.id = pl.event_id
+where pl.n in (select n from demo_players)
+  and (e.k in (1, 2) or (e.k = 3 and pl.n <= 12) or (e.k = 4 and pl.n <= 6))
+  and e.lock_at > now()
+  and not exists (select 1 from predictions x where x.user_id = pl.user_id and x.event_id = e.id);
 
 -- ---------- Test accounts (#944) ----------
 -- Démo Nouveau (21): a profile and nothing else (no prediction, no league).
@@ -376,6 +402,20 @@ from demo_account_ids t
 join demo_event_ids e on (t.n = 23 and e.k = 2) or (t.n = 24 and e.k in (1, 2))
 join demo_starts s on s.event_id = e.id
 where not exists (select 1 from predictions x where x.user_id = t.id and x.event_id = e.id);
+
+-- The players of the « Stories » figures (#2894), on the finished competition: opened too.
+insert into predictions (user_id, event_id, p1, p2, p3)
+select f.user_id, f.event_id, f.p1, f.p2, f.p3
+from demo_podiums f
+where f.k = 1 and f.n in (select n from demo_fans)
+  and not exists (select 1 from predictions x where x.user_id = f.user_id and x.event_id = f.event_id);
+
+-- « Battez FrenchTrack » on that evening's women's 100 m; its points come with the players'.
+insert into frenchtrack_picks (event_id, p1, p2, p3)
+select e.id, s.s[2], s.s[1], s.s[3]
+from demo_event_ids e join demo_starts s on s.event_id = e.id
+where e.k = 1 and e.gender = 'F' and e.key = '100m'
+on conflict (event_id) do nothing;
 
 -- Each demo prediction counts in the demo leagues of its player that count its competition, as
 -- if added from the sheet after the save (#1068).
@@ -651,7 +691,7 @@ on conflict do nothing;
 -- The rules of src/domain/scoring.ts with the scoring_rules of the database: exact place, on the
 -- podium at another place, perfect podium, flair (winner found by less than 15 % of at least 10
 -- players), and what each league joker makes of them (#1090, no odds in the demo). Written again
--- at each load, for the demo accounts only.
+-- at each load, for the demo accounts and FrenchTrack's podiums (no user_id) only.
 create temp table demo_scores on commit drop as
 with rules as (
   select max(value) filter (where key = 'exact_slot') as exact_slot,
@@ -678,16 +718,22 @@ field as (
   from predictions pr join podium po using (event_id)
   group by pr.event_id
 ),
+bets as (
+  select user_id, event_id, competition_id, p1, p2, p3
+  from predictions where user_id in (select id from demo_account_ids)
+  union all
+  select null, ft.event_id, e.competition_id, ft.p1, ft.p2, ft.p3
+  from frenchtrack_picks ft join demo_event_ids e on e.id = ft.event_id
+),
 slots as (
   select pr.user_id, pr.event_id, pr.competition_id, f.players, f.winner_picks,
          pr.p1 = po.r1 as e1, pr.p2 = po.r2 as e2, pr.p3 = po.r3 as e3,
          coalesce(pr.p1 in (po.r2, po.r3), false) as o1,
          coalesce(pr.p2 in (po.r1, po.r3), false) as o2,
          coalesce(pr.p3 in (po.r1, po.r2), false) as o3
-  from predictions pr
+  from bets pr
   join podium po using (event_id)
   join field f using (event_id)
-  where pr.user_id in (select id from demo_account_ids)
 ),
 counted as (
   select s.*, (s.e1::int + s.e2::int + s.e3::int) = 3 as perfect,
@@ -729,7 +775,13 @@ where s.event_id = e.id and s.source = 'prediction' and s.user_id in (select id 
 
 insert into score_events (user_id, event_id, competition_id, source, points, reason, detail)
 select user_id, event_id, competition_id, 'prediction', points, 'prediction', detail
-from demo_scores;
+from demo_scores
+where user_id is not null;
+
+update frenchtrack_picks ft
+set points = s.points, scored_at = coalesce(ft.scored_at, now())
+from demo_scores s
+where s.user_id is null and ft.event_id = s.event_id;
 
 update predictions pr
 set points_awarded = s.points

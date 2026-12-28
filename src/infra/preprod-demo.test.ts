@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { getEveningStory } from "@/application/evening-story";
+import { EVENINGS_PAST_DAYS } from "@/domain/admin-evenings";
+import type { EveningStory } from "@/domain/evening-story";
+
 import { sqlScript } from "./contract/database";
+import { createSupabaseEveningStoryReader } from "./index";
 
 // The pre-production demo set (#694), loaded at every deploy: a second load adds nothing. Both
 // loads run in one transaction that is rolled back, so the other tests never see the set.
@@ -90,6 +95,35 @@ function loadTwice(): [Counts, Counts, Counts, Counts] {
   return [first!, second!, firstStates!, secondStates!];
 }
 
+// The evening the « Stories » images show in pre-production (#2894): the finished competition, read
+// by an admin after two loads, through the rules of production.
+const storySlug = "demo-meeting-rabat";
+const storyDay = `(select min(private.game_day(e.starts_at)) from events e
+  join competitions c on c.id = e.competition_id where c.slug = '${storySlug}')`;
+const readStory = `
+  update profiles set is_admin = true where id = ${tester(1)};
+  select set_config('request.jwt.claims',
+    json_build_object('sub', ${tester(1)}, 'role', 'authenticated', 'aal', 'aal2')::text, true) is null;
+  select json_build_object(
+    'daysAgo', private.game_day(now()) - ${storyDay},
+    'counting', (select count(*) from auth.users u where u.id::text like ${demoPlayer}
+                 and u.email like '%@players.example'),
+    'otherDomains', (select count(*) from auth.users u where u.id::text like ${demoPlayer}
+                     and u.email not like '%@players.example' and u.email not like '%@example.test'),
+    'evening', admin_evening_story('${storySlug}', ${storyDay}))::text;`;
+
+async function demoStory() {
+  const output = sqlScript(`begin;\n${body}\n${body}\n${readStory}\nrollback;\n`);
+  const { evening, ...facts } = JSON.parse(
+    output.split("\n").find((line) => line.startsWith("{"))!,
+  ) as { daysAgo: number; counting: number; otherDomains: number; evening: unknown };
+  const client = { rpc: async () => ({ data: evening, error: null }) };
+  const story: EveningStory = await getEveningStory({
+    story: createSupabaseEveningStoryReader(client as never),
+  }).execute({ competitionSlug: storySlug, day: "" });
+  return { ...facts, story };
+}
+
 // The pre-production history (#1400), loaded after the demo set: a second load adds nothing.
 // `rowsWritten` counts the writes of this transaction only. The size of the tables cannot tell: it
 // also grows with the rows the other test files commit between the two loads.
@@ -167,7 +201,7 @@ if (url && key) {
 
       expect(second).toEqual(first);
       expect(first).toMatchObject({
-        players: 24,
+        players: 64,
         leagues: 3,
         competitions: 6,
         athletes: 60,
@@ -202,6 +236,19 @@ if (url && key) {
         });
         expect(states.jokerPoints).toBeGreaterThan(0);
       }
+    });
+
+    it("has a recent evening whose four story images are ready, load after load", async () => {
+      const { daysAgo, counting, otherDomains, story } = await demoStory();
+
+      expect({ counting, otherDomains }).toEqual({ counting: 40, otherDomains: 0 });
+      // The evenings page of the back-office goes a week back.
+      expect(daysAgo).toBeGreaterThan(0);
+      expect(daysAgo).toBeLessThan(EVENINGS_PAST_DAYS);
+      expect(story.recap).toMatchObject({ ready: true, players: 40, finals: 12 });
+      expect(story.finals.every((f) => f.playersPodium.ready && f.officialPodium.ready)).toBe(true);
+      expect(story.finals.filter((f) => f.challenge.ready)).toHaveLength(1);
+      expect(Object.values(story.proposed)).not.toContain(null);
     });
   });
   describe("pre-production history", () => {
