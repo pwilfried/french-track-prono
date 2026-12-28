@@ -68,6 +68,16 @@ describe("importing a meeting of the past", () => {
     expect((await races("a2"))[0]).toMatchObject({ season: 2025, total: 1 });
   });
 
+  it("counts no race for an athlete whose namesake ran a wheelchair race (#2918)", async () => {
+    const { save, races } = given();
+
+    await save(text("Oblique Sevillane;1500m Wheelchair\nKim Lee;100m T54\nLEA ECOLIER;1500 m"));
+
+    expect(await races("a1")).toEqual([]);
+    expect(await races("a3")).toEqual([]);
+    expect((await races("a2"))[0]?.total).toBe(1);
+  });
+
   it("lists the unknown names in the preview, with the close names to link by hand", async () => {
     const { ports } = given();
 

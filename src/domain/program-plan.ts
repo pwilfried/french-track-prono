@@ -103,11 +103,27 @@ export function programUpdates(
   });
 }
 
+/**
+ * The finals of the PDF that are the same event (same discipline and sex: a race B, an event printed
+ * twice), as groups of indexes: the competition holds one final of each, so the admin keeps one.
+ */
+export function repeatedFinals(events: MatchedFinal[]): number[][] {
+  const groups = new Map<string, number[]>();
+  events.forEach((event, index) => {
+    if (!event.discipline || !event.final.time) return;
+    const key = `${event.final.gender}|${disciplineKey(event.discipline.name)}`;
+    groups.set(key, [...(groups.get(key) ?? []), index]);
+  });
+  return [...groups.values()].filter((group) => group.length > 1);
+}
+
 /** One point the admin settles before anything is created. */
 export type OpenPoint =
   | { kind: "zone" }
   | { kind: "discipline"; index: number }
   | { kind: "time"; index: number }
+  /** Several finals are the same event: one is kept, the others left out. */
+  | { kind: "repeated"; indexes: number[] }
   | { kind: "name"; index: number; line: number }
   /** A relay team whose country is unknown: never created in silence. */
   | { kind: "country"; index: number; line: number }
@@ -127,6 +143,12 @@ export function openPoints(
   const updates = new Map(
     programUpdates(events, schedule, existing, choices).map((u) => [u.index, u]),
   );
+  for (const group of repeatedFinals(events)) {
+    const indexes = group.filter((index) => !choices.ignored.includes(index));
+    if (indexes.length > 1 && !updates.get(indexes[0]!)?.final.locked) {
+      points.push({ kind: "repeated", indexes });
+    }
+  }
   events.forEach((event, index) => {
     if (choices.ignored.includes(index)) return;
     if (!event.discipline) return void points.push({ kind: "discipline", index });
@@ -259,4 +281,37 @@ export function programPlan(
     ];
   });
   return { events: planned, athletes };
+}
+
+/** What the database refused because it exists already: a final, or an athlete to create. */
+export type ProgramDuplicate =
+  | { kind: "final"; discipline: string; gender: EventGender }
+  | { kind: "athlete"; name: string; countryCode: string };
+
+/**
+ * The line of a refused plan that exists already, read against the finals and the athletes as they
+ * are now (someone else created it meanwhile), or repeated in the plan. Same order as the database:
+ * the athletes first. Null when nothing explains the refusal.
+ */
+export function planDuplicate(
+  plan: ProgramPlan,
+  existing: Pick<ExistingFinal, "discipline" | "gender">[],
+  athletes: { name: string }[],
+): ProgramDuplicate | null {
+  const names = new Set(athletes.map((a) => nameKey(a.name)));
+  for (const { name, countryCode } of plan.athletes) {
+    if (names.has(nameKey(name))) return { kind: "athlete", name, countryCode };
+    names.add(nameKey(name));
+  }
+  const key = (f: Pick<ExistingFinal, "discipline" | "gender">) =>
+    `${f.gender}|${disciplineKey(f.discipline)}`;
+  const finals = new Set(existing.map(key));
+  for (const event of plan.events) {
+    if (event.slug !== null) continue;
+    if (finals.has(key(event))) {
+      return { kind: "final", discipline: event.discipline, gender: event.gender };
+    }
+    finals.add(key(event));
+  }
+  return null;
 }

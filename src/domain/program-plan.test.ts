@@ -124,6 +124,20 @@ describe("programPlan", () => {
     expect(plan.athletes).toEqual([]);
   });
 
+  it("asks which one to keep when two finals are the same event, then plans that one", () => {
+    const { events, schedule } = setUp([
+      final("800m", ["DUPONT Jean"], "18:00"),
+      final("800m", ["MARTIN Paul"], "19:00", "F"),
+      final("800m B", ["MARTIN Paul"], "20:00"),
+    ]);
+    const at = schedule("Europe/Paris");
+    expect(openPoints(events, at, [], settled())).toEqual([{ kind: "repeated", indexes: [0, 2] }]);
+    expect(programPlan("c", events, at, [], settled())).toEqual({ error: "PROGRAM_NOT_SETTLED" });
+    const plan = programPlan("c", events, at, [], settled({ ignored: [2] }));
+    if ("error" in plan) throw new Error(plan.error);
+    expect(plan.events.map((e) => e.newSlug)).toEqual(["c-m-800-m", "c-f-800-m"]);
+  });
+
   it("never links a near name silently, and never trusts an athlete that was not offered", () => {
     const { events, schedule } = setUp([final("800m", ["DUPONT Jen"])]);
     const at = schedule("Europe/Paris");
@@ -203,6 +217,15 @@ describe("a new version of the PDF", () => {
     const { events, schedule } = setUp([final("800m", ["NOUVEAU Zed"], "19:12")]);
     const at = schedule("Europe/Paris");
     expect(openPoints(events, at, [saved({ locked: true })], settled())).toEqual([]);
+    const twice = setUp([final("800m", []), final("800m B", [])]);
+    expect(
+      openPoints(
+        twice.events,
+        twice.schedule("Europe/Paris"),
+        [saved({ locked: true })],
+        settled(),
+      ),
+    ).toEqual([]);
     const plan = programPlan("c", events, at, [saved({ locked: true })], settled());
     expect(plan).toEqual({ events: [], athletes: [] });
   });

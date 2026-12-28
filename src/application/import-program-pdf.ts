@@ -1,13 +1,22 @@
 import { competitionDays, isTimeZone, scheduleProgram } from "@/domain/program-time";
 import {
+  planDuplicate,
   programPlan,
   type ExistingFinal,
   type ProgramChoices,
+  type ProgramDuplicate,
   type ProgramPlan,
 } from "@/domain/program-plan";
 
 import { UseCaseError } from "./errors";
 import { previewProgramPdf, type ProgramSource } from "./preview-program-pdf";
+
+/** The database refused the program; `duplicate` names what exists already, when it is found. */
+export class ProgramDuplicateError extends UseCaseError {
+  constructor(readonly duplicate: ProgramDuplicate | null) {
+    super("PROGRAM_DUPLICATE");
+  }
+}
 
 /** What an import wrote. */
 export type ProgramImportSummary = {
@@ -110,7 +119,15 @@ export function importProgramPdf(ports: Ports) {
       const outcome = await ports.programs.import(input.competition, plan);
       if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
       if (outcome === "unknown") throw new UseCaseError("COMPETITION_NOT_FOUND");
-      if (outcome === "duplicate") throw new UseCaseError("PROGRAM_DUPLICATE");
+      if (outcome === "duplicate") {
+        const [finals, athletes] = await Promise.all([
+          ports.programs.finals(input.competition),
+          ports.athletes.list(),
+        ]);
+        throw new ProgramDuplicateError(
+          planDuplicate(plan, finals === "not_admin" ? [] : finals, athletes),
+        );
+      }
       if (outcome === "in_podium") throw new UseCaseError("PROGRAM_ABSENT_IN_PODIUM");
       if (outcome === "invalid") throw new UseCaseError("PROGRAM_INVALID");
       return outcome;

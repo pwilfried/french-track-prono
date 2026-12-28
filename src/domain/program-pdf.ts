@@ -1,4 +1,5 @@
 import type { EventGender } from "./event";
+import { isParaLabel } from "./para-event";
 
 /** One athlete line of a start list read from a PDF. */
 export type PdfAthlete = { name: string; countryCode: string };
@@ -43,7 +44,7 @@ const GENDER_WORDS: Record<string, EventGender> = {
 };
 
 // "100m Men", "4x100m Relay Mixed", "400m Men Para": the sex comes after the discipline.
-const TITLE = /^(.+?)\s+(men|women|mixed)(\s+para)?$/i;
+const TITLE = /^(.+?)\s+(men|women|mixed)(?:\s+(.+))?$/i;
 // The round sits left of "Start Time:" on the line after the title ("Heat 1 Start Time: 16:55").
 const START_LINE = /^(?:(.*?)\s+)?start\s*time:?\s*(\d{1,2})[:h](\d{2})$/i;
 const RELAY = /relay|relais|\b4 ?x ?\d/i;
@@ -68,6 +69,16 @@ function readOnce(line: string): string {
   if (words.length < 4 || !Number.isInteger(half)) return line;
   const first = words.slice(0, half).join(" ");
   return first === words.slice(half).join(" ") ? first : line;
+}
+
+/** A title whose sex comes after the discipline; only a para category may follow the sex. */
+function readTitle(line: string): { discipline: string; gender: EventGender } | null {
+  const title = line.match(TITLE);
+  if (!title || (title[3] && !isParaLabel(title[3]))) return null;
+  return {
+    discipline: stripWeight(title[1]!) + (title[3] ? ` ${title[3]}` : ""),
+    gender: GENDER_WORDS[title[2]!.toLowerCase()]!,
+  };
 }
 
 function readTime(line: string): string | null {
@@ -202,13 +213,9 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
       open(discipline, gender, round, null);
       continue;
     }
-    const title = line.match(TITLE);
+    const title = readTitle(line);
     if (title) {
-      const para = title[3] ? " Para" : "";
-      pending = {
-        discipline: stripWeight(title[1]!) + para,
-        gender: GENDER_WORDS[title[2]!.toLowerCase()]!,
-      };
+      pending = title;
       continue;
     }
     const block = current as PdfFinal | null;
@@ -266,15 +273,8 @@ export function readEventTitle(raw: string): EventTitle | null {
       roundPending: false,
     };
   }
-  const title = line.match(TITLE);
-  if (!title) return null;
-  const para = title[3] ? " Para" : "";
-  return {
-    discipline: stripWeight(title[1]!) + para,
-    gender: GENDER_WORDS[title[2]!.toLowerCase()]!,
-    round: null,
-    roundPending: true,
-  };
+  const title = readTitle(line);
+  return title && { ...title, round: null, roundPending: true };
 }
 
 /** What a round written for a block means: only finals are played; a block without one is a final. */
