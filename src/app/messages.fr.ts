@@ -7695,7 +7695,7 @@ export const messages = {
     resend: "Renvoyer un code",
     resent: "Un nouveau code vient d'être envoyé.",
     changeEmail: "Autre e-mail",
-    codeNote: "Pas reçu ? Regarde dans tes spams. Le code expire au bout d'une heure.",
+    codeNote: "Pas reçu ? Regarde dans tes spams. Le code expire au bout de 10 minutes.",
     linkInvalid: "Ce lien ne fonctionne plus. Demande un nouveau code.",
   },
   account: {
