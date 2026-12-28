@@ -154,3 +154,68 @@ test("the admin creates the program of a start list, then undoes it all (#2057)"
 
   deleteCompetition(slug);
 });
+
+const WHEELCHAIR_LIST = `Meeting Exemple League
+Start lists
+800m Men
+Start Time: 18:45
+1 E2E WOLVRIC Brunel FRA
+1500m Wheelchair Men
+Start Time: 18:55
+1 E2E ROLVANE Tibor SUI
+2 E2E QUARDIN Silvan FRA
+1500m Men
+Start Time: 19:10
+1 E2E MARNOX Eloi FRA
+1500m B Men
+Start Time: 20:20
+1 E2E DRAVEN Oskar BEL`;
+
+test("a wheelchair race is never the 1500 m, and a repeated final is a choice (#2918)", async ({
+  page,
+}) => {
+  const slug = comingCompetition(`e2e-program-para-${Date.now() % 1000000}`);
+  const tag = runTag();
+  const list = WHEELCHAIR_LIST.replace(/E2E (\w+)/g, `E2E $1${tag}`);
+  const admin = newPlayer("programpara");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${admin.email}')`,
+  );
+  await passSecondFactor(page);
+
+  await page.goto(`/admin/competitions/${slug}`);
+  await page.getByText("Donner le PDF des listes de départ").click();
+  await page.getByRole("button", { name: "Coller le texte des listes" }).click();
+  await page.getByLabel("Texte des listes de départ").fill(list);
+  await page.getByRole("button", { name: "Lire le texte" }).click();
+  await page.getByLabel("Heure du PDF").selectOption({ label: "Paris" });
+  await page.getByRole("button", { name: "Oui, heure de Paris" }).click();
+  await page.getByRole("button", { name: "C'est bon" }).click();
+
+  const create = page.getByRole("button", { name: "Créer le programme" });
+  await expect(page.getByRole("heading", { name: "Discipline inconnue" })).toBeVisible();
+  await expect(page.getByText(/1500m Wheelchair.*absente du catalogue/)).toBeVisible();
+  await page.getByRole("button", { name: "Ignorer l'épreuve" }).click();
+
+  await expect(page.getByRole("heading", { name: "Même épreuve plusieurs fois" })).toBeVisible();
+  await expect(create).toBeDisabled();
+  await page.getByRole("button", { name: "Garder « 1500m », 19:10, 1 engagé" }).click();
+  await expect(page.getByText(/« 1500m », 19:10, gardée/)).toBeVisible();
+  await create.click();
+
+  await expect(page.getByRole("heading", { name: "Programme créé" })).toBeVisible();
+  await expect(page.getByText(/2 épreuves créées, 2 engagés ajoutés/)).toBeVisible();
+  const created = (name: string) =>
+    sql(`select count(*) from athletes where name like 'E2E ${name}${tag}%'`);
+  expect(created("MARNOX")).toBe("1");
+  expect(created("ROLVANE")).toBe("0");
+  expect(created("DRAVEN")).toBe("0");
+
+  await page.getByRole("button", { name: "Tout annuler" }).click();
+  await expect(page.getByRole("heading", { name: "Programme créé" })).toBeHidden();
+  expect(created("MARNOX")).toBe("0");
+  deleteCompetition(slug);
+});

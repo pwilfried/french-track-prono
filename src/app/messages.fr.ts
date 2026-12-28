@@ -7451,6 +7451,22 @@ export const messages = {
         text: (event: string) =>
           `${event} : le PDF ne donne pas d'heure. Ajoute l'épreuve à la main ou ignore-la.`,
       },
+      repeated: {
+        title: "Même épreuve plusieurs fois",
+        text: (event: string, n: number) =>
+          `${event} : ${n} finales dans le PDF, le jeu n'en garde qu'une. Laquelle ?`,
+        keep: (title: string, time: string, n: number) =>
+          `Garder « ${title} », ${time}, ${n} engagé${n > 1 ? "s" : ""}`,
+        kept: (event: string, title: string, time: string) =>
+          `${event} : « ${title} », ${time}, gardée. Le reste est laissé de côté.`,
+        change: "Changer",
+      },
+      duplicate: {
+        final: (event: string) =>
+          `Création refusée : la finale ${event} existe déjà dans la compétition. Relis le PDF.`,
+        athlete: (name: string, country: string) =>
+          `Création refusée : ${name} (${country}) est déjà au catalogue. Relis le PDF.`,
+      },
       country: {
         title: "Pays inconnu",
         text: (name: string, event: string) =>
@@ -10287,7 +10303,7 @@ export const messages = {
     PROGRAM_NOT_SETTLED: "Il reste un point à régler dans l'aperçu : rien n'est créé.",
     PROGRAM_NOTHING_TO_DO: "Rien à créer : toutes les épreuves sont ignorées ou déjà verrouillées.",
     PROGRAM_DUPLICATE:
-      "Création refusée : une finale existe déjà, ou un athlète à créer est déjà au catalogue. Relis le PDF.",
+      "Création refusée : le programme ou le catalogue a changé entre-temps. Relis le PDF.",
     PROGRAM_ABSENT_IN_PODIUM:
       "Un absent est dans le podium d'un joueur : il reste sur la liste de départ.",
     PROGRAM_INVALID: "Programme refusé par le serveur : relis le PDF et recommence.",
