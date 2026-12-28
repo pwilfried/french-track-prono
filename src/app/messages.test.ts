@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { splitDuration } from "@/domain/countdown";
@@ -203,6 +205,17 @@ describe("the durations of the mercato rounds (#2509)", () => {
   it("tells how many first rounds a league created before #2509 kept (#2627)", () => {
     expect(messages.manager.roundsAuto(48, 24, 2)).toBe(
       "Automatique, règles French Track (2 premiers tours 48 h, puis 24 h)",
+    );
+  });
+});
+
+describe("sign-in code note (#2593)", () => {
+  it("tells the lifetime Supabase gives the code", () => {
+    const config = readFileSync("supabase/config.toml", "utf8");
+    const seconds = Number(/^otp_expiry = (\d+)$/m.exec(config)?.[1]);
+
+    expect(messages.signIn.codeNote).toContain(
+      `Le code expire au bout de ${seconds / 60} minutes.`,
     );
   });
 });

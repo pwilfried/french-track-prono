@@ -1,14 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useState, useSyncExternalStore } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { ChevronRight, Download } from "@/components/game/icons";
 import { type InstallWay, installWay, shouldOfferInstall } from "@/domain/install-prompt";
 
-/** The browser event that lets a page offer "add to home screen" (Chrome, Edge, Android). */
-type BeforeInstallPromptEvent = Event & { prompt: () => Promise<unknown> };
+import { useBrowserPrompt } from "./browser-install-prompt";
 
 export const SESSIONS_KEY = "ftp.sessions";
 export const DISMISSED_KEY = "ftp.install.dismissed";
@@ -38,23 +38,12 @@ const thisDevice = () =>
       (navigator as Navigator & { standalone?: boolean }).standalone === true,
   });
 
-/** How this device installs the app: null on the server, and once the app is installed. */
-function useInstallWay(): InstallWay | null {
-  return useSyncExternalStore(noSubscription, thisDevice, () => null);
-}
-
-/** The browser's own prompt, kept for our button once the browser allows the install. */
-function useBrowserPrompt() {
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
-  useEffect(() => {
-    const onPrompt = (event: Event) => {
-      event.preventDefault();
-      setDeferred(event as BeforeInstallPromptEvent);
-    };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
-  }, []);
-  return [deferred, setDeferred] as const;
+/**
+ * How this device installs the app: null once it runs from the home screen, undefined on the server,
+ * where the device is not known.
+ */
+export function useInstallWay(): InstallWay | null | undefined {
+  return useSyncExternalStore(noSubscription, thisDevice, () => undefined);
 }
 
 /** The iPhone share icon, so the player recognises the button to touch. */
@@ -149,11 +138,11 @@ export function InstallPrompt({
   const way = useInstallWay();
   // Counted once per visit, whatever the device; the session flag makes it safe to run twice.
   const [visit] = useState(countThisVisit);
-  const [deferred] = useBrowserPrompt();
+  const { canPrompt, promptInstall } = useBrowserPrompt();
   const [closed, setClosed] = useState(false);
 
   if (!way || closed || !shouldOfferInstall({ signedIn, hasPredicted, ...visit, way })) return null;
-  if (way === "browser" && !deferred) return null;
+  if (way === "browser" && !canPrompt) return null;
 
   const close = () => {
     try {
@@ -168,7 +157,7 @@ export function InstallPrompt({
     <InstallBanner
       way={way}
       onInstall={() => {
-        void deferred?.prompt();
+        void promptInstall();
         close();
       }}
       onDismiss={close}
@@ -176,50 +165,16 @@ export function InstallPrompt({
   );
 }
 
-const CARD = "rounded-card border border-border bg-card";
-const ROW = "flex min-h-11 w-full items-center justify-between px-4 text-left font-semibold";
-
-/** A permanent "install the app" row for the profile, hidden once the app is installed. */
-export function InstallEntry({ grouped = false }: { grouped?: boolean } = {}) {
-  const card = grouped ? "" : CARD;
-  const label = grouped ? messages.settings.install : messages.install.profile;
-  const row = grouped ? ROW.replace("min-h-11", "min-h-[60px] font-bold") : ROW;
+/** The settings row that leads to the install page, hidden once the app is installed. */
+export function InstallEntry() {
   const way = useInstallWay();
-  const [deferred, setDeferred] = useBrowserPrompt();
 
   if (!way) return null;
-  if (way === "browser") {
-    if (!deferred) return null;
-    return (
-      <button
-        type="button"
-        className={`${card} ${row}`}
-        onClick={() => {
-          void deferred.prompt();
-          // The browser's prompt can only be shown once.
-          setDeferred(null);
-        }}
-      >
-        <span className="flex items-center gap-3">
-          {grouped && <Download className="size-6 shrink-0 text-muted-foreground" />}
-          {label}
-        </span>
-        <ChevronRight className="size-5 shrink-0" />
-      </button>
-    );
-  }
   return (
-    <details className={`group ${card}`}>
-      <summary className={`${row} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-        <span className="flex items-center gap-3">
-          {grouped && <Download className="size-6 shrink-0 text-muted-foreground" />}
-          {label}
-        </span>
-        <ChevronRight className="size-5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" />
-      </summary>
-      <p className="px-4 pb-3 text-sm text-muted-foreground">
-        <Steps way={way} />
-      </p>
-    </details>
+    <Link href="/installer" className="flex min-h-[60px] items-center gap-3 px-4 py-2">
+      <Download className="size-6 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1 font-bold">{messages.settings.install}</span>
+      <ChevronRight className="size-5 shrink-0" />
+    </Link>
   );
 }
