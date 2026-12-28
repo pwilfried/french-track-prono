@@ -4,12 +4,18 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { UseCaseError, type ErrorCode } from "@/application/errors";
-import { importProgramPdf, readChoices, undoProgramImport } from "@/application/import-program-pdf";
+import {
+  importProgramPdf,
+  ProgramDuplicateError,
+  readChoices,
+  undoProgramImport,
+} from "@/application/import-program-pdf";
 import {
   previewProgramPdf,
   type ProgramPreview,
   type ProgramSource,
 } from "@/application/preview-program-pdf";
+import type { ProgramDuplicate } from "@/domain/program-plan";
 import { MAX_FILE_BYTES, MAX_PASTE_CHARS } from "@/domain/race-history";
 import {
   createPdfDocumentReader,
@@ -67,7 +73,9 @@ export async function previewProgramPdfAction(
  * Creates (or updates) the program: the file comes again and is read again, the preview rebuilt
  * and every answer checked on the server. Lands on the competition, which says what was written.
  */
-export async function importProgramPdfAction(data: FormData): Promise<{ error: ErrorCode }> {
+export async function importProgramPdfAction(
+  data: FormData,
+): Promise<{ error: ErrorCode; duplicate?: ProgramDuplicate | null }> {
   const { client } = await adminOnly();
   const competition = formText(data, "competition");
   let target: string;
@@ -86,6 +94,9 @@ export async function importProgramPdfAction(data: FormData): Promise<{ error: E
     target = `/admin/competitions/${competition}?programme=${[done.created, done.updated, done.entries, done.athletes].join("-")}`;
   } catch (error) {
     if (!(error instanceof UseCaseError)) throw error;
+    if (error instanceof ProgramDuplicateError) {
+      return { error: error.code, duplicate: error.duplicate };
+    }
     return { error: error.code };
   }
   revalidatePath("/admin/competitions");

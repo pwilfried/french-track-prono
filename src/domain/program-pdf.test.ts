@@ -196,3 +196,19 @@ describe("parseProgramPdf on the real layout", () => {
     ]);
   });
 });
+
+describe("a para event whose category follows the sex", () => {
+  it.each(["T54", "Wheelchair", "Wheelchair T53/54", "Para"])(
+    "opens its own block for « 1500m Men %s », never adding its athletes to the race above",
+    (category) => {
+      const read = parseProgramPdf(
+        `Meeting Exemple League\n800m Men\nStart Time: 18:45\n1 ALPHA Bruno FRA\n1500m Men ${category}\nStart Time: 19:00\n1 BETA Zed BEL`,
+      );
+      if ("error" in read) throw new Error(read.error);
+      expect(read.finals.map((f) => [f.discipline, f.athletes.map((a) => a.name)])).toEqual([
+        ["800m", ["ALPHA Bruno"]],
+        [`1500m ${category}`, ["BETA Zed"]],
+      ]);
+    },
+  );
+});

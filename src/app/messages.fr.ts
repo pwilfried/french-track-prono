@@ -6789,7 +6789,9 @@ export const messages = {
       search: "Nom de l'athlète à garder",
       searchSubmit: "Chercher",
       noMatch: "Aucun autre athlète ne correspond.",
-      choose: (name: string, country: string) => `Garder ${name}, ${country}`,
+      /** The sex tells the men's, women's and mixed relay teams of a country apart (#2919). */
+      choose: (name: string, country: string, gender: string) =>
+        `Garder ${name}, ${country}, ${gender}`,
       confirmTitle: (from: string, into: string) => `Fusionner ${from} dans ${into} ?`,
       confirmBody: "Tout passe sur l'athlète gardé, puis le doublon est supprimé. C'est définitif.",
       confirm: "Fusionner",
@@ -7450,6 +7452,22 @@ export const messages = {
         title: "Heure absente",
         text: (event: string) =>
           `${event} : le PDF ne donne pas d'heure. Ajoute l'épreuve à la main ou ignore-la.`,
+      },
+      repeated: {
+        title: "Même épreuve plusieurs fois",
+        text: (event: string, n: number) =>
+          `${event} : ${n} finales dans le PDF, le jeu n'en garde qu'une. Laquelle ?`,
+        keep: (title: string, time: string, n: number) =>
+          `Garder « ${title} », ${time}, ${n} engagé${n > 1 ? "s" : ""}`,
+        kept: (event: string, title: string, time: string) =>
+          `${event} : « ${title} », ${time}, gardée. Le reste est laissé de côté.`,
+        change: "Changer",
+      },
+      duplicate: {
+        final: (event: string) =>
+          `Création refusée : la finale ${event} existe déjà dans la compétition. Relis le PDF.`,
+        athlete: (name: string, country: string) =>
+          `Création refusée : ${name} (${country}) est déjà au catalogue. Relis le PDF.`,
       },
       country: {
         title: "Pays inconnu",
@@ -10289,7 +10307,7 @@ export const messages = {
     PROGRAM_NOT_SETTLED: "Il reste un point à régler dans l'aperçu : rien n'est créé.",
     PROGRAM_NOTHING_TO_DO: "Rien à créer : toutes les épreuves sont ignorées ou déjà verrouillées.",
     PROGRAM_DUPLICATE:
-      "Création refusée : une finale existe déjà, ou un athlète à créer est déjà au catalogue. Relis le PDF.",
+      "Création refusée : le programme ou le catalogue a changé entre-temps. Relis le PDF.",
     PROGRAM_ABSENT_IN_PODIUM:
       "Un absent est dans le podium d'un joueur : il reste sur la liste de départ.",
     PROGRAM_INVALID: "Programme refusé par le serveur : relis le PDF et recommence.",

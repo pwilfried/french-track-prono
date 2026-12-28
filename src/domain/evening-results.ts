@@ -229,13 +229,9 @@ export function matchEvening(
       gender: block.gender,
       relay: /relay|relais|\b4 ?x ?\d/i.test(block.discipline),
     });
-    const candidates =
-      wanted === null
-        ? []
-        : events.filter(
-            (e) =>
-              e.gender === block.gender && disciplineKey(e.discipline) === disciplineKey(wanted),
-          );
+    const candidates = events.filter(
+      (e) => e.gender === block.gender && disciplineKey(e.discipline) === disciplineKey(wanted),
+    );
     const proposals =
       candidates.length > 0 ? candidates : events.filter((e) => e.gender === block.gender);
     const picked = proposals.find((e) => e.slug === choices.event?.[n]);

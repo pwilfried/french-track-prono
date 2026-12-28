@@ -44,8 +44,19 @@ describe("matchProgram", () => {
   });
 
   it("flags an unknown discipline instead of guessing", () => {
-    const [m] = matchProgram([final("1500m Wheelchair", [])], disciplines, athletes);
+    const catalogue = [...disciplines, { id: "d6", name: "1500 m" }];
+    const [m] = matchProgram([final("1500m Wheelchair", [])], catalogue, athletes);
     expect(m!.discipline).toBeNull();
+  });
+
+  it("recognises an unknown discipline once the admin added it as written", () => {
+    const added = [
+      ...disciplines,
+      { id: "d6", name: "1500 m" },
+      { id: "d7", name: "1500m Wheelchair" },
+    ];
+    const [m] = matchProgram([final("1500m Wheelchair", [])], added, athletes);
+    expect(m!.discipline?.id).toBe("d7");
   });
 
   it("matches known athletes and marks the others as new", () => {

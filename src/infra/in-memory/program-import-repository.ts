@@ -1,9 +1,15 @@
 import type { ProgramImportRepository } from "@/application/import-program-pdf";
 import type { EventGender } from "@/domain/event";
-import type { ExistingFinal } from "@/domain/program-plan";
+import type { ExistingFinal, NewAthlete } from "@/domain/program-plan";
 import { nameKey } from "@/domain/start-list-import";
 
-type Athlete = { athleteId: string; name: string; countryCode: string };
+type Athlete = {
+  athleteId: string;
+  name: string;
+  countryCode: string;
+  gender?: EventGender;
+  team?: boolean;
+};
 type Final = {
   slug: string;
   discipline: string;
@@ -20,6 +26,14 @@ type Line = {
   athletes: string[];
   undone: boolean;
 };
+
+/** As admin_create_athletes: two teams are compared by sex, then country or name; others by name. */
+function isDuplicate(a: NewAthlete, known: Omit<Athlete, "athleteId">): boolean {
+  const sameName = nameKey(a.name) === nameKey(known.name);
+  return a.team && known.team
+    ? a.gender === known.gender && (sameName || a.countryCode === known.countryCode)
+    : sameName;
+}
 
 /** Test double of the ProgramImportRepository port: one store, a session per player. */
 export function createInMemoryProgramImportStore(known: Athlete[]) {
@@ -52,7 +66,12 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
             locked: Date.parse(f.lockAt) <= Date.now(),
             entrants: f.entrants.map((id) => {
               const a = catalogue.find((c) => c.athleteId === id)!;
-              return { ...a, podiums: podiums.get(`${f.slug}:${id}`) ?? 0 };
+              return {
+                athleteId: id,
+                name: a.name,
+                countryCode: a.countryCode,
+                podiums: podiums.get(`${f.slug}:${id}`) ?? 0,
+              };
             }),
           }));
         },
@@ -62,8 +81,10 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
           if (!finals) return "unknown";
           if (plan.events.length === 0 || plan.events.length > 100) return "invalid";
           const before = structuredClone(finals);
-          const keys = new Set(catalogue.map((a) => nameKey(a.name)));
-          if (plan.athletes.some((a) => keys.has(nameKey(a.name)))) return "duplicate";
+          const twice = plan.athletes.some((a, i) =>
+            [...catalogue, ...plan.athletes.slice(0, i)].some((known) => isDuplicate(a, known)),
+          );
+          if (twice) return "duplicate";
           for (const e of plan.events) {
             if (
               e.slug === null &&
@@ -80,6 +101,8 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
               athleteId: `new-${++next}`,
               name: a.name,
               countryCode: a.countryCode,
+              gender: a.gender,
+              team: a.team,
             };
             catalogue.push(athlete);
             return athlete.athleteId;
