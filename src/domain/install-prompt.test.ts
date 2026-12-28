@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { installWay, shouldOfferInstall } from "./install-prompt";
+import {
+  installWay,
+  isIPhone,
+  type InstallMemory,
+  NO_INSTALL_MEMORY,
+  offersInstall,
+  refuseInstall,
+} from "./install-prompt";
 
 const UA = {
   iphoneSafari:
@@ -45,43 +52,68 @@ describe("installWay", () => {
   });
 });
 
-const base = {
-  signedIn: true,
-  hasPredicted: true,
-  sessions: 2,
-  dismissed: false,
-  way: "browser" as const,
-};
+describe("isIPhone", () => {
+  it("knows an iPhone, in Safari or inside another app", () => {
+    expect(isIPhone(UA.iphoneSafari)).toBe(true);
+    expect(isIPhone(`${UA.iphoneSafari} Instagram 357.0.0.25.101`)).toBe(true);
+    expect(isIPhone("Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/131.0 Mobile")).toBe(false);
+  });
+});
 
-describe("shouldOfferInstall", () => {
-  it("offers the install to a player who predicted, from the second visit", () => {
-    expect(shouldOfferInstall(base)).toBe(true);
-    expect(shouldOfferInstall({ ...base, sessions: 7 })).toBe(true);
+const DAY = 24 * 60 * 60 * 1000;
+const NOW = Date.UTC(2026, 11, 28);
+const state = (memory: Partial<InstallMemory> = {}) => ({
+  way: "ios" as const,
+  memory: { ...NO_INSTALL_MEMORY, ...memory },
+  offeredThisVisit: null,
+  now: NOW,
+});
+const MOMENTS = ["home", "podium", "reminders"] as const;
+
+describe("offersInstall", () => {
+  it.each(MOMENTS)("offers at %s on a device that never heard of the install", (moment) => {
+    expect(offersInstall(moment, state())).toBe(true);
   });
 
-  it("never offers the browser prompt on the first visit", () => {
-    expect(shouldOfferInstall({ ...base, sessions: 1 })).toBe(false);
+  it.each(MOMENTS)("never offers at %s when the app runs from the home screen", (moment) => {
+    expect(offersInstall(moment, { ...state(), way: null })).toBe(false);
   });
 
-  it("offers the iPhone and in-app guides from the first visit after a prediction", () => {
-    expect(shouldOfferInstall({ ...base, way: "ios", sessions: 1 })).toBe(true);
-    expect(shouldOfferInstall({ ...base, way: "in-app", sessions: 1 })).toBe(true);
+  it.each(MOMENTS)("never offers at %s once the player said it is done", (moment) => {
+    expect(offersInstall(moment, state({ done: true }))).toBe(false);
   });
 
-  it("never offers it to a visitor or to a player without a prediction", () => {
-    for (const way of ["browser", "ios", "in-app"] as const) {
-      expect(shouldOfferInstall({ ...base, way, signedIn: false })).toBe(false);
-      expect(shouldOfferInstall({ ...base, way, hasPredicted: false })).toBe(false);
-    }
+  it("makes one offer per visit, whatever the screen", () => {
+    const offered = { ...state(), offeredThisVisit: "home" as const };
+    expect(offersInstall("home", offered)).toBe(true);
+    expect(offersInstall("podium", offered)).toBe(false);
+    expect(offersInstall("reminders", offered)).toBe(false);
   });
 
-  it("never offers it again once closed", () => {
-    for (const way of ["browser", "ios", "in-app"] as const) {
-      expect(shouldOfferInstall({ ...base, way, dismissed: true })).toBe(false);
-    }
+  it("brings the home card back 14 days after « Plus tard »", () => {
+    const refusedAt = (days: number) => state({ refusals: 1, refusedAt: NOW - days * DAY });
+    expect(offersInstall("home", refusedAt(13))).toBe(false);
+    expect(offersInstall("home", refusedAt(14))).toBe(true);
   });
 
-  it("never offers it when the app is already installed", () => {
-    expect(shouldOfferInstall({ ...base, way: null })).toBe(false);
+  it("brings the home card back three times at most", () => {
+    const refused = (refusals: number) => state({ refusals, refusedAt: NOW - 15 * DAY });
+    expect(offersInstall("home", refused(3))).toBe(true);
+    expect(offersInstall("home", refused(4))).toBe(false);
+  });
+
+  it("opens the podium sheet once per device", () => {
+    expect(offersInstall("podium", state({ podiumSheetShown: true }))).toBe(false);
+    expect(offersInstall("home", state({ podiumSheetShown: true }))).toBe(true);
+  });
+});
+
+describe("refuseInstall", () => {
+  it("counts the refusal and dates it", () => {
+    expect(refuseInstall({ ...NO_INSTALL_MEMORY, refusals: 1 }, NOW)).toEqual({
+      ...NO_INSTALL_MEMORY,
+      refusals: 2,
+      refusedAt: NOW,
+    });
   });
 });

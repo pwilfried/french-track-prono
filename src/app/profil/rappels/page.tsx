@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getProfile } from "@/application/get-profile";
 import { getReminderSettings } from "@/application/reminder-settings";
 import { BackHeader } from "@/components/game/back-header";
+import { IPhoneRemindersCard } from "@/components/shell/install-prompt";
 import { createSupabaseProfileRepository, createSupabaseReminderSettingsRepository } from "@/infra";
 
 import { messages } from "../../messages.fr";
@@ -31,6 +32,7 @@ export default async function RemindersPage() {
         subtitle={messages.reminders.subtitle}
       />
       <div className="flex flex-col gap-4">
+        <IPhoneRemindersCard />
         <RemindersForm initial={{ settings, saved: false, error: null }} />
       </div>
     </main>

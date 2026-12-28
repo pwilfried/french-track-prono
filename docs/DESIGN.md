@@ -117,17 +117,21 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   sous le texte. Les cartes posées dessus gardent un fond presque opaque pour la lisibilité.
 - **Titre** : « FRENCH TRACK » en blanc, « PRONO » dans une étiquette rouge légèrement inclinée,
   en écho au logo.
-- **Icône de l'appli** (décision du propriétaire du 14 nov. 2026, #767) : sur l'écran d'accueil
-  du téléphone, le lièvre (blanc, contour nuit `#052B5C`, bandeau rouge `#E03020`) au-dessus de
-  « FRENCH » en bleu et « TRACK » en rouge, sur le fond crème `#fdfbf5` ; nom sous l'icône
-  « FrenchTrack » (`short_name` du manifeste, titre Apple), nom complet « French Track Prono ».
-  L'icône maskable garde le dessin dans le cercle central de 80 %. L'onglet du navigateur
-  (favicon 32 et 16 px, `favicon.ico`) montre la tête du lièvre seule, sans texte, en traits plus
-  épais. Le lièvre est un dessin original, une seule source : `src/components/brand/hare-art.ts`,
-  dessiné par le composant `Hare` (story « Brand/Hare », grand et petit format, tête seule). Les
-  PNG de `public/icons/` et `public/favicon.ico` se régénèrent par
-  `node scripts/app-icons.mjs` (lièvre + `public/brand/frenchtrack-light.png`). L'en-tête et la
-  page d'accueil gardent le logo FrenchTrack.
+- **Icône de l'appli** (décision du propriétaire du 25 déc. 2026, #2601, qui remplace pour
+  l'icône celle du 14 nov. 2026, #767) : sur l'écran d'accueil du téléphone, le lièvre en gros
+  plan (sa moitié avant), sur un ciel de nuit `#052B5C` et la piste en tartan `#C24A33` à lignes
+  blanches, sans texte : le téléphone écrit déjà « FrenchTrack » sous l'icône (`short_name` du
+  manifeste, titre Apple ; nom complet « French Track Prono »). Les PNG sont des carrés pleins et
+  opaques, le téléphone arrondit les coins. L'icône maskable est dessinée un peu plus petite pour
+  garder les oreilles, le bandeau et l'œil dans le cercle central de 80 %. L'aperçu d'un lien
+  partagé (`link-preview.png`) garde le lièvre au-dessus de « FRENCH TRACK » sur fond crème
+  `#fdfbf5`. L'onglet du navigateur (favicon 32 et 16 px, `favicon.ico`) montre la tête du lièvre
+  seule, en traits plus épais. Le lièvre est un dessin original, une seule source :
+  `src/components/brand/hare-art.ts`, dessiné par le composant `Hare` (story « Brand/Hare »,
+  grand et petit format, tête seule). Les PNG de `public/icons/` et `public/favicon.ico` se
+  régénèrent par `node scripts/app-icons.mjs` (lièvre ; `public/brand/frenchtrack-light.png` pour
+  l'aperçu). L'en-tête et la page d'accueil gardent le logo FrenchTrack. Une application déjà
+  installée peut garder l'ancienne icône (sur iPhone : la supprimer puis l'ajouter à nouveau).
 
 ## Écrans de la V1
 

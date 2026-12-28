@@ -49,12 +49,31 @@ function waitForHydrationOnLoad(page: Page) {
   };
 }
 
+/**
+ * The install offers (#2597) would cover the pages under test: every page says they are done,
+ * unless the test asked for them with `allowInstallOffers`.
+ */
+function silenceInstallOffers() {
+  if (!sessionStorage.getItem("e2e.install-offers")) {
+    localStorage.setItem("ftp.install", JSON.stringify({ done: true }));
+  }
+}
+
+/** From the next navigation, this tab gets the install offers of a new device. */
+export async function allowInstallOffers(page: Page) {
+  await page.evaluate(() => {
+    sessionStorage.setItem("e2e.install-offers", "1");
+    localStorage.removeItem("ftp.install");
+  });
+}
+
 /** Every page of every context the browser opens, the test's own and `browser.newContext()`. */
 function waitForHydrationInEveryContext(browser: Browser) {
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (...args) => {
     const context = await newContext(...args);
     context.on("page", waitForHydrationOnLoad);
+    await context.addInitScript(silenceInstallOffers);
     return context;
   };
 }

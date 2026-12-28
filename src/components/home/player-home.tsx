@@ -9,6 +9,7 @@ import type { ChampionshipHomeCard } from "@/domain/championship-home";
 import type { EveningCard as EveningCardData } from "@/domain/evening-card";
 import type { NextAction } from "@/domain/home";
 import type { ManagerTodo } from "@/domain/manager-home-todo";
+import { HomeInstallCard } from "@/components/shell/install-prompt";
 
 import { ChampionshipCard } from "./championship-card";
 import { DismissibleHowItWorks } from "./dismissible-how-it-works";
@@ -137,6 +138,7 @@ export function PlayerHome(props: PlayerHomeProps) {
             now={now}
           />
         ) : null}
+        <HomeInstallCard />
         {props.completeProfile}
         {isNew ? (
           <DismissibleHowItWorks

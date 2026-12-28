@@ -1,0 +1,94 @@
+"use client";
+
+import { useEffect, useSyncExternalStore } from "react";
+
+import {
+  type InstallMemory,
+  type InstallOffer,
+  installWay,
+  type InstallWay,
+  NO_INSTALL_MEMORY,
+  offersInstall,
+  refuseInstall,
+} from "@/domain/install-prompt";
+
+/** What the device remembers of the offers, and which one this visit (this tab) already made. */
+export const INSTALL_MEMORY_KEY = "ftp.install";
+export const INSTALL_VISIT_KEY = "ftp.install.visit";
+
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+
+export function thisDevice(): InstallWay | null {
+  return installWay({
+    userAgent: navigator.userAgent,
+    standalone:
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true,
+  });
+}
+
+function readMemory(): InstallMemory {
+  return {
+    ...NO_INSTALL_MEMORY,
+    ...(JSON.parse(localStorage.getItem(INSTALL_MEMORY_KEY) ?? "{}") as Partial<InstallMemory>),
+  };
+}
+
+/** Storage can throw (private mode, blocked site data): nothing is then offered. */
+function mayOffer(moment: InstallOffer, way: InstallWay | null): boolean {
+  try {
+    return offersInstall(moment, {
+      way,
+      memory: readMemory(),
+      offeredThisVisit: sessionStorage.getItem(INSTALL_VISIT_KEY) as InstallOffer | null,
+      now: Date.now(),
+    });
+  } catch {
+    return false;
+  }
+}
+
+function remember(change: (memory: InstallMemory) => InstallMemory) {
+  try {
+    localStorage.setItem(INSTALL_MEMORY_KEY, JSON.stringify(change(readMemory())));
+  } catch {
+    // Without storage nothing is offered in the first place.
+  }
+  for (const listener of listeners) listener();
+}
+
+function claimVisit(moment: InstallOffer) {
+  try {
+    sessionStorage.setItem(INSTALL_VISIT_KEY, moment);
+  } catch {
+    // Same as above.
+  }
+}
+
+export const refuse = () => remember((memory) => refuseInstall(memory, Date.now()));
+export const markDone = () => remember((memory) => ({ ...memory, done: true }));
+
+/** Whether a card of this moment shows; showing it is the offer of the visit. */
+export function useInstallOffer(moment: InstallOffer): boolean {
+  const offered = useSyncExternalStore(
+    subscribe,
+    () => mayOffer(moment, thisDevice()),
+    () => false,
+  );
+  useEffect(() => {
+    if (offered) claimVisit(moment);
+  }, [offered, moment]);
+  return offered;
+}
+
+/** Whether to open the sheet after a podium, once per device; marks it shown. */
+export function takePodiumSheet(): boolean {
+  if (!mayOffer("podium", thisDevice())) return false;
+  claimVisit("podium");
+  remember((memory) => ({ ...memory, podiumSheetShown: true }));
+  return true;
+}
