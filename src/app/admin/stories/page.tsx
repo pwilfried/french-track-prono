@@ -52,6 +52,8 @@ export default async function StoriesPage({
       ? { competition, day: jour }
       : (evenings.findLast((e) => e.day <= today) ?? evenings[0]);
 
+  const choice = (list: (Evening & { label: string })[]) =>
+    list.map((e) => ({ value: `${e.competition} ${e.day}`, label: e.label, href: storiesHref(e) }));
   const story = evening ? await load(client, evening) : null;
   const back = { href: "/admin", label: text.back };
   if (!evening || !story || typeof story === "string") {
@@ -65,6 +67,18 @@ export default async function StoriesPage({
         ) : (
           <div className="flex flex-col items-start gap-2 rounded-card bg-muted p-4">
             <p>{story ? messages.errors.STORY_EVENING_UNKNOWN : text.noEvening}</p>
+            {evenings.length > 0 && (
+              <div className="w-full">
+                <NavSelect
+                  label={text.evening}
+                  value=""
+                  options={[
+                    { value: "", label: text.chooseEvening, href: "/admin/stories" },
+                    ...choice(evenings),
+                  ]}
+                />
+              </div>
+            )}
             <Link href="/admin" className="inline-flex min-h-11 items-center font-bold underline">
               {text.seeEvenings}
             </Link>
@@ -81,14 +95,14 @@ export default async function StoriesPage({
   const listedHere = evenings.some(
     (e) => e.competition === evening.competition && e.day === evening.day,
   );
-  const options = (
+  const options = choice(
     listedHere
       ? evenings
       : [
           ...evenings,
           { ...evening, label: text.eveningOption(story.competitionName, evening.day, "other") },
-        ].sort((a, b) => a.day.localeCompare(b.day))
-  ).map((e) => ({ value: `${e.competition} ${e.day}`, label: e.label, href: storiesHref(e) }));
+        ].sort((a, b) => a.day.localeCompare(b.day)),
+  );
 
   return (
     <AdminShell

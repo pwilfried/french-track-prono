@@ -1,4 +1,4 @@
-import type { AdminEvenings } from "@/application/admin-evenings";
+import type { AdminEvenings, EveningBlock } from "@/application/admin-evenings";
 import type { StoryBoardTile } from "@/components/admin/story-board";
 import {
   STORY_MIN_PREDICTIONS,
@@ -112,11 +112,16 @@ export function storyBoardTiles(
   });
 }
 
-/** An evening of the choice, as `admin-evenings` lists them: those with a final left to tell. */
+/** A published evening with a final left to tell: `admin_evening_story()` refuses a draft. */
+export function hasStories(block: EveningBlock): boolean {
+  return !block.draft && block.rows.some((r) => r.event.round === "final" && !r.event.cancellation);
+}
+
+/** An evening of the choice, as `admin-evenings` lists them: those with stories. */
 export function storyEvenings(evenings: AdminEvenings) {
   return Object.values(evenings.tabs)
     .flat()
-    .filter((b) => b.rows.some((r) => r.event.round === "final" && !r.event.cancellation))
+    .filter(hasStories)
     .map((b) => ({
       competition: b.competitionSlug,
       day: b.day,
