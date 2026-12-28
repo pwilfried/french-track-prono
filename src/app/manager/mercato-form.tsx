@@ -79,7 +79,7 @@ export function CompetitionsForm({
       <input type="hidden" name="league" value={leagueId} />
       {started.length > 0 && (
         <p className="rounded-2xl px-3.5 py-3 text-sm ring-2 ring-game-gold-stroke">
-          {text.competitionsStarted(started.map((c) => c.name))}
+          {text.competitionsStarted(started.length, started.map((c) => c.name).join(", "))}
         </p>
       )}
       <SeasonCompetitionPicker

@@ -1494,10 +1494,10 @@ export const messages = {
     toSingleRoundBody: (players: number) =>
       `Il faut ${seasonRounds(players, 2)} compétitions pour que ${players} joueurs s'affrontent deux fois.`,
     /** Competitions of the league that started before its mercato (#2818). */
-    competitionsStarted: (names: readonly string[]) =>
-      names.length === 1
-        ? `${names[0]} a déjà commencé : elle ne compte plus. Elle sera retirée quand tu enregistreras.`
-        : `Ces compétitions ont déjà commencé et ne comptent plus : ${names.join(", ")}. Elles seront retirées quand tu enregistreras.`,
+    competitionsStarted: (count: number, names: string) =>
+      count === 1
+        ? `${names} a déjà commencé : elle ne compte plus. Elle sera retirée quand tu enregistreras.`
+        : `Ces compétitions ont déjà commencé et ne comptent plus : ${names}. Elles seront retirées quand tu enregistreras.`,
     saveCompetitions: "Enregistrer les compétitions",
     competitionsSaved: "Compétitions enregistrées.",
     /** The custom mercato ends less than 1 hour before the first competition. */
