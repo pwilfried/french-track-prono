@@ -138,6 +138,10 @@ const installTitle = (content) =>
 const installBlock = (content) =>
   row(content, `padding:24px;background:${SAND}`, ` class="band" bgcolor="${SAND}"`);
 
+// What the app brings, said the same way by both sign-in e-mails.
+const INSTALL_BENEFITS =
+  "tes pronos s'ouvrent en un geste, et tu peux recevoir un rappel avant le verrou. Gratuit, sans passer par un store.";
+
 const installText = (content) =>
   `${paragraph(content, { size: 15, line: 22, muted: true })}
 ${button(`${SITE_URL}/installer`, "Installer l'appli", { navy: true, top: 16 })}`;
@@ -203,7 +207,7 @@ const returning = () =>
         `${table(
           `<tr><td width="72" style="width:72px"><img src="${SITE_URL}/icons/icon-192.png" alt="" width="56" height="56" style="display:block;width:56px;height:56px;border:0;border-radius:13px"></td><td>${installTitle("L'appli sur ton écran d'accueil")}</td></tr>`,
         )}
-${installText("Tes pronos s'ouvrent en un geste, et tu peux recevoir un rappel avant le verrou. Gratuit, sans passer par un store.")}`,
+${installText(`T${INSTALL_BENEFITS.slice(1)}`)}`,
       ),
     ],
   });
@@ -222,7 +226,7 @@ const newcomer = () =>
       picture(SITE_URL, "ecran", "French Track Prono sur l'écran d'accueil d'un téléphone"),
       installBlock(
         `${installTitle("Garde le jeu sous le pouce")}
-${installText("Installe l'appli sur ton écran d'accueil : tes pronos s'ouvrent en un geste, et tu peux recevoir un rappel avant le verrou. Gratuit, sans passer par un store.")}`,
+${installText(`Installe l'appli sur ton écran d'accueil : ${INSTALL_BENEFITS}`)}`,
       ),
     ],
   });

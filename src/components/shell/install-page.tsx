@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -11,7 +10,7 @@ import { Check, ChevronLeft, Download, Globe, More, Share } from "@/components/g
 import { PAGE_TITLE } from "@/components/game/section-title";
 
 import { useBrowserPrompt } from "./browser-install-prompt";
-import { useInstallWay } from "./install-prompt";
+import { InstallPicture, useInstallWay } from "./install-prompt";
 
 const text = messages.install.page;
 
@@ -213,14 +212,7 @@ export function InstallPage() {
   return (
     <main id="main" className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-3">
       <Back />
-      <Image
-        src="/brand/install-screen.png"
-        alt={text.imageAlt}
-        width={1200}
-        height={480}
-        priority
-        className="-mx-4 h-auto w-[calc(100%+2rem)] max-w-none"
-      />
+      <InstallPicture priority className="-mx-4 h-auto w-[calc(100%+2rem)] max-w-none" />
       <h1 className={`${PAGE_TITLE} mt-2 text-4xl`}>{title}</h1>
       {content}
     </main>
