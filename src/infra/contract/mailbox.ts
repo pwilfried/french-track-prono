@@ -21,6 +21,18 @@ async function messagesTo(email: string): Promise<Summary[]> {
   );
 }
 
+async function readMessage(id: string) {
+  const response = await fetch(`${mailbox}/api/v1/message/${id}`);
+  return (await response.json()) as { Text?: string; HTML?: string; Subject?: string };
+}
+
+/** The HTML of the latest message sent to an address; read its code first, to wait for it. */
+export async function latestMessageHtml(email: string): Promise<string> {
+  const [latest] = await messagesTo(email);
+  if (!latest) throw new Error(`no message for ${email}`);
+  return (await readMessage(latest.ID)).HTML ?? "";
+}
+
 /** The text of a message without its tags, on one line. */
 function readableText(message: string): string {
   return message.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -41,11 +53,7 @@ export async function latestCodeFromMailbox(email: string): Promise<string> {
   for (let attempt = 0; attempt < 40; attempt += 1) {
     const id = (await messagesTo(email))[0]?.ID;
     if (id) {
-      const message = (await (await fetch(`${mailbox}/api/v1/message/${id}`)).json()) as {
-        Text?: string;
-        HTML?: string;
-        Subject?: string;
-      };
+      const message = await readMessage(id);
       // The template is HTML: read the text part when there is one, else the HTML.
       const body = readableText(message.Text || (message.HTML ?? ""));
       const code = codeInMessage(body);
