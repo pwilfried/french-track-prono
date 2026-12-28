@@ -298,6 +298,11 @@ Quand tu tournes là-bas :
   délai de 10 min), et dis dans ton résumé s'il est passé. « NOT RUN » (pas de base ou de
   navigateur ici) : le test n'a pas tourné, la CI de la PR s'en charge ; dis-le aussi. En v0.68.0,
   #2486 et #2496 ont été renvoyées pour un fichier e2e nouveau, jamais lancé (#2514).
+- Tu ajoutes ou modifies une story (ou un composant qui en a une) : lance son fichier avant ton
+  dernier push, `npm run test:storybook -- src/components/ui/x.stories.tsx` (installe Chromium s'il
+  manque), et dis dans ton résumé s'il est passé. « NOT RUN » (installation impossible) : la CI de la
+  PR s'en charge ; dis-le aussi. En v0.74.0, #2815 a été renvoyée pour une story jamais lancée, qui
+  attendait « avec des lunettes » au lieu de « avec lunettes » (REX v0.74.0, #2831).
 - Tu changes un texte, un nom d'onglet ou de bouton, un rôle ARIA ou la place d'un bouton : cherche
   l'ancien texte dans **tous** les tests e2e et dans le test de fumée de préprod
   (`grep -rn "<ancien texte>" e2e/ scripts/smoke.sh`) et mets-les à jour dans la même PR, pas
@@ -579,6 +584,13 @@ Base de données : toute nouvelle fonction SQL commence par `revoke execute … 
 (et `authenticated` si elle est réservée au serveur), avec son test pgTAP de droits dans la même
 PR ; un `security definer` fixe `search_path`. Une tâche `pg_cron` sort tout de suite quand elle
 n'a rien à faire et ne se chevauche pas avec elle-même (#1410).
+Un déclencheur `security definer` qui lit des données d'après les valeurs de `new` contrôle d'abord
+l'appelant (`auth.uid()`, `auth.role()`) : un `before` passe avant le `with check` de la RLS, donc
+`new.id` peut être celui d'un autre joueur. Son test pgTAP, dans la même PR, rejoue l'appel avec
+l'identifiant d'un autre joueur, puis en visiteur (`anon`), et attend le même refus quoi que cet
+autre joueur ait en base (modèle : `private.dress_player()` et
+`supabase/tests/player_outfit.test.sql`). En v0.74.0, #2809 a été renvoyée à Claude pour cela : le
+code d'erreur disait ce qu'un autre joueur avait gagné (REX v0.74.0, #2830).
 Dans un test pgTAP, une fonction `pg_temp` appelée après `set local role anon` (ou
 `authenticated`) reçoit `grant execute on function pg_temp.<nom>(…) to <rôle>;` juste après sa
 création (modèle : `supabase/tests/manager_jokers.test.sql`) ; sans ce droit, le fichier s'arrête

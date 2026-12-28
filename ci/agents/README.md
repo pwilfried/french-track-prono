@@ -68,7 +68,8 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    PR continuent d'être fusionnées pendant ce temps. Le relecteur finit son commentaire par
    `SECURITY-REVIEW: OK diff=…` ou `SECURITY-REVIEW: FLAW diff=…`. Seul compte le commentaire de
    l'app Claude qui répond à cette demande. La relecture vaut pour le diff, pas pour le commit :
-   fusionner `main` dans la branche n'en demande pas une autre, changer le code si.
+   fusionner `main` dans la branche n'en demande pas une autre, changer le code si. Les lignes
+   de contexte des fichiers sous `docs/` ne comptent pas (#2832) ; ailleurs, elles comptent.
    Faille : `agent:needs-answer`, et la PR repart à Claude avec les constats (2 essais, puis le
    propriétaire ; tout de suite le propriétaire si Claude répond sans changer le code). Pas de
    verdict (relecture finie sans, ou jamais partie au bout de 3 h) : le propriétaire est prévenu, un
