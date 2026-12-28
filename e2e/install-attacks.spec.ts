@@ -1,8 +1,15 @@
 import { messages } from "../src/app/messages.fr";
 import { onPreprod, sql } from "../src/infra/contract/database";
 import { clearMailbox, latestCodeFromMailbox } from "../src/infra/contract/mailbox";
-import { allowInstallOffers, expect, type Page, test } from "./fixtures";
-import { newPlayer, signIn, signInMail, signUp } from "./players";
+import {
+  allowInstallOffers,
+  expect,
+  fillStorage,
+  type Page,
+  requestsOutside,
+  test,
+} from "./fixtures";
+import { newSignedInPlayer, signIn, signInMail } from "./players";
 
 // The attacks of the v0.75 break check that the app pushes back (#2599): the button of the sign-in
 // e-mail, what the device remembers of the install offers, and the install page.
@@ -17,22 +24,6 @@ const DOTTED_OUTSIDE = [
   "/%2e//evil.test/x",
   "/..//evil.test/x",
 ];
-
-/** The requests the page sends to evil.test from now on. */
-function requestsOutside(page: Page): string[] {
-  const outside: string[] = [];
-  page.on("request", (request) => {
-    if (new URL(request.url()).hostname.endsWith("evil.test")) outside.push(request.url());
-  });
-  return outside;
-}
-
-async function newSignedInPlayer(page: Page, tag: string) {
-  const player = newPlayer(tag);
-  await page.goto("/connexion");
-  await signUp(page, player);
-  return player;
-}
 
 async function expectRefusedLink(page: Page, link: string) {
   await page.goto(link);
@@ -185,6 +176,35 @@ test("a device emptied between two visits gets the offer again, once", async ({ 
   await allowInstallOffers(page);
   await page.reload();
   await expect(card).toHaveCount(1);
+});
+
+test("on a full storage, « Plus tard » holds for the visit, even once the storage is emptied", async ({
+  page,
+}) => {
+  await newSignedInPlayer(page, "install-full");
+  await allowInstallOffers(page);
+  await fillStorage(page);
+  await page.reload();
+  const card = page.getByRole("region", { name: messages.install.card.title });
+  await card.getByRole("button", { name: messages.install.later }).click();
+  await expect(card).toHaveCount(0);
+
+  // Away and back without a reload, then again with an emptied storage.
+  const nav = page.getByRole("navigation", { name: "Navigation principale" });
+  for (const emptied of [false, true]) {
+    if (emptied) {
+      await page.evaluate(() => {
+        localStorage.clear();
+        sessionStorage.clear();
+      });
+    }
+    await nav.getByRole("link", { name: "Ligues" }).click();
+    await expect(page).toHaveURL(/\/ligues$/);
+    await nav.getByRole("link", { name: "Accueil" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expect(card).toHaveCount(0);
+  }
 });
 
 test("a visitor whose browser gives no storage still reads the install page", async ({ page }) => {

@@ -1,7 +1,7 @@
 import { messages } from "../src/app/messages.fr";
 import { sql } from "../src/infra/contract/database";
 import { comingCompetition, deleteCompetition } from "./competitions";
-import { allowInstallOffers, expect, test } from "./fixtures";
+import { allowInstallOffers, expect, fillStorage, type Page, test } from "./fixtures";
 import { newPlayer, signUp } from "./players";
 
 const text = messages.install.page;
@@ -77,29 +77,59 @@ test("the home card offers the install, and « Plus tard » closes it", async ({
 test.describe("after a first podium", () => {
   const slug = `e2e-install-${Date.now() % 1000000}`;
 
+  const third = () =>
+    sql(`select p.p3 from predictions p join events e on e.id = p.event_id
+         where e.slug = '${slug}-100m'`);
+
   test.afterEach(() => deleteCompetition(slug));
 
-  test("a sheet offers the install once", async ({ page }) => {
+  /** The event page of a new device, its first podium picked but not saved. */
+  async function pickFirstPodium(page: Page, storageFull = false) {
     comingCompetition(slug);
     sql(`insert into entries (event_id, athlete_id)
          select e.id, a.id from events e,
            (select id from athletes where gender = 'F' order by id limit 4) a
          where e.slug = '${slug}-100m'`);
     await page.goto(`/connexion?next=/epreuves/${slug}-100m`);
-    await signUp(page, newPlayer("install-podium"));
+    await signUp(page, newPlayer("podium"));
     await page.waitForURL(new RegExp(`/epreuves/${slug}-100m$`));
     await allowInstallOffers(page);
+    if (storageFull) await fillStorage(page);
     await page.reload();
 
     const athletes = page.locator("li > button[aria-pressed]");
     for (const index of [0, 1, 2]) await athletes.nth(index).click();
-    await page.getByRole("button", { name: messages.prediction.save }).click();
-    const sheet = page.getByRole("dialog", { name: messages.install.sheet.title });
+    return {
+      athletes,
+      save: page.getByRole("button", { name: messages.prediction.save }),
+      sheet: page.getByRole("dialog", { name: messages.install.sheet.title }),
+    };
+  }
+
+  test("a sheet offers the install once", async ({ page }) => {
+    const { save, sheet } = await pickFirstPodium(page);
+    await save.click();
     await expect(sheet.getByRole("link", { name: messages.install.action })).toBeVisible();
     await sheet.getByRole("button", { name: messages.install.sheet.done }).click();
 
     await expect(sheet).toHaveCount(0);
     await page.goto("/");
     await expect(page.getByRole("region", { name: messages.install.card.title })).toHaveCount(0);
+  });
+
+  test("on a full storage, the sheet closes and does not open again at the next save", async ({
+    page,
+  }) => {
+    const { athletes, save, sheet } = await pickFirstPodium(page, true);
+    await save.click();
+    await sheet.getByRole("button", { name: messages.install.later, exact: true }).click();
+    await expect(sheet).toHaveCount(0);
+
+    const before = third();
+    await athletes.nth(2).click();
+    await athletes.nth(3).click();
+    await save.click();
+    await expect.poll(third).not.toBe(before);
+    await expect(sheet).toHaveCount(0);
   });
 });
