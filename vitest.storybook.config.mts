@@ -12,6 +12,7 @@ export default defineConfig({
   plugins: [storybookTest({ configDir: ".storybook" })],
   test: {
     name: "storybook",
+    globalSetup: [".storybook/vitest.global-setup.ts"],
     setupFiles: [".storybook/vitest.setup.ts"],
     browser: {
       enabled: true,
