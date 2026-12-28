@@ -67,6 +67,23 @@ export async function allowInstallOffers(page: Page) {
   });
 }
 
+/** Reads still work, writes throw: from the next navigation of this page. */
+export const fillStorage = (page: Page) =>
+  page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+
+/** The requests the page sends to evil.test from now on. */
+export function requestsOutside(page: Page): string[] {
+  const outside: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).hostname.endsWith("evil.test")) outside.push(request.url());
+  });
+  return outside;
+}
+
 /** Every page of every context the browser opens, the test's own and `browser.newContext()`. */
 function waitForHydrationInEveryContext(browser: Browser) {
   const newContext = browser.newContext.bind(browser);
