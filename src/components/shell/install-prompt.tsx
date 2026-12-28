@@ -27,6 +27,20 @@ const AppIcon = () => (
   <Image src="/icons/icon-192.png" alt="" width={56} height={56} className="rounded-[13px]" />
 );
 
+/** The home screen of a phone with the app on it, on the podium sheet and the install page. */
+export function InstallPicture({ className, priority }: { className: string; priority?: boolean }) {
+  return (
+    <Image
+      src="/brand/install-screen.png"
+      alt={text.page.imageAlt}
+      width={1200}
+      height={480}
+      priority={priority}
+      className={className}
+    />
+  );
+}
+
 const CARD_TITLE = "font-game text-2xl leading-none font-black uppercase";
 
 /** The card of the player's home, under what to play, while the app is not installed. */
@@ -74,13 +88,7 @@ export function PodiumInstallSheet({ onClose }: { onClose: () => void }) {
         <p className="rounded-[14px] bg-game-win px-3.5 py-3 font-extrabold text-game-night">
           {messages.prediction.savedShort}
         </p>
-        <Image
-          src="/brand/install-screen.png"
-          alt={text.page.imageAlt}
-          width={1200}
-          height={480}
-          className="h-auto w-full rounded-[14px]"
-        />
+        <InstallPicture className="h-auto w-full rounded-[14px]" />
         <p>{text.sheet.body}</p>
         <Link href="/installer" className={GAME_ACTION_BUTTON}>
           {text.action}
