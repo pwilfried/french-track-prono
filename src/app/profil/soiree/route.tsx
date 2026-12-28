@@ -6,11 +6,9 @@ import { createSupabaseOutfitRepository, createSupabaseProfileRepository } from 
 import { cardToShare } from "@/domain/evening-card";
 
 import { getSessionClient, getVerifiedUser } from "../../session";
+import { shareSite } from "../../share-site";
 import { eveningCardImage } from "./evening-card-image";
 import { loadEveningCard } from "./evening-card-data";
-
-/** Where the card sends people: the app's address, without the scheme. */
-const site = () => new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").host;
 
 /**
  * « Ma soirée » (#1353): the signed-in player's last evening as a story image (1080 × 1920). No
@@ -38,5 +36,5 @@ export async function GET() {
     if (error instanceof UseCaseError) return new Response(null, { status: 503 });
     throw error;
   }
-  return eveningCardImage(cardToShare(card), outfit ?? DEFAULT_OUTFIT, site());
+  return eveningCardImage(cardToShare(card), outfit ?? DEFAULT_OUTFIT, shareSite());
 }

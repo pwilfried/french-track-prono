@@ -29,7 +29,7 @@ type Props = { children?: ReactNode };
  * Calls the small components of a drawing (eyes, pattern, accessory…) and unwraps the fragments:
  * the image renderer only knows SVG tags. `patch` is added to every tag.
  */
-function intrinsic(node: ReactNode, patch?: object): ReactNode {
+export function intrinsic(node: ReactNode, patch?: object): ReactNode {
   return Children.map(node, (child) => {
     if (!isValidElement<Props>(child)) return child;
     if (child.type === Fragment) return intrinsic(child.props.children, patch);

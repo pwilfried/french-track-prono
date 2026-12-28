@@ -1336,6 +1336,9 @@ porte donc une autre adresse inventée (`@players.example`). Port `EveningStoryR
 règles dans `src/domain/evening-story.ts` : aucun pourcentage sous 30 pronos (`STORY_MIN_PREDICTIONS`), et chaque
 visuel qui attend donne une raison énumérée (`StoryGap`). « Surprise » : le vainqueur mis premier par moins de 15 %
 des joueurs, le seuil du coup de flair. Finale la mieux devinée : le plus de places exactes par prono.
+Les quatre images (#2620, `src/app/admin/stories/`, 1080 × 1920) : `/admin/stories/<pronos|podium|defi|bilan>`
+avec `?competition=…&jour=AAAA-MM-JJ` et, au choix, `&finale=<id>` (sinon la finale proposée). Réservées à un admin
+au second facteur passé, `private, no-store` ; une image pas prête, comme un appelant refusé, répond 404 sans corps.
 La santé de l'app (#1294) : chaque tâche planifiée écrit son passage dans `job_runs` (lecture admin
 seulement, écriture par la clé `service_role`, l'Edge Function ou `private.cron_run`) — les scripts des
 workflows (`scripts/job-run.mjs`), l'Edge Function `push-notifications` (ses envois et échecs) et les
