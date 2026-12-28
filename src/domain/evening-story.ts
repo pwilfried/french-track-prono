@@ -14,7 +14,10 @@ export const STORY_FIGURE = {
   defi: "challenge",
 } as const;
 
-/** Under this many predictions on a final, no percentage is published (#2618). */
+/**
+ * Under this many predictions on a final, no percentage is published (#2618); under this many on
+ * the whole evening, no count either (#2904).
+ */
 export const STORY_MIN_PREDICTIONS = 30;
 
 export type StoryAthlete = { athleteId: string; name: string; countryCode: string };
@@ -237,14 +240,19 @@ function best(finals: StoryFinalCounts[], score: (counts: StoryCounts) => number
 function eveningRecap({ finals, players }: EveningCounts): StoryFigure<EveningRecap> {
   const held = finals.filter((f) => !f.cancelled);
   if (held.length === 0) return waiting({ reason: "CANCELLED" });
-  const left = held.filter((f) => !f.finished || !f.counts).length;
-  if (left > 0) return waiting({ reason: "FINALS_LEFT", left });
   const total = (count: (counts: StoryCounts) => number) =>
     held.reduce((sum, f) => sum + (f.counts ? count(f.counts) : 0), 0);
+  const predictions = total((c) => c.predictions);
+  // Once every final is locked, nothing can add a prediction: say so before the results.
+  if (held.every((f) => f.counts) && predictions < STORY_MIN_PREDICTIONS) {
+    return waiting({ reason: "TOO_FEW_PREDICTIONS", predictions });
+  }
+  const left = held.filter((f) => !f.finished || !f.counts).length;
+  if (left > 0) return waiting({ reason: "FINALS_LEFT", left });
   return {
     ready: true,
     players,
-    predictions: total((c) => c.predictions),
+    predictions,
     finals: held.length,
     perfectPodiums: total((c) => c.perfect),
     bestGuessed: best(

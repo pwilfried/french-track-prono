@@ -8004,6 +8004,8 @@ export const messages = {
     notScored: (event: string) => `${event} : les points ne sont pas encore calculés.`,
     tooFew: (predictions: number, minimum: number) =>
       `${predictions} ${predictions <= 1 ? "joueur" : "joueurs"} sur cette finale, il en faut ${minimum}.`,
+    tooFewOnEvening: (predictions: number, minimum: number) =>
+      `${predictions} ${predictions <= 1 ? "prono" : "pronos"} sur la soirée, il en faut ${minimum}.`,
     podiumIncomplete: (event: string) => `${event} : moins de trois athlètes sont classés.`,
     noChallenge: "Aucun podium FrenchTrack posé ce soir-là.",
     cancelled: "Les finales de la soirée sont annulées.",

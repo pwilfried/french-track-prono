@@ -4,56 +4,12 @@ import { competitionDay } from "../src/domain/competition";
 import { STORY_MIN_PREDICTIONS, STORY_VISUALS } from "../src/domain/evening-story";
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
-import { deleteCompetition } from "./competitions";
 import { expect, test } from "./fixtures";
 import { newSignedInPlayer } from "./players";
+import { removeStoryEvening, storyEvening } from "./stories";
 
 // Break-check of v0.76 (#2621): the address of a story image is typed by hand, to read the trend of
 // a final before its lock, by its id, another day or another competition.
-
-/**
- * A competition with one final this evening, predicted by as many players as an image needs. Their
- * addresses are not on example.test, whose accounts do not count.
- */
-function predictedFinal(tag: string, startsAt: Date, lockAt: Date): string {
-  return sql(`with c as (
-      insert into competitions (slug, name, starts_on, ends_on)
-      values ('${tag}', 'Test ${tag}', current_date - 1, current_date + 1) returning id
-    ), e as (
-      insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
-      select id, '${tag}-100m', '100 m', 'F', '${startsAt.toISOString()}', '${lockAt.toISOString()}'
-      from c returning id, competition_id
-    ), a as (
-      insert into athletes (slug, name, country_code, gender)
-      select '${tag}-' || n, 'Inventée ' || n, 'FRA', 'F' from generate_series(1, 3) n
-      returning id, slug
-    ), en as (
-      insert into entries (event_id, athlete_id) select e.id, a.id from e, a
-    ), u as (
-      insert into auth.users (id, email)
-      select gen_random_uuid(), '${tag}-' || n || '@players.example'
-      from generate_series(1, ${STORY_MIN_PREDICTIONS}) n returning id, email
-    ), p as (
-      insert into profiles (id, pseudo, age_confirmed_at)
-      select id, left(split_part(email, '@', 1), 24), now() from u returning id
-    )
-    select id from e`);
-}
-
-/** Their predictions, once the rows above are there. */
-function predict(tag: string) {
-  sql(`insert into predictions (user_id, event_id, competition_id, p1, p2, p3)
-    select u.id, e.id, e.competition_id, a1.id, a2.id, a3.id
-    from auth.users u, events e, athletes a1, athletes a2, athletes a3
-    where u.email like '${tag}-%@players.example' and e.slug = '${tag}-100m'
-      and a1.slug = '${tag}-1' and a2.slug = '${tag}-2' and a3.slug = '${tag}-3'`);
-}
-
-function removeAll(tag: string) {
-  deleteCompetition(tag);
-  sql(`delete from auth.users where email like '${tag}-%@players.example'`);
-  sql(`delete from athletes where slug like '${tag}-%'`);
-}
 
 async function ask(page: Page, visual: string, query: Record<string, string> | string) {
   const response = await page.request.get(
@@ -71,8 +27,8 @@ test("no address gives the trend of a final before its lock, nor to a player aft
   const day = competitionDay(startsAt.toISOString());
   const nextDay = competitionDay(new Date(startsAt.getTime() + 86_400_000).toISOString());
   try {
-    const finale = predictedFinal(tag, startsAt, startsAt);
-    predict(tag);
+    storyEvening(tag, { startsAt, lockAt: startsAt, players: STORY_MIN_PREDICTIONS });
+    const finale = sql(`select id from events where slug = '${tag}-100m'`);
     const player = await newSignedInPlayer(page, "storyhack");
     sql(
       `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
@@ -129,6 +85,6 @@ test("no address gives the trend of a final before its lock, nor to a player aft
     );
     expect(refused).toEqual(refused.map(() => NOTHING));
   } finally {
-    removeAll(tag);
+    removeStoryEvening(tag);
   }
 });

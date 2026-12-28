@@ -41,7 +41,11 @@ function why(tile: StoryTile & { ready: false }): string {
     case "NOT_SCORED":
       return text.notScored(eventName(final!));
     case "TOO_FEW_PREDICTIONS":
-      return text.tooFew(gap.predictions, STORY_MIN_PREDICTIONS);
+      // The recap counts the predictions of the evening, the other images the players of a final.
+      return (tile.visual === "bilan" ? text.tooFewOnEvening : text.tooFew)(
+        gap.predictions,
+        STORY_MIN_PREDICTIONS,
+      );
     case "PODIUM_INCOMPLETE":
       return text.podiumIncomplete(eventName(final!));
     case "NO_CHALLENGE":

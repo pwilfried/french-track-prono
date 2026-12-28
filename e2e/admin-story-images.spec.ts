@@ -6,20 +6,13 @@ import { passSecondFactor } from "./admin";
 import { deleteCompetition } from "./competitions";
 import { expect, test } from "./fixtures";
 import { newPlayer, newSignedInPlayer, signUp } from "./players";
+import { removeStoryEvening, storyEvening } from "./stories";
 
 test("the story images of an evening are drawn for an admin only (#2620)", async ({ page }) => {
-  // A competition of its own, far from any other, with one final already locked.
+  // A competition of its own: one final still open, with just enough predictions for the evening.
   const tag = `e2e-stories-${Date.now() % 1000000}`;
-  const startsAt = new Date(Date.now() - 60_000);
-  sql(`with c as (
-      insert into competitions (slug, name, starts_on, ends_on)
-      values ('${tag}', 'Test stories ${tag}', current_date - 1, current_date + 1)
-      returning id
-    )
-    insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
-    select id, '${tag}-100m', '100 m', 'F', '${startsAt.toISOString()}',
-           now() - interval '2 minutes'
-    from c`);
+  const startsAt = new Date(Date.now() + 60 * 60_000);
+  storyEvening(tag, { startsAt, lockAt: startsAt, players: STORY_MIN_PREDICTIONS });
   const address = (visual: string) =>
     `/admin/stories/${visual}?competition=${tag}&jour=${competitionDay(startsAt.toISOString())}`;
   const answer = async (visual: string) => {
@@ -42,7 +35,7 @@ test("the story images of an evening are drawn for an admin only (#2620)", async
     expect((await answer("bilan")).status()).toBe(404);
     await passSecondFactor(page);
 
-    // Without the result, nor under the minimum of predictions, the answer holds no figure.
+    // Before the lock, the answer holds no figure.
     for (const visual of ["pronos", "podium", "defi", "bilan"]) {
       const response = await answer(visual);
       expect(response.status()).toBe(404);
@@ -50,14 +43,20 @@ test("the story images of an evening are drawn for an admin only (#2620)", async
     }
 
     // Once every final of the evening is over, its figures are drawn.
-    sql(`update events set status = 'finished' where slug = '${tag}-100m'`);
+    sql(`update events set lock_at = now() - interval '1 minute', status = 'finished'
+      where slug = '${tag}-100m'`);
     const image = await answer("bilan");
     expect(image.status()).toBe(200);
     expect(image.headers()["content-type"]).toBe("image/png");
     const png = await image.body();
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
+
+    // One prediction short of the minimum, the recap waits (#2904).
+    sql(`delete from predictions where user_id =
+      (select id from auth.users where email = '${tag}-1@players.example')`);
+    expect((await answer("bilan")).status()).toBe(404);
   } finally {
-    deleteCompetition(tag);
+    removeStoryEvening(tag);
   }
 });
 
@@ -66,16 +65,10 @@ test("the « Stories » page shares the images of an evening opened from « Soir
 }) => {
   const tag = `e2e-storypage-${Date.now() % 1000000}`;
   const name = `Test stories ${tag}`;
-  // One final still open, in three days.
+  // Two finals still open, in three days: enough predictions for the evening, not for a final.
   const opening = new Date(Date.now() + 3 * 86_400_000);
-  sql(`with c as (
-      insert into competitions (slug, name, starts_on, ends_on)
-      values ('${tag}', '${name}', current_date - 3, current_date + 5)
-      returning id
-    )
-    insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
-    select id, '${tag}-100m', '100 m', 'F', '${opening.toISOString()}', '${opening.toISOString()}'
-    from c`);
+  const each = Math.ceil(STORY_MIN_PREDICTIONS / 2);
+  storyEvening(tag, { startsAt: opening, lockAt: opening, players: each, finals: 2 });
   const address = (startsAt: Date) =>
     `/admin/stories?competition=${tag}&jour=${competitionDay(startsAt.toISOString())}`;
   const heading = (title: string) => page.getByRole("heading", { level: 1, name: title });
@@ -99,10 +92,10 @@ test("the « Stories » page shares the images of an evening opened from « Soir
     await expect(page.getByText("Rien à publier avant le verrou des pronos")).toBeVisible();
     await expect(page.getByRole("button", { name: /Partager/ })).toHaveCount(0);
 
-    // Once the final is over, the evening of « Soirées » leads to its images.
+    // Once the finals are over, the evening of « Soirées » leads to its images.
     const run = new Date(Date.now() - 60_000);
     sql(`update events set starts_at = '${run.toISOString()}', lock_at = '${run.toISOString()}',
-           status = 'finished' where slug = '${tag}-100m'`);
+           status = 'finished' where slug like '${tag}-%'`);
     // Without a native share, the images are downloaded.
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "canShare", { value: undefined, configurable: true });
@@ -110,9 +103,9 @@ test("the « Stories » page shares the images of an evening opened from « Soir
     await page.goto("/admin?onglet=terminees");
     await page.getByRole("region", { name }).getByRole("link", { name: "Stories" }).click();
     await expect(heading("Stories")).toBeVisible();
-    // Under the minimum of predictions, only the recap is ready.
+    // Under the minimum of predictions on each final, only the recap is ready.
     await expect(
-      page.getByText(messages.adminStories.tooFew(0, STORY_MIN_PREDICTIONS)).first(),
+      page.getByText(messages.adminStories.tooFew(each, STORY_MIN_PREDICTIONS)).first(),
     ).toBeVisible();
     const all = page.waitForEvent("download");
     await page.getByRole("button", { name: "Partager le visuel prêt" }).click();
@@ -126,7 +119,7 @@ test("the « Stories » page shares the images of an evening opened from « Soir
     await page.getByRole("link", { name: "‹ Stories" }).click();
     await expect(heading("Stories")).toBeVisible();
   } finally {
-    deleteCompetition(tag);
+    removeStoryEvening(tag);
   }
 });
 
@@ -173,7 +166,10 @@ test("an evening of a draft competition is not offered for stories (#2901)", asy
     await expect(choice.locator("option", { hasText: `Test ${draft}` })).toHaveCount(0);
     await choice.selectOption(`${open} ${day}`);
     await page.waitForURL(new RegExp(`competition=${open}&`));
-    await expect(page.getByRole("button", { name: /Partager/ })).toBeVisible();
+    // Its images are listed; without a prediction, the recap waits (#2904).
+    await expect(
+      page.getByText(messages.adminStories.tooFewOnEvening(0, STORY_MIN_PREDICTIONS)),
+    ).toBeVisible();
   } finally {
     deleteCompetition(open);
     deleteCompetition(draft);
