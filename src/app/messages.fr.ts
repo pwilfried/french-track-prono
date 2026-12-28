@@ -6789,7 +6789,9 @@ export const messages = {
       search: "Nom de l'athlète à garder",
       searchSubmit: "Chercher",
       noMatch: "Aucun autre athlète ne correspond.",
-      choose: (name: string, country: string) => `Garder ${name}, ${country}`,
+      /** The sex tells the men's, women's and mixed relay teams of a country apart (#2919). */
+      choose: (name: string, country: string, gender: string) =>
+        `Garder ${name}, ${country}, ${gender}`,
       confirmTitle: (from: string, into: string) => `Fusionner ${from} dans ${into} ?`,
       confirmBody: "Tout passe sur l'athlète gardé, puis le doublon est supprimé. C'est définitif.",
       confirm: "Fusionner",
