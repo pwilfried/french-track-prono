@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { paramList, paramText } from "./search-params";
+import { paramList, paramText, singleParams } from "./search-params";
 
 describe("query parameters", () => {
   it("reads a parameter given once or several times as a list", () => {
@@ -13,5 +13,9 @@ describe("query parameters", () => {
     expect(paramText("a")).toBe("a");
     expect(paramText(["a", "b"])).toBeUndefined();
     expect(paramText(undefined)).toBeUndefined();
+  });
+
+  it("drops the repeated parameters of an address and keeps the others", () => {
+    expect(singleParams({ q: ["a", "b"], page: "2", sexe: undefined })).toEqual({ page: "2" });
   });
 });

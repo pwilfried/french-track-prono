@@ -41,6 +41,7 @@ import { SafeLinksCard } from "./safe-links-card";
 import { PasteAthletes } from "./paste-athletes";
 import { AthletesToLink } from "./to-link";
 import { AthletesToLinkOnWorldAthletics } from "./to-link-world-athletics";
+import { singleParams } from "@/app/search-params";
 
 /** Athletes listed at once: the search and the paging happen in the database. */
 const ATHLETES_SHOWN = 50;
@@ -73,7 +74,7 @@ export default async function AdminAthletesPage({
   }>;
 }) {
   const { client } = await adminOnly();
-  const search = await searchParams;
+  const search = singleParams(await searchParams);
   const q = (search.q ?? "").slice(0, 60);
   const filter: { discipline?: string; gender?: "F" | "M"; country?: string } = {
     discipline: search.discipline || undefined,
