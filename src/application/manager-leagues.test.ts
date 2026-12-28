@@ -538,6 +538,28 @@ describe("setManagerCompetitions", () => {
     ).rejects.toEqual(new UseCaseError("MANAGER_COMPETITIONS_TOO_FEW"));
   });
 
+  it("leaves out a competition of the league that has started, without blocking the creator", async () => {
+    // Given a league whose first competition started yesterday
+    const { repo, chosen } = mercatoRepository(2, 4, null, competitionsFrom([-1, 10, 17, 24]));
+    // When its creator saves the four, the started one still ticked
+    await setManagerCompetitions({ managerLeagues: repo, userId: "u1" }).execute(
+      change({ players: 4, competitionIds: ["c1", "c2", "c3", "c4"] }),
+    );
+    // Then the other three are kept
+    expect(chosen).toEqual([["c2", "c3", "c4"]]);
+  });
+
+  it("does not count a started competition toward the N − 1", async () => {
+    const { repo, chosen } = mercatoRepository(2, 4, null, competitionsFrom([-1, 10, 17]));
+
+    await expect(
+      setManagerCompetitions({ managerLeagues: repo, userId: "u1" }).execute(
+        change({ players: 4, competitionIds: ["c1", "c2", "c3"] }),
+      ),
+    ).rejects.toEqual(new UseCaseError("MANAGER_COMPETITIONS_TOO_FEW"));
+    expect(chosen).toEqual([]);
+  });
+
   it("does not let another participant change them", async () => {
     const { repo } = mercatoRepository(3);
 

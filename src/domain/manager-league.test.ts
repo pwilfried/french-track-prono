@@ -19,6 +19,7 @@ import {
   seasonCompetitions,
   seasonFormat,
   seasonStart,
+  splitByStart,
 } from "./manager-league";
 
 describe("seasonFormat", () => {
@@ -132,6 +133,20 @@ describe("seasonCompetitions", () => {
       sooner,
       later,
     ]);
+  });
+});
+
+describe("splitByStart", () => {
+  const at = (firstEventAt: string) => ({ firstEventAt });
+
+  it("sets apart the competitions whose first event is no longer to come", () => {
+    const past = at("2027-02-28T18:00:00.000Z");
+    const justNow = at("2027-03-01T18:00:00.000Z");
+    const soon = at("2027-03-01T18:00:01.000Z");
+    expect(splitByStart([soon, justNow, past], "2027-03-01T18:00:00.000Z")).toEqual({
+      started: [justNow, past],
+      coming: [soon],
+    });
   });
 });
 

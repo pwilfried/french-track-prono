@@ -9,6 +9,7 @@ import {
   firstRoundEnd,
   seasonCompetitions,
   seasonFormat,
+  splitByStart,
   type MercatoLaunch,
   type RoundMode,
   type SeasonFormat,
@@ -33,7 +34,6 @@ export type ManagerLeague = {
   target: number;
 };
 
-/** A competition a season can be played on: an eligible one, not finished; its first event (ISO). */
 /** A competition of a season, with what the picker groups and filters by (#663). */
 export type SeasonCompetition = PickableCompetition;
 
@@ -107,7 +107,7 @@ export type JoinOutcome =
 
 /** Port: the Manager leagues of the signed-in player. Real adapter = Supabase, fake = in memory. */
 export interface ManagerLeagueRepository {
-  /** The competitions a league can be created with: eligible, not finished, first one first. */
+  /** The competitions a league can be created with: eligible, not started, first one first. */
   availableCompetitions(): Promise<SeasonCompetition[]>;
   /**
    * The database checks the players (4, 6, 8 or 10) and the competitions again: available, at
@@ -183,7 +183,7 @@ export interface ManagerLeagueRepository {
 type Ports = { managerLeagues: ManagerLeagueRepository };
 type OwnerPorts = Ports & { userId: string };
 
-/** The competitions a creator chooses from: eligible, not finished, first one first (#644). */
+/** The competitions a creator chooses from: eligible, not started, first one first (#644, #2818). */
 export function listSeasonCompetitions(ports: Ports) {
   return { execute: () => ports.managerLeagues.availableCompetitions() };
 }
@@ -368,7 +368,8 @@ function refused(
 
 /**
  * The creator changes the number of players and the competitions while the mercato has not
- * started (#2100): never fewer players than already in, at least N − 1 competitions. Tells
+ * started (#2100): never fewer players than already in, at least N − 1 competitions.
+ * A competition of the league that has started since leaves it (#2818). Tells
  * whether the league went from a home-and-away to a single round, so the creator sees why.
  */
 export function setManagerCompetitions(ports: OwnerPorts) {
@@ -384,7 +385,13 @@ export function setManagerCompetitions(ports: OwnerPorts) {
       if (players < league.memberCount) {
         throw new UseCaseError("MANAGER_COMPETITIONS_UNDER_PLAYERS");
       }
-      const competitions = chosenCompetitions(input.competitionIds, players);
+      const started = new Set(
+        splitByStart(league.competitions, input.now).started.map((c) => c.id),
+      );
+      const competitions = chosenCompetitions(
+        input.competitionIds.filter((id) => !started.has(id)),
+        players,
+      );
       const before = plannedFormat(league, input.now);
       const outcome = await ports.managerLeagues.setCompetitions(input.id, competitions, players);
       if (outcome !== "set") throw refused(outcome);

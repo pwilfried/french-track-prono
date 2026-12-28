@@ -25,7 +25,8 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   propriétaire du 22 déc. 2026, #2100, qui remplace la règle de #644 : nombre de joueurs déduit
   des compétitions, toujours en aller-retour). Une ligue peut être lancée en cours de saison :
   avec 9 compétitions, un groupe de 6 amis doit pouvoir jouer. Le créateur choisit **4, 6, 8 ou
-  10 joueurs**, puis les compétitions parmi les éligibles (back-office) qui ne sont pas terminées.
+  10 joueurs**, puis les compétitions parmi les éligibles (back-office) qui ne sont pas encore
+  commencées (#2818).
   Avec N joueurs et J journées (une journée = une compétition) :
   - J ≥ 2 × (N − 1) : **aller-retour** (chacun affronte les autres deux fois) ;
   - N − 1 ≤ J < 2 × (N − 1) : **aller simple** (une fois ; domicile et extérieur à 1 près) ;
@@ -75,17 +76,19 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   donne celui de l'ouverture prévue (à sa date, sinon maintenant), lu par
   `list_public_manager_leagues` et `manager_invite_status` (qui rendent aussi la cible et les
   compétitions comptées).
-  `list_manager_available_competitions` liste les compétitions éligibles non terminées, avec leur
-  première épreuve (`private.manager_first_event`) ; `create_manager_league(nom, publique,
+  `list_manager_available_competitions` liste les compétitions éligibles pas encore commencées :
+  leur première épreuve (`private.manager_first_event`) est à venir, quel que soit leur statut (#2818) ; `create_manager_league(nom, publique,
   compétitions, joueurs)` et `set_manager_competitions(ligue, compétitions, joueurs)` (créateur
-  seul, avant le mercato, verrou sur la ligue) vérifient le choix. `set_manager_mercato` enregistre les réglages (créateur seul) et
+  seul, avant le mercato, verrou sur la ligue) vérifient le choix. Une compétition de la ligue qui a commencé
+  avant le mercato ne bloque pas le créateur : l'écran la signale, et elle quitte la ligue au
+  prochain enregistrement. `set_manager_mercato` enregistre les réglages (créateur seul) et
   récrit `rules.rounds` : en `auto`, les tours des règles French Track ; en `custom`, le 1er tour
   puis les suivants (`longRounds = 1`). `launch_manager_mercato` ouvre le mercato tout de suite ;
   `private.open_manager_mercatos`, lancé chaque minute par le job pg_cron `manager-rounds`, ouvre ceux dont la date est
   passée ; tous deux exigent la cible atteinte et assez de compétitions après la fin prévue
   (`private.manager_season_fits`), et figent `season_legs`. Codes : FT015 mercato déjà ouvert,
   FT025 nombre de joueurs refusé (pas 4, 6, 8 ou 10, ou sous les inscrits), FT026 joueurs
-  manquants, FT027 compétitions refusées (moins de N − 1, ou indisponibles), FT028 pas assez de
+  manquants, FT027 compétitions refusées (moins de N − 1, déjà commencées ou indisponibles), FT028 pas assez de
   compétitions après la fin prévue du mercato. Les ligues créées avant gardent leurs compétitions
   et leur cible. Règles pures : `seasonFormat`, `seasonAdvice`, `seasonCompetitions`,
   `hasEnoughCompetitions`, `src/domain/manager-league.ts`.
@@ -105,7 +108,7 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   recrutement, notation, bonus sportifs, compétitions éligibles, calendrier, durée des enchères,
   clôture du mercato, règles d'alignement.
 - Le créateur d'une ligue choisit son nombre de joueurs puis ses compétitions parmi les
-  compétitions éligibles non terminées (#2100, voir plus haut).
+  compétitions éligibles pas encore commencées (#2100, voir plus haut).
 - **Sélecteur de compétitions** (#663, création de la ligue et réglages avant le mercato) : un seul
   écran pour la saison, `SeasonCompetitionPicker`. En tête, des sélections rapides qui cochent
   d'un geste (« Toute la saison », « Saison en salle », un niveau, « Grands championnats »,
