@@ -2,14 +2,15 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 import { ANIMALS } from "@/domain/band";
+import { ACCESSORIES, type Outfit } from "@/domain/outfit";
 
-import { ACCESSORIES, PlayerFigure, type Outfit } from "./player-figure";
+import { PlayerFigure } from "./player-figure";
 
 const OUTFIT: Outfit = {
   animal: "guepard",
   pattern: "diag",
-  base: "blue",
-  stripe: "gold",
+  color: "blue",
+  patternColor: "gold",
   number: 127,
   accessory: "none",
 };
@@ -112,7 +113,7 @@ export const Heads: Story = {
 /** A new player: the hare in a plain singlet, nothing won yet. */
 export const Empty: Story = {
   args: {
-    outfit: { ...OUTFIT, animal: "lievre", pattern: "plain", base: "green", number: 42 },
+    outfit: { ...OUTFIT, animal: "lievre", pattern: "plain", color: "green", number: 42 },
   },
 };
 
@@ -141,7 +142,7 @@ export const LongText: Story = {
 export const Dark: Story = {
   render: () => (
     <>
-      <PlayerFigure outfit={{ ...OUTFIT, base: "night", stripe: "white" }} />
+      <PlayerFigure outfit={{ ...OUTFIT, color: "night", patternColor: "white" }} />
       <PlayerFigure outfit={{ ...OUTFIT, animal: "renard", accessory: "laurel" }} />
       <PlayerFigure outfit={{ ...OUTFIT, animal: "chat" }} view="head" size={46} />
     </>

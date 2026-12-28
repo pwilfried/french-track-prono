@@ -151,7 +151,7 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
 | Classement général | Top de la communauté, ma progression ; lien vers `/classement/frenchtrack` (#674 : « Qui bat FrenchTrack le plus souvent ? », victoires puis points, pseudo et tête du joueur) |
 | Communauté (`/communaute`, #673) | Tout le bloc « Dans ma communauté » : annonces, défis « Battez FrenchTrack » calculés, sondages (vote puis parts en pourcentages), moments de mes ligues avec le nom de la ligue ; direction « Jeu » (#1808) : cartes `game-card`, sans emoji, réactions dessinées sous les moments |
 | Profil (#1138) | Vitrine : célébrations (lièvre, badges, trophées, animal gagné, une fois), puis la **athlète sur la piste** (**TrackHero**, #2582 : buste devant les tribunes, titre et « Réglages » posés dessus), la **carte athlète** (**AthleteCard** : pseudo, famille, club validé, tuiles points et place de la saison, « Changer de tenue » et « Partager ma carte » ; pour un nouveau joueur, la règle du lièvre et « Changer de tenue » seul, puis **ProfileStart** avec le premier prono, #799), puis un rail de trois onglets dans l'URL (`?vue=`) : **Saison** (par défaut : tuiles, courbe cumulée avec axes, un point par épreuve dont le détail s'ouvre dessous, #1279, derniers pronos, classement des clubs), **Badges** (grille et progression, « C'est quoi ? » ouvre la feuille « L'animal et les badges », #940), **Vitrine** (trophées, une étagère par saison, et palmarès Manager) ; « Réglages » mène à `/profil/reglages` |
-| Réglages (`/profil/reglages`, #1137) | Trois blocs : **Compte** (pseudo et dossard, club, e-mail privé, « Se déconnecter », « Supprimer mon compte »), **Notifications** (ce téléphone, « Mes rappels » avec son résumé), **Appli** (installer, règles du jeu). Chaque sous-page (`/profil/modifier`, `/profil/email`, `/profil/rappels`, `/profil/supprimer`) ramène ici avec « Retour » |
+| Réglages (`/profil/reglages`, #1137) | Trois blocs : **Compte** (pseudo, tenue, club, e-mail privé, « Se déconnecter », « Supprimer mon compte »), **Notifications** (ce téléphone, « Mes rappels » avec son résumé), **Appli** (installer, règles du jeu). Chaque sous-page (`/profil/modifier`, `/profil/email`, `/profil/rappels`, `/profil/supprimer`) ramène ici avec « Retour » |
 | Back-office (toi) | Tableau de bord (choses à faire, préparation), compétitions (filtres portée, lieu, niveau, statut, #647) et épreuves, une feuille de résultats par épreuve qui calcule tout (collage du tableau World Athletics, #665, #666), listes des clubs, joueurs et ligues et file des signalements (un à la fois, sanction proposée, « Annuler », #1925), « Communauté » (annonces et sondages, #673), « Le saviez-vous ? » (faits et carte, #766), défi FrenchTrack d'une épreuve (#674) |
 
 ## Composants clés
@@ -241,20 +241,24 @@ sur le bleu : le rouge y sert de fond, comme le mot « TRACK » du logo.
   surligné ; la part des joueurs qui ont mon podium, mon choix le plus original et, après le
   résultat, la part de podiums parfaits.
 - **PointsToast** : « +9 pts, vainqueur du 100 m trouvé ! » avec petite animation.
-- **Bib** (dossard, #537) : l'avatar du joueur, un numéro (0 à 999) et une couleur parmi six,
-  fixes dans les deux thèmes : bleu `#084595` (texte blanc), rouge `#E03020` (texte blanc), or
-  `#FFC857` (texte nuit), vert `#2BB673` (texte nuit), blanc (texte nuit, bordure), nuit
-  `#052B5C` (texte or, bordure or). Grand format (profil, choix) : coins arrondis, quatre
-  épingles, « FRENCH TRACK », le numéro en gros, le pseudo dessous. Petit format : pastille avec le
-  numéro seul, pour les rangs, les points et les tours, et dans le back-office. À côté d'un pseudo
-  (fils, pronos révélés, duels et équipes Manager, membres, photo-finish, relais, cartons), c'est la
-  tête du joueur, **PlayerHead** (#2585), cerclée d'or pour soi ; un athlète garde le débardeur de
-  son pays, sans tête (`bib-usage.test.ts` liste les dossards restants). Couleurs dans `BIB_PALETTE`
-  (`src/components/profile/bib.tsx`).
+- **Bib** (dossard, #537, `src/components/game/bib.tsx`) : un numéro seul sur papier blanc à bande
+  rouge (or pour les premiers, nuit cerclée d'or pour soi), en trois tailles ; il ne porte qu'un
+  rang, des points ou un tour, et le numéro d'un joueur au back-office, avec sa couleur en bandeau
+  du haut. Il n'est plus l'avatar : à côté d'un pseudo (fils, pronos révélés, duels et équipes
+  Manager, membres, photo-finish, relais, cartons), c'est la tête du joueur, **PlayerHead** (#2585),
+  cerclée d'or pour soi ; un athlète garde le débardeur de son pays, sans tête
+  (`bib-usage.test.ts` liste les dossards restants). Le numéro (0 à 999) s'imprime aussi sur le
+  buste de **PlayerFigure** à partir de 60 px de large.
+- **Couleurs d'un joueur** : six, fixes dans les deux thèmes (bleu, rouge, or, vert, blanc, nuit ;
+  jetons `--game-*`), pour le maillot et pour son motif.
+- **Ma tenue** (`/profil/tenue`, #2581, **OutfitEditor**) : l'athlète en grand, « Au hasard », quatre
+  onglets (Maillot : motif et couleurs ; Animal ; Numéro ; Accessoire), ce qui reste à gagner
+  verrouillé avec la façon de le gagner ; barre fixe avec la tête « Vu au classement » et
+  « Enregistrer ».
 - **La bande** (#768) : un composant `Animal` (`src/components/band/animal.tsx`) pour le lièvre,
   mascotte, et les six animaux de famille (guépard, impala, kangourou, chat, ours, renard), plus
   le « ? » gris de ce qui reste à gagner ; un médaillon rond aux couleurs fixes dans les deux
-  thèmes. Les dessins vivent seuls dans `animal-drawings.tsx` : les dessins définitifs y
+  thèmes, décoratif (le nom de l'animal est écrit à côté). Les dessins vivent seuls dans `animal-drawings.tsx` : les dessins définitifs y
   remplacent les croquis sans toucher au code. L'animal du joueur est la famille où il a marqué le
   plus de points de la saison (égalité : les points les plus récents, `src/domain/band.ts`) ; les
   relais ne comptent pour aucun animal. L'animal **porté**, lui, se gagne et se choisit (#2579) :

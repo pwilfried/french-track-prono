@@ -12,7 +12,7 @@ function Band({ size }: { size: "small" | "medium" | "large" }) {
     <ul className="flex flex-wrap items-end gap-3">
       {KINDS.map((kind) => (
         <li key={kind}>
-          <Animal kind={kind} size={size} label />
+          <Animal kind={kind} size={size} />
         </li>
       ))}
     </ul>
@@ -22,7 +22,7 @@ function Band({ size }: { size: "small" | "medium" | "large" }) {
 const meta = {
   title: "Band/Animal",
   component: Animal,
-  args: { kind: "guepard", size: "large", label: true },
+  args: { kind: "guepard", size: "large" },
   decorators: [
     (Story) => (
       <div className="max-w-[390px] bg-background p-4">
@@ -35,10 +35,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** One animal, named for screen readers. */
+/** One animal: decorative, its name is written next to it. */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole("img", { name: "Guépard" })).toBeInTheDocument();
+    await expect(within(canvasElement).queryByRole("img")).toBeNull();
+    await expect(canvasElement.querySelector('[data-animal="guepard"]')).not.toBeNull();
   },
 };
 
@@ -46,13 +47,11 @@ export const Default: Story = {
 export const SmallBand: Story = {
   render: () => <Band size="small" />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(canvas.getAllByRole("img")).toHaveLength(8);
-    await expect(canvas.getByRole("img", { name: "À gagner" })).toBeInTheDocument();
+    await expect(canvasElement.querySelectorAll("[data-animal]")).toHaveLength(8);
   },
 };
 
-/** The whole band, large (profile header, bibs, statuettes). */
+/** The whole band, large (bibs, statuettes). */
 export const LargeBand: Story = {
   render: () => <Band size="large" />,
 };
@@ -67,12 +66,4 @@ export const Dark: Story = {
       </div>
     ),
   ],
-};
-
-/** Decorative next to its name: hidden from screen readers. */
-export const Decorative: Story = {
-  args: { label: false, size: "small" },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).queryByRole("img")).toBeNull();
-  },
 };

@@ -5,15 +5,15 @@ Décisions du propriétaire du 8 novembre 2026 (atelier #278, inscription #328, 
 ## Ce que le joueur renseigne et modifie
 
 - **À l'inscription** (`/bienvenue`, « profil express », #539, décision du 12 nov. 2026) :
-  pseudo, dossard (tiré au hasard, modifiable ; il remplace l'avatar emoji depuis #537) et
-  15 ans ou plus, rien d'autre. Le bouton « C'est parti : mon premier prono » mène à l'épreuve
+  pseudo, dossard (numéro et couleur du maillot, tirés au hasard, modifiables, montrés sur son
+  athlète) et 15 ans ou plus, rien d'autre. Le bouton « C'est parti : mon premier prono » mène à l'épreuve
   d'où vient le joueur (`next`), sinon à l'accueil. **Sexe**, **disciplines pratiquées** et
   **club** sont facultatifs et se renseignent plus tard, depuis « Modifier mon profil ».
 - **Disciplines** : cases à cocher regroupées par famille (Sprint : 100 m, 200 m, 400 m ; Haies ;
   Demi-fond ; Fond ; Sauts ; Lancers ; Épreuves combinées ; Marche ; Route). Plusieurs choix,
   dans une ou plusieurs familles. Les familles et les disciplines sont celles de la table
   `disciplines`.
-- **Dans son profil** (`/profil`), le joueur modifie lui-même : pseudo, dossard, sexe,
+- **Dans son profil** (`/profil`), le joueur modifie lui-même : pseudo, tenue, sexe,
   disciplines, club, et son **e-mail de connexion** (un code est envoyé sur l'ancienne
   adresse et un sur la nouvelle, qui ne remplace l'ancienne qu'une fois les deux codes saisis ;
   l'ancienne reçoit ensuite une alerte, #1278).
@@ -34,8 +34,8 @@ Décisions du propriétaire du 8 novembre 2026 (atelier #278, inscription #328, 
 
 ## Ce que voient les autres joueurs
 
-Toucher un pseudo dans un classement ouvre une **fiche minimale** : pseudo, dossard, club et
-rang. Jamais l'e-mail, ni le sexe, ni les disciplines.
+Toucher un pseudo dans un classement ouvre une **fiche minimale** : pseudo, athlète en tenue (avec
+son dossard), club et rang. Jamais l'e-mail, ni le sexe, ni les disciplines.
 
 L'animal porté est public ; ce que le joueur a gagné ne l'est pas.
 

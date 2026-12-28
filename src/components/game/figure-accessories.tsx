@@ -1,8 +1,5 @@
 import type { Animal } from "@/domain/band";
-
-export const ACCESSORIES = ["none", "headband", "glasses", "laurel"] as const;
-
-export type Accessory = (typeof ACCESSORIES)[number];
+import type { Accessory } from "@/domain/outfit";
 
 /** Where each accessory sits on a head, on the 64 × 64 grid of the drawings (middle at x = 32). */
 type Fit = {

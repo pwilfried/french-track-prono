@@ -1,4 +1,3 @@
-import { messages } from "@/app/messages.fr";
 import type { Animal as AnimalName } from "@/domain/band";
 import { cn } from "@/lib/utils";
 
@@ -10,33 +9,24 @@ export type AnimalKind = AnimalName | "locked";
 const SIZES = { small: "size-10", medium: "size-16", large: "size-28" } as const;
 
 /**
- * An animal of the band in its medallion (#768): the profile header, the badges, the band and the
- * statuettes all use this one component. `label` names it for screen readers; without it, the
- * animal is decorative (its name sits next to it).
+ * An animal of the band in its medallion (#768): cards, chips, the band and the statuettes all use
+ * this one component. Decorative: the animal's name sits next to it.
  */
 export function Animal({
   kind,
   size = "small",
-  label = false,
   className = "",
 }: {
   kind: AnimalKind;
   size?: keyof typeof SIZES;
-  label?: boolean;
   className?: string;
 }) {
-  const a11y = label
-    ? {
-        role: "img",
-        "aria-label": kind === "locked" ? messages.band.locked : messages.band.animals[kind],
-      }
-    : { "aria-hidden": true as const };
   return (
     <svg
       viewBox="0 0 64 64"
       data-animal={kind}
       className={cn("shrink-0", SIZES[size], className)}
-      {...a11y}
+      aria-hidden="true"
     >
       {kind === "locked" ? (
         <>

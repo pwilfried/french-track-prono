@@ -1,5 +1,4 @@
 import { messages } from "@/app/messages.fr";
-import { figureOf } from "@/components/game/figure-outfit";
 import { PlayerFigure } from "@/components/game/player-figure";
 import type { Outfit } from "@/domain/outfit";
 import { cn } from "@/lib/utils";
@@ -28,7 +27,7 @@ export function FigurePreview({
       aria-label={[figure, pseudo, club].filter(Boolean).join(", ")}
       className={cn("flex flex-col items-center gap-1.5 text-center", className)}
     >
-      <PlayerFigure outfit={figureOf(outfit)} size={112} decorative />
+      <PlayerFigure outfit={outfit} size={112} decorative />
       <span
         aria-hidden="true"
         className="max-w-full font-game text-xl leading-tight font-black uppercase [overflow-wrap:anywhere]"

@@ -42,6 +42,8 @@ export const Default: Story = {
 export const Empty: Story = {
   args: { band: bandPoints([]), animal: null, toReach: null },
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText(/Marque tes premiers points/)).toBeInTheDocument();
+    await expect(
+      within(canvasElement).getByText(/Pas encore de point dans une famille/),
+    ).toBeInTheDocument();
   },
 };

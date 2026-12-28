@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
 import type { NewAnimal } from "@/application/new-animals";
-import { figureOf } from "@/components/game/figure-outfit";
 import { GAME_ACTION_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { PlayerFigure } from "@/components/game/player-figure";
 import type { Animal } from "@/domain/band";
@@ -94,7 +93,7 @@ export function AnimalUnlock({
           }}
         >
           <PlayerFigure
-            outfit={figureOf({ ...outfit, animal: chosen.animal })}
+            outfit={{ ...outfit, animal: chosen.animal }}
             size={220}
             className="motion-safe:animate-trophy-pop"
           />
@@ -123,7 +122,7 @@ export function AnimalUnlock({
                   )}
                 >
                   <PlayerFigure
-                    outfit={figureOf({ ...outfit, animal: a.animal })}
+                    outfit={{ ...outfit, animal: a.animal }}
                     view="head"
                     size={44}
                     decorative

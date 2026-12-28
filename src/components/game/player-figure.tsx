@@ -2,28 +2,14 @@ import { useId } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { ANIMAL_DRAWINGS } from "@/components/band/animal-drawings";
-import type { Animal } from "@/domain/band";
 import type { BibColor } from "@/domain/bib";
+import type { Outfit } from "@/domain/outfit";
 import { cn } from "@/lib/utils";
 
-import { FigureAccessory, type Accessory } from "./figure-accessories";
+import { FigureAccessory } from "./figure-accessories";
 import { SINGLET_OUTLINE, SingletPatternShapes } from "./singlet";
-import type { SingletPattern } from "./singlet-kits";
-
-export { ACCESSORIES, type Accessory } from "./figure-accessories";
 
 const text = messages.game;
-
-/** What a player wears. */
-export type Outfit = {
-  animal: Animal;
-  pattern: SingletPattern;
-  /** The colour of the singlet, then of its pattern. */
-  base: BibColor;
-  stripe: BibColor;
-  number: number;
-  accessory: Accessory;
-};
 
 /** The bust (profile, podium), the round head (lists) or the singlet alone (choice of pattern). */
 export type FigureView = "bust" | "head" | "shirt";
@@ -164,8 +150,8 @@ export function FigureDrawing({
   number?: number;
 }) {
   const { animal, pattern, accessory } = outfit;
-  const base = paint.colors[outfit.base];
-  const stripe = paint.colors[outfit.stripe];
+  const base = paint.colors[outfit.color];
+  const stripe = paint.colors[outfit.patternColor];
   const drawing = ANIMAL_DRAWINGS[animal];
   return (
     <>

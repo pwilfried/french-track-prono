@@ -1,4 +1,3 @@
-import { figureOf } from "@/components/game/figure-outfit";
 import { PlayerFigure } from "@/components/game/player-figure";
 import type { Outfit } from "@/domain/outfit";
 
@@ -56,7 +55,7 @@ export function TrackHero({
         {action}
       </div>
       <div className="absolute inset-x-0 bottom-4 flex justify-center">
-        <PlayerFigure outfit={figureOf(outfit)} size={204} />
+        <PlayerFigure outfit={outfit} size={204} />
       </div>
     </div>
   );
