@@ -17,8 +17,8 @@ export function newPlayer(tag: string) {
  * Signs a new player up from the sign-in page (already open, e.g. after a redirect), without any
  * e-mail (#793): the account is made confirmed by the Auth admin API, then signed in through the
  * e-mail link (see openSignInLink). Then the profile. Ends on the page the sign-in was asked from.
- * Only « a visitor taps « Faire mon premier prono »… » (sign-up.spec.ts) goes through « Recevoir
- * mon code ». The welcome tour that follows the profile (#1340) is skipped with « Passer », unless
+ * Only « a visitor taps « Faire mon premier prono »… » (sign-up.spec.ts) and the typed code of
+ * install-attacks.spec.ts go through « Recevoir mon code ». The welcome tour that follows the profile (#1340) is skipped with « Passer », unless
  * `keepTour` leaves the page on it.
  */
 export async function signUp(
