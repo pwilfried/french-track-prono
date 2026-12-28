@@ -145,9 +145,9 @@ test("an evening of a draft competition is not offered for stories (#2901)", asy
         values ('${slug}', 'Test ${slug}', current_date - 1, current_date + 1, ${isDraft})
         returning id
       )
-      insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+      insert into events (competition_id, slug, discipline, gender, starts_at, lock_at, status)
       select id, '${slug}-100m', '100 m', 'F', '${startsAt.toISOString()}',
-             '${startsAt.toISOString()}'
+             '${startsAt.toISOString()}', 'finished'
       from c`);
   }
 
@@ -159,7 +159,7 @@ test("an evening of a draft competition is not offered for stories (#2901)", asy
     await passSecondFactor(page);
 
     // « Soirées » lists both, and leads to the images of the published one only.
-    await page.goto("/admin");
+    await page.goto("/admin?onglet=terminees");
     const evening = (slug: string) => page.getByRole("region", { name: `Test ${slug}` });
     const link = { name: messages.adminStories.title };
     await expect(evening(open).getByRole("link", link)).toBeVisible();
