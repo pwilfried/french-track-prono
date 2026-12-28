@@ -1,4 +1,42 @@
-<h2>Changement d'adresse French Track Prono</h2>
-<p>Tu as demandé à te connecter désormais avec {{ .NewEmail }} au lieu de {{ .Email }}. Un code part à chacune des deux adresses : saisis celui-ci sur ton profil, à l'étape qui le demande.</p>
-<p>Code de confirmation : <strong>{{ .Token }}</strong></p>
-<p>Le code est valable 10 minutes. Si tu n'as rien demandé, ignore ce message : ton adresse ne change pas sans les deux codes.</p>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>Confirme ton changement d'adresse French Track Prono</title>
+<style>
+@media (prefers-color-scheme: dark) {
+  .page { background: #052B5C !important; }
+  .band { background: #041F45 !important; }
+  .ink { color: #F8F8F8 !important; }
+  .muted { color: #B7C6E0 !important; }
+  .navy-button { background: #F8F8F8 !important; }
+  .navy-button a { color: #052B5C !important; }
+}
+</style>
+</head>
+<body class="page" style="margin:0;padding:0;background:#FDFBF5">
+<div data-preview style="display:none;max-height:0;overflow:hidden;mso-hide:all">Un code part à chacune des deux adresses.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="page" bgcolor="#FDFBF5" style="background:#FDFBF5">
+<tr><td align="center"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" align="center" style="max-width:480px;margin:0 auto;text-align:left">
+<tr><td bgcolor="#052B5C" style="background:#052B5C"><img src="{{ .SiteURL }}/brand/email/adresse.png" alt="Un témoin de relais passe d'une main à l'autre" width="480" style="display:block;width:100%;max-width:480px;height:auto;border:0;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#FFFFFF"></td></tr>
+<tr><td style="padding:24px 24px 28px"><h1 class="ink" style="margin:0;font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-weight:900;font-size:36px;line-height:38px;text-transform:uppercase;color:#052B5C">Tu passes le témoin</h1>
+<p class="ink" style="margin:12px 0 0;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#052B5C">Tu as demandé à changer l'adresse avec laquelle tu te connectes.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="margin-top:20px;background:#FFFFFF;border:1px solid #E0D9C6;border-radius:14px;border-collapse:separate">
+<tr><td style="padding:12px 16px"><div style="font-family:Inter,Arial,sans-serif;font-size:13px;line-height:18px;color:#4A5A78">Aujourd'hui</div><div style="font-family:Inter,Arial,sans-serif;font-size:16px;line-height:22px;color:#052B5C;font-weight:600;word-break:break-word">{{ .Email }}</div></td></tr>
+<tr><td style="padding:12px 16px;border-top:1px solid #E0D9C6"><div style="font-family:Inter,Arial,sans-serif;font-size:13px;line-height:18px;color:#4A5A78">Bientôt</div><div style="font-family:Inter,Arial,sans-serif;font-size:16px;line-height:22px;color:#052B5C;font-weight:600;word-break:break-word">{{ .NewEmail }}</div></td></tr>
+</table>
+<p class="ink" style="margin:12px 0 0;font-family:Inter,Arial,sans-serif;font-size:16px;line-height:24px;color:#052B5C">Un code différent part à chacune des deux. Saisis celui-ci sur ton profil, à l'étape qui le demande.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="margin-top:20px;background:#FFFFFF;border:2px solid #D6CFBB;border-radius:14px;border-collapse:separate;overflow:hidden">
+<tr><td bgcolor="#E03020" style="height:14px;line-height:14px;font-size:1px;background:#E03020">&nbsp;</td></tr>
+<tr><td align="center" style="padding:14px 8px 0;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:20px;color:#4A5A78;font-weight:600">Code de cette adresse</td></tr>
+<tr><td align="center" style="padding:2px 0 14px 6px;font-family:'Barlow Condensed','Arial Narrow',Arial,sans-serif;font-weight:900;font-size:56px;line-height:64px;letter-spacing:6px;color:#111214">{{ .Token }}</td></tr>
+</table>
+<p class="muted" style="margin:12px 0 0;font-family:Inter,Arial,sans-serif;font-size:14px;line-height:21px;color:#4A5A78">Valable 10 minutes. Garde-le pour toi.</p></td></tr>
+<tr><td class="muted" style="padding:20px 24px 28px;font-family:Inter,Arial,sans-serif;font-size:13px;line-height:20px;color:#4A5A78">Tu n'as rien demandé ? Ignore ce message : ton adresse ne change pas sans les deux codes.<p style="margin:12px 0 0">French Track Prono, le jeu du podcast FrenchTrack<br><a href="{{ .SiteURL }}/confidentialite" class="muted" style="color:#4A5A78;text-decoration:underline">Confidentialité</a></p></td></tr>
+</table></td></tr>
+</table>
+</body>
+</html>
