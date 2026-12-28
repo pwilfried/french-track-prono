@@ -14,8 +14,8 @@
 --     head-to-head and a locked prediction event under way), Démo Joker (points, a badge, a league
 --     joker, the Double, spent on the ongoing competition, #1090);
 --   * 40 more players demo-101..140@players.example (#2894), who only predict the finished
---     competition: the « Stories » figures leave @example.test out, as in production, and need 30
---     predictions on a final. A reserved domain: never a real address, never an e-mail received.
+--     competition: the « Stories » figures leave @example.test out, as in production, and need
+--     STORY_MIN_PREDICTIONS (src/domain/evening-story.ts) predictions on a final. A reserved domain: never a real address, never an e-mail received.
 --     FrenchTrack's challenge, with its points, on that evening's women's 100 m;
 --   * 3 prediction leagues, and 3 Manager leagues: « Démo Manager » (mercato closed 12 days ago,
 --     first matchday scored, so the standings show), « Démo Direct » (season started on the

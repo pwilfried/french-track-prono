@@ -4,7 +4,7 @@ import type { EveningCard } from "@/domain/evening-card";
 import type { Outfit } from "@/domain/outfit";
 
 import { messages } from "../../messages.fr";
-import { loadCardFonts } from "../card-fonts";
+import { loadCardFonts } from "../../card-fonts";
 import { SHARE_FIGURE, shareFigure } from "../share-figure";
 
 const text = messages.eveningCard;
@@ -64,8 +64,7 @@ function Pin({ left, rotate }: { left: boolean; rotate: number }) {
  * (#2587). The player's own figures only.
  */
 export async function eveningCardImage(card: EveningCard, outfit: Outfit, site: string) {
-  const loaded = await loadCardFonts();
-  const display = loaded.length > 0 ? "Barlow Condensed" : undefined;
+  const { display, options } = await loadCardFonts();
   const best = card.best;
   return new ImageResponse(
     <div
@@ -294,8 +293,7 @@ export async function eveningCardImage(card: EveningCard, outfit: Outfit, site: 
     {
       width: 1080,
       height: 1920,
-      // None read: the default font of next/og.
-      ...(loaded.length > 0 ? { fonts: loaded } : {}),
+      ...options,
       // A pseudo may hold an emoji.
       emoji: "twemoji",
       headers: { "Cache-Control": "private, no-store" },

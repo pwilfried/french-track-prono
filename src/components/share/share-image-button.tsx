@@ -1,10 +1,7 @@
 "use client";
 
-import { useState } from "react";
-
-import { reportError } from "@/lib/report-error";
-
-import { shareFiles } from "./share-files";
+import { ShareButton } from "./share-button";
+import { fetchImageFile } from "./share-files";
 import type { ShareImageText } from "./share-image-text";
 
 /**
@@ -21,38 +18,20 @@ export function ShareImageButton(props: {
   name: string;
 }) {
   const { text } = props;
-  const [state, setState] = useState<"idle" | "busy" | "error">("idle");
 
-  async function share() {
-    setState("busy");
-    try {
-      const response = await fetch(props.href);
-      if (!response.ok) throw new Error(`${props.name}: ${response.status}`);
-      const file = new File([await response.blob()], text.fileName, { type: "image/png" });
-      await shareFiles([file], text.shareTitle);
-      setState("idle");
-    } catch (error) {
-      reportError(error, props.name);
-      setState("error");
-    }
+  async function image() {
+    return [await fetchImageFile(props.href, text.fileName, props.name)];
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        onClick={share}
-        disabled={state === "busy"}
-        aria-label={state === "busy" ? undefined : text.share}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-game-action px-3 text-center font-extrabold text-white shadow-[0_3px_0_var(--game-action-shadow)] focus-visible:ring-2 focus-visible:ring-game-gold focus-visible:outline-none active:translate-y-px disabled:opacity-60"
-      >
-        {state === "busy" ? text.preparing : (props.label ?? text.share)}
-      </button>
-      {state === "error" && (
-        <p role="alert" className="text-sm font-semibold text-game-alert-text">
-          {text.error}
-        </p>
-      )}
-    </div>
+    <ShareButton
+      files={image}
+      title={text.shareTitle}
+      label={props.label ?? text.share}
+      accessibleName={text.share}
+      busyLabel={text.preparing}
+      errorText={text.error}
+      name={props.name}
+    />
   );
 }

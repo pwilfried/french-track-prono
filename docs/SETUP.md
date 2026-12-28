@@ -661,7 +661,7 @@ Chaque version est en ligne en préprod avant la prod (#634, décision du propri
   - 40 joueurs fictifs `demo-101…140@players.example` (« Démo Tribune 1 » à « Démo Tribune 40 », #2894),
     avec un prono sur les 12 finales de la compétition terminée, et un défi FrenchTrack calculé sur son
     100 m femmes : les chiffres des « Stories » écartent `@example.test`, en préprod comme en prod, et
-    demandent 30 pronos. Cette soirée a donc ses quatre visuels prêts. Le back-office liste les soirées
+    demandent le minimum de pronos `STORY_MIN_PREDICTIONS` (`src/domain/evening-story.ts`). Cette soirée a donc ses quatre visuels prêts. Le back-office liste les soirées
     des 7 derniers jours : plus de 5 jours après le dernier chargement, relancer `preprod.yml` à la main
     pour la retrouver. Domaine réservé (RFC 2606), qui ne reçoit aucun e-mail ; ces comptes ne sont pas
     proposés par « Se connecter en tant que » ;

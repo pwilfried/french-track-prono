@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { STORY_MIN_PREDICTIONS } from "@/domain/evening-story";
 import { messages } from "@/app/messages.fr";
 
 import { NavSelect, StoryBoard, type StoryBoardTile } from "./story-board";
@@ -92,7 +93,12 @@ export const Waiting: Story = {
     tiles: [
       ready("pronos", "Perche hommes"),
       waiting("podium", "1500 m femmes", text.waits.NO_RESULT, text.noResult("1500 m femmes")),
-      waiting("defi", "800 m femmes", text.waits.TOO_FEW_PREDICTIONS, text.tooFew(12, 30)),
+      waiting(
+        "defi",
+        "800 m femmes",
+        text.waits.TOO_FEW_PREDICTIONS,
+        text.tooFew(12, STORY_MIN_PREDICTIONS),
+      ),
       waiting("bilan", "7 finales au programme", text.waits.FINALS_LEFT, text.finalsLeft(6)),
     ],
   },
@@ -101,7 +107,7 @@ export const Waiting: Story = {
     await waitFor(() =>
       expect(canvas.getByRole("button", { name: "Partager le visuel prêt" })).toBeEnabled(),
     );
-    await expect(canvas.getByText(text.tooFew(12, 30))).toBeVisible();
+    await expect(canvas.getByText(text.tooFew(12, STORY_MIN_PREDICTIONS))).toBeVisible();
   },
 };
 
