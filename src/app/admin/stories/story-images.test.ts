@@ -102,13 +102,10 @@ describe("storyImage", () => {
     expect(storyDrawing(visual, input(running)) === null).toBe(visual !== "pronos");
   });
 
-  it.each(["pronos", "podium", "defi"] as const)(
-    "draws nothing for « %s » under the minimum of predictions",
-    (visual) => {
-      const few = evening({ counts: { ...counts, predictions: STORY_MIN_PREDICTIONS - 1 } });
-      expect(storyDrawing(visual, input(few))).toBeNull();
-    },
-  );
+  it.each(STORY_VISUALS)("draws nothing for « %s » under the minimum of predictions", (visual) => {
+    const few = evening({ counts: { ...counts, predictions: STORY_MIN_PREDICTIONS - 1 } });
+    expect(storyDrawing(visual, input(few))).toBeNull();
+  });
 
   it("draws nothing for a final that is not of the evening", () => {
     expect(storyDrawing("pronos", { ...input(), eventId: "unknown" })).toBeNull();

@@ -1335,8 +1335,8 @@ sur une finale encore ouverte (même pour un admin), annulée ou en brouillon. L
 démo ou de test (`@example.test`) ne comptent pas : en préprod et dans les tests, un joueur fictif qui doit compter
 porte donc une autre adresse inventée (`@players.example`). Port `EveningStoryReader`, cas d'usage `getEveningStory`,
 règles dans `src/domain/evening-story.ts` : aucun pourcentage sous le minimum de pronos
-(`STORY_MIN_PREDICTIONS`, écrit là seulement), et chaque
-visuel qui attend donne une raison énumérée (`StoryGap`). « Surprise » : le vainqueur mis premier par moins de 15 %
+(`STORY_MIN_PREDICTIONS`, écrit là seulement), ni aucun chiffre du bilan sous ce minimum sur toute la
+soirée (#2904), et chaque visuel qui attend donne une raison énumérée (`StoryGap`). « Surprise » : le vainqueur mis premier par moins de 15 %
 des joueurs, le seuil du coup de flair. Finale la mieux devinée : le plus de places exactes par prono.
 Les quatre images (#2620, `src/app/admin/stories/`, 1080 × 1920) : `/admin/stories/<pronos|podium|defi|bilan>`
 avec `?competition=…&jour=AAAA-MM-JJ` et, au choix, `&finale=<id>` (sinon la finale proposée). Réservées à un admin
