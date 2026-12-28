@@ -1185,7 +1185,10 @@ corrigé (#2765). Retirer le lien World Athletics ou Wikidata d'un athlète, le 
 qu'elle a remplacé (`before_read`) : au retrait du lien, le record de nos résultats ou celui tapé par
 l'admin revient, puis les résultats entrés depuis la lecture comptent ; un résultat écarté à la main
 reste écarté (#2798). La lecture verrouille l'athlète (`for share`) avant de vérifier le lien : une
-lecture et un retrait simultanés s'attendent, et rien de la page ne reste (#2799). « Rouvrir » un écart pris remet le record remplacé, sauf une marque que son
+lecture et un retrait simultanés s'attendent, et rien de la page ne reste (#2799). Fusionner un
+doublon garde tout cela : corriger son résultat après la fusion corrige encore le record, un record
+vérifié gagne et revient si le résultat au-dessus est corrigé, et une page que la fusion abandonne
+(la fiche gardée a déjà la sienne) reprend ses marques (#2800). « Rouvrir » un écart pris remet le record remplacé, sauf une marque que son
 résultat ne porte plus : c'est alors le record d'avant qui revient (#2766). Un meilleur résultat
 entré depuis la prise compte à nouveau, pas celui que l'admin avait écarté à la main avant (#2788). Un record écrit depuis
 par une autre source ne bouge pas, ni un record tiré d'un résultat avant #2304. WR et WB se saisissent à la main.
