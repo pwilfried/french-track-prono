@@ -273,6 +273,12 @@ describe("the evening in figures", () => {
     expect(story.recap).toEqual(waits({ reason: "FINALS_LEFT", left: 2 }));
   });
 
+  it("waits for a final whose result came before its lock", () => {
+    const story = evening(final("e", { locked: false, counts: null }));
+
+    expect(story.recap).toEqual(waits({ reason: "FINALS_LEFT", left: 1 }));
+  });
+
   it("says when every final is cancelled", () => {
     const story = evening(final("e", { cancelled: true, finished: false, counts: null }));
 

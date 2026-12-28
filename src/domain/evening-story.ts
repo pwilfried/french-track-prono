@@ -142,7 +142,7 @@ function playersPodium(final: StoryFinalCounts): StoryFigure<PlayersPodium> {
     ready: true,
     predictions,
     athletes: [...athletes]
-      .sort((a, b) => chosen(b) - chosen(a) || b.first - a.first || b.second - a.second)
+      .sort((a, b) => chosen(b) - chosen(a) || b.first - a.first)
       .map((a) => ({
         ...named(a),
         percent: percent(chosen(a), predictions),
