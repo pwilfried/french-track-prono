@@ -27,6 +27,13 @@ describe("wantedName", () => {
     expect(wantedName(final(title, []))).toBe("Mile");
   });
 
+  it.each(["2 Miles", "Two Mile", "11 Mile", "1.5 Mile", "1/2 Mile", "Half Mile", "1 Mile Relay"])(
+    "never reads « %s » as the mile (#2936)",
+    (title) => {
+      expect(wantedName({ ...final(title, []), relay: /relay/i.test(title) })).toBe(title);
+    },
+  );
+
   it.each([
     "1 Mile Wheelchair",
     "1500m Wheel-chair",
@@ -35,6 +42,16 @@ describe("wantedName", () => {
     "100m T.54",
     "400m Handicap",
     "Shot Put Seated",
+    // Replayed by the v0.76.2 break check (#2936).
+    "One Mile T54",
+    "1 mile fauteuil",
+    "100m WHEEL-CHAIRS",
+    "100m [T54A]",
+    "100m T11/T12",
+    "100m T53+54",
+    "Shot Put F.41",
+    "100m handi sport",
+    "Universal 4x100m Relay",
   ])("leaves the para event « %s » unknown", (title) => {
     expect(wantedName(final(title, []))).toBe(title);
     expect(eventDiscipline(title)).toBeNull();
@@ -45,6 +62,10 @@ describe("wantedName", () => {
     ["Shot Put U20 F", "Lancer du poids"],
     ["100m Parade Women", "100 m"],
     ["4x100m Relay", "Relais 4x100 m"],
+    ["100m F.20:15", "100 m"],
+    ["100m F 20h15", "100 m"],
+    ["100m Universiade", "100 m"],
+    ["Javelin F.60", "Javelot"],
   ])("still recognises the ordinary title « %s »", (title, name) => {
     expect(wantedName(final(title, []))).toBe(name);
   });
