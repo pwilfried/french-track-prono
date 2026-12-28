@@ -650,7 +650,8 @@ function recap(input: StoryImageInput) {
             >
               <div style={{ display: "flex", fontSize: px(24) }}>{label}</div>
               <div style={{ display: "flex", fontSize: px(56), fontWeight: 900 }}>
-                {value.toLocaleString("fr-FR")}
+                {/* The font has no narrow no-break space, the one French puts in big numbers. */}
+                {value.toLocaleString("fr-FR").replace(/\u202f/g, "\u00a0")}
               </div>
             </div>
           ))}
