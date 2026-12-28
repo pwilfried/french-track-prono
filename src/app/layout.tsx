@@ -63,7 +63,8 @@ export const metadata: Metadata = {
   title: messages.app.name,
   description: messages.app.description,
   robots: robotsMeta(),
-  // The browser tab shows the hare's head; the home screen shows the hare above « French Track ».
+  // The browser tab shows the hare's head; the home screen shows a close-up
+  // of the hare; a shared link shows the hare above « French Track ».
   icons: {
     icon: [
       { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
@@ -78,13 +79,13 @@ export const metadata: Metadata = {
     locale: "fr_FR",
     type: "website",
     siteName: messages.app.name,
-    images: [{ url: "/icons/icon-512.png", width: 512, height: 512 }],
+    images: [{ url: "/icons/link-preview.png", width: 512, height: 512 }],
   },
   twitter: {
     card: "summary",
     title: messages.app.name,
     description: messages.app.description,
-    images: ["/icons/icon-512.png"],
+    images: ["/icons/link-preview.png"],
   },
 };
 
