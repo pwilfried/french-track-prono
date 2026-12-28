@@ -23,7 +23,12 @@ export const STORY_MIN_PREDICTIONS = 30;
 export type StoryAthlete = { athleteId: string; name: string; countryCode: string };
 
 /** An athlete of a start list: how many players put it at each place, and its rank on the podium. */
-export type StoryAthleteCounts = StoryAthlete & Record<Place, number> & { rank: 1 | 2 | 3 | null };
+export type StoryAthleteCounts = StoryAthlete &
+  Record<Place, number> & {
+    rank: 1 | 2 | 3 | null;
+    /** Not proposed in the odds: « autre athlète » stands for it. */
+    withoutOdds: boolean;
+  };
 
 /** What is counted on a locked final, blocked and invented accounts left out. */
 export type StoryCounts = {
@@ -32,6 +37,8 @@ export type StoryCounts = {
   exactPlaces: number;
   perfect: number;
   athletes: StoryAthleteCounts[];
+  /** How many players put « autre athlète » at each place. */
+  others: Record<Place, number>;
   /** The podium of FrenchTrack (athlete ids, in order) against the players already scored. */
   challenge: {
     podium: string[];
@@ -169,21 +176,28 @@ function playersPodium(final: StoryFinalCounts): StoryFigure<PlayersPodium> {
   };
 }
 
-/** The share of the players who had a winner first: tied winners add up. */
-const winnerShare = ({ athletes, predictions }: StoryCounts) =>
-  athletes.reduce((sum, a) => sum + (a.rank === 1 ? a.first : 0), 0) / predictions;
+/** The players who found an athlete at a place: « autre athlète » finds one without odds, as in the scoring. */
+const foundAt = (a: StoryAthleteCounts, place: Place, others: StoryCounts["others"]) =>
+  a[place] + (a.withoutOdds ? others[place] : 0);
+
+/** The share of the players who had a winner first: tied winners add up, « autre athlète » once. */
+function winnerShare({ athletes, others, predictions }: StoryCounts): number {
+  const winners = athletes.filter((a) => a.rank === 1);
+  const byName = winners.reduce((sum, a) => sum + a.first, 0);
+  return (byName + (winners.some((a) => a.withoutOdds) ? others.first : 0)) / predictions;
+}
 
 function officialPodium(final: StoryFinalCounts): StoryFigure<OfficialPodium> {
   const open = publishable(final);
   if (!open.ready) return open;
   if (!final.finished) return waiting({ reason: "NO_RESULT" });
-  const { predictions, athletes, perfect } = open.counts;
+  const { predictions, athletes, others, perfect } = open.counts;
   const steps = athletes
-    .flatMap((a) =>
-      a.rank
-        ? [{ ...named(a), rank: a.rank, percent: percent(a[placeOf(a.rank)], predictions) }]
-        : [],
-    )
+    .flatMap((a) => {
+      if (!a.rank) return [];
+      const found = foundAt(a, placeOf(a.rank), others);
+      return [{ ...named(a), rank: a.rank, percent: percent(found, predictions) }];
+    })
     .sort((a, b) => a.rank - b.rank);
   if (steps.length < 3) return waiting({ reason: "PODIUM_INCOMPLETE" });
   return {

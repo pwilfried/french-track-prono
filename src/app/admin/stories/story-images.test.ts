@@ -19,7 +19,7 @@ const athlete = (
   countryCode: string,
   [first, second, third]: [number, number, number],
   rank: 1 | 2 | 3 | null = null,
-) => ({ athleteId: id, name, countryCode, first, second, third, rank });
+) => ({ athleteId: id, name, countryCode, first, second, third, rank, withoutOdds: false });
 
 /** The extreme cases of the `*Long` mock-ups: 100 %, 1 %, 0 %, long names, big numbers. */
 const counts: StoryCounts = {
@@ -33,6 +33,7 @@ const counts: StoryCounts = {
     athlete("d", "Sacha Fourcade", "ESP", [0, 1, 0]),
     athlete("e", "Malo Le Goff", "XXX", [0, 0, 0]),
   ],
+  others: { first: 0, second: 0, third: 0 },
   challenge: { podium: ["a", "b", "c"], points: 1, players: 100, beatenBy: 1 },
 };
 
@@ -163,5 +164,23 @@ describe("storyImage", () => {
     expect(words("podium", surprise)).toContain("SURPRISE | À L'HEPTATHLON");
     expect(words("podium", surprise)).toContain("l'avaient 1re");
     expect(words("podium")).toContain("LE PODIUM | DU RELAIS MIXTE 4X400 M");
+  });
+
+  it.each([
+    ["Heptathlon", "à l'heptathlon", "de l'heptathlon"],
+    ["100 m", "au 100 m", "du 100 m"],
+    ["Perche", "à la perche", "de la perche"],
+    ["Hauteur", "à la hauteur", "de la hauteur"],
+    ["Saut à la perche", "au saut à la perche", "du saut à la perche"],
+  ])("agrees both titles with « %s »", (discipline, at, of) => {
+    const { officialTitle, theirPodium } = messages.storyImages;
+    expect(theirPodium(discipline)).toBe(`Son podium ${at}`);
+    expect(officialTitle(discipline, true)).toEqual(["Surprise", at]);
+    expect(officialTitle(discipline, false)).toEqual(["Le podium", of]);
+  });
+
+  it("writes « à l'heptathlon » on the challenge image", () => {
+    const heptathlon = evening({ discipline: "Heptathlon", gender: "F" });
+    expect(words("defi", heptathlon)).toContain("Son podium à l'heptathlon femmes");
   });
 });

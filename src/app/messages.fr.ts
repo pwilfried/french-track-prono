@@ -60,14 +60,21 @@ const seasonPhrase = (legs: 1 | 2, duelDays: number, bonusDays: number) =>
   `Chacun affronte les autres ${legs === 1 ? "une fois" : "deux fois"} : ${duelDays} journées${bonusDays > 0 ? `, puis ${bonusDays} bonus sans duel` : ""}.`;
 /** A number with a decimal comma, as French writes it. */
 const decimal = (n: number) => String(n).replace(".", ",");
+/** How an event takes its article: « l'heptathlon », « la perche », « le 100 m ». */
+const articleOf = (name: string): "elided" | "feminine" | "masculine" => {
+  // « hauteur » is not elided, « heptathlon » is: the h is told apart word by word.
+  if (/^(?:[aeiouyéèê]|hep|hex)/.test(name)) return "elided";
+  return /^(?:marche|perche|hauteur|longueur)/.test(name) ? "feminine" : "masculine";
+};
 /** « du 100 m haies », « du saut à la perche », « de l'heptathlon ». */
 const ofEvent = (event: string) => {
-  const name = event.charAt(0).toLowerCase() + event.slice(1);
-  return /^(?:[aeiouyéèê]|hep|hex)/.test(name)
-    ? `de l'${name}`
-    : name.startsWith("marche")
-      ? `de la ${name}`
-      : `du ${name}`;
+  const name = inSentence(event);
+  return `${{ elided: "de l'", feminine: "de la ", masculine: "du " }[articleOf(name)]}${name}`;
+};
+/** « au 100 m haies », « à la perche », « à l'heptathlon ». */
+const atEvent = (event: string) => {
+  const name = inSentence(event);
+  return `${{ elided: "à l'", feminine: "à la ", masculine: "au " }[articleOf(name)]}${name}`;
 };
 const athletesCount = (n: number) => `${n} ${n <= 1 ? "athlète" : "athlètes"}`;
 const teamsCount = (n: number) => `${n} ${n <= 1 ? "équipe" : "équipes"}`;
@@ -7904,13 +7911,8 @@ export const messages = {
     playersNote: (gender: "F" | "M" | "X") =>
       `Part des joueurs qui ${{ F: "la", M: "le", X: "les" }[gender]} mettent sur leur podium`,
     /** « Surprise au 1500 m », « Le podium de l'heptathlon », on two lines. */
-    officialTitle: (discipline: string, surprise: boolean) => {
-      const noun = inSentence(discipline);
-      const elided = /^[aàeéèiîoôuh]/i.test(noun);
-      return surprise
-        ? ["Surprise", `${elided ? "à l'" : "au "}${noun}`]
-        : ["Le podium", `${elided ? "de l'" : "du "}${noun}`];
-    },
+    officialTitle: (discipline: string, surprise: boolean) =>
+      surprise ? ["Surprise", atEvent(discipline)] : ["Le podium", ofEvent(discipline)],
     /** A step of the podium: « l'avaient 1er », « l'avaient 1re », « l'avaient 3e ». */
     had: (rank: number, gender: "F" | "M" | "X") =>
       `l'avaient ${rank === 1 ? (gender === "F" ? "1re" : "1er") : `${rank}e`}`,
@@ -7921,7 +7923,7 @@ export const messages = {
     beaten: (percent: number) => `des joueurs ${percent <= 1 ? "a" : "ont"} battu FrenchTrack`,
     /** The alternative text of the hundred spectators. */
     crowd: (percent: number) => `${percent} spectateurs allumés sur 100`,
-    theirPodium: (event: string) => `Son podium au ${inSentence(event)}`,
+    theirPodium: (event: string) => `Son podium ${atEvent(event)}`,
     pointsUnit: (points: number) => (points <= 1 ? "pt" : "pts"),
     recapTitle: ["La soirée", "en chiffres"],
     players: (n: number) => (n <= 1 ? "joueur" : "joueurs"),

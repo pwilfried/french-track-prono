@@ -15,7 +15,17 @@ const athlete = (
   id: string,
   [first, second, third]: [number, number, number],
   rank: 1 | 2 | 3 | null = null,
-) => ({ athleteId: id, name: `Inventée ${id}`, countryCode: "FRA", first, second, third, rank });
+  withoutOdds = false,
+) => ({
+  athleteId: id,
+  name: `Inventée ${id}`,
+  countryCode: "FRA",
+  first,
+  second,
+  third,
+  rank,
+  withoutOdds,
+});
 
 const counts = (over: Partial<StoryCounts> = {}): StoryCounts => ({
   predictions: 40,
@@ -27,6 +37,7 @@ const counts = (over: Partial<StoryCounts> = {}): StoryCounts => ({
     athlete("c", [10, 10, 16], 3),
     athlete("d", [0, 0, 20]),
   ],
+  others: { first: 0, second: 0, third: 0 },
   challenge: null,
   ...over,
 });
@@ -157,6 +168,63 @@ describe("the official podium of a final", () => {
 
     expect(won(14)).toMatchObject({ surprise: true });
     expect(won(15)).toMatchObject({ surprise: false });
+  });
+
+  describe("with « autre athlète » picks", () => {
+    /** 100 players, `first` of them with « autre athlète » first; b has odds. */
+    const won = (first: number, athletes = [athlete("a", [0, 0, 0], 1, true)]) =>
+      counts({
+        predictions: 100,
+        others: { first, second: 5, third: 8 },
+        athletes: [...athletes, athlete("b", [20, 30, 0], 2), athlete("c", [0, 0, 0], 3, true)],
+      });
+    const podium = (counted: StoryCounts) => only({ counts: counted }).officialPodium;
+    const percents = (counted: StoryCounts) => {
+      const figure = podium(counted);
+      return figure.ready && figure.steps.map((s) => [s.athleteId, s.percent]);
+    };
+
+    it("gives an athlete without odds the players who had « autre athlète » at its place", () => {
+      expect(percents(won(70))).toEqual([
+        ["a", 70],
+        ["b", 30],
+        ["c", 8],
+      ]);
+      expect(podium(won(70))).toMatchObject({ surprise: false });
+    });
+
+    it("is a surprise when few players had « autre athlète » first", () => {
+      expect(podium(won(14))).toMatchObject({ surprise: true });
+      expect(podium(won(15))).toMatchObject({ surprise: false });
+    });
+
+    it("leaves them out when the winner has odds", () => {
+      const withOdds = won(70, [athlete("a", [10, 0, 0], 1)]);
+
+      expect(percents(withOdds)).toContainEqual(["a", 10]);
+      expect(podium(withOdds)).toMatchObject({ surprise: true });
+    });
+
+    it("counts them once when two athletes without odds share the win", () => {
+      const tied = won(10, [athlete("a", [0, 0, 0], 1, true), athlete("z", [0, 0, 0], 1, true)]);
+
+      expect(percents(tied)).toEqual(
+        expect.arrayContaining([
+          ["a", 10],
+          ["z", 10],
+        ]),
+      );
+      expect(podium(tied)).toMatchObject({ surprise: true });
+    });
+
+    it("does not propose the final before one whose winner was chosen less", () => {
+      const story = evening(
+        final("e", { counts: won(70) }),
+        final("ee", { counts: won(0, [athlete("a", [30, 0, 0], 1)]) }),
+      );
+
+      expect(story.proposed.officialPodium).toBe("ee");
+    });
   });
 
   it("waits for the result, then says when fewer than three athletes are ranked", () => {
