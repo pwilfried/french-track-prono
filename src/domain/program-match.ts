@@ -27,7 +27,7 @@ export function wantedName(final: Pick<PdfFinal, "discipline" | "gender" | "rela
     if (!relay) return title;
     return final.gender === "X" ? `Relais mixte 4x${relay[1]} m` : `Relais 4x${relay[1]} m`;
   }
-  if (/^mile\b/i.test(plain(title))) return "Mile";
+  if (/^(?:(?:1|one)[ -]?)?mile\b/i.test(plain(title))) return "Mile";
   return eventDiscipline(title) ?? title;
 }
 

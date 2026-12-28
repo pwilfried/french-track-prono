@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { disciplineKey, enteredCount, isNearName, matchProgram } from "./program-match";
+import { disciplineKey, enteredCount, isNearName, matchProgram, wantedName } from "./program-match";
 import type { PdfFinal } from "./program-pdf";
+import { eventDiscipline } from "./race-history";
 
 const final = (discipline: string, names: string[]): PdfFinal => ({
   discipline,
@@ -20,6 +21,34 @@ const disciplines = [
   { id: "d5", name: "110 m haies" },
 ];
 const athletes = [{ athleteId: "a1", name: "Jean Dupont", countryCode: "FRA" }];
+
+describe("wantedName", () => {
+  it.each(["Mile", "1 Mile", "One Mile", "1 MILE"])("reads « %s » as the mile", (title) => {
+    expect(wantedName(final(title, []))).toBe("Mile");
+  });
+
+  it.each([
+    "1 Mile Wheelchair",
+    "1500m Wheel-chair",
+    "4x100m Universal Relay",
+    "100m T12B",
+    "100m T.54",
+    "400m Handicap",
+    "Shot Put Seated",
+  ])("leaves the para event « %s » unknown", (title) => {
+    expect(wantedName(final(title, []))).toBe(title);
+    expect(eventDiscipline(title)).toBeNull();
+  });
+
+  it.each([
+    ["100m F 20:15", "100 m"],
+    ["Shot Put U20 F", "Lancer du poids"],
+    ["100m Parade Women", "100 m"],
+    ["4x100m Relay", "Relais 4x100 m"],
+  ])("still recognises the ordinary title « %s »", (title, name) => {
+    expect(wantedName(final(title, []))).toBe(name);
+  });
+});
 
 describe("matchProgram", () => {
   it("writes 800m and 800 m the same way", () => {
