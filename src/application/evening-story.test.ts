@@ -41,7 +41,9 @@ const final = (eventId: string, predictions: number): StoryFinalCounts => ({
       countryCode: "FRA",
       ...{ first: 0, second: 0, third: 0, [place]: predictions },
       rank,
+      withoutOdds: false,
     })),
+    others: { first: 0, second: 0, third: 0 },
     challenge: null,
   },
 });

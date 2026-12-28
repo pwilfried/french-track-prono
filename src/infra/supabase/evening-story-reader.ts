@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { EveningStoryReader } from "@/application/evening-story";
+import type { Place } from "@/domain/consensus";
 import type { DisciplineFamily } from "@/domain/discipline";
 import type { StoryCounts, StoryFinalCounts } from "@/domain/evening-story";
 import type { EventGender } from "@/domain/event";
@@ -18,7 +19,9 @@ type CountsRow = {
     second: number;
     third: number;
     rank: 1 | 2 | 3 | null;
+    without_odds: boolean;
   }[];
+  others: Record<Place, number>;
   challenge: {
     podium: string[];
     points: number | null;
@@ -47,11 +50,13 @@ const countsOf = (row: CountsRow): StoryCounts => ({
   predictions: row.predictions,
   exactPlaces: row.exact_places,
   perfect: row.perfect,
-  athletes: row.athletes.map(({ athlete_id, country_code, ...athlete }) => ({
+  athletes: row.athletes.map(({ athlete_id, country_code, without_odds, ...athlete }) => ({
     ...athlete,
     athleteId: athlete_id,
     countryCode: country_code,
+    withoutOdds: without_odds,
   })),
+  others: row.others,
   challenge: row.challenge && {
     podium: row.challenge.podium,
     points: row.challenge.points,

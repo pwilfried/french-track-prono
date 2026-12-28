@@ -15,7 +15,17 @@ eveningStoryContract("in-memory fake", async () => {
     second: number,
     third: number,
     rank: 1 | 2 | 3 | null,
-  ) => ({ athleteId, name: athleteId, countryCode: "FRA", first, second, third, rank });
+    withoutOdds = false,
+  ) => ({
+    athleteId,
+    name: athleteId,
+    countryCode: "FRA",
+    first,
+    second,
+    third,
+    rank,
+    withoutOdds,
+  });
   const open: StoryFinalCounts = {
     eventId: "open",
     slug: "open",
@@ -42,9 +52,10 @@ eveningStoryContract("in-memory fake", async () => {
       athletes: [
         athlete("a", 1, 1, 0, 1),
         athlete("b", 1, 1, 0, 2),
-        athlete("c", 0, 0, 2, 3),
+        athlete("c", 0, 0, 0, 3, true),
         athlete("d", 0, 0, 0, null),
       ],
+      others: { first: 0, second: 0, third: 2 },
       challenge: { podium: ["b", "a", "c"], points: 5, players: 2, beatenBy: 1 },
     },
   };
@@ -84,10 +95,15 @@ if (url && key) {
     const [anna, bob] = [countedPlayer(), countedPlayer()];
     const { competitionSlug, events } = createTestCompetition({ open: 2 });
     const [locked, open] = [events[0]!, events[1]!];
-    const [a, b, c] = locked.athleteIds as [string, string, string];
+    const [a, b, c, d] = locked.athleteIds as [string, string, string, string];
+    sql(`update competitions set odds_enabled = true where slug = '${competitionSlug}'`);
+    sql(`insert into event_odds (event_id, athlete_id, odds)
+      select e.id, o.athlete::uuid, o.odds
+      from events e, (values ('${a}', 2), ('${b}', 3), ('${d}', 4), (null, 6)) as o(athlete, odds)
+      where e.id in ('${locked.eventId}', '${open.eventId}')`);
     // The fan's account is in @example.test: its prediction and its points do not count.
     sql(`insert into predictions (user_id, event_id, p1, p2, p3)
-      select v.player::uuid, e.id, v.p1::uuid, v.p2::uuid, '${c}'
+      select v.player::uuid, e.id, v.p1::uuid, v.p2::uuid, null
       from (values ('${anna}', '${a}', '${b}'), ('${bob}', '${b}', '${a}'),
                    ('${fan.userId}', '${a}', '${b}')) as v(player, p1, p2),
            events e where e.id in ('${locked.eventId}', '${open.eventId}')`);
