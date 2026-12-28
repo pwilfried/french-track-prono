@@ -108,6 +108,8 @@ test("the code typed in the sign-in form never leads to another site", async ({ 
   const outside = requestsOutside(page);
   await page.context().clearCookies();
   await clearMailbox(email);
+  // Signing up has just made a link: Auth refuses a second one within a second.
+  sql(`update auth.users set recovery_sent_at = null where email = '${email}'`);
 
   await page.goto(`/connexion?next=${encodeURIComponent(DOTTED_OUTSIDE[0])}`);
   await page.getByLabel(messages.signIn.emailLabel).fill(email);

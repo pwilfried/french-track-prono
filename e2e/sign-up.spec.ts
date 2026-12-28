@@ -5,7 +5,8 @@ import { clearMailbox, latestCodeFromMailbox } from "../src/infra/contract/mailb
 import { defaultCompetitionSlug } from "./competitions";
 import { newPlayer, signUp } from "./players";
 
-// The only test that sends a real sign-in e-mail (#793): the others sign up with signUp.
+// The only test that sends a real sign-in e-mail on pre-production (#793): the others sign up with
+// signUp.
 test("a visitor taps « Faire mon premier prono », signs up and lands on the first open final", async ({
   page,
 }) => {
