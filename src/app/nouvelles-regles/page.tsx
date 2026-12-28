@@ -28,7 +28,7 @@ export const metadata: Metadata = { title: text.rulesChanged.title };
 export default async function RulesChangedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string | string[] }>;
 }) {
   const asked = safeRedirectPath((await searchParams).next);
   // Never back here once accepted, which would loop.

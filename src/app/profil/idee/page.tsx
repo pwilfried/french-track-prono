@@ -24,7 +24,11 @@ export const metadata: Metadata = { title: text.title };
  * « Une idée pour l'app ? » (#1349). `depuis` is the page the player came from: « Retour » leads
  * back to it, and it fills « Page concernée » (from the settings, nothing to fill).
  */
-async function SuggestionPage({ searchParams }: { searchParams: Promise<{ depuis?: string }> }) {
+async function SuggestionPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ depuis?: string | string[] }>;
+}) {
   const from = safeRedirectPath((await searchParams).depuis, SETTINGS);
   const self = `/profil/idee?${new URLSearchParams({ depuis: from })}`;
   const user = await getCurrentUser();
