@@ -45,6 +45,14 @@ export async function signUp(
   await page.waitForURL((url) => url.pathname !== "/visite");
 }
 
+/** A new player signed in from an empty browser, left on the home. */
+export async function newSignedInPlayer(page: Page, tag: string) {
+  const player = newPlayer(tag);
+  await page.goto("/connexion");
+  await signUp(page, player);
+  return player;
+}
+
 /** Signs an existing player in again from the sign-in page (already open), without any e-mail. */
 export async function signIn(page: Page, email: string) {
   await openSignInLink(page, email);

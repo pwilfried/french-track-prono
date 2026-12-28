@@ -1,0 +1,126 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  forgetUnsavedMemory,
+  INSTALL_MEMORY_KEY,
+  markDone,
+  refuse,
+  takePodiumSheet,
+} from "./install-offer";
+
+// The storage attacks of the v0.75.1 break check that the app pushes back (#2862).
+
+/** A browser storage that can be filled up (reads work, writes throw) or blocked altogether. */
+function fakeStorage() {
+  const items = new Map<string, string>();
+  const storage = {
+    full: false,
+    blocked: false,
+    getItem(key: string) {
+      if (storage.blocked) throw new DOMException("denied", "SecurityError");
+      return items.get(key) ?? null;
+    },
+    setItem(key: string, value: string) {
+      if (storage.blocked) throw new DOMException("denied", "SecurityError");
+      if (storage.full) throw new DOMException("full", "QuotaExceededError");
+      items.set(key, value);
+    },
+    clear: () => items.clear(),
+  };
+  return storage;
+}
+
+let local: ReturnType<typeof fakeStorage>;
+let session: ReturnType<typeof fakeStorage>;
+const saved = () => JSON.parse(local.getItem(INSTALL_MEMORY_KEY) ?? "null");
+
+beforeEach(() => {
+  forgetUnsavedMemory();
+  local = fakeStorage();
+  session = fakeStorage();
+  vi.stubGlobal("localStorage", local);
+  vi.stubGlobal("sessionStorage", session);
+  vi.stubGlobal("navigator", { userAgent: "Chrome" });
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("a full storage", () => {
+  beforeEach(() => {
+    local.full = true;
+    session.full = true;
+  });
+
+  it("opens the podium sheet once, even when the storage is emptied during the visit", () => {
+    expect(takePodiumSheet()).toBe(true);
+    refuse();
+    local.clear();
+    session.clear();
+    expect(takePodiumSheet()).toBe(false);
+  });
+
+  it("offers nothing more once the player said it is done", () => {
+    markDone();
+    expect(takePodiumSheet()).toBe(false);
+  });
+
+  it("saves every refusal it kept as soon as there is room again", () => {
+    takePodiumSheet();
+    refuse();
+    expect(saved()).toBeNull();
+    local.full = false;
+    refuse();
+    expect(saved()).toMatchObject({ refusals: 2, podiumSheetShown: true, done: false });
+  });
+
+  it("keeps what was saved before it filled up", () => {
+    local.full = false;
+    refuse();
+    local.full = true;
+    refuse();
+    local.full = false;
+    markDone();
+    expect(saved()).toMatchObject({ refusals: 2, done: true });
+  });
+});
+
+describe("a blocked storage", () => {
+  it("offers nothing, and no button fails", () => {
+    local.blocked = true;
+    session.blocked = true;
+    expect(takePodiumSheet()).toBe(false);
+    expect(refuse).not.toThrow();
+    expect(markDone).not.toThrow();
+    expect(takePodiumSheet()).toBe(false);
+  });
+
+  it("does not loop when only the memory of the visit is refused", () => {
+    session.full = true;
+    expect(takePodiumSheet()).toBe(true);
+    expect(takePodiumSheet()).toBe(false);
+  });
+});
+
+describe("a storage that works", () => {
+  it("saves the refusal and its date, and opens the podium sheet once", () => {
+    expect(takePodiumSheet()).toBe(true);
+    refuse();
+    expect(saved()).toEqual({
+      done: false,
+      refusals: 1,
+      refusedAt: expect.any(Number),
+      podiumSheetShown: true,
+    });
+    session.clear();
+    expect(takePodiumSheet()).toBe(false);
+  });
+
+  it("never forgets « C'est déjà fait »", () => {
+    markDone();
+    refuse();
+    session.clear();
+    expect(saved().done).toBe(true);
+    expect(takePodiumSheet()).toBe(false);
+  });
+});
