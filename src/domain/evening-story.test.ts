@@ -217,6 +217,35 @@ describe("the official podium of a final", () => {
       expect(podium(tied)).toMatchObject({ surprise: true });
     });
 
+    it("adds them to the winner with odds who shares the win with one without (#2906)", () => {
+      const tied = won(20, [athlete("a", [10, 0, 0], 1), athlete("z", [0, 0, 0], 1, true)]);
+
+      expect(percents(tied)).toEqual(
+        expect.arrayContaining([
+          ["a", 10],
+          ["z", 20],
+        ]),
+      );
+      expect(podium(tied)).toMatchObject({ surprise: false });
+    });
+
+    it("gives everyone their own picks on a final without any odds (#2906)", () => {
+      const plain = counts({
+        predictions: 100,
+        athletes: [
+          athlete("a", [60, 0, 0], 1, true),
+          athlete("b", [0, 50, 0], 2, true),
+          athlete("c", [0, 0, 40], 3, true),
+        ],
+      });
+
+      expect(percents(plain)).toEqual([
+        ["a", 60],
+        ["b", 50],
+        ["c", 40],
+      ]);
+    });
+
     it("does not propose the final before one whose winner was chosen less", () => {
       const story = evening(
         final("e", { counts: won(70) }),
@@ -348,6 +377,24 @@ describe("the evening in figures", () => {
     expect(of(STORY_MIN_PREDICTIONS).recap.ready).toBe(true);
     // Finals add up: none of these two has enough on its own.
     expect(of(15, 15).recap).toMatchObject({ ready: true, predictions: 30, bestGuessed: null });
+  });
+
+  it.each([
+    [[0], 0],
+    [[1], 1],
+    [[10, 10, 9], 29],
+    // The predictions of a cancelled final do not help the evening over the minimum.
+    [[29, "cancelled"], 29],
+  ] as const)("gives no count at all for an evening of %j predictions (#2906)", (sizes, total) => {
+    const { recap } = evening(
+      ...sizes.map((size, i) =>
+        size === "cancelled"
+          ? final("e".repeat(i + 1), { cancelled: true, counts: counts({ predictions: 40 }) })
+          : final("e".repeat(i + 1), { counts: counts({ predictions: size }) }),
+      ),
+    );
+
+    expect(recap).toEqual(waits({ reason: "TOO_FEW_PREDICTIONS", predictions: total }));
   });
 
   it("says there are too few predictions before the results, as nothing can add any", () => {
