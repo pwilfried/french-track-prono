@@ -206,6 +206,20 @@ describe("linkMeetingRows", () => {
   });
 });
 
+describe("a wheelchair race in a results page", () => {
+  it("starts its own event even when its title reads like a name or gives no distance", () => {
+    const events = (title: string) =>
+      readMeetingLines([
+        ["100m Women"],
+        ["1", "ALPHA Lea", "FRA"],
+        [title],
+        ["1", "BETA Zoe", "FRA"],
+      ]).map((r) => r.event);
+    expect(events("100m Women WHEELCHAIR")).toEqual(["100m Women", "100m Women WHEELCHAIR"]);
+    expect(events("Wheelchair Race Women")).toEqual(["100m Women", "Wheelchair Race Women"]);
+  });
+});
+
 describe("eventDiscipline", () => {
   it("names the discipline of the app an event title reads", () => {
     expect(eventDiscipline("100m Women")).toBe("100 m");
@@ -216,6 +230,30 @@ describe("eventDiscipline", () => {
     expect(eventDiscipline("Triple Jump")).toBe("Triple saut");
     expect(eventDiscipline("4x100m Relay")).toBeNull();
     expect(eventDiscipline("Mass race")).toBeNull();
+  });
+
+  it.each([
+    "1500m Wheelchair",
+    "Men's Wheelchair 1500m",
+    "100m T54",
+    "100m T53/54 Women",
+    "100 m T 12",
+    "Shot Put F41",
+    "Para 400m",
+    "Long Jump Para-Athletics",
+    "Paralympic 200m",
+    "1500 m fauteuil",
+    "100 m handisport",
+    "100m Frame Running",
+    "100m Ambulatory",
+  ])("never reads the para event « %s » as the ordinary discipline", (title) => {
+    expect(eventDiscipline(title)).toBeNull();
+  });
+
+  it("still reads an ordinary title with a sex letter, an age or a time", () => {
+    expect(eventDiscipline("100m F 20:15")).toBe("100 m");
+    expect(eventDiscipline("Shot Put U20 F")).toBe("Lancer du poids");
+    expect(eventDiscipline("100m Parade Women")).toBe("100 m");
   });
 });
 

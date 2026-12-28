@@ -47,6 +47,7 @@ import { hasStoryFinal, storiesHref } from "../../stories/story-view";
 import { undoProgramImportAction } from "./program-pdf-actions";
 import { ProgramPdfForm } from "./program-pdf-form";
 import { TimetableForm } from "./timetable-form";
+import { singleParams } from "@/app/search-params";
 
 /** Athletes proposed when the admin searches one to add. */
 const MATCHES_SHOWN = 8;
@@ -206,7 +207,7 @@ export default async function AdminCompetitionPage({
 }) {
   const { client } = await adminOnly();
   const { slug } = await params;
-  const search = await searchParams;
+  const search = singleParams(await searchParams);
   const view =
     search.onglet === "engages" || search.onglet === "reglages" ? search.onglet : "programme";
   const withoutChallenge = search.defi === "sans";

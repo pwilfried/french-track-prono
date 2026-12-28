@@ -140,6 +140,48 @@ describe("importProgramPdf", () => {
     expect(await programs.finals("meeting-2099")).toEqual([]);
   });
 
+  it("names the final the database refuses, created by someone else meanwhile (#2918)", async () => {
+    const { programs, ports } = setUp();
+    const input = {
+      competition: "meeting-2099",
+      source: { kind: "text" as const, text },
+      choices: settled(),
+    };
+    await importProgramPdf(ports).execute(input);
+    let reads = 0;
+    const stale = {
+      ...ports,
+      // An older version of the plan: the final is not seen at the preview.
+      programs: {
+        ...programs,
+        finals: async (c: string) => (reads++ === 0 ? [] : programs.finals(c)),
+      },
+    };
+    await expect(importProgramPdf(stale).execute(input)).rejects.toMatchObject({
+      code: "PROGRAM_DUPLICATE",
+      duplicate: { kind: "final", discipline: "800 m", gender: "M" },
+    });
+  });
+
+  it("names the athlete the database refuses, already in the catalogue (#2918)", async () => {
+    const { store, ports } = setUp();
+    let reads = 0;
+    const stale = {
+      ...ports,
+      athletes: { list: async () => (reads++ === 0 ? [] : store.catalogue()) },
+    };
+    await expect(
+      importProgramPdf(stale).execute({
+        competition: "meeting-2099",
+        source: { kind: "text", text },
+        choices: settled(),
+      }),
+    ).rejects.toMatchObject({
+      code: "PROGRAM_DUPLICATE",
+      duplicate: { kind: "athlete", name: "ALPHA Bruno", countryCode: "FRA" },
+    });
+  });
+
   it("adds the newcomers of a new version and undoes the last import", async () => {
     const { programs, ports } = setUp();
     const run = (t: string) =>

@@ -100,8 +100,8 @@ export async function AthleteCleanup({
                 <input type="hidden" name="intoId" value={target.keep.athleteId} />
                 <p className="break-words font-bold">
                   {text.merge.confirmTitle(
-                    `${file.name} · ${file.countryCode}`,
-                    `${target.keep.name} · ${target.keep.countryCode}`,
+                    `${file.name} · ${file.countryCode} · ${messages.events.gender[file.gender]}`,
+                    `${target.keep.name} · ${target.keep.countryCode} · ${messages.events.gender[target.keep.gender]}`,
                   )}
                 </p>
                 <p className="text-sm">{text.merge.confirmBody}</p>
@@ -150,7 +150,7 @@ export async function AthleteCleanup({
                         href={`${here}?garder=${encodeURIComponent(a.slug)}#fusion`}
                         className="flex min-h-11 items-center break-words py-2 font-semibold text-brand dark:text-secondary"
                       >
-                        {text.merge.choose(a.name, a.countryCode)}
+                        {text.merge.choose(a.name, a.countryCode, messages.events.gender[a.gender])}
                       </Link>
                     </li>
                   ))}

@@ -1335,10 +1335,11 @@ sur une finale encore ouverte (même pour un admin), annulée ou en brouillon. L
 démo ou de test (`@example.test`) ne comptent pas : en préprod et dans les tests, un joueur fictif qui doit compter
 porte donc une autre adresse inventée (`@players.example`). Port `EveningStoryReader`, cas d'usage `getEveningStory`,
 règles dans `src/domain/evening-story.ts` : aucun pourcentage sous le minimum de pronos
-(`STORY_MIN_PREDICTIONS`, écrit là seulement), et chaque
-visuel qui attend donne une raison énumérée (`StoryGap`). « Surprise » : le vainqueur mis premier par moins de 15 %
-des joueurs, le seuil du coup de flair. Sur une finale à cotes, un athlète sans cote compte les joueurs qui avaient
-« Autre athlète » à sa place (#2896), comme le barème. Finale la mieux devinée : le plus de places exactes par prono.
+(`STORY_MIN_PREDICTIONS`, écrit là seulement), ni aucun chiffre du bilan sous ce minimum sur toute la
+soirée (#2904), et chaque visuel qui attend donne une raison énumérée (`StoryGap`). « Surprise » : le vainqueur mis
+premier par moins de 15 % des joueurs, le seuil du coup de flair. Sur une finale à cotes, un athlète sans cote compte
+les joueurs qui avaient « Autre athlète » à sa place (#2896), comme le barème. Finale la mieux devinée : le plus de
+places exactes par prono.
 Les quatre images (#2620, `src/app/admin/stories/`, 1080 × 1920) : `/admin/stories/<pronos|podium|defi|bilan>`
 avec `?competition=…&jour=AAAA-MM-JJ` et, au choix, `&finale=<id>` (sinon la finale proposée). Réservées à un admin
 au second facteur passé, `private, no-store` ; une image pas prête, comme un appelant refusé, répond 404 sans corps.
@@ -1373,7 +1374,9 @@ départ posé et avant le verrou), résultat. Onglets (`eveningTab`) : « À tra
 sexe, tour) ; `parseTimetable` et `timetableReport` (`src/domain/timetable-import.ts`) le lisent et signalent chaque ligne
 (discipline inconnue, heure invalide, sexe inconnu, doublon) avant tout ajout ; `addCompetitionEvents`
 vérifie toutes les lignes (200 au plus) puis ajoute les épreuves avec le même délai de verrouillage,
-et une ligne invalide n'ajoute rien (`EVENT_INVALID`). Lectures groupées (#1210) : la page lit les
+et une ligne invalide n'ajoute rien (`EVENT_INVALID`). Équipes de relais (#2919) : un pays a une équipe hommes,
+une femmes et une mixte, du même nom ; `admin_create_athletes` refuse une deuxième équipe du même sexe
+pour ce pays ou ce nom, et compare tout le reste par nom. Lectures groupées (#1210) : la page lit les
 pseudos en une requête (`ProfileRepository`) et cherche les athlètes dans la base (`search_athletes()`,
 `searchAthletesPage`, une page à la fois) au lieu de tout charger ; `listAthletes` ne sert plus qu'aux
 traitements en lot. Athlètes en bloc (v0.36, #1214) : `parseAthletesCsv` et `athleteImportReport`

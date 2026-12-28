@@ -55,6 +55,7 @@ import { DraftPanel, DraftValidated } from "../../draft-panel";
 import { MyBidsPanel } from "../../my-bids-panel";
 import { SuspensionBanner } from "@/components/sanctions/suspension";
 import { withSuspension } from "../../../suspension";
+import { singleParams } from "@/app/search-params";
 
 const text = messages.catalogue;
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-card px-2.5 text-base";
@@ -120,7 +121,7 @@ async function CataloguePage({
   searchParams: Promise<Params>;
 }) {
   const { id } = await params;
-  const search = await searchParams;
+  const search = singleParams(await searchParams);
   const ports = await managerPorts(`/manager/${id}/catalogue`);
   const { sex, family, discipline, availableOnly, participation, inBudget, myBids, sort } =
     parseCatalogueParams(search);

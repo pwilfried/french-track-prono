@@ -318,9 +318,11 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
   await page.goto(`/admin/athletes/e2e-collee-doublon-${tag}`);
   await page.getByRole("searchbox", { name: "Nom de l'athlète à garder" }).fill(kept.name);
   await page.getByRole("button", { name: "Chercher" }).click();
-  await page.getByRole("link", { name: `Garder ${kept.name}, FRA` }).click();
+  await page.getByRole("link", { name: `Garder ${kept.name}, FRA, Femmes` }).click();
   await expect(
-    page.getByText(`Fusionner E2E Collée Doublon ${tag} · FRA dans ${kept.name} · FRA ?`),
+    page.getByText(
+      `Fusionner E2E Collée Doublon ${tag} · FRA · Femmes dans ${kept.name} · FRA · Femmes ?`,
+    ),
   ).toBeVisible();
   await page.getByRole("button", { name: "Fusionner", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/athletes/${kept.slug}\\?fusionne=1$`));

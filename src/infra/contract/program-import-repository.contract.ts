@@ -80,6 +80,35 @@ export function programImportRepositoryContract(
       expect(await w.admin.undo(w.competition)).toBe("unknown");
     });
 
+    it("creates a country's relay teams one sex at a time, and never the same one twice", async () => {
+      const w = await world();
+      const name = newName();
+      // An invented country of its own: a second team of a country and sex is refused.
+      const letter = () => String.fromCharCode(65 + Math.floor(Math.random() * 26));
+      const countryCode = `Q${letter()}${letter()}`;
+      const relay = (gender: "M" | "F", distance: 100 | 400): ProgramPlan => {
+        const { events, athletes } = plan(w, name);
+        return {
+          events: [
+            {
+              ...events[0]!,
+              newSlug: `${w.competition}-${gender.toLowerCase()}-4x${distance}`,
+              discipline: `Relais 4x${distance} m`,
+              gender,
+              entries: [{ new: 0 }],
+            },
+          ],
+          athletes: [{ ...athletes[0]!, countryCode, gender, team: true }],
+        };
+      };
+      const written = { created: 1, updated: 0, entries: 1, athletes: 1 };
+      expect(await w.admin.import(w.competition, relay("M", 100))).toEqual(written);
+      expect(await w.admin.import(w.competition, relay("F", 100))).toEqual(written);
+      expect(await w.admin.import(w.competition, relay("M", 400))).toBe("duplicate");
+      expect(await w.admin.undo(w.competition)).toBe("undone");
+      expect(await w.admin.undo(w.competition)).toBe("undone");
+    });
+
     it("refuses an unknown competition and the undo of a program someone predicted", async () => {
       const w = await world();
       expect(await w.admin.import(`${w.competition}-none`, plan(w, newName()))).toBe("unknown");

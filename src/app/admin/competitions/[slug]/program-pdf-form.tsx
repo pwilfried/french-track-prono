@@ -13,7 +13,9 @@ import {
   nameChoiceKey,
   openPoints,
   programUpdates,
+  repeatedFinals,
   type ProgramChoices,
+  type ProgramDuplicate,
 } from "@/domain/program-plan";
 import {
   STADIUM_ZONES,
@@ -53,6 +55,14 @@ const dayName = (day: string) => {
 /** The name of an event: its known discipline, else as written in the PDF. */
 const eventName = (e: MatchedFinal) =>
   messages.events.name(e.discipline?.name ?? e.final.discipline, e.final.gender);
+
+/** What the database refused, named when it is known. */
+const refusal = (error: ErrorCode, duplicate: ProgramDuplicate | null) => {
+  if (!duplicate) return messages.errors[error];
+  return duplicate.kind === "final"
+    ? text.duplicate.final(messages.events.name(duplicate.discipline, duplicate.gender))
+    : text.duplicate.athlete(duplicate.name, duplicate.countryCode);
+};
 
 /** Every time zone the browser knows, the usual stadiums first. */
 function allZones(): string[] {
@@ -103,7 +113,7 @@ export function ProgramPdfForm({
   // What the admin gave, sent again on « Créer »: the server reads it again, trusts nothing.
   const [given, setGiven] = useState<FormData | null>(null);
   const [creating, startCreate] = useTransition();
-  const [createError, setCreateError] = useState<ErrorCode | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [times, setTimes] = useState<ProgramChoices["times"]>({});
   const [removed, setRemoved] = useState<string[]>([]);
   const [cuts, setCuts] = useState<number[]>([]);
@@ -220,6 +230,12 @@ export function ProgramPdfForm({
   const noTime = kept.filter(({ e }) => e.discipline && !e.final.time);
   const choices: ProgramChoices = { zone, cuts, ignored, names, times, removed, countries };
   const existing = preview.existing;
+  const repeated = repeatedFinals(events);
+  /** The start in Paris time once the city is chosen, else as the PDF writes it. */
+  const timeOf = (i: number) => {
+    const startsAt = schedule[i]!.startsAt;
+    return startsAt ? parisTime(startsAt) : (events[i]!.final.time ?? text.noTimeShort);
+  };
   const updates = programUpdates(events, schedule, existing, choices);
   const open = openPoints(events, schedule, existing, choices).filter((p) => p.kind !== "zone");
   const points = (zoneDone && zone ? 0 : 1) + (daysDone ? 0 : 1) + open.length;
@@ -237,7 +253,9 @@ export function ProgramPdfForm({
     data.set("choices", JSON.stringify(choices));
     startCreate(async () => {
       const outcome = await importProgramPdfAction(data);
-      if (outcome && "error" in outcome) setCreateError(outcome.error);
+      if (outcome && "error" in outcome) {
+        setCreateError(refusal(outcome.error, outcome.duplicate ?? null));
+      }
     });
   };
   const entries = kept.reduce((n, { e }) => n + enteredCount(e.athletes), 0);
@@ -467,6 +485,56 @@ export function ProgramPdfForm({
           </div>
         ))}
 
+        {repeated.map((group) => {
+          const left = group.filter((i) => !ignored.includes(i));
+          const event = events[group[0]!]!;
+          if (left.length === 1) {
+            const only = left[0]!;
+            return (
+              <p
+                key={group[0]}
+                className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm"
+              >
+                {text.repeated.kept(eventName(event), events[only]!.final.discipline, timeOf(only))}
+                <button
+                  type="button"
+                  onClick={() => setIgnored(ignored.filter((i) => !group.includes(i)))}
+                  className="min-h-11 font-semibold underline"
+                >
+                  {text.repeated.change}
+                </button>
+              </p>
+            );
+          }
+          // A final already locked changes nothing: nothing to choose.
+          if (!open.some((p) => p.kind === "repeated" && p.indexes[0] === left[0])) return null;
+          return (
+            <div key={group[0]} className={card}>
+              <h5 className="text-base font-bold">{text.repeated.title}</h5>
+              <p>{text.repeated.text(eventName(event), left.length)}</p>
+              <div className="flex flex-col gap-2">
+                {left.map((i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setIgnored([...ignored, ...left.filter((k) => k !== i)])}
+                    className={buttonVariants({
+                      variant: "outline",
+                      className: "h-auto min-h-11 w-full border-2 py-2 font-bold whitespace-normal",
+                    })}
+                  >
+                    {text.repeated.keep(
+                      events[i]!.final.discipline,
+                      timeOf(i),
+                      enteredCount(events[i]!.athletes),
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+
         {nearOpen.map(({ e, i, j, line }) => {
           const chosen = names[key(i, j)];
           const choices =
@@ -595,7 +663,7 @@ export function ProgramPdfForm({
           if (choice) {
             return (
               <p
-                key={u.final.slug}
+                key={u.index}
                 className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm"
               >
                 {choice === "take" ? text.update.taken(name, to) : text.update.kept(name, from)}
@@ -614,7 +682,7 @@ export function ProgramPdfForm({
             );
           }
           return (
-            <div key={u.final.slug} className={card}>
+            <div key={u.index} className={card}>
               <h5 className="text-base font-bold">{text.update.movedTitle(name)}</h5>
               <p>{text.update.movedText(from, to)}</p>
               <div className="flex gap-2">
@@ -742,15 +810,12 @@ export function ProgramPdfForm({
               </summary>
               <ol className="mt-2 flex flex-col divide-y divide-border rounded-card bg-card">
                 {list.map(({ e, i }) => {
-                  const startsAt = schedule[i]!.startsAt;
                   const create = e.athletes.filter((l, j) => willCreate(i, j, l)).length;
                   return (
                     <li key={i}>
                       <details className="p-3">
                         <summary className="flex min-h-11 cursor-pointer items-center gap-3">
-                          <span className="w-14 font-mono text-lg font-bold">
-                            {startsAt ? parisTime(startsAt) : (e.final.time ?? text.noTimeShort)}
-                          </span>
+                          <span className="w-14 font-mono text-lg font-bold">{timeOf(i)}</span>
                           <span className="flex flex-col">
                             <span className="font-bold">{eventName(e)}</span>
                             <span className="text-sm text-muted-foreground">
@@ -842,7 +907,7 @@ export function ProgramPdfForm({
         </button>
         {createError && (
           <p role="alert" className="text-center text-sm font-semibold text-accent-text">
-            {messages.errors[createError]}
+            {createError}
           </p>
         )}
         <p role="status" className="text-center text-sm text-muted-foreground">

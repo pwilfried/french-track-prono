@@ -333,6 +333,29 @@ describe("the evening in figures", () => {
     });
   });
 
+  it("waits under the minimum of predictions on the evening, and says how many it has", () => {
+    const of = (...predictions: number[]) =>
+      evening(
+        ...predictions.map((n, i) =>
+          final("e".repeat(i + 1), { counts: counts({ predictions: n }) }),
+        ),
+      );
+
+    const few = of(STORY_MIN_PREDICTIONS - 1);
+    const gap = { reason: "TOO_FEW_PREDICTIONS", predictions: STORY_MIN_PREDICTIONS - 1 } as const;
+    expect(few.recap).toEqual(waits(gap));
+    expect(storyTiles(few).find((t) => t.visual === "bilan")).toMatchObject({ ready: false, gap });
+    expect(of(STORY_MIN_PREDICTIONS).recap.ready).toBe(true);
+    // Finals add up: none of these two has enough on its own.
+    expect(of(15, 15).recap).toMatchObject({ ready: true, predictions: 30, bestGuessed: null });
+  });
+
+  it("says there are too few predictions before the results, as nothing can add any", () => {
+    const story = evening(final("e", { finished: false, counts: counts({ predictions: 5 }) }));
+
+    expect(story.recap).toEqual(waits({ reason: "TOO_FEW_PREDICTIONS", predictions: 5 }));
+  });
+
   it("names no best guessed final when nobody found a place", () => {
     const { recap } = evening(final("e", { counts: counts({ exactPlaces: 0, perfect: 0 }) }));
 
