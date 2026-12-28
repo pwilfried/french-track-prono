@@ -1,7 +1,7 @@
 -- pgTAP: the attacks of the v0.74 break check that the database pushes back (#2589): dressing up
 -- with what is not won, dressing someone else, values out of the game, the same save sent twice, and
 -- what an outfit could tell. player_outfit, outfit_reads and new_animals play the plain cases; here,
--- the ways around them. The size of player_details.seen_animals is not played here: see #2824.
+-- the ways around them. The size of player_details.seen_animals is played in new_animals (#2824).
 -- Rolled back at the end.
 begin;
 select plan(48);

@@ -1,7 +1,7 @@
 -- pgTAP: the animals a player won and was not told about yet (#2586). Each player is told about
 -- their own, once; the hare, a relay and a result without points announce nothing.
 begin;
-select plan(11);
+select plan(17);
 
 select ok(not has_function_privilege('anon', 'my_new_animals()', 'execute'),
   'a visitor cannot ask what is new');
@@ -53,6 +53,23 @@ select is((select array_agg(a order by a) from player_details, unnest(seen_anima
   array['kangourou', 'ours'], 'each is kept once');
 select throws_ok($$select mark_my_animals_seen(array['licorne'])$$, '23514', null,
   'only the animals of the game are kept');
+
+-- A player can also write their own row directly (#2824): the list stays as short.
+select lives_ok($$update player_details set seen_animals = array_fill('ours'::text, array[1000])
+                  || array['chat', 'ours']$$, 'a long list written directly is taken');
+select is((select array_agg(a order by a) from player_details, unnest(seen_animals) a),
+  array['chat', 'ours'], 'and each animal is kept once');
+select lives_ok($$select mark_my_animals_seen(array['kangourou', 'ours'])$$,
+  'an animal is still marked after it');
+select is((select array_agg(a order by a) from player_details, unnest(seen_animals) a),
+  array['chat', 'kangourou', 'ours'], 'next to the others');
+reset role;
+delete from player_details where profile_id = '2586a000-0000-0000-0000-000000000001';
+set local role authenticated;
+select lives_ok($$insert into player_details (profile_id, seen_animals)
+                  values ('2586a000-0000-0000-0000-000000000001', array_fill('ours'::text, array[1000]))$$,
+  'a long list in a new row is taken');
+select is((select seen_animals from player_details), array['ours'], 'and kept once too');
 
 select * from finish();
 rollback;
