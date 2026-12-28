@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { messages } from "../src/app/messages.fr";
 import { competitionDay } from "../src/domain/competition";
 import { STORY_MIN_PREDICTIONS, STORY_VISUALS } from "../src/domain/evening-story";
 import { sql } from "../src/infra/contract/database";
@@ -84,6 +85,74 @@ test("no address gives the trend of a final before its lock, nor to a player aft
       Array.from({ length: 12 }, () => ask(page, "pronos", locked)),
     );
     expect(refused).toEqual(refused.map(() => NOTHING));
+  } finally {
+    removeStoryEvening(tag);
+  }
+});
+
+// Break-check of v0.76.1 (#2906): the link of a competition page (#2917) and its way back, typed by
+// hand, by someone else, or used once the competition is a draft again (#2901).
+test("the way back of the stories leads nowhere else, and a draft closes a page left open", async ({
+  page,
+}) => {
+  const tag = `e2e-storyback-${Date.now() % 1000000}`;
+  const soon = new Date(Date.now() + 60 * 60_000);
+  storyEvening(tag, { startsAt: soon, lockAt: soon, players: STORY_MIN_PREDICTIONS });
+  const run = new Date(Date.now() - 60_000).toISOString();
+  sql(`update events set starts_at = '${run}', lock_at = '${run}', status = 'finished'
+       where slug = '${tag}-100m'`);
+  const evening = `competition=${tag}&jour=${competitionDay(run)}`;
+  const file = `/admin/competitions/${tag}`;
+  const text = messages.adminStories;
+  const back = (label: string) => page.getByRole("link", { name: `‹ ${label}`, exact: true });
+
+  try {
+    const player = await newSignedInPlayer(page, "storyback");
+    // A player finds neither the page of the competition nor the address of its link.
+    for (const address of [file, `/admin/stories?${evening}&depuis=${tag}`]) {
+      expect((await page.goto(address))?.status(), address).toBe(404);
+    }
+    sql(
+      `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
+    );
+    await passSecondFactor(page);
+
+    // Anything but one competition address brings back to « Soirées ».
+    for (const from of [
+      "//evil.example",
+      "https://evil.example",
+      "javascript:alert(1)",
+      "../../profil",
+      `${tag}/../../../profil`,
+      `${tag}?onglet=reglages`,
+      `${tag}\n`,
+      "a".repeat(201),
+      "",
+    ]) {
+      await page.goto(`/admin/stories?${evening}&depuis=${encodeURIComponent(from)}`);
+      await expect(back(text.back), from).toHaveAttribute("href", "/admin");
+    }
+    await page.goto(`/admin/stories?${evening}&depuis=${tag}&depuis=${tag}`);
+    await expect(back(text.back)).toHaveAttribute("href", "/admin");
+
+    // The page is open with an image ready when the competition is put back to draft.
+    await page.goto(file);
+    await page.getByRole("link", { name: text.title, exact: true }).click();
+    const recap = page.getByRole("link", { name: "Ouvrir : La soirée en chiffres" });
+    await expect(recap).toBeVisible();
+    expect((await ask(page, "bilan", evening)).status).toBe(200);
+    sql(`update competitions set is_draft = true where slug = '${tag}'`);
+    expect(await ask(page, "bilan", evening)).toEqual(NOTHING);
+    await recap.click();
+    await expect(page.getByText(messages.errors.STORY_EVENING_UNKNOWN)).toBeVisible();
+    // The way back still works, and the competition offers the link no more.
+    await back(text.backToCompetition).click();
+    await page.waitForURL(new RegExp(`${file}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(tag);
+    // Read again: the browser may show the page as it was a moment ago.
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(tag);
+    await expect(page.getByRole("link", { name: text.title, exact: true })).toHaveCount(0);
   } finally {
     removeStoryEvening(tag);
   }

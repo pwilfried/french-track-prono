@@ -138,6 +138,34 @@ describe("programPlan", () => {
     expect(plan.events.map((e) => e.newSlug)).toEqual(["c-m-800-m", "c-f-800-m"]);
   });
 
+  it("plans no repeated final whatever is left out, a race the admin added included (#2906)", () => {
+    const wheelchair = "1500m Wheelchair";
+    const finals = [
+      final(wheelchair, [], "18:00"),
+      final("800m", ["DUPONT Jean"], "19:00"),
+      final(wheelchair, [], "20:00"),
+      final(wheelchair, [], "21:00"),
+    ];
+    const added = [...disciplines, { id: wheelchair, name: wheelchair }];
+    const events = matchProgram(finals, added, known);
+    const at = scheduleProgram(
+      finals.map((f) => f.time),
+      ["2099-06-28"],
+      [],
+      "Europe/Paris",
+    );
+    const plan = (ignored: number[]) => programPlan("c", events, at, [], settled({ ignored }));
+
+    // Leaving out one of three, or an index that does not exist, settles nothing.
+    for (const ignored of [[], [0], [99, -1]]) {
+      expect(plan(ignored)).toEqual({ error: "PROGRAM_NOT_SETTLED" });
+    }
+    expect(plan([0, 2])).toMatchObject({
+      events: [{ discipline: "800 m" }, { discipline: wheelchair }],
+    });
+    expect(plan([0, 2, 3])).toMatchObject({ events: [{ discipline: "800 m" }] });
+  });
+
   it("never links a near name silently, and never trusts an athlete that was not offered", () => {
     const { events, schedule } = setUp([final("800m", ["DUPONT Jen"])]);
     const at = schedule("Europe/Paris");
