@@ -1,0 +1,191 @@
+# Répétitions générales
+
+Une répétition joue l'app comme en vrai : cinq personnes, chacune son navigateur, du PDF du meeting
+au dernier classement. Outils : `rehearsal/` (#2928). Un journal par répétition :
+`docs/repetition/<numéro de l'issue>.md`, d'après le modèle en bas de page.
+
+Rien de tout cela ne tourne dans la CI d'une PR (elle vérifie seulement formatage, lint et types).
+
+## Démarrer
+
+Il faut Docker, la base locale (`supabase start`) et le navigateur des tests
+(`npx playwright install chromium`).
+
+```sh
+npm run rehearsal -- base --reset      # vide la base locale, puis jeu de démo et catalogue
+npm run rehearsal -- admin-serieux     # construit et sert l'app si besoin, inscrit le rôle, l'ouvre
+npm run rehearsal -- admin-serieux 'await page.goto("/admin/competitions")'
+npm run rehearsal -- meeting --day 2027-06-12
+npm run rehearsal -- stop              # ferme les navigateurs et l'app
+```
+
+Sans `--reset`, `base` ajoute ce qui manque et n'efface rien. Une adresse qui n'est pas la base
+locale ou l'app de cette machine arrête la commande (`rehearsal/local-only.ts`) ; une app déjà
+lancée à la main sur le port 3000 aussi, car rien ne dit à quelle base elle est branchée. L'app est
+reconstruite à chaque nouveau commit : commite un changement de `src/` avant de le jouer.
+
+## Les cinq rôles
+
+| Rôle | Pseudo | Comment il joue |
+|---|---|---|
+| `admin-serieux` | Méthodique | Lit chaque écran, règle chaque point, contrôle avant de publier |
+| `admin-presse` | Vitefait | Mauvais PDF, mauvaise ville, double appui, retour en arrière, puis il répare |
+| `joueur-neophyte` | Premierpas | Découvre l'app et l'athlé ; reste sur la visite de bienvenue ; s'arrête dès qu'il hésite, et l'hésitation va dans le journal |
+| `joueur-passionne` | Chronofan | Joue tout : cotes, perfs, jokers, ligues ; vérifie ses points |
+| `joueur-nimporte-quoi` | Patatras | Touche partout, saisit n'importe quoi, joue après l'heure |
+
+La première commande d'un rôle l'inscrit par les écrans (code reçu par e-mail, page de bienvenue ;
+double vérification pour un admin) et laisse son navigateur ouvert. Les suivantes y jouent un geste :
+du JavaScript avec `page`, `context`, `expect` (Playwright) et `code()` (le code de l'appli de
+l'admin), ou le chemin d'un fichier `.js` qui en contient. `return` affiche une valeur. Après chaque
+geste : durée, erreurs du serveur ou de la page, réponses de plus de 2 s, une capture et le texte de
+la page. Tout reste hors du dépôt, dans `french-track-rehearsal/` du dossier temporaire ;
+`steps.log` y garde l'heure, le rôle et la durée de chaque geste, pour remplir le journal.
+
+`--width 320` ouvre un rôle à 320 px (390 par défaut), `--show` montre la fenêtre : à donner à
+l'ouverture du rôle.
+
+## Ce qui a le droit d'écrire en base
+
+Un seul fichier, `rehearsal/database.ts`, et trois écritures : donner le rôle admin, charger le jeu
+de démo et le catalogue, faire avancer l'heure. Tout le reste passe par les écrans ; un geste
+impossible par l'écran est une trouvaille.
+
+### Faire avancer l'heure
+
+```sh
+npm run rehearsal -- advance <compétition> --minutes 45
+npm run rehearsal -- advance <compétition> <autre compétition> --days 7
+```
+
+Tous les horaires de la compétition reculent ensemble (départs, verrous, premier verrou, jours,
+Manager express, pentathlon, « Ma sélection ») : l'ordre, les écarts et les verrous restent justes.
+La commande donne le prochain verrou. Une page déjà ouverte garde son ancien compte à rebours :
+recharge-la (ou laisse-la, pour jouer celui qui envoie trop tard).
+
+**Limite.** Ce que font les joueurs garde sa vraie heure. Dans une ligue, l'app ne compte que les
+finales verrouillées après l'arrivée du joueur : un saut qui place un verrou avant cette arrivée lui
+retirerait des points à tort. La commande refuse ce saut et donne le plus long possible. Donc :
+
+1. crée les ligues et fais entrer les joueurs en premier, avant le travail de l'admin ;
+2. saute jusqu'à une ou deux minutes avant le premier verrou (aucun verrou passé : toujours permis) ;
+3. avance ensuite par petits sauts, ou laisse passer le temps.
+
+`--late-members-ok` force le saut : le classement des ligues n'est alors plus comparable. Écris-le
+dans le journal, et n'en fais pas une anomalie.
+
+## Le meeting inventé
+
+`meeting` écrit trois fichiers : `start-lists.pdf` (à donner à l'écran d'import), `results.txt` (à
+coller, finale par finale ou toute la soirée) et `expected.json` (ce qu'un admin attentif doit
+obtenir : `played` dit si la course se joue, `flaws` et `incidents` ce qui cloche). La même
+graine (`--seed`) donne toujours le même meeting. Les heures sont celles de Londres.
+
+Chaque défaut est une option, active par défaut ; `--without pacers,mile` en retire :
+
+| Dans le PDF (`FLAWS`, `rehearsal/start-list.ts`) | |
+|---|---|
+| `wheelchair`, `para` | course en fauteuil, course para (#2918) |
+| `youthRelay`, `relays`, `twoTeamsOneCountry` | relais U18, relais hommes et femmes (#2919), France et France U23 |
+| `nationalRace`, `sideRace` | 800 m « National » en plus du 800 m, course B |
+| `pacers`, `sharedLanes`, `mile` | meneurs d'allure, deux athlètes par couloir, « 1 Mile » |
+| `emptyColumns`, `bornYearOnly` | PB, SB ou rang absents (#2921), année de naissance seule |
+| `particles` | « de la », « van der », apostrophe, nom composé |
+| `homonym`, `usualFirstName` | deux athlètes du même nom, prénom d'usage au catalogue (#2924) |
+
+| Dans les résultats (`INCIDENTS`, `rehearsal/results.ts`) | |
+|---|---|
+| `falseStart`, `disqualified` | le vainqueur sort pour faux départ, un 2e est disqualifié |
+| `didNotFinish`, `didNotStart`, `noMark` | abandon, non partant, aucun essai valable |
+| `tieForFirst`, `tieForThird` | ex æquo à la 1re et à la 3e place |
+
+Plusieurs pages, en-têtes et pieds répétés, course coupée par un saut de page et vent sont toujours
+là. Pour un nouveau défaut, ajoute une entrée à `FLAWS` ou `INCIDENTS`.
+
+**Le catalogue** (`rehearsal/catalogue.ts`) est chargé avant de jouer : cinq athlètes par finale,
+deux homonymes, un athlète connu sous un prénom d'usage, et les équipes de relais
+mixtes. Tous les noms sont inventés.
+
+## Recalculer les points à part
+
+`rehearsal/points.ts` est écrit d'après « Comment jouer », les cartes des jokers et les exemples de
+`docs/architecture.md`, sans rien prendre dans `src/`.
+
+```sh
+npm run rehearsal -- points soiree.json
+```
+
+```json
+{
+  "finals": [
+    {
+      "name": "Perche hommes",
+      "result": [
+        { "athlete": "Thrubustane", "place": 1, "mark": "5.83" },
+        { "athlete": "Braxognard", "place": 1, "mark": "5.83" },
+        { "athlete": "Yeldandil", "place": 3, "mark": "5.79" }
+      ],
+      "odds": { "Thrubustane": 1.7, "Braxognard": 2.5, "autre": 4.6 },
+      "tolerance": 0.02,
+      "predictions": {
+        "Chronofan": {
+          "podium": ["Thrubustane", "autre", "Braxognard"],
+          "marks": ["5.85", null, null],
+          "joker": "double"
+        }
+      }
+    }
+  ]
+}
+```
+
+- `result` : les athlètes classés seulement. `odds` : absent si la finale n'a pas de cotes.
+- `predictions` : **tous** les pronos de la finale, car le coup de flair compte les joueurs.
+- `joker` : `double`, `tout ou rien`, `filet`, `espion`, `outsider`, `cocorico` (donne `french`),
+  `chrono` (`jokerFor` : la marque ; donne `chronoMargin`), `sabotage` (`jokerFor` : la cible),
+  `miroir` (donne `leagueLeader`). Un seul fichier par ligue.
+- `rules`, à côté de `finals`, remplace une valeur du barème changée au back-office.
+
+Hors du calcul : les points du Manager, « Ma sélection » et le pentathlon.
+
+Après un changement de ces outils : `npm run rehearsal:test` (base locale démarrée). Un de ses tests
+compare ce calcul et celui de l'app sur 5 000 finales inventées.
+
+## Modèle de journal
+
+Écris l'attendu **avant** de jouer. Une étape non jouée garde sa ligne, avec la raison. Pas de nom
+de personne, pas de donnée réelle.
+
+```markdown
+# Répétition #<numéro> : <titre>
+
+Jouée le <date>, de <heure> à <heure> (Paris), sur le commit <sha>.
+Meeting : `--day <jour> --seed <n>`, sans <options retirées>. Largeurs : 390 px, 320 px pour <écrans>.
+
+## Récit
+
+| Heure | Rôle | Geste | Attendu | Vu | Issue |
+|---|---|---|---|---|---|
+| 14:02 | admin sérieux | donne le PDF | 5 points à régler | 5 points à régler | |
+| 14:09 | joueur néophyte | cherche où jouer | un bouton sur l'accueil | hésite entre deux boutons | #… |
+| | joueur passionné | joue le Miroir | | non joué : ligue trop petite | |
+
+Heure de la compétition : <chaque `advance`, avec l'heure et le saut ; `--late-members-ok` s'il a servi>
+
+## Points
+
+| Joueur | Finale | Recalculé | Épreuve | Général | Ligue |
+|---|---|---|---|---|---|
+
+Avant la correction, puis après.
+
+## Lenteurs
+
+<chaque réponse de plus de 2 s : geste, durée, issue>
+
+## Bilan
+
+- Anomalies : <nombre, issues>
+- Non joué : <étapes, et pourquoi>
+- Suggestions (cinq au plus) : <ce que vit la personne, ce qu'on changerait, l'effort>
+```

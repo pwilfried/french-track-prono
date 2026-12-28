@@ -84,9 +84,11 @@ function stepPoints(final: Final, prediction: Prediction, step: number, rules: R
   const offered = (athlete: string) => athlete in (final.odds ?? {});
   let place: number | null;
   if (picked === OTHER) {
-    // Right when an athlete who was not offered finishes at this very place.
-    const found = final.result.some((l) => l.place === wanted && !offered(l.athlete));
-    place = found ? wanted : null;
+    // Stands for whoever was not offered: the closest of their places (docs/architecture.md, « Cotes
+    // et perfs »: « Autre athlète » pays one or two places off too).
+    const places = final.result.filter((l) => !offered(l.athlete)).map((l) => l.place);
+    const off = (p: number) => Math.abs(p - wanted);
+    place = places.sort((a, b) => off(a) - off(b))[0] ?? null;
   } else {
     place = final.result.find((l) => l.athlete === picked)?.place ?? null;
   }
@@ -159,8 +161,10 @@ export function scoreOf(final: Final, player: string, rules: Rules = PUBLISHED):
           general + sum((s) => (s.picked === OTHER ? s.odds : 0)) * (rules.outsider - 1),
         );
       case "cocorico": {
+        // The place and the odds of each French athlete in the right place (#1248).
         const french = steps.filter((s) => s.gap === 0 && final.french?.includes(s.picked));
-        return whole(general + french.length * rules.rightPlace * (rules.cocorico - 1));
+        const extra = french.reduce((n, s) => n + s.place + s.odds, 0);
+        return whole(general + extra * (rules.cocorico - 1));
       }
       case "chrono": {
         const winner = hundredths(final.result.find((l) => l.place === 1)?.mark);

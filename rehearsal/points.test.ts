@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { OTHER, PUBLISHED, scoreFinal, scoreOf, totals, type Final, type Joker } from "./points";
+import { jokerPoints } from "@/domain/league-jokers";
+import { OTHER_ATHLETE } from "@/domain/podium-draft";
+import { DEFAULT_RULES, flairContext, scorePrediction } from "@/domain/scoring";
+
+import { createDraw } from "./draw";
+import {
+  OTHER,
+  PUBLISHED,
+  scoreFinal,
+  scoreOf,
+  totals,
+  type Final,
+  type Joker,
+  type Prediction,
+} from "./points";
 
 type Podium = [string, string, string];
 const podium = (text: string): Podium => text.split(" ") as Podium;
@@ -157,4 +171,89 @@ describe("the published examples, worked out apart from the app", () => {
     const evening = [final(ABCD, "A B C", { joker: "double" }), final(ABCD, "A C B")];
     expect(totals(evening)).toEqual([{ player: "me", general: 17, league: 29 }]);
   });
+});
+
+it("agrees with the app on 5 000 invented finals, joker by joker", () => {
+  const draw = createDraw(2928);
+  const names = [..."ABCDEFG"];
+  const shuffled = (list: string[]) =>
+    list
+      .map((name) => [draw.next(), name] as const)
+      .sort(([a], [b]) => a - b)
+      .map(([, name]) => name);
+  const lineJokers = {
+    double: "double",
+    "tout ou rien": "all_or_nothing",
+    filet: "safety_net",
+    espion: "spy",
+    outsider: "outsider",
+    cocorico: "cocorico",
+  } as const;
+
+  for (let round = 0; round < 5000; round++) {
+    let place = 0;
+    const result = shuffled(names)
+      .slice(0, draw.int(1, 7))
+      .map((athlete, i) => {
+        if (i === 0 || draw.next() > 0.15) place = i + 1; // else tied with the one before
+        return { athlete, place, mark: `10.${draw.int(10, 40)}` };
+      });
+    const offered = draw.next() < 0.7 ? shuffled(names).slice(0, draw.int(1, 5)) : null;
+    const odds =
+      offered && Object.fromEntries([...offered, OTHER].map((n) => [n, draw.int(11, 90) / 10]));
+    const choices = offered
+      ? [...offered, OTHER, ...names.filter((n) => !offered.includes(n))]
+      : names;
+    const picks = () => shuffled(choices.slice(0, Math.max(3, (offered?.length ?? 6) + 1)));
+    const predictions: Final["predictions"] = Object.fromEntries(
+      Array.from({ length: draw.int(1, 25) }, (_, i) => [
+        i === 0 ? "me" : `p${i}`,
+        {
+          podium: picks().slice(0, 3) as Podium,
+          marks: [0, 1, 2].map(() => (draw.next() < 0.5 ? `10.${draw.int(10, 40)}` : null)),
+        },
+      ]),
+    );
+    const french = shuffled(names).slice(0, 3);
+    const f: Final = {
+      name: `final ${round}`,
+      result,
+      ...(odds && { odds }),
+      tolerance: 0.05,
+      french,
+      predictions,
+    };
+
+    const inApp = (name: string) => (name === OTHER ? OTHER_ATHLETE : name);
+    const toApp = ({ podium: p, marks }: Prediction) => ({
+      first: inApp(p[0]),
+      second: inApp(p[1]),
+      third: inApp(p[2]),
+      marks: {
+        first: marks?.[0] ? Number(marks[0]) : null,
+        second: marks?.[1] ? Number(marks[1]) : null,
+        third: marks?.[2] ? Number(marks[2]) : null,
+      },
+    });
+    const app = [
+      toApp(predictions.me!),
+      result.map((l) => ({ athleteId: l.athlete, rank: l.place, markValue: Number(l.mark) })),
+      DEFAULT_RULES,
+      flairContext(Object.values(predictions).map(toApp)),
+      {
+        odds: odds && {
+          proposed: offered!.map((athleteId) => ({ athleteId, odds: odds[athleteId]! })),
+          other: odds[OTHER]!,
+        },
+        tolerance: 0.05,
+      },
+    ] as const;
+
+    expect(general(f), JSON.stringify(f)).toBe(scorePrediction(...app).points);
+    const points = jokerPoints(...app, new Set(french));
+    for (const [joker, code] of Object.entries(lineJokers)) {
+      predictions.me!.joker = joker as Joker;
+      expect(league(f), `${joker} ${JSON.stringify(f)}`).toBe(points[code]);
+    }
+  }
 });
