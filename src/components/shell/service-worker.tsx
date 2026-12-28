@@ -3,6 +3,9 @@
 import { useEffect } from "react";
 import { reportError } from "@/lib/report-error";
 
+// Listens from the first page for the browser's install offer.
+import "./browser-install-prompt";
+
 /** Registers the service worker (offline pages), in production builds only. */
 export function ServiceWorker() {
   useEffect(() => {
