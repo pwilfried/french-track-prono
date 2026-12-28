@@ -4,7 +4,7 @@ const DEFAULT_FALLBACK = "/";
 /**
  * Accepts only a path inside the app ("/something", optionally with a query).
  * Anything else (other sites, protocol-relative URLs, backslashes, control characters,
- * encoded slashes at the start) is replaced by the fallback.
+ * encoded slashes at the start, dots that resolve to "//site") is replaced by the fallback.
  */
 export function safeRedirectPath(
   input: string | null | undefined,
@@ -15,7 +15,10 @@ export function safeRedirectPath(
   if (/[\u0000-\u001f\u007f]/.test(input)) return fallback;
   if (/^\/(%2f|%5c)/i.test(input)) return fallback;
   try {
-    if (new URL(input, "http://app.test").origin !== "http://app.test") return fallback;
+    const resolved = new URL(input, "http://app.test");
+    if (resolved.origin !== "http://app.test") return fallback;
+    // "/.//site" resolves to the path "//site", which a browser reads as another site (#2860).
+    if (resolved.pathname.startsWith("//")) return fallback;
   } catch {
     return fallback;
   }

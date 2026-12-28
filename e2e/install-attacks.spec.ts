@@ -1,5 +1,6 @@
 import { messages } from "../src/app/messages.fr";
-import { sql } from "../src/infra/contract/database";
+import { onPreprod, sql } from "../src/infra/contract/database";
+import { clearMailbox, latestCodeFromMailbox } from "../src/infra/contract/mailbox";
 import { allowInstallOffers, expect, type Page, test } from "./fixtures";
 import { newPlayer, signIn, signInMail, signUp } from "./players";
 
@@ -8,6 +9,23 @@ import { newPlayer, signIn, signInMail, signUp } from "./players";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
+
+// Paths that a browser reads as "//evil.test" once their dots are resolved (#2860).
+const DOTTED_OUTSIDE = [
+  "/.//evil.test/x",
+  "/a/..//evil.test/x",
+  "/%2e//evil.test/x",
+  "/..//evil.test/x",
+];
+
+/** The requests the page sends to evil.test from now on. */
+function requestsOutside(page: Page): string[] {
+  const outside: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).hostname.endsWith("evil.test")) outside.push(request.url());
+  });
+  return outside;
+}
 
 async function newSignedInPlayer(page: Page, tag: string) {
   const player = newPlayer(tag);
@@ -25,10 +43,7 @@ async function expectRefusedLink(page: Page, link: string) {
 test.describe("the button of the sign-in e-mail", () => {
   test("never leads to another site", async ({ page }) => {
     const { email } = await newSignedInPlayer(page, "mail-next");
-    const outside: string[] = [];
-    page.on("request", (request) => {
-      if (new URL(request.url()).hostname.endsWith("evil.test")) outside.push(request.url());
-    });
+    const outside = requestsOutside(page);
 
     for (const next of [
       "https://evil.test/",
@@ -37,6 +52,7 @@ test.describe("the button of the sign-in e-mail", () => {
       "/\t/evil.test/",
       "/%2F/evil.test/",
       "javascript:location='https://evil.test/'",
+      ...DOTTED_OUTSIDE,
     ]) {
       await page.context().clearCookies();
       await page.goto(`/connexion?next=${encodeURIComponent(next)}`);
@@ -83,6 +99,42 @@ test.describe("the button of the sign-in e-mail", () => {
          where email = '${email}'`);
     await expectRefusedLink(page, late.link);
   });
+});
+
+test("the code typed in the sign-in form never leads to another site", async ({ page }) => {
+  // A real e-mail leaves the app here: only towards the local test mailbox (#793).
+  test.skip(onPreprod(), "sends a sign-in e-mail");
+  const { email } = await newSignedInPlayer(page, "code-next");
+  const outside = requestsOutside(page);
+  await page.context().clearCookies();
+  await clearMailbox(email);
+  // Signing up has just made a link: Auth refuses a second one within a second.
+  sql(`update auth.users set recovery_sent_at = null where email = '${email}'`);
+
+  await page.goto(`/connexion?next=${encodeURIComponent(DOTTED_OUTSIDE[0])}`);
+  await page.getByLabel(messages.signIn.emailLabel).fill(email);
+  await page.getByRole("button", { name: messages.signIn.send }).click();
+  const code = page.getByLabel(messages.signIn.codeLabel);
+  await expect(code).toBeVisible();
+  await code.fill(await latestCodeFromMailbox(email));
+  await code.press("Enter");
+
+  await expect(page).toHaveURL((url) => url.hostname !== "evil.test" && url.pathname === "/");
+  expect(outside).toEqual([]);
+});
+
+test("leaving the welcome tour never leads to another site", async ({ page }) => {
+  await newSignedInPlayer(page, "tour-next");
+  const outside = requestsOutside(page);
+
+  for (const next of DOTTED_OUTSIDE) {
+    await page.goto(`/visite?revoir=1&next=${encodeURIComponent(next)}`);
+    await page.getByRole("button", { name: "Passer la visite" }).click();
+    await expect(page, next).toHaveURL(
+      (url) => url.hostname !== "evil.test" && url.pathname === "/",
+    );
+  }
+  expect(outside).toEqual([]);
 });
 
 test("what the device remembers, tampered with, neither loops nor blocks the home", async ({
