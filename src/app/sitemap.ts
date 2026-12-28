@@ -9,6 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/regles",
     "/regles/manager",
     "/connexion",
+    "/installer",
     "/mentions-legales",
     "/confidentialite",
     "/conditions-utilisation",

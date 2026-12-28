@@ -167,7 +167,7 @@ export default async function SettingsPage() {
       </Group>
 
       <Group id="settings-app" title={text.app}>
-        <InstallEntry grouped />
+        <InstallEntry />
         <SettingRow icon={Book} label={text.rules} href="/regles" />
         <SettingRow icon={DocCheck} label={text.consents} href="/profil/consentements" />
         <SettingRow

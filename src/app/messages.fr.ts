@@ -3663,7 +3663,60 @@ export const messages = {
     },
     inApp:
       "Touche ⋯ en haut de l'écran, puis « Ouvrir dans le navigateur », pour l'ajouter à ton écran d'accueil.",
-    profile: "Installer l'appli",
+    // The page /installer (#2596): each step is [before, what to look for, after].
+    page: {
+      back: "Retour",
+      home: "Aller à l'accueil",
+      imageAlt:
+        "French Track Prono sur l'écran d'accueil d'un téléphone, avec un rappel avant le verrou",
+      title: "Installe l'appli",
+      ios: {
+        intro: "Trois gestes dans Safari, et le jeu est sur ton écran d'accueil.",
+        steps: [
+          ["Touche ", "Partager", ". Tu ne le vois pas ? Il est sous le bouton à trois points."],
+          ["Choisis ", "Sur l'écran d'accueil", ""],
+          ["Touche ", "Ajouter", ""],
+        ],
+        note: "Si l'appli te demande de te connecter, saisis le code reçu par e-mail. Le lien, lui, ouvre Safari.",
+      },
+      prompt: {
+        intro: "Un seul geste, gratuit, sans passer par un store.",
+        install: "Installer",
+        installing: "Installation en cours…",
+        benefits: [
+          "Tes pronos s'ouvrent en un geste",
+          "Un rappel avant le verrou, si tu l'actives",
+          "Tout l'écran pour le jeu, sans barre d'adresse",
+        ],
+      },
+      manual: {
+        intro: "Trois gestes dans ton navigateur, et le jeu est sur ton écran d'accueil.",
+        steps: [
+          ["Ouvre le ", "menu", " de ton navigateur"],
+          ["Choisis ", "Installer l'application", " ou «\u00a0Ajouter à l'écran d'accueil\u00a0»"],
+          ["Confirme avec ", "Installer", " ou «\u00a0Ajouter\u00a0»"],
+        ],
+        note: "Tu ne trouves pas ? Ouvre cette page dans Chrome. Sur iPad, touche Partager dans Safari.",
+      },
+      inApp: {
+        title: "Encore un pas avant d'installer",
+        intro:
+          "Tu lis cette page dans une autre appli, comme Instagram. Ouvre-la d'abord dans ton navigateur.",
+        steps: [
+          ["Touche les ", "trois points", " en haut de l'écran"],
+          ["Choisis ", "Ouvrir dans le navigateur", ""],
+        ],
+        note: "Pas de trois points ? Copie le lien et colle-le dans Safari ou Chrome.",
+        copy: "Copier le lien",
+        copied: "Lien copié.",
+        copyFailed: "La copie n'a pas marché. Recopie cette adresse :",
+      },
+      installed: {
+        title: "L'appli est installée",
+        running: "Tu l'utilises depuis ton écran d'accueil. Rien d'autre à faire.",
+        done: "Ouvre French Track Prono depuis ton écran d'accueil.",
+      },
+    },
   },
   /** Back-office of the season trophies (#822). */
   /** Announcements and polls of the community block (#673), in the back-office. */

@@ -7,11 +7,12 @@ import type { ReactNode } from "react";
 export const isBackOffice = (pathname: string | null) =>
   pathname === "/admin" || (pathname ?? "").startsWith("/admin/");
 
-/** True on the welcome tour (#1340), shown full screen. */
-export const isWelcomeTour = (pathname: string | null) => pathname === "/visite";
+/** True on the pages shown full screen: the welcome tour (#1340) and the install page (#2596). */
+export const isFullScreen = (pathname: string | null) =>
+  pathname === "/visite" || pathname === "/installer";
 
-/** The player's navigation (header, bottom bar), left out of the back-office and the tour. */
+/** The player's navigation (header, bottom bar), left out of the back-office and full screens. */
 export function PlayerOnly({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  return isBackOffice(pathname) || isWelcomeTour(pathname) ? null : children;
+  return isBackOffice(pathname) || isFullScreen(pathname) ? null : children;
 }
