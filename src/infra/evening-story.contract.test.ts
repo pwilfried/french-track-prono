@@ -96,13 +96,14 @@ if (url && key) {
     const { competitionSlug, events } = createTestCompetition({ open: 2 });
     const [locked, open] = [events[0]!, events[1]!];
     const [a, b, c, d] = locked.athleteIds as [string, string, string, string];
-    sql(`insert into event_odds (event_id, athlete_id, odds) values
-      ('${locked.eventId}', '${a}', 2), ('${locked.eventId}', '${b}', 3),
-      ('${locked.eventId}', '${d}', 4), ('${locked.eventId}', null, 6)`);
+    sql(`update competitions set odds_enabled = true where slug = '${competitionSlug}'`);
+    sql(`insert into event_odds (event_id, athlete_id, odds)
+      select e.id, o.athlete::uuid, o.odds
+      from events e, (values ('${a}', 2), ('${b}', 3), ('${d}', 4), (null, 6)) as o(athlete, odds)
+      where e.id in ('${locked.eventId}', '${open.eventId}')`);
     // The fan's account is in @example.test: its prediction and its points do not count.
     sql(`insert into predictions (user_id, event_id, p1, p2, p3)
-      select v.player::uuid, e.id, v.p1::uuid, v.p2::uuid,
-             case when e.id = '${open.eventId}' then '${c}'::uuid end
+      select v.player::uuid, e.id, v.p1::uuid, v.p2::uuid, null
       from (values ('${anna}', '${a}', '${b}'), ('${bob}', '${b}', '${a}'),
                    ('${fan.userId}', '${a}', '${b}')) as v(player, p1, p2),
            events e where e.id in ('${locked.eventId}', '${open.eventId}')`);
