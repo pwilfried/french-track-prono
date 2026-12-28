@@ -3,9 +3,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { EveningStoryReader } from "@/application/evening-story";
 
 /**
- * An evening of its own with two finals and four athletes on each start list: `lockedEventId`,
- * predicted by two players (a b c, then b a c) with the result a b c and a FrenchTrack podium b a c
- * worth 5 points, beaten by one of the two; `openEventId`, predicted too but still open.
+ * An evening of its own with two finals and four athletes on each start list: `lockedEventId`, where
+ * all but c have odds, predicted by two players (a b « autre athlète », then b a « autre athlète »)
+ * with the result a b c and a FrenchTrack podium b a c worth 5 points, beaten by one of the two;
+ * `openEventId`, predicted too but still open.
  */
 export type EveningStoryWorld = {
   admin: EveningStoryReader;
@@ -48,6 +49,7 @@ export function eveningStoryContract(name: string, world: () => Promise<EveningS
           predictions: 2,
           exactPlaces: 4,
           perfect: 1,
+          others: { first: 0, second: 0, third: 2 },
           challenge: { podium: [b, a, c], points: 5, players: 2, beatenBy: 1 },
         },
       });
@@ -57,14 +59,15 @@ export function eveningStoryContract(name: string, world: () => Promise<EveningS
         x.second,
         x.third,
         x.rank,
+        x.withoutOdds,
       ]);
       expect(places).toHaveLength(4);
       expect(places).toEqual(
         expect.arrayContaining([
-          [a, 1, 1, 0, 1],
-          [b, 1, 1, 0, 2],
-          [c, 0, 0, 2, 3],
-          [d, 0, 0, 0, null],
+          [a, 1, 1, 0, 1, false],
+          [b, 1, 1, 0, 2, false],
+          [c, 0, 0, 0, 3, true],
+          [d, 0, 0, 0, null, false],
         ]),
       );
     });
