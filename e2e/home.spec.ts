@@ -121,6 +121,10 @@ test("the app can be installed: the manifest and its icons are served", async ({
     "href",
     /apple-touch-icon\.png/,
   );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    /link-preview\.png/,
+  );
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute(
     "content",
     "FrenchTrack",
