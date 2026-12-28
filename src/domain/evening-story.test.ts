@@ -11,7 +11,7 @@ import {
 const athlete = (
   id: string,
   [first, second, third]: [number, number, number],
-  rank: number | null = null,
+  rank: 1 | 2 | 3 | null = null,
 ) => ({ athleteId: id, name: `Inventée ${id}`, countryCode: "FRA", first, second, third, rank });
 
 const counts = (over: Partial<StoryCounts> = {}): StoryCounts => ({

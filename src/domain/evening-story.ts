@@ -9,7 +9,7 @@ export const STORY_MIN_PREDICTIONS = 30;
 export type StoryAthlete = { athleteId: string; name: string; countryCode: string };
 
 /** An athlete of a start list: how many players put it at each place, and its rank on the podium. */
-export type StoryAthleteCounts = StoryAthlete & Record<Place, number> & { rank: number | null };
+export type StoryAthleteCounts = StoryAthlete & Record<Place, number> & { rank: 1 | 2 | 3 | null };
 
 /** What is counted on a locked final, blocked and invented accounts left out. */
 export type StoryCounts = {
@@ -166,7 +166,7 @@ function officialPodium(final: StoryFinalCounts): StoryFigure<OfficialPodium> {
   const { predictions, athletes, perfect } = open.counts;
   const steps = athletes
     .flatMap((a) =>
-      a.rank === 1 || a.rank === 2 || a.rank === 3
+      a.rank
         ? [{ ...named(a), rank: a.rank, percent: percent(a[placeOf(a.rank)], predictions) }]
         : [],
     )

@@ -9911,6 +9911,8 @@ export const messages = {
     SECOND_FACTOR_UNAVAILABLE: "La double vérification ne répond pas. Réessaie dans un instant.",
     ADMIN_TEAM_UNAVAILABLE: "L'équipe admin ne répond pas. Réessaie dans un instant.",
     GAME_PULSE_UNAVAILABLE: "Le pouls du jeu ne répond pas. Réessaie dans un instant.",
+    STORY_UNAVAILABLE: "Les chiffres de la soirée ne répondent pas. Réessaie dans un instant.",
+    STORY_EVENING_UNKNOWN: "Aucune finale à raconter pour cette soirée.",
     JOB_RUNS_UNAVAILABLE: "La santé de l'app ne répond pas. Réessaie dans un instant.",
     ERROR_COUNT_UNAVAILABLE: "Sentry ne répond pas. Réessaie dans un instant.",
     NOT_OWNER: "Seul le propriétaire ajoute ou retire un admin.",
