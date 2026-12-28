@@ -1,7 +1,6 @@
 import Link from "next/link";
 
 import {
-  listAdminEvenings,
   type AdminEvenings,
   type EveningBlock,
   type EveningRow,
@@ -13,18 +12,14 @@ import { ErrorNotice } from "@/components/error-notice";
 import type { EveningTab, EveningWhen, Step } from "@/domain/admin-evenings";
 import { TIME_ZONE } from "@/domain/competition";
 import { cn } from "@/lib/utils";
-import {
-  createSupabaseEventCancellationRepository,
-  createSupabaseFrenchTrackRepository,
-  createSupabaseReadinessReader,
-  createSupabaseResultBacklog,
-} from "@/infra";
+import { createSupabaseEventCancellationRepository } from "@/infra";
 
-import { loadSeasonCutover } from "../competition";
 import { messages } from "../messages.fr";
 import { cancelRestAction } from "./[slug]/actions";
 import { AdminShell } from "./competitions/admin-shell";
+import { loadAdminEvenings } from "./evenings";
 import { adminOnly } from "./guard";
+import { storiesHref } from "./stories/story-view";
 
 const text = messages.admin;
 const checks = messages.adminDashboard.checks;
@@ -182,6 +177,14 @@ function Block({ block, now, rest }: { block: EveningBlock; now: Date; rest: Res
           action={cancelRestAction}
         />
       )}
+      {block.rows.some((r) => r.event.round === "final" && !r.event.cancellation) && (
+        <Link
+          href={storiesHref({ competition: block.competitionSlug, day: block.day })}
+          className="inline-flex min-h-11 items-center self-start font-bold text-brand underline dark:text-secondary"
+        >
+          {messages.adminStories.title}
+        </Link>
+      )}
       <ul className="rounded-card border border-border bg-card">
         {block.rows.map((row) => (
           <Row key={row.event.id} row={row} now={now} />
@@ -203,22 +206,6 @@ function EnterButton({ enter }: { enter: NonNullable<AdminEvenings["enter"]> }) 
       {text.enterEvening(which, enter.count)}
     </Link>
   );
-}
-
-async function load(
-  client: Awaited<ReturnType<typeof adminOnly>>["client"],
-  now: Date,
-): Promise<AdminEvenings | "error"> {
-  try {
-    return await listAdminEvenings({
-      backlog: createSupabaseResultBacklog(client),
-      readiness: createSupabaseReadinessReader(client),
-      frenchTrack: createSupabaseFrenchTrackRepository(client),
-    }).execute({ now, cutover: await loadSeasonCutover() });
-  } catch (error) {
-    if (error instanceof UseCaseError) return "error";
-    throw error;
-  }
 }
 
 /** What « Annuler le reste » changes, by competition offering it; null when it could not be read. */
@@ -260,7 +247,7 @@ export default async function AdminPage({
   const { onglet, annulees } = await searchParams;
   const wanted = FOLDED.find((t) => t.param === onglet)?.tab;
   const now = new Date();
-  const loaded = await load(client, now);
+  const loaded = await loadAdminEvenings(client, now);
   const rest: Rest = loaded === "error" ? new Map() : await loadRest(client, loaded);
   const cancelled = /^\d{1,3}$/.test(annulees ?? "") ? Number(annulees) : 0;
 

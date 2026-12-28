@@ -1339,6 +1339,10 @@ des joueurs, le seuil du coup de flair. Finale la mieux devinée : le plus de pl
 Les quatre images (#2620, `src/app/admin/stories/`, 1080 × 1920) : `/admin/stories/<pronos|podium|defi|bilan>`
 avec `?competition=…&jour=AAAA-MM-JJ` et, au choix, `&finale=<id>` (sinon la finale proposée). Réservées à un admin
 au second facteur passé, `private, no-store` ; une image pas prête, comme un appelant refusé, répond 404 sans corps.
+La page « Stories » (#2618, `/admin/stories?competition=…&jour=…`, puis `&visuel=…&finale=…`) s'ouvre depuis une
+soirée de « Soirées », sans entrée de menu ; `storyTiles` (domaine) dit quel visuel est prêt, sur quelle finale, et
+sinon pourquoi il attend. Le navigateur charge chaque image une fois avant « Partager » : le partage natif n'est
+permis que juste après le toucher ; sans partage natif, les fichiers se téléchargent (`shareFiles`).
 La santé de l'app (#1294) : chaque tâche planifiée écrit son passage dans `job_runs` (lecture admin
 seulement, écriture par la clé `service_role`, l'Edge Function ou `private.cron_run`) — les scripts des
 workflows (`scripts/job-run.mjs`), l'Edge Function `push-notifications` (ses envois et échecs) et les

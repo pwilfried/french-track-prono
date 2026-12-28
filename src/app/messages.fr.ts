@@ -7930,6 +7930,76 @@ export const messages = {
     perfectPodiums: (n: number) => (n <= 1 ? "podium parfait" : "podiums parfaits"),
     bestGuessed: (event: string) => `Mieux devinée : ${event}`,
   },
+  /** The back-office « Stories » page (#2618). No emoji. */
+  adminStories: {
+    title: "Stories",
+    /** The link on an evening of « Soirées », and the way back there. */
+    back: "Soirées",
+    evening: "Soirée",
+    /** « Meeting de Rivemont, 8 janvier », « …, ce soir »; `day` is YYYY-MM-DD. */
+    eveningOption: (
+      competition: string,
+      day: string,
+      when: "yesterday" | "tonight" | "tomorrow" | "other",
+    ) =>
+      `${competition}, ${
+        when === "other"
+          ? parisDayMonth(new Date(`${day}T12:00:00Z`))
+          : { yesterday: "hier soir", tonight: "ce soir", tomorrow: "demain" }[when]
+      }`,
+    noEvening: "Aucune soirée à raconter pour l'instant.",
+    seeEvenings: "Voir les soirées",
+    names: {
+      pronos: "Le podium des joueurs",
+      podium: "Le vrai podium",
+      defi: "Battez FrenchTrack",
+      bilan: "La soirée en chiffres",
+    },
+    /** Above the choice of the final, on an opened image. */
+    hints: {
+      pronos: "Finale proposée : la plus pronostiquée",
+      podium: "Finale proposée : la plus grosse surprise",
+      defi: "Défi de la soirée",
+    },
+    upcomingFinal: "finale à venir",
+    finals: (n: number) => `${n} ${n <= 1 ? "finale" : "finales"}`,
+    programme: (n: number) => `${n} ${n <= 1 ? "finale" : "finales"} au programme`,
+    beforeLock: "Rien à publier avant le verrou des pronos, pour ne pas influencer les joueurs.",
+    tapHint: "Touche un visuel pour changer de finale ou le partager seul.",
+    /** Why an image waits: a title, then a sentence. */
+    waits: {
+      NOT_LOCKED: "Après le verrou",
+      NO_RESULT: "Après la finale",
+      NOT_SCORED: "Après le calcul",
+      TOO_FEW_PREDICTIONS: "Pas assez de pronos",
+      PODIUM_INCOMPLETE: "Podium incomplet",
+      NO_CHALLENGE: "Pas de défi",
+      CANCELLED: "Annulé",
+      FINALS_LEFT: "Après la soirée",
+    },
+    lockAt: (lockAt: string) =>
+      `Les pronos ferment le ${parisDayMonth(new Date(lockAt))} à ${parisHour(new Date(lockAt))}.`,
+    noResult: (event: string) => `${event} : le résultat n'est pas encore saisi.`,
+    notScored: (event: string) => `${event} : les points ne sont pas encore calculés.`,
+    tooFew: (predictions: number, minimum: number) =>
+      `${predictions} ${predictions <= 1 ? "joueur" : "joueurs"} sur cette finale, il en faut ${minimum}.`,
+    podiumIncomplete: (event: string) => `${event} : moins de trois athlètes sont classés.`,
+    noChallenge: "Aucun podium FrenchTrack posé ce soir-là.",
+    cancelled: "Les finales de la soirée sont annulées.",
+    finalsLeft: (n: number) => `Il reste ${n} ${n <= 1 ? "finale" : "finales"} à courir.`,
+    open: (name: string) => `Ouvrir : ${name}`,
+    preview: (name: string, event: string) => `${name}, ${event}`,
+    loading: "Préparation…",
+    loadError: "Ce visuel n'a pas pu être créé.",
+    retry: "Réessayer",
+    shareAll: (n: number) => (n <= 1 ? "Partager le visuel prêt" : `Partager les ${n} visuels`),
+    share: "Partager",
+    sharing: "Partage en cours…",
+    download: "Télécharger",
+    shareError: "Le partage n'a pas marché. Réessaie, ou télécharge les visuels un par un.",
+    shareTitle: "French Track Prono",
+    fileName: (day: string, visual: string) => `french-track-prono-${day}-${visual}.png`,
+  },
   /** « Hier soir » (#805): the morning-after card on the home page. No emoji. */
   morningRecap: {
     title: "Hier soir",

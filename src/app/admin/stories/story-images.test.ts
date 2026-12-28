@@ -1,10 +1,16 @@
 import { Children, isValidElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
-import { eveningStory, type EveningCounts, type StoryCounts } from "@/domain/evening-story";
+import {
+  eveningStory,
+  STORY_VISUALS,
+  type EveningCounts,
+  type StoryCounts,
+  type StoryVisual,
+} from "@/domain/evening-story";
 
 import { messages } from "../../messages.fr";
-import { storyDrawing, storyImage, STORY_VISUALS, type StoryVisual } from "./story-images";
+import { storyDrawing, storyImage } from "./story-images";
 
 const athlete = (
   id: string,
