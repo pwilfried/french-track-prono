@@ -61,11 +61,17 @@ async function openSignInLink(page: Page, email: string) {
   await page.waitForURL(/\/connexion/);
   await page.getByLabel("Ton e-mail").waitFor();
   const next = new URL(page.url()).searchParams.get("next") ?? "/";
+  await page.goto((await signInMail(email, next)).link);
+}
+
+/** What the sign-in e-mail of an existing account would carry, without sending it: link and code. */
+export async function signInMail(email: string, next = "/") {
   const { data, error } = await adminClient().auth.admin.generateLink({ type: "magiclink", email });
-  const tokenHash = data.properties?.hashed_token;
-  if (error || !tokenHash) throw new Error(`no sign-in link for ${email}: ${error?.message}`);
-  const query = new URLSearchParams({ token_hash: tokenHash, next });
-  await page.goto(`/auth/callback?${query}`);
+  if (error || !data.properties?.hashed_token) {
+    throw new Error(`no sign-in link for ${email}: ${error?.message}`);
+  }
+  const query = new URLSearchParams({ token_hash: data.properties.hashed_token, next });
+  return { link: `/auth/callback?${query}`, code: data.properties.email_otp };
 }
 
 let admin: SupabaseClient | undefined;
