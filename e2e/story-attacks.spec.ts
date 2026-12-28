@@ -149,6 +149,9 @@ test("the way back of the stories leads nowhere else, and a draft closes a page 
     await back(text.backToCompetition).click();
     await page.waitForURL(new RegExp(`${file}$`));
     await expect(page.getByRole("heading", { level: 1 })).toContainText(tag);
+    // Read again: the browser may show the page as it was a moment ago.
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(tag);
     await expect(page.getByRole("link", { name: text.title, exact: true })).toHaveCount(0);
   } finally {
     removeStoryEvening(tag);
