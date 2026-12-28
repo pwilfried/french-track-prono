@@ -37,6 +37,10 @@ describe("safeRedirectPath", () => {
     expect(safeRedirectPath("/epreuves?genre=F")).toBe("/epreuves?genre=F");
   });
 
+  it("keeps an in-app path whose query holds dots and slashes", () => {
+    expect(safeRedirectPath("/athletes?q=/.//x")).toBe("/athletes?q=/.//x");
+  });
+
   it.each([
     "//evil.test",
     "https://evil.test",
@@ -48,6 +52,11 @@ describe("safeRedirectPath", () => {
     "",
     "/\tevil",
     "/%2F/evil",
+    // Paths that become "//evil.test" once their dots are resolved (#2860).
+    "/.//evil.test",
+    "/a/..//evil.test",
+    "/%2e//evil.test",
+    "/..//evil.test",
   ])("refuses %j and falls back", (input) => {
     expect(safeRedirectPath(input)).toBe("/");
   });
@@ -62,13 +71,18 @@ describe("safeRedirectPath", () => {
   });
 
   it("never returns something that is not an in-app path", () => {
+    const dottedPath = fc
+      .array(fc.constantFrom("/", ".", "..", "%2e", "evil.test"), { maxLength: 8 })
+      .map((parts) => `/${parts.join("")}`);
     fc.assert(
-      fc.property(fc.string(), (input) => {
+      fc.property(fc.oneof(fc.string(), dottedPath), (input) => {
         const out = safeRedirectPath(input);
         expect(out.startsWith("/")).toBe(true);
         expect(out.startsWith("//")).toBe(false);
         expect(out.includes("\\")).toBe(false);
-        expect(new URL(out, "http://app.test").origin).toBe("http://app.test");
+        const resolved = new URL(out, "http://app.test");
+        expect(resolved.origin).toBe("http://app.test");
+        expect(resolved.pathname.startsWith("//")).toBe(false);
       }),
     );
   });

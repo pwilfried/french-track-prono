@@ -316,8 +316,9 @@ Ils tournent sur le build de production, contre Supabase local. Les comptes de t
 et connectés sans e-mail (#793, `e2e/players.ts`) : compte déjà confirmé par l'API admin, puis
 lien de connexion fabriqué par `generateLink` (qui n'envoie rien) et ouvert sur `/auth/callback`,
 comme le lien de l'e-mail. La clé `service_role` reste dans l'environnement du lanceur de tests,
-jamais dans le navigateur. Un seul test passe vraiment par « Recevoir mon code » (le premier de
-`e2e/sign-up.spec.ts`) et lit son code dans la boîte de test (Mailpit). Les tests préparent la
+jamais dans le navigateur. Deux tests passent vraiment par « Recevoir mon code » (le premier de
+`e2e/sign-up.spec.ts`, et celui du code dans `e2e/install-attacks.spec.ts`, sauté en préprod) et
+lisent leur code dans la boîte de test (Mailpit). Les tests préparent la
 base avec `psql` (verrouillage, droit admin, points).
 
 ```
