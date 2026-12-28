@@ -109,6 +109,13 @@ test("a new player without an event to go back to lands on the home", async ({ p
   await expect(page).toHaveURL(/\/$/);
 });
 
+test("a return address written twice still shows the sign-in page", async ({ page }) => {
+  const response = await page.goto("/connexion?next=/a&next=/b");
+
+  expect(response?.status()).toBe(200);
+  await expect(page.getByLabel("Ton e-mail")).toBeVisible();
+});
+
 test("sex, disciplines and club are filled in later from « Modifier mon profil »", async ({
   page,
 }) => {

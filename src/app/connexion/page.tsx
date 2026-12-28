@@ -29,7 +29,7 @@ async function waitingEventName(next: string): Promise<string | null> {
 export default async function SignInPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; erreur?: string }>;
+  searchParams: Promise<{ next?: string | string[]; erreur?: string }>;
 }) {
   const { next: rawNext, erreur } = await searchParams;
   const next = safeRedirectPath(rawNext);

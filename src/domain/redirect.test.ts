@@ -66,6 +66,12 @@ describe("safeRedirectPath", () => {
     expect(safeRedirectPath(undefined)).toBe("/");
   });
 
+  // Next.js gives a list when the address holds the same parameter twice (#2875).
+  it("refuses an address given twice and falls back", () => {
+    expect(safeRedirectPath(["/a", "/b"])).toBe("/");
+    expect(safeRedirectPath(["/a", "/b"], "/profil")).toBe("/profil");
+  });
+
   it("uses the given fallback", () => {
     expect(safeRedirectPath("//evil.test", "/profil")).toBe("/profil");
   });
