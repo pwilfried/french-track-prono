@@ -101,6 +101,37 @@ describe("a full storage freed while another tab is open", () => {
     expect(saved()).toMatchObject({ done: true, refusals: 1, podiumSheetShown: true });
   });
 
+  it("adds the refusal the other tab saved to the one this tab kept", async () => {
+    local.full = true;
+    refuse();
+    local.full = false;
+    (await otherTab()).refuse();
+    refuse();
+    expect(saved().refusals).toBe(3);
+  });
+
+  it("counts each refusal once when the storage fills up again after the other tab saved", async () => {
+    local.full = true;
+    refuse();
+    local.full = false;
+    (await otherTab()).refuse();
+    local.full = true;
+    refuse();
+    takePodiumSheet();
+    local.full = false;
+    markDone();
+    expect(saved().refusals).toBe(3);
+  });
+
+  it("keeps a date for its refusal when the saved one was edited by hand", () => {
+    local.setItem(INSTALL_MEMORY_KEY, '{"refusedAt":"yesterday"}');
+    local.full = true;
+    refuse();
+    local.full = false;
+    markDone();
+    expect(saved().refusedAt).toEqual(expect.any(Number));
+  });
+
   it("offers nothing more once the other tab said it is done", async () => {
     local.full = true;
     refuse();

@@ -31,8 +31,9 @@ export function thisDevice(): InstallWay | null {
   });
 }
 
-// A full storage still reads but refuses writes: what it refused is kept here until a reload.
-let unsaved: InstallMemory | null = null;
+// A full storage still reads but refuses writes: what it refused is kept here until a reload,
+// with the number of refusals of this tab that are in no saved memory.
+let unsaved: { memory: InstallMemory; newRefusals: number } | null = null;
 
 /** Forgets what could not be saved (stories). */
 export const forgetUnsavedMemory = () => {
@@ -46,11 +47,14 @@ function readMemory(): InstallMemory {
     ...(JSON.parse(localStorage.getItem(INSTALL_MEMORY_KEY) ?? "{}") as Partial<InstallMemory>),
   };
   if (!unsaved) return saved;
+  const { memory, newRefusals } = unsaved;
   return {
-    done: saved.done || unsaved.done,
-    refusals: Math.max(saved.refusals, unsaved.refusals),
-    refusedAt: Math.max(saved.refusedAt ?? 0, unsaved.refusedAt ?? 0) || null,
-    podiumSheetShown: saved.podiumSheetShown || unsaved.podiumSheetShown,
+    done: saved.done || memory.done,
+    // The other tab's refusals plus ours; ours alone if the storage was emptied since.
+    refusals: Math.max((Number(saved.refusals) || 0) + newRefusals, memory.refusals),
+    // A date edited by hand is not a number: it must not erase ours.
+    refusedAt: Math.max(Number(saved.refusedAt) || 0, Number(memory.refusedAt) || 0) || null,
+    podiumSheetShown: saved.podiumSheetShown || memory.podiumSheetShown,
   };
 }
 
@@ -70,12 +74,14 @@ function mayOffer(moment: InstallOffer, way: InstallWay | null): boolean {
 
 function remember(change: (memory: InstallMemory) => InstallMemory) {
   try {
-    const next = change(readMemory());
+    const current = readMemory();
+    const next = change(current);
     try {
       localStorage.setItem(INSTALL_MEMORY_KEY, JSON.stringify(next));
       unsaved = null;
     } catch {
-      unsaved = next;
+      const added = Number(next.refusals) - Number(current.refusals) || 0;
+      unsaved = { memory: next, newRefusals: (unsaved?.newRefusals ?? 0) + added };
     }
   } catch {
     // Storage that cannot be read offers nothing in the first place.
