@@ -2,42 +2,19 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { GAME_ACTION_BUTTON } from "@/components/game/game-buttons";
 import { ChevronRight, Download } from "@/components/game/icons";
-import { type InstallWay, installWay, shouldOfferInstall } from "@/domain/install-prompt";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { type InstallWay, isIPhone } from "@/domain/install-prompt";
 
-import { useBrowserPrompt } from "./browser-install-prompt";
+import { markDone, refuse, thisDevice, useInstallOffer } from "./install-offer";
 
-export const SESSIONS_KEY = "ftp.sessions";
-export const DISMISSED_KEY = "ftp.install.dismissed";
-const SESSION_FLAG = "ftp.session";
-
-/** Storage can throw (private mode, blocked site data): the offer is then simply not shown. */
-function countThisVisit(): { sessions: number; dismissed: boolean } {
-  try {
-    let sessions = Number(localStorage.getItem(SESSIONS_KEY) ?? "0") || 0;
-    if (!sessionStorage.getItem(SESSION_FLAG)) {
-      sessions += 1;
-      localStorage.setItem(SESSIONS_KEY, String(sessions));
-      sessionStorage.setItem(SESSION_FLAG, "1");
-    }
-    return { sessions, dismissed: localStorage.getItem(DISMISSED_KEY) === "1" };
-  } catch {
-    return { sessions: 0, dismissed: true };
-  }
-}
+const text = messages.install;
 
 const noSubscription = () => () => {};
-const thisDevice = () =>
-  installWay({
-    userAgent: navigator.userAgent,
-    standalone:
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true,
-  });
-
 /**
  * How this device installs the app: null once it runs from the home screen, undefined on the server,
  * where the device is not known.
@@ -46,122 +23,121 @@ export function useInstallWay(): InstallWay | null | undefined {
   return useSyncExternalStore(noSubscription, thisDevice, () => undefined);
 }
 
-/** The iPhone share icon, so the player recognises the button to touch. */
-function ShareGlyph() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="mr-0.5 inline size-4 -translate-y-px align-middle"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 3v12M8 7l4-4 4 4M8 11H5v10h14V11h-3" />
-    </svg>
-  );
-}
+const AppIcon = () => (
+  <Image src="/icons/icon-192.png" alt="" width={56} height={56} className="rounded-[13px]" />
+);
 
-/** What to do on this device: the browser's button needs nothing, the other two need steps. */
-function Steps({ way }: { way: Exclude<InstallWay, "browser"> }) {
-  const text = messages.install;
-  if (way === "in-app") return <>{text.inApp}</>;
-  return (
-    <>
-      {text.ios.before} <ShareGlyph />
-      {text.ios.share}
-      {text.ios.after}
-    </>
-  );
-}
+const CARD_TITLE = "font-game text-2xl leading-none font-black uppercase";
 
-/** The discreet banner itself, at the bottom of the screen above the navigation bar. */
-export function InstallBanner({
-  way,
-  onInstall,
-  onDismiss,
-}: {
-  way: InstallWay;
-  onInstall: () => void;
-  onDismiss: () => void;
-}) {
+/** The card of the player's home, under what to play, while the app is not installed. */
+export function HomeInstallCard() {
+  if (!useInstallOffer("home")) return null;
   return (
-    <aside
-      aria-labelledby="install-title"
-      className="fixed inset-x-0 bottom-16 z-40 px-4 pb-3 md:bottom-4"
+    <section
+      aria-labelledby="home-install-title"
+      className="flex flex-col gap-2.5 rounded-card border border-border bg-card p-4"
     >
-      <div className="mx-auto flex max-w-md items-center gap-3 rounded-card border border-border bg-card p-3 shadow-lg">
-        <Image src="/icons/icon-192.png" alt="" width={44} height={44} className="rounded-xl" />
-        <div className="min-w-0 flex-1">
-          <p id="install-title" className="font-bold leading-tight">
-            {messages.install.title}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {way === "browser" ? messages.install.body : <Steps way={way} />}
-          </p>
-        </div>
-        {way === "browser" && (
-          <button
-            type="button"
-            onClick={onInstall}
-            className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-primary px-4 font-bold text-primary-foreground"
-          >
-            {messages.install.install}
-          </button>
-        )}
+      <div className="flex items-start gap-3.5">
+        <AppIcon />
+        <h2 id="home-install-title" className={`${CARD_TITLE} min-w-0 flex-1 pt-0.5`}>
+          {text.card.title}
+        </h2>
         <button
           type="button"
-          onClick={onDismiss}
-          aria-label={messages.install.dismiss}
-          className="grid size-11 shrink-0 place-items-center rounded-full text-lg font-bold text-muted-foreground hover:bg-muted"
+          onClick={refuse}
+          aria-label={text.later}
+          className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-2xl leading-none text-muted-foreground hover:bg-muted"
         >
-          ✕
+          <span aria-hidden="true">×</span>
         </button>
       </div>
-    </aside>
+      <p className="text-muted-foreground">{text.card.body}</p>
+      <Link
+        href="/installer"
+        className="mt-1 inline-flex min-h-12 items-center justify-center rounded-[14px] bg-foreground px-4 font-bold text-background"
+      >
+        {text.action}
+      </Link>
+    </section>
   );
 }
 
-/**
- * Offers "add to home screen" to a player who already predicted, until they close it once: the
- * browser's prompt from the second visit, the iPhone and in-app steps from the first.
- */
-export function InstallPrompt({
-  signedIn,
-  hasPredicted,
-}: {
-  signedIn: boolean;
-  hasPredicted: boolean;
-}) {
-  const way = useInstallWay();
-  // Counted once per visit, whatever the device; the session flag makes it safe to run twice.
-  const [visit] = useState(countThisVisit);
-  const { canPrompt, promptInstall } = useBrowserPrompt();
-  const [closed, setClosed] = useState(false);
-
-  if (!way || closed || !shouldOfferInstall({ signedIn, hasPredicted, ...visit, way })) return null;
-  if (way === "browser" && !canPrompt) return null;
-
-  const close = () => {
-    try {
-      localStorage.setItem(DISMISSED_KEY, "1");
-    } catch {
-      // Without storage the offer may come back on a later visit: acceptable.
-    }
-    setClosed(true);
+/** The sheet over the event page, after a podium: « Plus tard », the cross or « C'est déjà fait ». */
+export function PodiumInstallSheet({ onClose }: { onClose: () => void }) {
+  const later = () => {
+    refuse();
+    onClose();
   };
-
   return (
-    <InstallBanner
-      way={way}
-      onInstall={() => {
-        void promptInstall();
-        close();
-      }}
-      onDismiss={close}
-    />
+    <BottomSheet game open onClose={later} title={text.sheet.title}>
+      <div className="flex flex-col gap-4">
+        <p className="rounded-[14px] bg-game-win px-3.5 py-3 font-extrabold text-game-night">
+          {messages.prediction.savedShort}
+        </p>
+        <Image
+          src="/brand/install-screen.png"
+          alt={text.page.imageAlt}
+          width={1200}
+          height={480}
+          className="h-auto w-full rounded-[14px]"
+        />
+        <p>{text.sheet.body}</p>
+        <Link href="/installer" className={GAME_ACTION_BUTTON}>
+          {text.action}
+        </Link>
+        <div className="grid grid-cols-2 gap-2.5">
+          <button type="button" onClick={later} className={QUIET}>
+            {text.later}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              markDone();
+              onClose();
+            }}
+            className={QUIET}
+          >
+            {text.sheet.done}
+          </button>
+        </div>
+      </div>
+    </BottomSheet>
+  );
+}
+
+const QUIET = "min-h-12 rounded-[14px] bg-game-inset px-3 font-semibold";
+
+const onIPhone = () => isIPhone(navigator.userAgent);
+
+/**
+ * « Sur iPhone, il faut d'abord l'appli »: stands for `fallback` on an iPhone that does not run the
+ * app from its home screen, since web push works only there.
+ */
+export function IPhoneRemindersCard({ fallback = null }: { fallback?: ReactNode }) {
+  const iPhone = useSyncExternalStore(noSubscription, onIPhone, () => false);
+  return iPhone ? <RemindersCard fallback={fallback} /> : fallback;
+}
+
+/** Only mounted on an iPhone, so that no other device spends its visit's offer here. */
+function RemindersCard({ fallback }: { fallback: ReactNode }) {
+  const offered = useInstallOffer("reminders");
+  if (!offered) return fallback;
+  return (
+    <section
+      aria-labelledby="reminders-install-title"
+      className="flex flex-col gap-3 rounded-card border-2 border-game-gold bg-card p-4"
+    >
+      <div className="flex items-center gap-3.5">
+        <AppIcon />
+        <h2 id="reminders-install-title" className={`${CARD_TITLE} min-w-0 flex-1`}>
+          {text.reminders.title}
+        </h2>
+      </div>
+      <p className="text-muted-foreground">{text.reminders.body}</p>
+      <Link href="/installer" className={GAME_ACTION_BUTTON}>
+        {text.action}
+      </Link>
+    </section>
   );
 }
 
