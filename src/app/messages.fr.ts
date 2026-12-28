@@ -3656,18 +3656,22 @@ export const messages = {
     },
   },
   install: {
-    title: "Installe l'appli",
-    body: "Tes pronos en un geste, sur ton écran d'accueil.",
-    install: "Installer",
-    dismiss: "Fermer, ne plus proposer",
-    // Non-breaking spaces keep the guillemets on the line of their words.
-    ios: {
-      before: "Touche",
-      share: "Partager",
-      after: ", puis « Sur l'écran d'accueil ».",
+    action: "Installer l'appli",
+    later: "Plus tard",
+    // The three offers (#2597): the home card, the sheet after a podium, the iPhone reminders.
+    card: {
+      title: "Mets le jeu sur ton écran d'accueil",
+      body: "Tes pronos s'ouvrent en un geste, et un rappel peut te prévenir avant le verrou.",
     },
-    inApp:
-      "Touche ⋯ en haut de l'écran, puis « Ouvrir dans le navigateur », pour l'ajouter à ton écran d'accueil.",
+    sheet: {
+      title: "Ne rate pas le prochain verrou",
+      body: "Installe l'appli, puis active les rappels : ton téléphone te prévient quand il te reste un podium à poser.",
+      done: "C'est déjà fait",
+    },
+    reminders: {
+      title: "Sur iPhone, il faut d'abord l'appli",
+      body: "Apple n'autorise les rappels que pour les applis posées sur l'écran d'accueil. Installe-la, ouvre-la, puis reviens ici.",
+    },
     // The page /installer (#2596): each step is [before, what to look for, after].
     page: {
       back: "Retour",

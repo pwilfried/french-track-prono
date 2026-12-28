@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { messages } from "@/app/messages.fr";
 import type { PushDevice } from "@/application/push-subscriptions";
 import { Phone } from "@/components/game/icons";
+import { IPhoneRemindersCard } from "@/components/shell/install-prompt";
 import { buttonVariants } from "@/components/ui/button";
 import { reportError } from "@/lib/report-error";
 
@@ -114,7 +115,7 @@ export function NotificationSwitchRow({
     failed: text.failed,
   }[state as "unsupported" | "denied" | "failed"];
   const blocked = state === "unsupported" || state === "denied";
-  return (
+  const row = (
     <div className="flex min-h-[60px] items-center gap-3 px-4 py-2">
       <Phone className="size-6 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
@@ -145,6 +146,8 @@ export function NotificationSwitchRow({
       </button>
     </div>
   );
+  // On an iPhone the app must be installed first: a card says so, with the way there (#2597).
+  return state === "unsupported" ? <IPhoneRemindersCard fallback={row} /> : row;
 }
 
 /** Reads and changes this device's subscription. Hidden when the site has no push key. */
