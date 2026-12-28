@@ -154,6 +154,10 @@ Le budget est en crédits virtuels, sans lien avec de l'argent réel : pas d'ach
   `manager_drafts` (lecture de ses propres lignes), écriture seulement par `place_manager_draft`,
   `withdraw_manager_draft` et `validate_manager_draft` (renvoie les lignes écartées) ; la création
   d'une ligne dans `manager_rounds` efface les brouillons de la ligue ; FT054 : brouillon fermé.
+- **Qui est au catalogue** (#2821) : une seule définition en base, la vue
+  `private.manager_catalogue_athletes` (prix, athlète, homme ou femme, discipline principale hors
+  relais). Une fonction qui n'a besoin que d'un prix la lit, jamais `manager_catalogue`, qui calcule
+  la participation de tous les athlètes : valider un brouillon de 16 athlètes dépassait 8 s.
 - **Attribution** à la clôture d'un tour : l'offre la plus haute gagne ; à égalité, celle
   enregistrée en premier à ce montant (horodatage précis, mis à jour à chaque modification). Le
   montant est déduit, les réservations perdantes libérées. Un athlète n'appartient qu'à une
