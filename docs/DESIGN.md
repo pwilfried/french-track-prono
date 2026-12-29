@@ -200,6 +200,9 @@ deux e-mails de connexion invitent à installer l'appli, vers `/installer`. Maqu
   pendant l'envoi, inactif avec une roue (masquée si `prefers-reduced-motion`) et
   « Enregistrement… » ; une fois enregistré, fond `--success-soft`, texte `--success-ink`, anneau
   vert et « ✓ Podium enregistré », jusqu'au prochain changement du podium ou des perfs.
+- **Bandeau au-dessus du podium** (#2964) : vert « Podium enregistré… » seulement si le podium et les
+  perfs montrés sont ceux en base ; sinon or, « Changement pas encore enregistré », avec le bouton à
+  toucher (et « Complète ton podium » s'il manque un athlète).
 - **Notification en haut de l'écran** (#700) : après un enregistrement, une pastille fixe en haut,
   visible quelle que soit la position dans la page (sous la zone sûre du téléphone), disparaît
   après 5 s. Vert doux « ✓ Podium enregistré » (`role="status"`) ou rouge plein avec le message
