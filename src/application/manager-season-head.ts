@@ -27,7 +27,7 @@ import type { ManagerBidRepository } from "./manager-bids";
 import type { ManagerCatalogueRepository } from "./manager-catalogue";
 import { loadSeason, type ManagerSeasonRepository } from "./manager-championship";
 import { countedFor, type ManagerDuelRepository } from "./manager-duel";
-import type { ManagerLeagueRepository, ManagerParticipant } from "./manager-leagues";
+import type { ManagerLeagueRepository, SeasonPlayer } from "./manager-leagues";
 import type { LineupCompetition, ManagerLineupRepository } from "./manager-lineup";
 
 /** The lineup of the next matchday: validated, to do, or the last one carried over at the lock. */
@@ -47,7 +47,7 @@ export type HeadMatchday = {
   startsOn: string;
   lockAt: string;
   /** Null on a bonus matchday. */
-  opponent: ManagerParticipant | null;
+  opponent: SeasonPlayer | null;
   home: boolean | null;
   lineup: HeadLineup;
 };
@@ -57,7 +57,7 @@ export type HeadResult = {
   round: number;
   /** The home player, who identifies the head-to-head of the matchday. */
   homeId: string;
-  opponent: ManagerParticipant;
+  opponent: SeasonPlayer;
   myScore: number;
   theirScore: number;
   outcome: DuelOutcome;
@@ -80,10 +80,10 @@ export type HeadAfter = HeadResult & {
 };
 
 export type HeadStandings = {
-  rows: { participant: ManagerParticipant; rank: number; points: number; mine: boolean }[];
+  rows: { participant: SeasonPlayer; rank: number; points: number; mine: boolean }[];
   gap:
-    | { kind: "lead" | "behind"; other: ManagerParticipant; points: number }
-    | { kind: "tie"; other: ManagerParticipant; by: TieBreak }
+    | { kind: "lead" | "behind"; other: SeasonPlayer; points: number }
+    | { kind: "tie"; other: SeasonPlayer; by: TieBreak }
     | null;
 };
 
@@ -93,7 +93,7 @@ export type HeadCalendarDay = {
   competitionName: string | null;
   startsOn: string | null;
   bonus: boolean;
-  opponent: ManagerParticipant | null;
+  opponent: SeasonPlayer | null;
   home: boolean | null;
   /** The next matchday to line up for is « next ». */
   state: "played" | "next" | "upcoming" | "not_played";
@@ -140,7 +140,7 @@ export type HeadLive = {
   competitionName: string;
   slug: string;
   /** Null on a bonus matchday. */
-  opponent: ManagerParticipant | null;
+  opponent: SeasonPlayer | null;
   /** The home player, who identifies the head-to-head; null on a bonus matchday. */
   homeId: string | null;
   myScore: number;
@@ -155,7 +155,7 @@ export type HeadLive = {
 
 /** « Fin de saison » on the league page (#1170): the champion, the standings, the player's season. */
 export type HeadEnd = {
-  champion: ManagerParticipant | null;
+  champion: SeasonPlayer | null;
   rank: number;
   players: number;
   wins: number;
@@ -163,12 +163,12 @@ export type HeadEnd = {
   losses: number;
   /** Championship points. */
   points: number;
-  rows: (StandingRow & { participant: ManagerParticipant; mine: boolean; champion: boolean })[];
+  rows: (StandingRow & { participant: SeasonPlayer; mine: boolean; champion: boolean })[];
   /** Every matchday, bonus ones included. */
   managerPoints: number;
   biggestWin: {
     round: number;
-    opponent: ManagerParticipant;
+    opponent: SeasonPlayer;
     myScore: number;
     theirScore: number;
   } | null;
@@ -223,7 +223,7 @@ const EMPTY: Omit<SeasonHead, "stage"> = {
 export function getSeasonHead(ports: Ports) {
   return {
     async execute(input: { leagueId: string; now: string }): Promise<SeasonHead> {
-      const { league, season, matchdays, participant, scored } = await loadSeason(
+      const { league, season, matchdays, participant, players, scored } = await loadSeason(
         ports,
         input.leagueId,
       );
@@ -312,7 +312,6 @@ export function getSeasonHead(ports: Ports) {
           })()
         : null;
 
-      const players = league.participants.map((p) => p.userId);
       const rows = managerStandings(players, duels);
       const myRow = rows.find((r) => r.userId === me);
       const standings: HeadStandings | null =

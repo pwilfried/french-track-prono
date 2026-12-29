@@ -22,8 +22,8 @@ type FeedFacts = {
     round: number;
     competition_name: string | null;
     scored_at: string;
-    home: Player & { score: number };
-    away: Player & { score: number };
+    home: Side;
+    away: Side;
   }[];
   records?: (Player & {
     round: number;
@@ -41,7 +41,10 @@ type FeedFacts = {
 
 const iso = (value: string) => new Date(value).toISOString();
 
-const sideOf = (side: Player & { score: number }): DuelSide => ({
+/** A side of a head-to-head: no pseudo nor outfit once the player left the league (#2954). */
+type Side = Omit<Player, "pseudo"> & { pseudo: string | null; score: number };
+
+const sideOf = (side: Side): DuelSide => ({
   userId: side.user_id,
   pseudo: side.pseudo,
   outfit: outfitOf(side.outfit),

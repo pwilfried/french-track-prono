@@ -1,13 +1,14 @@
 import type { StandingRow } from "@/domain/manager-championship";
-import type { ManagerParticipant } from "@/application/manager-leagues";
+import type { SeasonPlayer } from "@/application/manager-leagues";
 import { cn } from "@/lib/utils";
+import { playerName } from "@/components/manager/player-name";
 
 import { messages } from "../messages.fr";
 
 const { columns, columnLabels, me } = messages.managerChampionship;
 const { record } = messages.managerHome;
 
-type Row = StandingRow & { participant: ManagerParticipant; mine: boolean; champion?: boolean };
+type Row = StandingRow & { participant: SeasonPlayer; mine: boolean; champion?: boolean };
 
 /** The rank in the medal of the podium, white after it. */
 const RANK_INK = ["text-game-medal-gold", "text-game-medal-silver", "text-game-medal-bronze"];
@@ -86,7 +87,7 @@ export function StandingsTable({
                         r.mine ? "font-extrabold" : "font-semibold",
                       )}
                     >
-                      {r.participant.pseudo}
+                      {playerName(r.participant)}
                       {r.mine && <span className="font-normal"> ({me})</span>}
                       {r.champion && (
                         <span className="ml-1 text-xs font-bold text-game-gold">

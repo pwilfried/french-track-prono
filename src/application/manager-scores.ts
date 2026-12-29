@@ -98,6 +98,15 @@ export interface ManagerScoreRepository {
   season(leagueId: string): Promise<ScoredMatchday[]>;
 }
 
+/** The team of a player who left (#2954): it scores 0, and has no line of its own. */
+const NO_TEAM: ManagerCompetitionScore = {
+  linedUp: false,
+  total: 0,
+  hungarian: 0,
+  bonus: 0,
+  athletes: [],
+};
+
 /**
  * The Manager score of every participant of every league playing the competition, from the
  * performances entered (the predictions do not count, #1031). Run by every results sheet (#665) and by the
@@ -140,17 +149,17 @@ export function computeManagerScores(ports: { scores: ManagerScoreRepository; no
         const [homeKey, awayKey] = [key(d.leagueId, d.homeId), key(d.leagueId, d.awayId)];
         const home = lines.get(homeKey);
         const away = lines.get(awayKey);
-        if (!home || !away) continue;
         const outcome = managerDuelJokers(
-          { score: home, play: plays.get(homeKey) ?? null },
-          { score: away, play: plays.get(awayKey) ?? null },
+          { score: home ?? NO_TEAM, play: plays.get(homeKey) ?? null },
+          { score: away ?? NO_TEAM, play: plays.get(awayKey) ?? null },
           sheet.jokerValues,
         );
         for (const [line, o] of [
           [home, outcome.home],
           [away, outcome.away],
         ] as const) {
-          Object.assign(line, { total: o.total, jokers: o.jokers, jokerEffects: o.effects });
+          if (line)
+            Object.assign(line, { total: o.total, jokers: o.jokers, jokerEffects: o.effects });
         }
       }
       const scored = [...lines.values()];

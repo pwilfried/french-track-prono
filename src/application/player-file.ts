@@ -1,6 +1,7 @@
 import {
   managerStandings,
   seasonDuels,
+  seasonPlayers,
   type SeasonFixture,
   type SeasonMatchday,
   type SeasonScore,
@@ -125,11 +126,15 @@ export type PlayerFile = {
   support: Support & { reminders: ReminderSettings["families"] };
 };
 
+/** Who the league ranks: its players and the places of those who left (#2954). */
+const playersOf = (team: PlayerFileData["managerTeams"][number]) =>
+  seasonPlayers(team.members, team.fixtures);
+
 /** The rank of the player, as the league page gives it; null while everyone is level at zero. */
 function managerRank(playerId: string, team: PlayerFileData["managerTeams"][number]) {
   if (team.scores.length === 0) return null;
   const duels = seasonDuels(team.matchdays, team.fixtures, team.scores);
-  return managerStandings(team.members, duels).find((r) => r.userId === playerId)?.rank ?? null;
+  return managerStandings(playersOf(team), duels).find((r) => r.userId === playerId)?.rank ?? null;
 }
 
 /** Everything the admin needs to help or moderate a player; null when there is no such player. */
@@ -152,7 +157,7 @@ export function getPlayerFile(ports: { players: PlayerModerationRepository }) {
           name: team.name,
           isOwner: team.isOwner,
           athletes: team.athletes,
-          players: team.members.length,
+          players: playersOf(team).length,
           rank: managerRank(playerId, team),
         })),
         predictions: file.predictions,

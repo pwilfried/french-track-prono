@@ -39,11 +39,14 @@ export type SeasonCompetition = PickableCompetition;
 
 export type ManagerParticipant = { userId: string; pseudo: string; outfit: Outfit };
 
-/** Who is who in a league: a user no longer among its participants reads as « ? ». */
+/** A side of the season: a participant, or the place of a player who left, without a pseudo (#2954). */
+export type SeasonPlayer = Omit<ManagerParticipant, "pseudo"> & { pseudo: string | null };
+
+/** Who is who in a season: a user no longer among the participants of the league has left it. */
 export function participantLookup(participants: readonly ManagerParticipant[]) {
   const byId = new Map(participants.map((p) => [p.userId, p]));
-  return (userId: string): ManagerParticipant =>
-    byId.get(userId) ?? { userId, pseudo: "?", outfit: DEFAULT_OUTFIT };
+  return (userId: string): SeasonPlayer =>
+    byId.get(userId) ?? { userId, pseudo: null, outfit: DEFAULT_OUTFIT };
 }
 
 /**

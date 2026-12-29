@@ -5,7 +5,7 @@ import { UseCaseError } from "./errors";
 import {
   participantLookup,
   type ManagerLeagueRepository,
-  type ManagerParticipant,
+  type SeasonPlayer,
 } from "./manager-leagues";
 
 /**
@@ -31,12 +31,12 @@ export type ManagerSeasonEndView = {
   /** False while the season is still playing: nothing is frozen yet. */
   ended: boolean;
   endedAt: string | null;
-  champion: ManagerParticipant | null;
-  rows: (StandingRow & { participant: ManagerParticipant; champion: boolean; mine: boolean })[];
+  champion: SeasonPlayer | null;
+  rows: (StandingRow & { participant: SeasonPlayer; champion: boolean; mine: boolean })[];
   /** Null when the season is not over or the player is not in the standings. */
   review:
     | (Omit<SeasonReview, "rival"> & {
-        rival: (NonNullable<SeasonReview["rival"]> & { participant: ManagerParticipant }) | null;
+        rival: (NonNullable<SeasonReview["rival"]> & { participant: SeasonPlayer }) | null;
       })
     | null;
 };
@@ -60,15 +60,17 @@ export function getManagerSeasonEnd(ports: Ports) {
       }
       const participant = participantLookup(league.participants);
       const review = seasonReview(ports.userId, honours);
+      // A champion who left since is still the first of the frozen standings (#2954).
+      const championId = honours.championId ?? honours.standings[0]?.userId ?? null;
       return {
         leagueName: league.name,
         ended: true,
         endedAt: honours.endedAt,
-        champion: honours.championId ? participant(honours.championId) : null,
+        champion: championId === null ? null : participant(championId),
         rows: honours.standings.map((row) => ({
           ...row,
           participant: participant(row.userId),
-          champion: row.userId === honours.championId,
+          champion: row.userId === championId,
           mine: row.userId === ports.userId,
         })),
         review: review && {

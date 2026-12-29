@@ -15,7 +15,7 @@ import { UseCaseError } from "./errors";
 import { legOf, loadSeason, type ManagerSeasonRepository } from "./manager-championship";
 import type { ManagerCatalogueRepository } from "./manager-catalogue";
 import type { ManagerJokerRepository } from "./manager-jokers";
-import type { ManagerLeagueRepository, ManagerParticipant } from "./manager-leagues";
+import type { ManagerLeagueRepository, SeasonPlayer } from "./manager-leagues";
 
 /** The lineups of a competition of the league: none before the lock, every one from it on. */
 export type DuelLineups = {
@@ -82,7 +82,7 @@ export type DuelCard = {
 };
 
 export type DuelSide = {
-  participant: ManagerParticipant;
+  participant: SeasonPlayer;
   home: boolean;
   /** Null until the competition is scored. */
   score: number | null;
@@ -172,7 +172,12 @@ export function getManagerDuel(ports: {
       const side = (userId: string): DuelSide => {
         const lineup = lineups.lineups.find((l) => l.userId === userId);
         const score = scores.find((s) => s.userId === userId);
-        const known = (lineup?.athleteIds ?? []).flatMap((id) => {
+        // The lineup of a player who left is gone (#2954): their score still says who started.
+        const starterIds =
+          lineup?.athleteIds ??
+          score?.athletes.map((a) => a.substitution?.starterId ?? a.athleteId) ??
+          [];
+        const known = starterIds.flatMap((id) => {
           const a = athletes.get(id);
           return a ? [a] : [];
         });
@@ -196,7 +201,7 @@ export function getManagerDuel(ports: {
           participant: participant(userId),
           home: userId === fixture.home,
           score: scored ? (score?.total ?? 0) : null,
-          linedUp: !lineups.locked || lineup !== undefined,
+          linedUp: !lineups.locked || lineup !== undefined || starterIds.length > 0,
           cards: placed.map((id) => {
             const starter = id ? athletes.get(id) : undefined;
             if (!starter) return null;
