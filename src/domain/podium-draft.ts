@@ -63,6 +63,21 @@ export function toPodium(draft: PodiumDraft): Podium | null {
   return { first, second, third };
 }
 
+/** A prediction as the form holds it: the steps, and the mark typed for each of them. */
+export type TypedPrediction = {
+  draft: PodiumDraft;
+  marks: { first: string; second: string; third: string };
+};
+
+/** Whether the prediction on screen is the one on file: same athletes, same steps, same marks. */
+export function samePrediction(shown: TypedPrediction, onFile: TypedPrediction): boolean {
+  return SLOTS.every(
+    (slot) =>
+      shown.draft[slot] === onFile.draft[slot] &&
+      shown.marks[slot].trim() === onFile.marks[slot].trim(),
+  );
+}
+
 /** The first empty step, where the next tapped athlete goes; null when the podium is complete. */
 export function nextEmptyStep(draft: PodiumDraft): Step | null {
   if (draft.first === null) return 1;

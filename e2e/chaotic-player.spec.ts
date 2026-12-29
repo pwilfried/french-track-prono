@@ -100,6 +100,58 @@ test("a podium sent offline is said not saved and stays, then a double tap saves
   }
 });
 
+test("a podium changed but not saved never reads as saved, even after a reload (#2964)", async ({
+  page,
+}) => {
+  const slug = openFinal();
+  const player = newPlayer("unsaved");
+  const third = () =>
+    sql(`select a.name from predictions p join auth.users u on u.id = p.user_id
+         join athletes a on a.id = p.p3 where u.email = '${player.email}'`);
+  try {
+    await pickPodium(page, slug, player);
+    const main = page.locator("main");
+    const saved = main.getByText("Podium enregistré. Tu peux le modifier");
+    const unsaved = main.getByText("Changement pas encore enregistré. Touche");
+    const save = page.getByRole("button", { name: "Enregistrer mon podium" });
+    await save.click();
+    await expect(saved).toBeVisible();
+    const before = third();
+
+    // The third place is emptied, then given to the only athlete left.
+    const other = page.locator('li > button[aria-pressed="false"]');
+    const otherName = ((await other.locator("span.font-bold").first().textContent()) ?? "").trim();
+    await page.getByRole("button", { name: /placée? 3e/ }).click();
+    await expect(main.getByText("Complète ton podium, puis touche")).toBeVisible();
+    await expect(saved).toHaveCount(0);
+    await page.getByRole("button", { name: otherName, exact: true }).click();
+    await expect(unsaved).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: `3e place : ${otherName}` })).toBeVisible();
+    await expect(unsaved).toBeVisible();
+    await expect(saved).toHaveCount(0);
+    expect(third()).toBe(before);
+
+    await save.click();
+    await expect(saved).toBeVisible();
+    await expect(unsaved).toHaveCount(0);
+    expect(third()).toBe(otherName);
+
+    // A mark typed and not saved is a change too.
+    const mark = page.getByRole("group", { name: "Tes perfs" }).getByRole("textbox").first();
+    await mark.fill("10.95");
+    await expect(unsaved).toBeVisible();
+    await save.click();
+    await expect(saved).toBeVisible();
+    await page.reload();
+    await expect(mark).toHaveValue("10.95");
+    await expect(saved).toBeVisible();
+  } finally {
+    deleteCompetition(slug);
+  }
+});
+
 test("two tabs left open overnight both save when the player comes back", async ({
   page,
   context,
