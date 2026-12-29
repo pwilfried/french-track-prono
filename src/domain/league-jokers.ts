@@ -237,7 +237,8 @@ const byPlayedAt = (a: LeaguePlay, b: LeaguePlay) =>
 /**
  * The sabotages of one event in a league (#1247): a member takes one only, the first put down; the
  * next ones on them miss. A sabotage on oneself, or on a member not in the league at the lock
- * (`present`), misses too.
+ * (`present`), misses too. The plays of an author gone before the lock never come here: the database
+ * takes them off (#3099).
  */
 export function sabotageOutcomes(
   plays: readonly LeaguePlay[],
