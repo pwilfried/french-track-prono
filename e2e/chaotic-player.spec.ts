@@ -1,4 +1,4 @@
-import type { BrowserContext } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 
 import { expect, test } from "./fixtures";
 
@@ -28,6 +28,16 @@ const predictions = (email: string, slug: string) =>
   sql(`select count(*) from predictions p join auth.users u on u.id = p.user_id
        join events e on e.id = p.event_id
        where u.email = '${email}' and e.slug = '${slug}-100m'`);
+
+/** Signs a new player up on the final and picks three athletes, without saving. */
+async function pickPodium(page: Page, slug: string, player: ReturnType<typeof newPlayer>) {
+  await page.goto(`/connexion?next=/epreuves/${slug}-100m`);
+  await signUp(page, player);
+  await page.waitForURL(new RegExp(`/epreuves/${slug}-100m$`));
+  await page.reload();
+  const athletes = page.locator("li > button[aria-pressed]");
+  for (const index of [0, 1, 2]) await athletes.nth(index).click();
+}
 
 /** The session cookie of the browser, in its chunks, and what it holds. */
 async function readSession(context: BrowserContext) {
@@ -66,12 +76,7 @@ test("a podium sent offline is said not saved and stays, then a double tap saves
   const slug = openFinal();
   const player = newPlayer("offline");
   try {
-    await page.goto(`/connexion?next=/epreuves/${slug}-100m`);
-    await signUp(page, player);
-    await page.waitForURL(new RegExp(`/epreuves/${slug}-100m$`));
-    await page.reload();
-    const athletes = page.locator("li > button[aria-pressed]");
-    for (const index of [0, 1, 2]) await athletes.nth(index).click();
+    await pickPodium(page, slug, player);
     const mark = page.getByRole("group", { name: "Tes perfs" }).getByRole("textbox").first();
     await mark.fill("10.95");
 
@@ -105,12 +110,7 @@ test("two tabs left open overnight both save when the player comes back", async 
   const slug = openFinal();
   const player = newPlayer("night");
   try {
-    await page.goto(`/connexion?next=/epreuves/${slug}-100m`);
-    await signUp(page, player);
-    await page.waitForURL(new RegExp(`/epreuves/${slug}-100m$`));
-    await page.reload();
-    const athletes = page.locator("li > button[aria-pressed]");
-    for (const index of [0, 1, 2]) await athletes.nth(index).click();
+    await pickPodium(page, slug, player);
     const other = await context.newPage();
     await other.goto("/profil/modifier");
     const pseudo = `Nuit ${player.pseudo.slice(-10)}`;
