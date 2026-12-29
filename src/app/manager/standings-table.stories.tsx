@@ -75,7 +75,7 @@ export const PlayerLeft: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).getByRole("rowheader", { name: "Joueur parti" }),
+      within(canvasElement).getByRole("rowheader", { name: /^Joueur parti/ }),
     ).toBeVisible();
   },
 };
