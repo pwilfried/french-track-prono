@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { mergeOrder } from "@/application/athlete-cleanup";
 import { parsePassed, readAthleteQueue, type QueueCard } from "@/application/athlete-queue";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import {
@@ -10,6 +11,7 @@ import {
 import { listDisciplines } from "@/application/disciplines";
 import { getManagerRules } from "@/application/manager-rules";
 import { SubmitButton } from "@/components/account/submit-button";
+import { MergeAthletes } from "@/components/admin/merge-athletes";
 import { CountryFlag } from "@/components/athletes/country-flag";
 import { ErrorNotice } from "@/components/error-notice";
 import {
@@ -215,8 +217,7 @@ async function Card({
       ));
   } else if (card.kind === "duplicate") {
     const { a, b } = card.duplicate;
-    // The merge keeps the most used file; on a tie, the first one.
-    const [keep, drop] = b.entries > a.entries ? [b, a] : [a, b];
+    const { keep, drop } = mergeOrder(card.duplicate);
     who = { name: keep.name, countryCode: keep.countryCode };
     slug = keep.slug;
     body = (
@@ -233,12 +234,13 @@ async function Card({
     );
     actions = (
       <>
-        <Do
-          op="merge"
-          fields={{ athleteId: drop.athleteId, intoId: keep.athleteId }}
-          label={text.merge}
-          primaryStyle
-          {...common}
+        <MergeAthletes
+          key={drop.athleteId}
+          keep={keep}
+          drop={drop}
+          fields={{ op: "merge", done: String(done), passed }}
+          action={queueAction}
+          className={primary}
         />
         <Do
           op="notDuplicate"
