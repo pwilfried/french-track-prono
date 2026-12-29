@@ -66,6 +66,19 @@ export const League10: Story = {
 };
 export const League2: Story = { args: { rows: rows(2) } };
 export const Tie: Story = { args: { rows: rows(4, true) } };
+/** A player left during the season (#2954): their line stays, under one name. */
+export const PlayerLeft: Story = {
+  args: {
+    rows: rows(4).map((r, i) =>
+      i === 2 ? { ...r, participant: { ...r.participant, pseudo: null } } : r,
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("rowheader", { name: /^Joueur parti/ }),
+    ).toBeVisible();
+  },
+};
 export const LongPseudo: Story = { args: { rows: rows(6) } };
 export const FinalWithoutDifference: Story = { args: { difference: false, rows: rows(3) } };
 

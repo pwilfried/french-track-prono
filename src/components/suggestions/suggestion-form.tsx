@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { GAME_ACTION_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
@@ -17,6 +17,7 @@ import {
   SUGGESTION_TEXT_MAX,
   SUGGESTION_TEXT_MIN,
 } from "@/domain/suggestion";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 const text = messages.suggestions;
 
@@ -64,7 +65,7 @@ function Form({
   initialState = {},
   another,
 }: SuggestionFormProps & { another: () => void }) {
-  const [state, action] = useActionState(send, initialState);
+  const [state, form] = useSafeActionState(send, initialState);
   const values = state.values ?? { kind: SUGGESTION_KINDS[0], text: "", page: initialPage };
   const [kind, setKind] = useState<SuggestionKind>(
     (SUGGESTION_KINDS as readonly string[]).includes(values.kind)
@@ -94,7 +95,7 @@ function Form({
   const pageKey = suggestionPageKey(page);
   return (
     <form
-      action={action}
+      {...form}
       noValidate
       className="flex flex-col gap-5"
       onSubmit={(event) => {

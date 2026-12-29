@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { GAME_DANGER_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { closeLeagueAction, reopenLeagueAction, type LeagueFormState } from "@/app/ligues/actions";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 const text = messages.leagues.seasons;
 const DANGER_OUTLINE = GAME_DANGER_BUTTON;
@@ -29,7 +30,7 @@ export function LeagueClosureForm({
   nextSeason?: string;
   disabledNote?: string;
 }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(
+  const [state, form] = useSafeActionState<LeagueFormState>(
     kind === "close" ? closeLeagueAction : reopenLeagueAction,
     { value: leagueId },
   );
@@ -69,7 +70,7 @@ export function LeagueClosureForm({
   }
   return (
     <form
-      action={action}
+      {...form}
       role="alertdialog"
       aria-label={text.closeTitle(leagueName)}
       className="flex flex-col gap-3 rounded-2xl border-2 border-game-alert-text bg-game-card p-3.5"

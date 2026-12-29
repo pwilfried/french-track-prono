@@ -1,7 +1,5 @@
 "use client";
 
-import { useActionState } from "react";
-
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
@@ -14,6 +12,7 @@ import {
   type ReplacementFormState,
 } from "./replacement-actions";
 import { PlayFieldset } from "@/components/sanctions/suspension";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 const text = messages.manager.replace;
 
@@ -35,13 +34,10 @@ export function InviteReplacementForm({
   leavingId: string;
   pseudo: string;
 }) {
-  const [state, action] = useActionState<ReplacementFormState, FormData>(
-    inviteReplacementAction,
-    {},
-  );
+  const [state, form] = useSafeActionState<ReplacementFormState>(inviteReplacementAction, {});
   return (
     <PlayFieldset>
-      <form action={action} className="flex flex-col gap-3">
+      <form {...form} className="flex flex-col gap-3">
         <input type="hidden" name="league" value={leagueId} />
         <input type="hidden" name="leaving" value={leavingId} />
         <input type="hidden" name="pseudo" value={pseudo} />
@@ -64,12 +60,9 @@ export function CancelReplacementForm({
   leavingId: string;
   invitationId: string;
 }) {
-  const [state, action] = useActionState<ReplacementFormState, FormData>(
-    cancelReplacementAction,
-    {},
-  );
+  const [state, form] = useSafeActionState<ReplacementFormState>(cancelReplacementAction, {});
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form {...form} className="flex flex-col gap-3">
       <input type="hidden" name="league" value={leagueId} />
       <input type="hidden" name="leaving" value={leavingId} />
       <input type="hidden" name="invitation" value={invitationId} />
@@ -87,7 +80,7 @@ export function CancelReplacementForm({
 
 /** « Garder mon équipe »: one tap, then the confirmation in its place (#2263). */
 export function KeepTeamForm({ invitationId, label }: { invitationId: string; label: string }) {
-  const [state, action] = useActionState<ReplacementFormState, FormData>(keepTeamAction, {});
+  const [state, form] = useSafeActionState<ReplacementFormState>(keepTeamAction, {});
   if (state.kept) {
     return (
       <p role="status" className="text-sm font-semibold">
@@ -96,7 +89,7 @@ export function KeepTeamForm({ invitationId, label }: { invitationId: string; la
     );
   }
   return (
-    <form action={action} className="flex flex-col gap-2">
+    <form {...form} className="flex flex-col gap-2">
       <input type="hidden" name="invitation" value={invitationId} />
       <Refusal state={state} />
       <SubmitButton pendingLabel={text.keeping} ariaLabel={label}>
@@ -117,12 +110,9 @@ export function AnswerReplacementForm({
   invitationId: string;
   canTake?: boolean;
 }) {
-  const [state, action] = useActionState<ReplacementFormState, FormData>(
-    answerReplacementAction,
-    {},
-  );
+  const [state, form] = useSafeActionState<ReplacementFormState>(answerReplacementAction, {});
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form {...form} className="flex flex-col gap-3">
       <input type="hidden" name="invitation" value={invitationId} />
       <Refusal state={state} />
       {canTake && (

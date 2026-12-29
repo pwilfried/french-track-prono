@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
@@ -43,6 +43,7 @@ import {
 } from "@/app/ligues/actions";
 import { PlayFieldset } from "@/components/sanctions/suspension";
 import type { Outfit } from "@/domain/outfit";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 /** The name of the league, in a field of the Jeu direction: 40 characters at most. */
 export function LeagueNameField({
@@ -149,7 +150,7 @@ export function CreateLeagueForm({
   /** The joker values in force, on the cards (#1311). */
   jokerValues: JokerValues;
 }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(createLeagueAction, {
+  const [state, form] = useSafeActionState<LeagueFormState>(createLeagueAction, {
     value: "",
     isPublic,
   });
@@ -159,7 +160,7 @@ export function CreateLeagueForm({
   const jokersMissing = !isPublicNow && jokers.length > 0 && missing > 0;
   return (
     <PlayFieldset>
-      <form action={action} noValidate className="flex flex-col gap-[22px]">
+      <form {...form} noValidate className="flex flex-col gap-[22px]">
         <LeagueNameField
           value={state.value}
           error={state.error ? messages.errors[state.error] : undefined}
@@ -212,13 +213,13 @@ export function CreateLeagueForm({
  * invite page first, which shows the league's jokers before « Rejoindre la ligue » (#2043).
  */
 export function JoinLeagueForm({ initialCode = "" }: { initialCode?: string }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(showLeagueInviteAction, {
+  const [state, form] = useSafeActionState<LeagueFormState>(showLeagueInviteAction, {
     value: initialCode,
   });
   const error = state.error ? messages.errors[state.error] : undefined;
   return (
     <PlayFieldset>
-      <form action={action} noValidate className="flex flex-col gap-[18px]">
+      <form {...form} noValidate className="flex flex-col gap-[18px]">
         <div className="flex flex-col gap-2">
           <div className={CODE_BIB_PAPER}>
             <div aria-hidden="true" className="h-4 bg-game-action" />
@@ -265,12 +266,12 @@ export function JoinLeagueForm({ initialCode = "" }: { initialCode?: string }) {
 
 /** One button to join from an invite link; a wrong code shows its message. */
 export function JoinByLinkForm({ code }: { code: string }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(joinLeagueAction, {
+  const [state, form] = useSafeActionState<LeagueFormState>(joinLeagueAction, {
     value: code,
   });
   return (
     <PlayFieldset>
-      <form action={action} className="flex flex-col gap-3">
+      <form {...form} className="flex flex-col gap-3">
         <input type="hidden" name="code" value={code} />
         <input type="hidden" name="back" value={`/rejoindre/${code}`} />
         {state.error && (
@@ -301,7 +302,7 @@ export function LeaveLeagueForm({
   leagueId: string;
   confirm?: { leagueName: string; rank: number | null; points: number };
 }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(leaveLeagueAction, {
+  const [state, form] = useSafeActionState<LeagueFormState>(leaveLeagueAction, {
     value: leagueId,
   });
   const [asking, setAsking] = useState(false);
@@ -326,7 +327,7 @@ export function LeaveLeagueForm({
   }
   return (
     <form
-      action={action}
+      {...form}
       className={
         confirm
           ? "flex flex-col gap-3 rounded-2xl border-2 border-game-alert-text bg-game-card p-3.5"
@@ -377,7 +378,7 @@ export function RemoveMemberForm({
   pseudo: string;
   points: number;
 }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(removeLeagueMemberAction, {
+  const [state, form] = useSafeActionState<LeagueFormState>(removeLeagueMemberAction, {
     value: userId,
   });
   const [asking, setAsking] = useState(false);
@@ -395,7 +396,7 @@ export function RemoveMemberForm({
   }
   return (
     <form
-      action={action}
+      {...form}
       className="flex basis-full flex-col gap-3 rounded-2xl border-2 border-game-alert-text bg-game-page p-3.5"
     >
       <input type="hidden" name="leagueId" value={leagueId} />
@@ -422,12 +423,12 @@ export function RemoveMemberForm({
 
 /** « Revenir dans la ligue » after leaving it (#1202). */
 export function RejoinLeagueForm({ leagueId }: { leagueId: string }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(rejoinLeagueAction, {
+  const [state, form] = useSafeActionState<LeagueFormState>(rejoinLeagueAction, {
     value: leagueId,
   });
   return (
     <PlayFieldset>
-      <form action={action} className="flex flex-col gap-2">
+      <form {...form} className="flex flex-col gap-2">
         <input type="hidden" name="leagueId" value={leagueId} />
         {state.error && (
           <p role="alert" className="text-sm font-semibold text-game-alert-text">
@@ -444,11 +445,11 @@ export function RejoinLeagueForm({ leagueId }: { leagueId: string }) {
 
 /** « Nouveau code » for the creator (#1202): the old code no longer lets anyone in. */
 export function ChangeLeagueCodeForm({ leagueId }: { leagueId: string }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(changeLeagueCodeAction, {
+  const [state, form] = useSafeActionState<LeagueFormState>(changeLeagueCodeAction, {
     value: leagueId,
   });
   return (
-    <form action={action} className="flex flex-col gap-2">
+    <form {...form} className="flex flex-col gap-2">
       <input type="hidden" name="leagueId" value={leagueId} />
       <p className="text-sm text-game-ink-soft">{messages.leagues.newCodeNote}</p>
       {state.error && (
@@ -474,11 +475,11 @@ export function HandOverForm({
   leagueId: string;
   members: { userId: string; pseudo: string; outfit: Outfit }[];
 }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(handOverLeagueAction, {
+  const [state, form] = useSafeActionState<LeagueFormState>(handOverLeagueAction, {
     value: "",
   });
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <input type="hidden" name="leagueId" value={leagueId} />
       <fieldset className="overflow-hidden rounded-3xl ring-1 ring-game-edge">
         <legend className="sr-only">{messages.leagues.handOverSubtitle}</legend>
@@ -527,11 +528,11 @@ export function AddLeagueCompetitionForm({
   leagueId: string;
   choices: { slug: string; name: string }[];
 }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(addLeagueCompetitionAction, {
+  const [state, form] = useSafeActionState<LeagueFormState>(addLeagueCompetitionAction, {
     value: choices[0]?.slug ?? "",
   });
   return (
-    <form action={action} className="flex flex-col gap-2">
+    <form {...form} className="flex flex-col gap-2">
       <input type="hidden" name="leagueId" value={leagueId} />
       <label htmlFor="add-competition" className="text-sm font-bold text-game-ink">
         {messages.leagues.addLabel}
@@ -578,11 +579,11 @@ export function AddToMyLeagueForm({
   competitionSlug: string;
   back: string;
 }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(addLeagueCompetitionAction, {
+  const [state, form] = useSafeActionState<LeagueFormState>(addLeagueCompetitionAction, {
     value: competitionSlug,
   });
   return (
-    <form action={action} className="flex flex-col gap-1">
+    <form {...form} className="flex flex-col gap-1">
       <input type="hidden" name="leagueId" value={leagueId} />
       <input type="hidden" name="competition" value={competitionSlug} />
       <input type="hidden" name="back" value={back} />
@@ -612,16 +613,12 @@ export function JoinPublicLeagueForm({
   /** Full width, for the official league: what a screen reader hears. */
   label?: string;
 }) {
-  const [state, action, pending] = useActionState<LeagueFormState, FormData>(
-    joinPublicLeagueAction,
-    { value: leagueId },
-  );
+  const [state, form, pending] = useSafeActionState<LeagueFormState>(joinPublicLeagueAction, {
+    value: leagueId,
+  });
   return (
     <PlayFieldset>
-      <form
-        action={action}
-        className={label ? "flex flex-col gap-1" : "flex shrink-0 flex-col gap-1"}
-      >
+      <form {...form} className={label ? "flex flex-col gap-1" : "flex shrink-0 flex-col gap-1"}>
         <input type="hidden" name="leagueId" value={leagueId} />
         <button
           type="submit"
@@ -657,7 +654,7 @@ export function ReportLeagueForm({
   name: string;
   flag?: boolean;
 }) {
-  const [state, action, pending] = useActionState<LeagueFormState, FormData>(reportLeagueAction, {
+  const [state, form, pending] = useSafeActionState<LeagueFormState>(reportLeagueAction, {
     value: leagueId,
   });
   if (state.reported) {
@@ -669,7 +666,7 @@ export function ReportLeagueForm({
   }
   return (
     <PlayFieldset>
-      <form action={action} className="flex flex-col items-end">
+      <form {...form} className="flex flex-col items-end">
         <input type="hidden" name="leagueId" value={leagueId} />
         <button
           type="submit"
@@ -707,11 +704,11 @@ export function AddLeagueFamilyForm({
   leagueId: string;
   family: LeagueFamily;
 }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(addLeagueFamilyAction, {
+  const [state, form] = useSafeActionState<LeagueFormState>(addLeagueFamilyAction, {
     value: family,
   });
   return (
-    <form action={action} className="flex flex-col gap-2">
+    <form {...form} className="flex flex-col gap-2">
       <input type="hidden" name="leagueId" value={leagueId} />
       <input type="hidden" name="family" value={family} />
       {state.error && (
@@ -749,13 +746,13 @@ export function ChangeLeagueJokersForm({
   /** The joker values in force, on the cards (#1311). */
   jokerValues: JokerValues;
 }) {
-  const [state, action] = useActionState<LeagueFormState, FormData>(changeLeagueJokersAction, {
+  const [state, form] = useSafeActionState<LeagueFormState>(changeLeagueJokersAction, {
     value: leagueId,
   });
   const [missing, setMissing] = useState(() => missingAtFirst(current, available));
   const [excess, setExcess] = useState(() => excessCards(handAtFirst(current, available)));
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <input type="hidden" name="leagueId" value={leagueId} />
       <JokerChoicePicker
         key={state.jokers?.join() ?? ""}

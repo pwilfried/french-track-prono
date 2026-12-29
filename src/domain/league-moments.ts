@@ -198,11 +198,13 @@ export type FeedMoment = {
   kind: MomentKind;
   /** ISO 8601: when the app published it. */
   happenedAt: string;
-  pseudo: string;
+  /** Null: a player who left the Manager league since (#2954). */
+  pseudo: string | null;
   /** The feed shows the players' pseudo and outfit, nothing else (decision of 14 Nov 2026). */
   outfit?: Outfit;
   /** The other player of a Manager duel. */
-  otherPseudo?: string;
+  /** Null: they left the Manager league since (#2954). */
+  otherPseudo?: string | null;
   competitionName?: string;
   /** The event of the moment; the screen names it. */
   event?: { discipline: string; gender: "F" | "M" | "X" };

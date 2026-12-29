@@ -68,6 +68,8 @@ function world(
     sheet?: SavedSheet;
     events?: EventSummary[];
     results?: Record<string, ResultLine[]>;
+    /** The participant who left the league. */
+    gone?: string;
   } = {},
 ) {
   const league = {
@@ -79,7 +81,7 @@ function world(
       participant("max", 12),
       participant("ana", 3),
       participant("leo", 9),
-    ],
+    ].filter((p) => p.userId !== options.gone),
   } as ManagerLeagueFile;
   const data: ManagerSeasonData = {
     matchdays: [
@@ -334,6 +336,19 @@ describe("the head of the season tab of a Manager league", () => {
       other: expect.objectContaining({ userId: "max" }),
       points: 3,
     });
+  });
+
+  it("keeps the place of a player who left in the standings (#2954)", async () => {
+    // Given ana won matchday 1 with more points than zoe, then left
+    const head = await getSeasonHead(
+      world({ gone: "ana", scores: matchday1(500, 400, 900, 100) }),
+    ).execute({ leagueId: "L", now: NOW });
+
+    // Then zoe is still second behind her place, without a pseudo
+    expect(head.standings?.rows.slice(0, 2).map((r) => [r.participant.pseudo, r.rank])).toEqual([
+      [null, 1],
+      ["Joueur zoe", 2],
+    ]);
   });
 
   it("has no standings before a head-to-head is computed", async () => {

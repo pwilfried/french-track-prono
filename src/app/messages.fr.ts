@@ -1301,6 +1301,8 @@ export const messages = {
   },
   manager: {
     title: "French Track Manager",
+    /** The name of a side whose player left the league (#2954); push.mjs says the same. */
+    playerLeft: "Joueur parti",
     slogan: "Recrute tes athlètes. Construis ton équipe. Domine la saison.",
     back: "French Track Manager",
     /** A page of the league opened from an old link, a notification often (#1277). */
@@ -3593,6 +3595,23 @@ export const messages = {
     cancel: "Annuler l'épreuve",
     confirm: "Je confirme : personne d'autre n'est classé",
   },
+  /** The places the games count after the podium (#3027), on the results sheet and its check. */
+  placesToEnter: {
+    ask: (games: ("manager" | "manager_express" | "national_team")[], places: number) => {
+      const names = {
+        manager: "Manager",
+        manager_express: "Manager express",
+        national_team: "Ma sélection",
+      };
+      const count = places === 6 ? "six" : places === 8 ? "huit" : places;
+      return `${namesFr(games.map((game) => names[game]))} : saisis les ${count} premiers.`;
+    },
+    missing: (places: number[]) =>
+      places.length === 1
+        ? `Il manque la ${place(places[0]!)} place.`
+        : `Il manque les ${namesFr(places.map(place))} places.`,
+    complete: "✓ Aucune place ne manque.",
+  },
   /** « PB » or « SB » ticked with a mark that beats no known record (#2396), before sending. */
   recordGaps: {
     title: "À vérifier : records",
@@ -3606,7 +3625,7 @@ export const messages = {
     intro:
       "Une seule saisie par épreuve : les places 1 à 3 font le podium officiel des pronos, les marques et les records comptent pour French Track Manager. À l'enregistrement, les points des pronos et du Manager sont calculés. Une nouvelle saisie remplace la précédente.",
     empty: "Personne au départ : saisis d'abord la liste de départ.",
-    podiumOnly: "Aucune équipe Manager sur cette compétition : le podium suffit.",
+    podiumOnly: "Aucun jeu ne compte les places après le podium : le podium suffit.",
     missing: (missing: number, linedUp: number) =>
       linedUp === 0
         ? "Aucun athlète de cette épreuve n'est aligné dans une ligue Manager."
@@ -4805,7 +4824,6 @@ export const messages = {
     title: "Pas de réseau",
     body: "Cette page n'est pas disponible hors ligne. Reviens quand le réseau revient.",
     retry: "Réessayer",
-    prediction: "Pas de réseau : ton podium n'est pas enregistré. Réessaie une fois connecté.",
   },
   /** The Athletes view of the « Compétitions » tab (#1345). No emoji, no « · ». */
   athletes: {
@@ -8619,6 +8637,8 @@ export const messages = {
     submit: "Supprimer définitivement",
     submitting: "Suppression…",
     cancel: "Garder mon compte",
+    connectionLost:
+      "Réseau coupé : on ne sait pas si ton compte est supprimé. Réessaie : si on te demande de te connecter, c'est qu'il l'est déjà.",
     done: "Ton compte est supprimé. Merci d'avoir joué !",
     home: "Retour à l'accueil",
   },
@@ -9269,6 +9289,10 @@ export const messages = {
     save: "Enregistrer mon podium",
     saving: "Enregistrement…",
     saved: "Podium enregistré. Tu peux le modifier jusqu'au verrouillage.",
+    /** Over a podium that differs from the one on file (#2964); the second while a step is empty. */
+    unsaved: "Changement pas encore enregistré. Touche «\u00a0Enregistrer mon podium\u00a0».",
+    unsavedIncomplete:
+      "Changement pas encore enregistré. Complète ton podium, puis touche «\u00a0Enregistrer mon podium\u00a0».",
     /** The save, on the button and in the notice at the top of the screen. */
     savedShort: "✓ Podium enregistré",
     none: "Tu n'avais pas pronostiqué cette épreuve : 0 point.",
@@ -9505,7 +9529,7 @@ export const messages = {
     removeMember: (pseudo: string) => `Retirer ${pseudo}`,
     removeMemberTitle: (pseudo: string) => `Retirer ${pseudo} de la ligue ?`,
     removeMemberBody:
-      "Ses enchères, ses athlètes, ses compositions et ses jokers partent avec lui. Un face-à-face déjà tiré contre lui se joue contre une équipe vide.",
+      "Ses enchères, ses athlètes, ses compositions et ses jokers partent avec lui. Ses confrontations déjà jouées gardent leur score ; les suivantes se jouent contre une équipe vide, « Joueur parti », qui marque 0.",
     removeMemberSubmit: "Retirer",
     memberRemoved: "Participant retiré.",
     remove: "Supprimer…",
@@ -9940,6 +9964,8 @@ export const messages = {
     },
   },
   errors: {
+    OFFLINE: "Pas de réseau : rien n'est enregistré. Réessaie une fois connecté.",
+    CONNECTION_LOST: "Réseau coupé : on ne sait pas si c'est enregistré. Vérifie ou réessaie.",
     EVENTS_UNAVAILABLE: "Impossible de charger les épreuves pour le moment.",
     EVENT_NOT_FOUND: "Cette épreuve n'existe pas.",
     PROGRAM_ALERT_UNAVAILABLE: "L'alerte n'a pas pu être enregistrée. Réessaie.",

@@ -761,10 +761,10 @@ describe("deleteManagerLeague", () => {
 });
 
 describe("participantLookup", () => {
-  it("finds a participant of the league and reads anyone else as an unknown player", () => {
+  it("finds a participant of the league and reads anyone else as a player who left", () => {
     const ana = { userId: "ana", pseudo: "Ana", outfit: DEFAULT_OUTFIT };
     const participant = participantLookup([ana]);
     expect(participant("ana")).toEqual(ana);
-    expect(participant("gone")).toEqual({ userId: "gone", pseudo: "?", outfit: DEFAULT_OUTFIT });
+    expect(participant("gone")).toEqual({ userId: "gone", pseudo: null, outfit: DEFAULT_OUTFIT });
   });
 });

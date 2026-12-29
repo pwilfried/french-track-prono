@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
@@ -8,6 +8,7 @@ import { JokerChoicePicker } from "@/components/leagues/joker-choice";
 import { excessCards, handAtFirst, missingAtFirst } from "@/domain/league-joker-choice";
 import type { JokerValues } from "@/domain/joker-values";
 import type { ManagerJoker } from "@/domain/manager-jokers";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 import { changeManagerLeagueJokersAction, type ManagerJokersFormState } from "./actions";
 
@@ -30,14 +31,14 @@ export function ChangeManagerJokersForm({
   /** The values in force (#2377). */
   jokerValues: JokerValues;
 }) {
-  const [state, action] = useActionState<ManagerJokersFormState, FormData>(
+  const [state, form] = useSafeActionState<ManagerJokersFormState>(
     changeManagerLeagueJokersAction,
     { leagueId },
   );
   const [missing, setMissing] = useState(() => missingAtFirst(current, available));
   const [excess, setExcess] = useState(() => excessCards(handAtFirst(current, available)));
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form {...form} className="flex flex-col gap-4">
       <JokerChoicePicker
         key={state.jokers?.join() ?? ""}
         game="manager"

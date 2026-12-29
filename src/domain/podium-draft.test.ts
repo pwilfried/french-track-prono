@@ -10,6 +10,7 @@ import {
   parseKeptPodium,
   placeAthlete,
   removeStep,
+  samePrediction,
   stepOf,
   toPodium,
   type PodiumDraft,
@@ -138,6 +139,38 @@ describe("isValidPodium", () => {
   it("accepts « autre athlète » on one place only", () => {
     expect(isValidPodium({ first: "a", second: OTHER_ATHLETE, third: "c" })).toBe(true);
     expect(isValidPodium({ first: OTHER_ATHLETE, second: OTHER_ATHLETE, third: "c" })).toBe(false);
+  });
+});
+
+describe("samePrediction", () => {
+  const onFile = {
+    draft: draft("a", "b", "c"),
+    marks: { first: "10.95", second: "", third: "" },
+  };
+
+  it("recognises the podium on file, spaces around a mark aside", () => {
+    expect(
+      samePrediction(
+        { draft: draft("a", "b", "c"), marks: { first: " 10.95 ", second: "", third: "" } },
+        onFile,
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["another athlete on a step", draft("a", "b", "d")],
+    ["two athletes swapped", draft("b", "a", "c")],
+    ["an empty step", draft("a", "b", null)],
+  ])("tells %s from the podium on file", (_, shown) => {
+    expect(samePrediction({ ...onFile, draft: shown }, onFile)).toBe(false);
+  });
+
+  it.each([
+    ["changed", { first: "10.90", second: "", third: "" }],
+    ["added", { first: "10.95", second: "", third: "11.20" }],
+    ["removed", { first: "", second: "", third: "" }],
+  ])("tells a mark %s from the one on file", (_, marks) => {
+    expect(samePrediction({ ...onFile, marks }, onFile)).toBe(false);
   });
 });
 

@@ -1,13 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
-
 import { SubmitButton } from "@/components/account/submit-button";
 import { REMINDER_LEADS, SHOWN_REMINDER_FAMILIES } from "@/domain/reminders";
 
 import { messages } from "../../messages.fr";
 import { saveReminderSettingsAction, type ReminderSettingsState } from "./actions";
 import { SECTION_TITLE } from "@/components/game/section-title";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 const text = messages.reminders;
 
@@ -15,13 +14,19 @@ const legend = SECTION_TITLE;
 
 /** « Mes rappels »: a switch per family, the lead before a lock (#681). */
 export function RemindersForm({ initial }: { initial: ReminderSettingsState }) {
-  const [state, action] = useActionState(saveReminderSettingsAction, initial);
+  const [state, form] = useSafeActionState<ReminderSettingsState>(
+    saveReminderSettingsAction,
+    initial,
+    {
+      saved: false,
+    },
+  );
   const { settings } = state;
   // The form is drawn again after a save: its key follows the settings saved.
   const key = JSON.stringify(settings);
 
   return (
-    <form key={key} action={action} noValidate className="flex flex-col gap-6">
+    <form key={key} {...form} noValidate className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-3">
         <legend className={legend}>{text.families}</legend>
         <ul className="flex flex-col divide-y divide-border rounded-card border border-border bg-card">

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { SafeForm } from "@/components/account/safe-form";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Bars, ChevronLeft, Cup, Globe, Runner } from "@/components/game/icons";
 import { JokerArt } from "@/components/game/joker-art";
@@ -47,12 +48,12 @@ function Exit({
   ariaLabel?: string;
 }) {
   return (
-    <form action={exit} className="contents">
+    <SafeForm action={exit} className="contents">
       <input type="hidden" name="to" value={to} />
       <SubmitButton pendingLabel={text.leaving} className={className} ariaLabel={ariaLabel}>
         {children}
       </SubmitButton>
-    </form>
+    </SafeForm>
   );
 }
 
@@ -102,7 +103,7 @@ export function WelcomeTour({
       className="flex flex-1 touch-pan-y flex-col overflow-hidden bg-game-page text-game-ink outline-none"
     >
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <div className="flex items-center justify-between gap-2 px-4 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
           <div className="flex min-w-0 items-center gap-2.5">
             <ol className="flex items-center gap-1">
               {Array.from({ length: TOTAL }, (_, i) => (

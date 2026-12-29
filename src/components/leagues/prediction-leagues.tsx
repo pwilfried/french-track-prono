@@ -27,6 +27,7 @@ import {
   type MarkRange,
 } from "@/domain/mark-range";
 import { cn } from "@/lib/utils";
+import { sendSafely } from "@/lib/safe-action";
 
 import { BottomSheet } from "../ui/bottom-sheet";
 import { SpyTrendCard, type SpyTrend } from "./league-jokers";
@@ -126,7 +127,8 @@ export function PredictionLeaguesSheet({
   const submit = () =>
     startTransition(async () => {
       setError(null);
-      const result = await save([...new Set([...counted, ...(origin ? [origin] : []), ...chosen])]);
+      const ids = [...new Set([...counted, ...(origin ? [origin] : []), ...chosen])];
+      const result = await sendSafely(() => save(ids));
       if (result.error) setError(result.error);
       else onDone();
     });
@@ -290,7 +292,7 @@ export function PredictionLeaguesBlock({
     setCounted(next);
     startTransition(async () => {
       setError(null);
-      const result = await save(next);
+      const result = await sendSafely(() => save(next));
       if (result.error) {
         setCounted(before);
         setError(result.error);
@@ -425,12 +427,13 @@ function LeagueCard({
     setError(null);
     setAsk(null);
     startTransition(async () => {
-      const result =
+      const result = await sendSafely(() =>
         timed !== undefined
-          ? await play(league.id, joker, undefined, timed)
+          ? play(league.id, joker, undefined, timed)
           : aimed
-            ? await play(league.id, joker, aimed)
-            : await play(league.id, joker);
+            ? play(league.id, joker, aimed)
+            : play(league.id, joker),
+      );
       if (result.error) setError(result.error);
       else {
         setPlaced(joker);

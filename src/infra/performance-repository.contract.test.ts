@@ -16,6 +16,10 @@ performanceRepositoryContract("in-memory fake", async () => {
     day: "2027-06-01",
     know: async (record) => store.know(record),
     lineUp: async (ids) => store.lineUp(eventId, ids),
+    expressEvening: async (state) => store.score(eventId, { express: state === "published" }),
+    nationalTeam: async (state) => store.score(eventId, { nationalTeam: state === "published" }),
+    makeHeat: async () => store.score(eventId, { individualFinal: false }),
+    makeRelay: async () => store.score(eventId, { individualFinal: false }),
     admin: store.session({ isAdmin: true }),
     player: store.session({ isAdmin: false }),
   };
@@ -58,6 +62,42 @@ if (url && key) {
           select '${data as string}', competition_id, '${player.userId}',
                  array[${ids.map((id) => `'${id}'`).join(", ")}]::uuid[]
           from events where id = '${eventId}'`);
+      },
+      expressEvening: async (state) => {
+        if (state === "draft") {
+          sql(`with v as (
+              insert into express_evenings (competition_id)
+              select competition_id from events where id = '${eventId}' returning id
+            )
+            insert into express_events (evening_id, event_id, position)
+            select id, '${eventId}', 1 from v`);
+        } else {
+          sql(`update express_evenings set published_at = now(), lock_at = now()
+            where id in (select evening_id from express_events where event_id = '${eventId}')`);
+        }
+      },
+      nationalTeam: async (state) => {
+        if (state === "draft") {
+          sql(`insert into national_team_games
+              (competition_id, opens_on, lock_at, team_size, min_per_gender, selection_points,
+               rare_bonus, rare_below_percent, rare_min_players, final_points)
+            select competition_id, current_date - 30, now(), 2, 0, 1, 2, 10, 50, '{8,7,6,5,4,3,2,1}'
+            from events where id = '${eventId}'`);
+        } else {
+          sql(`update national_team_games set published_at = now()
+            where competition_id = (select competition_id from events where id = '${eventId}')`);
+        }
+      },
+      makeHeat: async () => {
+        sql(`update events set round = 'series' where id = '${eventId}'`);
+      },
+      makeRelay: async () => {
+        // Its own teams: the athletes of a test event are shared with other tests.
+        sql(`with team as (
+            insert into athletes (slug, name, country_code, gender, kind)
+            values ('relay-${eventId}', 'Relais de test', 'FRA', 'F', 'team') returning id
+          ), gone as (delete from entries where event_id = '${eventId}')
+          insert into entries (event_id, athlete_id) select '${eventId}', id from team`);
       },
       admin: createSupabasePerformanceRepository(admin.client),
       player: createSupabasePerformanceRepository(player.client),

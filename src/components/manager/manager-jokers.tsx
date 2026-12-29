@@ -24,6 +24,7 @@ import {
 import { managerFamilyAnimal } from "@/domain/manager-band";
 import { MANAGER_FAMILIES, type ManagerFamily } from "@/domain/manager-rules";
 import { cn } from "@/lib/utils";
+import { sendSafely } from "@/lib/safe-action";
 
 const text = messages.managerJokers;
 const heading = SECTION_TITLE;
@@ -272,7 +273,7 @@ function MatchdayHand(props: MatchdayJokersProps & { home: boolean }) {
   const send = (kind: ManagerJoker | null, athleteId: string | null) => {
     setError(null);
     startTransition(async () => {
-      const result = await play(kind, athleteId);
+      const result = await sendSafely(() => play(kind, athleteId));
       if (result.error) setError(result.error);
       else {
         setPlaced(kind);
@@ -584,7 +585,7 @@ function Coaching({
           setError(null);
           startTransition(async () => {
             // Once done, the page shows the coaching used in place of these steps.
-            const result = await coach(outId!, inId!);
+            const result = await sendSafely(() => coach(outId!, inId!));
             if (result.error) setError(result.error);
           });
         }}

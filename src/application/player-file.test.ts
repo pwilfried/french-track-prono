@@ -88,6 +88,12 @@ describe("the admin opens the file of a player", () => {
     ]);
   });
 
+  it("counts the place of a player who left in the rank, as the league page does", async () => {
+    const gone = { ...team, members: ["p1"] };
+    const file = await fileOf(true, { ...data, managerTeams: [gone] });
+    expect(file?.managerTeams[0]).toMatchObject({ players: 2, rank: 2 });
+  });
+
   it("sees the suspension that runs, and the reminders of a player who never changed them", async () => {
     const file = await fileOf(true);
     expect(file?.suspension?.id).toBe("s2");

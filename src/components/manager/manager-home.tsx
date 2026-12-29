@@ -11,6 +11,7 @@ import { seasonSteps, type SeasonStep } from "@/domain/manager-home";
 import { cn } from "@/lib/utils";
 
 import { managerPhase } from "./manager-league-card";
+import { playerName } from "./player-name";
 
 const text = messages.managerHome;
 /** Light blue on the night blue, the same in both themes (AA). */
@@ -120,14 +121,14 @@ export function MySeasonCard({ season, now }: { season: MySeason; now: Date }) {
         <div className="flex flex-col gap-1.5">
           <h3 className={eyebrow}>{text.nextTitle(next.round)}</h3>
           <p
-            aria-label={text.nextDuel(next.me.pseudo, next.opponent.pseudo)}
+            aria-label={text.nextDuel(playerName(next.me), playerName(next.opponent))}
             className="flex flex-wrap items-center gap-2 font-semibold"
           >
             <PlayerHead outfit={next.me.outfit} />
-            <span className="min-w-0 break-words">{next.me.pseudo}</span>
+            <span className="min-w-0 break-words">{playerName(next.me)}</span>
             <span className={`text-sm ${soft}`}>{text.vs}</span>
             <PlayerHead outfit={next.opponent.outfit} />
-            <span className="min-w-0 break-words">{next.opponent.pseudo}</span>
+            <span className="min-w-0 break-words">{playerName(next.opponent)}</span>
           </p>
         </div>
       )}

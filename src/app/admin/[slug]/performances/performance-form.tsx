@@ -6,6 +6,7 @@ import { useActionState, useState } from "react";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { IncompletePodium } from "@/components/admin/incomplete-podium";
+import { PlacesToEnter } from "@/components/admin/places-to-enter";
 import { RecordGaps } from "@/components/admin/record-gaps";
 import { buttonVariants } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -16,10 +17,12 @@ import { readMark, type MarkRange } from "@/domain/mark-range";
 import {
   PERFORMANCE_STATUSES,
   RECORD_FLAGS,
+  type Performance,
   type PerformanceStatus,
   type RecordFlag,
 } from "@/domain/performance";
 import { matchResults, parseResultsTable, type ResultRow } from "@/domain/result-import";
+import { missingPlaces, type PlacesToEnter as AskedPlaces } from "@/domain/result-places";
 
 import { savePerformancesAction, type SheetActionState } from "./actions";
 
@@ -41,14 +44,17 @@ const t = messages.performances;
  * The results sheet of an event (#665): one card per athlete of the start list, those lined up in
  * a Manager league first: status (finished, DNS, DNF, DQ, or not entered), place, mark and records.
  * Typing a place or a mark marks the athlete as finished; an athlete left « not entered » has no
- * line. Places 1 to 3 make the podium of the predictions; without a Manager league on the
- * competition (`manager` false) they are all it needs. Nothing is sent before a check (#1303): the
- * podium and what it would give, computed without writing, then « Envoyer » or « Corriger ».
+ * line. Places 1 to 3 make the podium of the predictions; they are all it needs without a Manager
+ * league on the competition (`manager` false) nor a game counting more `places` (#3027), whose
+ * missing ones are said above the list and again in the check. Nothing is sent before a check
+ * (#1303): the podium and what it would give, computed without writing, then « Envoyer » or
+ * « Corriger ».
  */
 export function PerformanceForm({
   eventId,
   slug,
   manager,
+  places,
   unit,
   range,
   cancelHref,
@@ -57,6 +63,7 @@ export function PerformanceForm({
   eventId: string;
   slug: string;
   manager: boolean;
+  places: AskedPlaces | null;
   /** How the discipline measures a mark: an implausible one is flagged as soon as it is typed. */
   unit: MarkUnit;
   range?: MarkRange;
@@ -109,19 +116,14 @@ export function PerformanceForm({
   const update = (athleteId: string, change: Partial<PerformanceRow>) =>
     setRows(rows.map((r) => (r.athleteId === athleteId ? { ...r, ...change } : r)));
 
-  const lines = rows
-    .filter((r) => r.status !== "")
-    .map((r) =>
-      r.status === "ok"
-        ? {
-            athleteId: r.athleteId,
-            status: r.status,
-            place: r.place.trim() === "" ? null : Number(r.place),
-            mark: r.mark,
-            records: r.records,
-          }
-        : { athleteId: r.athleteId, status: r.status, place: null, mark: null, records: [] },
-    );
+  const lines = rows.flatMap(({ athleteId, status, place, mark, records }): Performance[] => {
+    if (status === "") return [];
+    if (status !== "ok") return [{ athleteId, status, place: null, mark: null, records: [] }];
+    return [
+      { athleteId, status, place: place.trim() === "" ? null : Number(place), mark, records },
+    ];
+  });
+  const placesMissing = places ? missingPlaces(lines, rows.length, places.places) : [];
 
   return (
     <form action={action} className="flex flex-col gap-4 px-4">
@@ -181,16 +183,19 @@ export function PerformanceForm({
         </details>
       )}
 
-      <p
-        role="status"
-        className={
-          missing > 0
-            ? "rounded-2xl bg-gold-soft px-3.5 py-3 text-sm font-semibold text-gold-ink"
-            : "rounded-2xl bg-muted px-3.5 py-3 text-sm font-semibold"
-        }
-      >
-        {manager ? t.missing(missing, rows.filter((r) => r.linedUp).length) : t.podiumOnly}
-      </p>
+      {places && rows.length > 0 && <PlacesToEnter {...places} missing={placesMissing} />}
+      {(manager || !places) && (
+        <p
+          role="status"
+          className={
+            missing > 0
+              ? "rounded-2xl bg-gold-soft px-3.5 py-3 text-sm font-semibold text-gold-ink"
+              : "rounded-2xl bg-muted px-3.5 py-3 text-sm font-semibold"
+          }
+        >
+          {manager ? t.missing(missing, rows.filter((r) => r.linedUp).length) : t.podiumOnly}
+        </p>
+      )}
 
       {rows.length === 0 ? (
         <p className="rounded-card bg-muted p-4 text-sm">{t.empty}</p>
@@ -338,7 +343,14 @@ export function PerformanceForm({
 
       <BottomSheet open={reviewing} onClose={() => setReviewing(false)} title={t.review.title}>
         {state.preview && (
-          <Review preview={state.preview} rows={rows} onCorrect={() => setReviewing(false)} />
+          <Review
+            preview={state.preview}
+            rows={rows}
+            places={places}
+            // The podium has its own warning, « Podium incomplet ».
+            placesMissing={placesMissing.filter((place) => place > 3)}
+            onCorrect={() => setReviewing(false)}
+          />
         )}
       </BottomSheet>
     </form>
@@ -353,10 +365,14 @@ export function PerformanceForm({
 function Review({
   preview,
   rows,
+  places,
+  placesMissing,
   onCorrect,
 }: {
   preview: NonNullable<SheetActionState["preview"]>;
   rows: PerformanceRow[];
+  places: AskedPlaces | null;
+  placesMissing: number[];
   onCorrect: () => void;
 }) {
   const { podium, emptyRanks, recordGaps, summary } = preview;
@@ -412,6 +428,7 @@ function Review({
         empty={emptyRanks}
         final={summary !== null}
       />
+      {places && placesMissing.length > 0 && <PlacesToEnter {...places} missing={placesMissing} />}
       <RecordGaps
         gaps={recordGaps.map((g) => ({
           ...g,

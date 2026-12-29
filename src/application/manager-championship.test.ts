@@ -21,7 +21,12 @@ const participant = (userId: string, number: number) => ({
  * c6, matchday 7 a bonus one on c7. Matchday 1 is scored: zoe 900 – 700 max, ali 650 – 650 bea.
  */
 function world(
-  options: { scores?: ManagerSeasonData["scores"]; started?: boolean; legs?: 1 | 2 | null } = {},
+  options: {
+    scores?: ManagerSeasonData["scores"];
+    started?: boolean;
+    legs?: 1 | 2 | null;
+    gone?: string;
+  } = {},
 ) {
   const league = {
     id: "L",
@@ -32,7 +37,7 @@ function world(
       participant("max", 12),
       participant("ali", 3),
       participant("bea", 99),
-    ],
+    ].filter((p) => p.userId !== options.gone),
   } as unknown as ManagerLeagueFile;
   const managerLeagues: Pick<ManagerLeagueRepository, "find"> = {
     find: async (id) => (id === "L" ? league : null),
@@ -270,6 +275,48 @@ describe("getManagerStandings", () => {
       [1, 0],
       [1, 0],
     ]);
+  });
+});
+
+describe("the head-to-heads against a player who left (#2954)", () => {
+  it("keeps what they played in the matchday and the standings, without a pseudo", async () => {
+    // Given max, beaten 900 – 700 by zoe on matchday 1, left the league since
+    const ports = world({ gone: "max" });
+
+    // When zoe opens the matchday and the standings
+    const matchday = await getManagerMatchday(ports).execute({ leagueId: "L", round: 1 });
+    const standings = await getManagerStandings(ports).execute({ leagueId: "L" });
+
+    // Then her win and her 3 points are still there, and max still has his line, with no pseudo
+    expect(matchday.duels[0]).toMatchObject({
+      home: { userId: "zoe" },
+      away: { pseudo: null },
+      homeScore: 900,
+      awayScore: 700,
+      result: "home",
+    });
+    expect(
+      standings.rows.map((r) => [r.participant.pseudo, r.rank, r.difference, r.points]),
+    ).toEqual([
+      ["Joueur zoe", 1, 200, 3],
+      ["Joueur ali", 2, 0, 1],
+      ["Joueur bea", 2, 0, 1],
+      [null, 4, -200, 0],
+    ]);
+  });
+
+  it("wins a head-to-head with one point against the empty place", async () => {
+    // Given bea left before matchday 2, where zoe scored 1 point
+    const scores = [{ competitionId: "c2", userId: "zoe", total: 1 }];
+
+    // When zoe opens matchday 2
+    const view = await getManagerMatchday(world({ gone: "bea", scores })).execute({
+      leagueId: "L",
+      round: 2,
+    });
+
+    // Then she won 1 – 0
+    expect(view.duels[0]).toMatchObject({ homeScore: 0, awayScore: 1, result: "away" });
   });
 });
 

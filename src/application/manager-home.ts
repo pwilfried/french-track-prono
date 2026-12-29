@@ -6,11 +6,7 @@ import { lineupStatus } from "@/domain/manager-lineup";
 
 import { UseCaseError } from "./errors";
 import { loadSeason, type ManagerSeasonRepository } from "./manager-championship";
-import type {
-  ManagerLeagueFile,
-  ManagerLeagueRepository,
-  ManagerParticipant,
-} from "./manager-leagues";
+import type { ManagerLeagueFile, ManagerLeagueRepository, SeasonPlayer } from "./manager-leagues";
 import type { ManagerLineupRepository } from "./manager-lineup";
 
 /**
@@ -36,8 +32,8 @@ export type MySeason = {
   next: {
     round: number;
     home: boolean;
-    me: ManagerParticipant;
-    opponent: ManagerParticipant;
+    me: SeasonPlayer;
+    opponent: SeasonPlayer;
   } | null;
   /** The competition to line up for, on the lineup step. */
   lineup: { slug: string; lockAt: string } | null;
@@ -89,7 +85,7 @@ function openRound(league: ManagerLeagueFile, now: string): MySeason["mercato"] 
 
 /** The lineups are read once the mercato is closed only. */
 async function seasonOf(ports: Ports, leagueId: string, now: string): Promise<MySeason> {
-  const { league, season, matchdays, current, participant, scored } = await loadSeason(
+  const { league, season, matchdays, current, participant, players, scored } = await loadSeason(
     ports,
     leagueId,
   );
@@ -133,7 +129,7 @@ async function seasonOf(ports: Ports, leagueId: string, now: string): Promise<My
   };
   const step = currentSeasonStep(progress);
   const row = managerStandings(
-    league.participants.map((p) => p.userId),
+    players,
     seasonDuels(matchdays, season.fixtures, season.scores),
   ).find((r) => r.userId === ports.userId);
   const next = nextDuel(ports.userId, matchdays, season.fixtures, scored);

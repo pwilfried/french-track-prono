@@ -46,6 +46,7 @@ const ports = (lockAt: string) =>
     performances: {
       find: async () => [],
       linedUp: async () => [],
+      placeScoring: async () => ({ individualFinal: true, express: false, nationalTeam: false }),
       knownRecords: async () => ({
         day: "2026-07-10",
         records: [{ athleteId: "a1", kind: "pb", mark: "9.80", value: 9.8, date: "2025-07-01" }],

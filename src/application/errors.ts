@@ -1,5 +1,7 @@
 /** Error codes of the use cases. The UI maps them to French messages (src/app/messages.fr.ts). */
 export type ErrorCode =
+  | "OFFLINE"
+  | "CONNECTION_LOST"
   | "EVENTS_UNAVAILABLE"
   | "EVENT_NOT_FOUND"
   | "EMAIL_INVALID"
