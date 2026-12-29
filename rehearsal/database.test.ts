@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 import { joinTestLeague, seedAthletes, sql } from "../src/infra/contract/database";
-import { advance } from "./database";
+import { FACT_DAYS, GAME_DAYS, advance, advanceAll } from "./database";
 
 // Against the local Supabase. Each test has its own competition: two finals, in 3 h and in 5 h.
 let slug: string;
@@ -102,4 +102,65 @@ it("refuses a step that would lock a final before a player joined the league", a
 it("refuses to go back in time, and an unknown competition", async () => {
   await expect(advance([slug], { minutes: -5 })).rejects.toThrow(/only goes forward/);
   await expect(advance([slug, "nowhere"], { minutes: 5 })).rejects.toThrow(/nowhere/);
+});
+
+it("lets months pass for the whole game without touching points, nor what a league counts", async () => {
+  joinTestLeague(player, slug);
+  const league = sql(`select id from leagues where owner_id = '${player}'`);
+  // The first final has locked: one player joined the league before, the other one after.
+  const late = sql(`insert into auth.users (id, email)
+    values (gen_random_uuid(), 'late-${slug}@example.test') returning id`);
+  try {
+    sql(`insert into profiles (id, pseudo, age_confirmed_at)
+      values ('${late}', 'late-${slug.slice(5)}', now())`);
+    predict(3);
+    sql(`insert into league_members (league_id, user_id) values ('${league}', '${late}')`);
+    sql(`update league_memberships set joined_at = now() - interval '2 hours'
+      where league_id = '${league}' and user_id = '${player}'`);
+    sql(`update events set lock_at = now() - interval '1 hour', starts_at = now() - interval '1 hour'
+      where slug = '${slug}-3'`);
+    sql(`insert into score_events (user_id, competition_id, event_id, source, points, reason)
+      select u, e.competition_id, e.id, 'prediction', 7, 'test'
+      from events e, unnest(array['${player}', '${late}']::uuid[]) u where e.slug = '${slug}-3'`);
+    sql(`insert into league_predictions (league_id, user_id, event_id)
+      select '${league}', u, e.id
+      from events e, unnest(array['${player}', '${late}']::uuid[]) u where e.slug = '${slug}-3'`);
+    const inLeague = (id: string) =>
+      sql(`select coalesce(sum(points), 0) from private.league_member_points('${league}')
+        where user_id = '${id}'`);
+    const everyScore = () => sql("select count(*) || ' ' || sum(points) from score_events");
+    const joinedBeforeLock = () =>
+      sql(`select extract(epoch from e.lock_at - m.joined_at)::int from events e, league_members m
+        where e.slug = '${slug}-3' and m.league_id = '${league}' and m.user_id = '${player}'`);
+    const before = [inLeague(player), inLeague(late), everyScore(), joinedBeforeLock()];
+    expect(before.slice(0, 2)).toEqual(["7", "0"]);
+    const signedUp = Number(
+      ofFirst(`(select extract(epoch from created_at) from profiles
+      where id = '${player}')`),
+    );
+
+    await advanceAll({ days: 60, minutes: 90 });
+    await advanceAll({ days: 61 });
+
+    expect([inLeague(player), inLeague(late), everyScore(), joinedBeforeLock()]).toEqual(before);
+    // The account is as old as the time gone by, give or take the change of clocks.
+    const aged =
+      signedUp -
+      Number(
+        ofFirst(`(select extract(epoch from created_at) from profiles
+      where id = '${player}')`),
+      );
+    expect(Math.abs(aged - (121 * 86_400 + 90 * 60))).toBeLessThanOrEqual(3600);
+  } finally {
+    sql(`delete from auth.users where id = '${late}'`);
+  }
+});
+
+it("knows every day of the database, as one of the game or as a fact", () => {
+  const days = sql(`select string_agg(table_name || '.' || column_name, ' ')
+    from information_schema.columns c join information_schema.tables t using (table_schema, table_name)
+    where t.table_type = 'BASE TABLE' and table_schema in ('public', 'private')
+      and c.data_type = 'date'`).split(" ");
+
+  expect(days.sort()).toEqual([...Object.keys(GAME_DAYS), ...FACT_DAYS].sort());
 });
