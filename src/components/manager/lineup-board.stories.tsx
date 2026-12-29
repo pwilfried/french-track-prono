@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, mocked, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { messages } from "@/app/messages.fr";
 
@@ -71,6 +71,26 @@ export const EmptyStadium: Story = {
     await expect(
       bench.compareDocumentPosition(validate) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  },
+};
+
+/** The sending fails (#2962): the line-up stays, the message shows and the button works again. */
+export const SendingFails: Story = {
+  args: { initial: ["s1", "m1", "j1", null] },
+  play: async ({ canvasElement, args }) => {
+    mocked(args.onValidate!).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: text.validate }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      messages.errors.LINEUPS_UNAVAILABLE,
+    );
+    await expect(canvas.queryByRole("status")).toBeNull();
+    await expect(canvas.getByLabelText(text.placesLabel(3, 4))).toBeVisible();
+
+    // The network is back: the same button sends again, and the message leaves.
+    await userEvent.click(canvas.getByRole("button", { name: text.validate }));
+    await expect(await canvas.findByRole("status")).toHaveTextContent(text.validated);
+    await expect(canvas.queryByRole("alert")).toBeNull();
   },
 };
 
