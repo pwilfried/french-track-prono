@@ -498,3 +498,21 @@ export const CocoricoNational: Story = {
     await expect(canvas.getByText(jokerText.cocoricoOffHelp.national)).toBeVisible();
   },
 };
+
+/** The network cuts the save (#2959): the switch goes back and the block says why. */
+export const ConnectionLost: Story = {
+  args: {
+    save: fn(async () => {
+      throw new TypeError("Failed to fetch");
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const first = canvas.getAllByRole("switch")[0];
+    await userEvent.click(first);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      messages.errors.CONNECTION_LOST,
+    );
+    await expect(first).not.toBeChecked();
+  },
+};

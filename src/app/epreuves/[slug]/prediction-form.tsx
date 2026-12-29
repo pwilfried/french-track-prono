@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal, useFormStatus } from "react-dom";
 
@@ -34,6 +34,8 @@ import { leagueOffer } from "@/domain/prediction-league-offer";
 import { isComplete, OTHER_ATHLETE, type PodiumDraft } from "@/domain/podium-draft";
 import { athleteHref } from "@/domain/redirect";
 import { cn } from "@/lib/utils";
+import { sendSafely } from "@/lib/safe-action";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 import { messages } from "../../messages.fr";
 import { FirstPredictionTips } from "./first-prediction-tips";
@@ -91,7 +93,7 @@ export function PredictionForm({
   /** Chaining the evening of « Mes pronos » (#1445): a save leads there. */
   chainNext?: ChainNext;
 }) {
-  const [state, action] = useActionState(savePredictionAction, initial);
+  const [state, form] = useSafeActionState(savePredictionAction, initial, { saved: undefined });
   const router = useRouter();
   const [draft, setDraft] = useState(initial.draft);
   // Bumped when a podium kept in the tab is restored: the picker starts again from it.
@@ -125,16 +127,10 @@ export function PredictionForm({
   const complete = isComplete(draft);
   // Locked while saving: the podium is shown read only from then on.
   const locked = state.error === "PREDICTION_LOCKED";
-  // Offline, the save would fail without a word: say it, keep the podium as composed.
-  const [offline, setOffline] = useState(false);
   // A mark refused is said next to the marks, not above the podium.
   const markError =
     state.error === "MARK_INVALID" || state.error === "MARK_OUT_OF_RANGE" ? state.error : undefined;
-  const error = offline
-    ? messages.offline.prediction
-    : state.error && !markError
-      ? messages.errors[state.error]
-      : undefined;
+  const error = state.error && !markError ? messages.errors[state.error] : undefined;
   // The notice at the top of the screen, for each answer of a save (#700).
   const [notice, setNotice] = useState<Notice | null>(null);
   const [answered, setAnswered] = useState(state);
@@ -151,7 +147,7 @@ export function PredictionForm({
     if (!state.saved || !leagues || !origin || originCounted || addedTo.current === state) return;
     addedTo.current = state;
     const ids = [...leagues.list.filter((l) => l.counted).map((l) => l.id), origin];
-    leagues.save(ids).then((result) => {
+    sendSafely(() => leagues.save(ids)).then((result) => {
       if (!result.error && offer?.mode === "none") revealJokers();
     });
   }, [state, leagues, origin, originCounted, offer?.mode]);
@@ -189,18 +185,12 @@ export function PredictionForm({
   const [editedAfter, setEditedAfter] = useState<PredictionState | null>(null);
   const justSaved = state !== initial && state.saved === true && editedAfter !== state;
   const edited = () => setEditedAfter(state);
-  const submit = (data: FormData) => {
-    const isOffline = !navigator.onLine;
-    setOffline(isOffline);
-    if (isOffline) setNotice({ kind: "error", text: messages.offline.prediction });
-    else action(data);
-  };
 
   const hasPodium = isComplete(initial.draft) || state.saved === true;
 
   return (
     <>
-      <form action={submit} onChange={edited} className="flex flex-col gap-4">
+      <form {...form} onChange={edited} className="flex flex-col gap-4">
         <input type="hidden" name="eventId" value={eventId} />
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="discipline" value={discipline} />

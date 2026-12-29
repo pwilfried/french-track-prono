@@ -62,3 +62,48 @@ test("an admin treats two athlete cards in a row, then undoes the last one", asy
     sql(`delete from athletes where slug like 'e2e-file-${tag}-%'`);
   }
 });
+
+test("an admin merges two files from the queue only after reading what sets them apart (#3032)", async ({
+  page,
+}) => {
+  // A failed run leaves its athletes behind (pre-production is never reset, #819).
+  sql(`delete from athletes where slug like 'e2e-file-%'`);
+  const tag = `${Date.now() % 1000000}`;
+  const name = `0 File Double ${tag}`;
+  const slug = `e2e-file-${tag}`;
+  for (const country of ["FRA", "BEL"]) {
+    sql(`insert into athletes (slug, name, country_code, gender)
+      values ('${slug}-${country.toLowerCase()}', '${name}', '${country}', 'F')`);
+  }
+  sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
+    select id, '100 m', true from athletes where slug like '${slug}-%'`);
+  const files = () => sql(`select count(*) from athletes where slug like '${slug}-%'`).trim();
+  const admin = newPlayer("filedouble");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(`update profiles set is_admin = true where pseudo = '${admin.pseudo}'`);
+  await passSecondFactor(page);
+
+  try {
+    // The athletes to link and those without a discipline come before the duplicates: passed.
+    const before = sql(`select string_agg(key, ',') from (
+      select 'to_link:' || id as key from athletes where wikidata_status = 'to_review'
+      union all
+      select 'no_discipline:' || id from athletes a
+      where not exists (select 1 from athlete_disciplines d where d.athlete_id = a.id)) k`).trim();
+    await page.goto(`/admin/athletes/a-traiter?passes=${before}`);
+    const card = page.getByRole("region", { name });
+    await expect(card).toBeVisible();
+    await card.getByRole("button", { name: "Fusionner", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Fusionner ces deux fiches ?" });
+    await expect(sheet).toContainText("Pays différents");
+    expect(files()).toBe("2");
+    await sheet.getByRole("button", { name: "Fusionner", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Fiches fusionnées." })).toBeVisible();
+    await expect(sheet).toBeHidden();
+    expect(files()).toBe("1");
+  } finally {
+    sql(`delete from athletes where slug like '${slug}-%'`);
+  }
+});

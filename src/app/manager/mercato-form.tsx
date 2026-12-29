@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { SECTION_TITLE } from "@/components/game/section-title";
 
 import { messages } from "@/app/messages.fr";
@@ -17,6 +17,7 @@ import {
   type RoundMode,
 } from "@/domain/manager-league";
 import { ROUND_HOUR_CHOICES, type RoundRules } from "@/domain/manager-round";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 import {
   launchMercatoAction,
@@ -70,12 +71,13 @@ export function CompetitionsForm({
   /** The players already in. */
   members: number;
 }) {
-  const [state, action] = useActionState<MercatoFormState, FormData>(setCompetitionsAction, {});
+  const [state, form] = useSafeActionState<MercatoFormState>(
+    setCompetitionsAction,
+    {},
+    { toSingleRound: undefined },
+  );
   return (
-    <form
-      action={action}
-      className="flex flex-col gap-4 rounded-card border border-border bg-card p-4"
-    >
+    <form {...form} className="flex flex-col gap-4 rounded-card border border-border bg-card p-4">
       <input type="hidden" name="league" value={leagueId} />
       {started.length > 0 && (
         <p className="rounded-2xl px-3.5 py-3 text-sm ring-2 ring-game-gold-stroke">
@@ -129,7 +131,7 @@ export function MercatoSettingsForm({
   /** The competitions of the league, first one first. */
   competitions: SeasonCompetition[];
 }) {
-  const [state, action] = useActionState<MercatoFormState, FormData>(setMercatoAction, {});
+  const [state, form] = useSafeActionState<MercatoFormState>(setMercatoAction, {});
   const [mode, setMode] = useState(rounds.mode);
   const [start, setStart] = useState(startsAt);
   const [now] = useState(() => new Date().toISOString());
@@ -143,10 +145,7 @@ export function MercatoSettingsForm({
     mode === "custom" ? seasonStart(competitions, firstRoundEnd(opensAt, chosen)) : null;
   const deadline = mercatoDeadline(competitions, opensAt, chosen);
   return (
-    <form
-      action={action}
-      className="flex flex-col gap-4 rounded-card border border-border bg-card p-4"
-    >
+    <form {...form} className="flex flex-col gap-4 rounded-card border border-border bg-card p-4">
       <input type="hidden" name="league" value={leagueId} />
       <label className="flex flex-col gap-1.5">
         <span className={legend}>{text.startsAtLabel}</span>
@@ -249,9 +248,9 @@ export function LaunchMercatoForm({
   awaited: number;
   short: boolean;
 }) {
-  const [state, action] = useActionState<MercatoFormState, FormData>(launchMercatoAction, {});
+  const [state, form] = useSafeActionState<MercatoFormState>(launchMercatoAction, {});
   return (
-    <form action={action} className="flex flex-col gap-2">
+    <form {...form} className="flex flex-col gap-2">
       <input type="hidden" name="league" value={leagueId} />
       {awaited > 0 || short ? (
         <button type="button" disabled className={`${buttonVariants()} w-full`}>

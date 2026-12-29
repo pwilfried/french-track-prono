@@ -84,10 +84,7 @@ test("a podium sent offline is said not saved and stays, then a double tap saves
     const save = page.getByRole("button", { name: "Enregistrer mon podium" });
     await save.click();
     await expect(
-      page
-        .locator("main")
-        .getByRole("alert")
-        .filter({ hasText: "ton podium n'est pas enregistré" }),
+      page.locator("main").getByRole("alert").filter({ hasText: "rien n'est enregistré" }),
     ).toBeVisible();
     await expect(mark).toHaveValue("10.95");
     expect(predictions(player.email, slug)).toBe("0");

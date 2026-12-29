@@ -1,11 +1,29 @@
 import { describe, expect, it } from "vitest";
 
-import type { AdminLogRepository } from "@/application/list-admin-actions";
+import type { AdminLogRepository, LoggedMerge } from "@/application/list-admin-actions";
+
+/** The merge `actMerge` does: two namesakes, the Belgian one disappears. */
+export const MERGED: LoggedMerge = {
+  name: "Contrat Homonyme",
+  into: "Contrat Homonyme",
+  intoCountry: "FRA",
+  lost: {
+    countryCode: "BEL",
+    gender: "F",
+    birthDate: "2001-02-03",
+    managerPrice: null,
+    wikidataId: null,
+    worldAthleticsId: null,
+    disciplines: ["800 m", "1500 m"],
+    records: [{ discipline: "800 m", kind: "pr", surface: "outdoor", mark: "1:59.10" }],
+  },
+};
 
 /**
  * Two events of their own; `act` makes the admin enter the start list of one of them (a real
  * back-office action, which the log must record); `actReversible` makes them do a reversible
- * action that changes nothing others could see (a value of the scale set to itself).
+ * action that changes nothing others could see (a value of the scale set to itself); `actMerge`
+ * makes them merge two athletes of their own (`MERGED`).
  */
 export type AdminLogWorld = {
   adminId: string;
@@ -13,6 +31,7 @@ export type AdminLogWorld = {
   eventIds: [string, string];
   act: (eventId: string) => Promise<void>;
   actReversible: () => Promise<void>;
+  actMerge: () => Promise<void>;
   admin: AdminLogRepository;
   player: AdminLogRepository;
 };
@@ -67,6 +86,17 @@ export function adminLogRepositoryContract(name: string, world: () => Promise<Ad
         after: line!.before,
       });
       expect(undone).toMatchObject({ id: line!.id, undoneBy: undo!.id });
+    });
+
+    it("tells which athletes were merged and keeps the file that disappeared", async () => {
+      const w = await world();
+      await w.act(w.eventIds[0]);
+      await w.actMerge();
+
+      const [merge, other] = await w.admin.list({ adminId: w.adminId }, 2);
+
+      expect(merge).toMatchObject({ kind: "edit_athlete", merged: MERGED });
+      expect(other!.merged).toBeNull();
     });
 
     it("does not undo a line that is not reversible", async () => {
