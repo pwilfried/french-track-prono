@@ -12,7 +12,7 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    retire un label qui la retenait — `after-ui`, `agent:blocked`, `needs-human`… —, et toutes les
    heures) prend les issues ouvertes du milestone en cours, deux à la fois, et leur met
    `agent:claude`. Ordre : `milestone-plan`, puis les features (`p1` d'abord) une fois
-   `milestone-plan` fermée, puis `refactor-check`, puis `break-check` (contrôle adversarial),
+   `milestone-plan` fermée, puis `refactor-check`, puis `break-check` (répétition courte, puis contrôle adversarial),
    puis `docs-check`. Le milestone
    en cours est le plus petit `vX.Y` qui a encore une issue sans PR ouverte : une version dont
    toutes les issues attendent leur fusion ne bloque pas la suivante. Mais la chaîne ne travaille
