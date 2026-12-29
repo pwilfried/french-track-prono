@@ -113,6 +113,23 @@ export const LocksSoon: Story = {
   },
 };
 
+/** Only finals waiting for their rounds are left (#3145): the first one, and when it opens. */
+export const WaitingForRounds: Story = {
+  args: { action: { kind: "waiting", final: { ...final, awaitsRounds: true } } },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Bientôt à pronostiquer")).toBeVisible();
+    await expect(
+      canvas.getByText(/Les pronos ouvrent quand les tours précédents sont terminés/),
+    ).toBeVisible();
+    await expect(canvas.queryByRole("link", { name: "Faire mon podium" })).toBeNull();
+    await expect(canvas.getByRole("link", { name: "Voir le programme" })).toHaveAttribute(
+      "href",
+      "/competitions/ultimate-championship-2026",
+    );
+  },
+};
+
 /** Nothing open to predict: the next competition and its programme. */
 export const NextCompetition: Story = {
   args: {

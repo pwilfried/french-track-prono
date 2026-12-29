@@ -5,13 +5,17 @@ import {
   type PlacedRow,
   type ScoredRow,
 } from "@/application/my-predictions";
+import type { EventStatus } from "@/domain/event";
 import type { LineJoker } from "@/domain/league-jokers";
 import type { Podium } from "@/domain/podium-draft";
+import { canPredictRound } from "@/domain/rounds";
 import type { ScoreReason } from "@/domain/scoring";
 
 /** An event of the fake: a final unless told otherwise, its start list with the official ranks. */
 export type FakeMyEvent = MyFinal & {
   final?: boolean;
+  /** The rounds to run before it. */
+  previousRounds?: { status: EventStatus }[];
   athletes: { athleteId: string; name: string; rank?: number }[];
 };
 
@@ -75,10 +79,15 @@ export function createInMemoryMyPredictionsStore(
       return {
         async toDo(userId) {
           return data.events
-            .filter((e) => (e.final ?? true) && open(e) && !e.cancellation && e.athletes.length > 0)
+            .filter((e) => (e.final ?? true) && open(e) && !e.cancellation)
             .filter((e) => !podiumOf(userId, e))
             .sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt))
-            .map(finalOf);
+            .map((e) => ({
+              e,
+              awaitsRounds: !canPredictRound("final", e.previousRounds ?? []),
+            }))
+            .filter(({ e, awaitsRounds }) => awaitsRounds || e.athletes.length > 0)
+            .map(({ e, awaitsRounds }) => ({ ...finalOf(e), awaitsRounds }));
         },
         async myLeagues(userId) {
           // Only the session's own leagues, as row level security does.

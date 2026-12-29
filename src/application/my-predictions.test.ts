@@ -116,7 +116,7 @@ describe("getMyToDoScope", () => {
 
     const scope = await getMyToDoScope({ reader }).execute({ userId: "me", now });
 
-    expect(scope).toEqual({ finals: [a], leagueNames: [], free: true, outside: 0 });
+    expect(scope).toEqual({ finals: [a], leagueNames: [], free: true, outside: 0, waiting: 0 });
   });
 
   it("gives a player in two leagues their names and the finals outside them", async () => {
@@ -138,6 +138,27 @@ describe("getMyToDoScope", () => {
     expect(scope.leagueNames).toEqual(["Les Potes", "Bureau"]);
     expect(scope.finals.map((f) => f.eventId)).toEqual(["e1", "e3"]);
     expect(scope.outside).toBe(1);
+  });
+
+  it("keeps the finals waiting for their rounds out of what is to do, and counts mine (#3145)", async () => {
+    // Given, in my league, an open final and one waiting; one waiting outside it
+    const waiting = (f: MyFinal) => ({ ...f, awaitsRounds: true });
+    const toDo = async () => [
+      waiting(inSlug("e1", "2027-06-25T18:00:00Z", "paris")),
+      inSlug("e2", "2027-06-26T18:00:00Z", "paris"),
+      waiting(inSlug("e3", "2027-06-26T19:00:00Z", "oslo")),
+    ];
+    const myLeagues = async () => [{ name: "Les Potes", competitionSlugs: ["paris"] }];
+    const read = (parts: Partial<MyPredictionsReader>) =>
+      getMyToDoScope({ reader: readerWith(parts) }).execute({ userId: "me", now });
+
+    // Then only the open one is to do; without a league every one waiting counts
+    const scope = await read({ toDo, myLeagues });
+    expect(scope.finals.map((f) => f.eventId)).toEqual(["e2"]);
+    expect(scope).toMatchObject({ outside: 0, waiting: 1 });
+    const free = await read({ toDo });
+    expect(free.finals.map((f) => f.eventId)).toEqual(["e2"]);
+    expect(free.waiting).toBe(2);
   });
 
   it("marks a competition outside my leagues as for the general ranking", async () => {
@@ -319,7 +340,7 @@ describe("getMyScoredPredictions", () => {
 });
 
 describe("myToPlay", () => {
-  const scope = { free: false, leagueNames: ["Les Potes"], outside: 0 };
+  const scope = { free: false, leagueNames: ["Les Potes"], outside: 0, waiting: 2 };
   const now = new Date("2027-06-25T12:00:00Z");
   const at = (id: string, competition: string, startsAt: string): MyFinal => ({
     ...final(id, startsAt),

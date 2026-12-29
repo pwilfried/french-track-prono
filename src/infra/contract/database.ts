@@ -309,6 +309,24 @@ export function createTestEvent(): {
   };
 }
 
+/** A heat, not run yet, in the race of a final (#3145); `run` enters its result. */
+export function addTestHeat(finalId: string): { run(): void } {
+  const heat =
+    sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at, round)
+    select competition_id, slug || '-heat-' || substr(gen_random_uuid()::text, 1, 8), discipline,
+           gender, lock_at, lock_at, 'series'
+    from events where id = '${finalId}' returning id`);
+  return {
+    run() {
+      sql(`with a as (${seedAthletes} limit 1), en as (
+          insert into entries (event_id, athlete_id) select '${heat}', id from a
+          returning event_id, athlete_id
+        )
+        insert into results (event_id, athlete_id, rank) select event_id, athlete_id, 1 from en`);
+    },
+  };
+}
+
 /** Puts a test player in a league of his own counting the competition, so he may predict (#311). */
 export function joinTestLeague(userId: string, competitionSlug: string): void {
   sql(`with l as (

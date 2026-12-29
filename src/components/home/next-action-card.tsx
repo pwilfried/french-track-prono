@@ -43,7 +43,7 @@ export type NextActionCardProps = {
 
 /**
  * « Ta prochaine action » (#526): the open final to predict, the closest to its lock, else the next
- * competition to come. One card, on the FrenchTrack blue.
+ * final waiting for its rounds (#3145) or competition to come. One card, on the FrenchTrack blue.
  */
 export function NextActionCard({
   action,
@@ -66,6 +66,8 @@ export function NextActionCard({
           competitionSlug={competitionSlug}
           now={now}
         />
+      ) : action.kind === "waiting" ? (
+        <Waiting {...action} competitionSlug={competitionSlug} />
       ) : (
         <Coming {...action} />
       )}
@@ -122,6 +124,40 @@ function Predict({
   );
 }
 
+function Waiting({
+  final,
+  competitionSlug,
+}: Extract<NextAction<ActionCompetition>, { kind: "waiting" }> & { competitionSlug: string }) {
+  const starts = new Date(final.startsAt);
+  return (
+    <>
+      <span className={eyebrow}>{text.waiting}</span>
+      <h3 className="font-display text-[26px] font-extrabold leading-tight break-words">
+        {messages.events.name(final.discipline, final.gender)}
+      </h3>
+      <p className={cn("text-sm", soft)}>
+        {text.waitingStart(day.format(starts), time.format(starts))}{" "}
+        {messages.errors.ROUND_NOT_READY}
+      </p>
+      <Programme competitionSlug={competitionSlug} />
+    </>
+  );
+}
+
+function Programme({ competitionSlug }: { competitionSlug: string }) {
+  return (
+    <Link
+      href={`/competitions/${competitionSlug}`}
+      className={cn(
+        buttonVariants({ variant: "outline" }),
+        "w-full border-white/70 text-white hover:bg-white/10",
+      )}
+    >
+      {text.programme}
+    </Link>
+  );
+}
+
 function Coming({
   competition,
   daysLeft,
@@ -140,15 +176,7 @@ function Coming({
       <p className={cn("text-sm", soft)}>
         {[competition.place, text.finals(competition.finals)].filter(Boolean).join(", ")}
       </p>
-      <Link
-        href={`/competitions/${competition.slug}`}
-        className={cn(
-          buttonVariants({ variant: "outline" }),
-          "w-full border-white/70 text-white hover:bg-white/10",
-        )}
-      >
-        {text.programme}
-      </Link>
+      <Programme competitionSlug={competition.slug} />
     </>
   );
 }

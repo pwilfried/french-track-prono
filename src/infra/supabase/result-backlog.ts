@@ -5,8 +5,9 @@ import type { BacklogEvent, ResultBacklogReader } from "@/application/result-bac
 import { compareRounds, roundsBefore } from "@/domain/rounds";
 
 import { CANCELLATION_COLUMNS, toCancellation, type CancellationRow } from "./cancellation-row";
-import { LAP_COLUMNS, toLap, type LapRow, type RaceEvent } from "./lap-row";
+import { LAP_COLUMNS, toLap, type LapRow } from "./lap-row";
 import { readAll } from "./read-all";
+import { readRounds } from "./read-rounds";
 
 type Row = CancellationRow & LapRow & {
   lock_at: string;
@@ -70,24 +71,11 @@ export function createSupabaseResultBacklog(client: SupabaseClient): ResultBackl
       const seen = new Set<string>();
       events.data = events.data.filter((e) => !seen.has(e.id) && seen.add(e.id));
       if (events.data.length === 0) return [];
-      // Every round of these competitions: a final waits for those of its race, however far back.
-      const competitions = [...new Set(events.data.map((e) => e.competition_id))];
-      const rounds: RaceEvent[] = [];
-      // Ids in chunks, short URLs.
-      for (let i = 0; i < competitions.length; i += 100) {
-        const chunk = await readAll<LapRow>((first, last) =>
-          client
-            .from("events")
-            .select(LAP_COLUMNS)
-            .in("competition_id", competitions.slice(i, i + 100))
-            .neq("round", "final")
-            .order("id")
-            .range(first, last)
-            .returns<LapRow[]>(),
-        );
-        if (chunk.error) throw new UseCaseError("EVENTS_UNAVAILABLE");
-        rounds.push(...chunk.data.map(toLap));
-      }
+      const rounds = await readRounds(
+        client,
+        events.data.map((e) => e.competition_id),
+      );
+      if (!rounds) throw new UseCaseError("EVENTS_UNAVAILABLE");
       rounds.sort((a, b) => compareRounds(a.round, b.round) || a.slug.localeCompare(b.slug));
       return events.data.map((row) => ({
         ...toEvent(row),
