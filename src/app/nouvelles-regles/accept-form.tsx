@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { SubmitButton } from "@/components/account/submit-button";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 import { messages } from "../messages.fr";
 import { acceptRulesAction, type AcceptRulesState } from "./actions";
@@ -10,12 +11,12 @@ import { acceptRulesAction, type AcceptRulesState } from "./actions";
 const text = messages.consent.rulesChanged;
 
 export function AcceptForm({ next }: { next: string }) {
-  const [state, action] = useActionState<AcceptRulesState, FormData>(acceptRulesAction, {});
+  const [state, form] = useSafeActionState<AcceptRulesState>(acceptRulesAction, {});
   const [accepted, setAccepted] = useState(false);
   const error = state.error ? messages.errors[state.error] : undefined;
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form {...form} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="next" value={next} />
       <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-card border border-border bg-card p-4">
         <input

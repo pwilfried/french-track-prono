@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { SafeForm } from "@/components/account/safe-form";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Bars, ChevronLeft, Cup, Globe, Runner } from "@/components/game/icons";
 import { JokerArt } from "@/components/game/joker-art";
@@ -47,12 +48,12 @@ function Exit({
   ariaLabel?: string;
 }) {
   return (
-    <form action={exit} className="contents">
+    <SafeForm action={exit} className="contents">
       <input type="hidden" name="to" value={to} />
       <SubmitButton pendingLabel={text.leaving} className={className} ariaLabel={ariaLabel}>
         {children}
       </SubmitButton>
-    </form>
+    </SafeForm>
   );
 }
 

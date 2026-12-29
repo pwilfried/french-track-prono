@@ -1,12 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
-
 import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { pollPhase, pollResults, type Poll } from "@/domain/community";
 import { cn } from "@/lib/utils";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 import { COMMUNITY_CARD } from "./community-tile";
 
@@ -26,7 +25,7 @@ export type VoteAction = (state: VoteState, data: FormData) => Promise<VoteState
  * marked. The results are never shown before the player takes part.
  */
 export function PollCard({ poll, now, vote }: { poll: Poll; now: Date; vote: VoteAction }) {
-  const [state, action] = useActionState<VoteState, FormData>(vote, {});
+  const [state, form] = useSafeActionState<VoteState>(vote, {});
   const shown = state.poll ?? poll;
   const phase = pollPhase(shown, now);
   const titleId = `poll-${shown.id}`;
@@ -45,7 +44,7 @@ export function PollCard({ poll, now, vote }: { poll: Poll; now: Date; vote: Vot
         {shown.question}
       </h3>
       {phase === "open" ? (
-        <form action={action} className="flex flex-col gap-2">
+        <form {...form} className="flex flex-col gap-2">
           <input type="hidden" name="poll" value={shown.id} />
           <p className="text-xs text-game-ink-soft">{text.choose}</p>
           {shown.options.map((option, i) => (

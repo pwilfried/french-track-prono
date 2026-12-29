@@ -1,6 +1,7 @@
 import { dismissClubNoticeAction } from "@/app/club-notice-actions";
 import { messages } from "@/app/messages.fr";
 import type { ClubNotice } from "@/application/club-notices";
+import { SafeForm } from "@/components/account/safe-form";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Check, Info } from "@/components/game/icons";
 
@@ -40,7 +41,7 @@ export function ClubNotices({ notices }: { notices: ClubNotice[] }) {
                       ? text.managerLeagueDeleted(notice.clubName)
                       : text.removed(notice.clubName)}
           </p>
-          <form action={dismissClubNoticeAction}>
+          <SafeForm action={dismissClubNoticeAction}>
             <input type="hidden" name="id" value={notice.id} />
             <SubmitButton
               pendingLabel={text.dismissing}
@@ -49,7 +50,7 @@ export function ClubNotices({ notices }: { notices: ClubNotice[] }) {
             >
               {text.dismiss}
             </SubmitButton>
-          </form>
+          </SafeForm>
         </li>
       ))}
     </ul>

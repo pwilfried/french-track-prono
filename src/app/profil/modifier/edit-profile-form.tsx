@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { ClubPicker } from "@/components/account/club-picker";
 import { DisciplinePicker } from "@/components/account/discipline-picker";
@@ -19,6 +19,7 @@ import type { Club } from "@/application/clubs";
 
 import type { EditProfileState } from "./actions";
 import { SECTION_TITLE } from "@/components/game/section-title";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 const text = messages.editProfile;
 
@@ -56,7 +57,7 @@ export function EditProfileForm({
   /** Opens « Privé » at once: the player came to choose their discipline (#1342). */
   openPrivate?: boolean;
 }) {
-  const [state, action] = useActionState<EditProfileState, FormData>(save, initial);
+  const [state, sending] = useSafeActionState<EditProfileState>(save, initial);
   const form = useRef<HTMLFormElement>(null);
   const [pseudo, setPseudo] = useState(initial.pseudo);
   const [clubName, setClubName] = useState(initial.club?.name ?? initial.newClubName);
@@ -83,7 +84,7 @@ export function EditProfileForm({
   const statusShown = clubName !== "" && clubName === initial.club?.name && clubValidated !== null;
 
   return (
-    <form ref={form} action={action} noValidate className="flex flex-col gap-4">
+    <form ref={form} {...sending} noValidate className="flex flex-col gap-4">
       <section aria-label={text.previewLabel} className="flex justify-center py-2">
         <FigurePreview
           outfit={outfit}

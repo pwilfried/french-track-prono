@@ -1,20 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
 
 import { SubmitButton } from "@/components/account/submit-button";
 import { buttonVariants } from "@/components/ui/button";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 import { messages } from "../../messages.fr";
 import { deleteAccountAction, type DeleteAccountState } from "./actions";
 
 export function DeleteForm() {
-  const [state, action] = useActionState<DeleteAccountState, FormData>(deleteAccountAction, {});
-  const text = state.error ? messages.errors[state.error] : undefined;
+  const [state, form] = useSafeActionState<DeleteAccountState>(deleteAccountAction, {});
+  // The answer lost, the account may be gone: a second try then asks to sign in.
+  const text =
+    state.error === "CONNECTION_LOST"
+      ? messages.deleteAccount.connectionLost
+      : state.error && messages.errors[state.error];
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-5">
+    <form {...form} noValidate className="flex flex-col gap-5">
       <p className="rounded-card bg-muted p-4">{messages.deleteAccount.whatGoes}</p>
       <label className="flex min-h-12 cursor-pointer items-center gap-3">
         <input

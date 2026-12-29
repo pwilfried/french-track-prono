@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { type ExpressPlayEvening, expressOffer } from "@/application/manager-express-team";
 import { messages } from "@/app/messages.fr";
@@ -11,6 +11,7 @@ import { PAGE_TITLE } from "@/components/game/section-title";
 import { TIME_ZONE } from "@/domain/competition";
 import { type ExpressPick, expressMissing, expressSpent } from "@/domain/manager-express-team";
 import { cn } from "@/lib/utils";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 import { saveExpressTeamAction, type ExpressTeamState } from "../actions";
 
@@ -38,10 +39,7 @@ export function ExpressComposer({
   initial: ExpressPick[];
   self: string;
 }) {
-  const [state, action, pending] = useActionState<ExpressTeamState, FormData>(
-    saveExpressTeamAction,
-    {},
-  );
+  const [state, form, pending] = useSafeActionState<ExpressTeamState>(saveExpressTeamAction, {});
   const [picks, setPicks] = useState<ExpressPick[]>(initial);
   const offer = expressOffer(evening);
   const spent = expressSpent(offer, picks);
@@ -181,7 +179,7 @@ export function ExpressComposer({
               {t.signIn}
             </Link>
           ) : (
-            <form action={action}>
+            <form {...form}>
               <input type="hidden" name="id" value={evening.id} />
               <input type="hidden" name="picks" value={JSON.stringify(picks)} />
               <button
