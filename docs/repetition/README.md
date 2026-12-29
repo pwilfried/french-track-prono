@@ -24,6 +24,27 @@ locale ou l'app de cette machine arrête la commande (`rehearsal/local-only.ts`)
 lancée à la main sur le port 3000 aussi, car rien ne dit à quelle base elle est branchée. L'app est
 reconstruite à chaque nouveau commit : commite un changement de `src/` avant de le jouer.
 
+## Répétition courte
+
+Avant chaque version, l'agent de `break-check` joue les écrans changés (`AGENTS.md`, « Closing a
+milestone »). Premier essai : `2931.md`, 15 minutes, outils et installation compris.
+
+1. Liste les écrans changés depuis le dernier tag (`git log --stat <tag>.. -- src/app supabase/migrations`)
+   et cherche les anomalies déjà ouvertes.
+2. Écris l'attendu, une ligne par geste, d'après le critère de la version et les textes de l'app. Ouvre
+   les rôles utiles, puis commite l'attendu : l'app n'est alors pas reconstruite.
+3. Joue l'admin sérieux, l'admin pressé, puis un joueur. Mets plusieurs gestes dans un fichier `.js`.
+4. Mets le bilan dans le commentaire de clôture de `break-check`. Pas de journal dans le dépôt, sauf si
+   l'issue en demande un.
+
+Deux pièges vus au premier essai :
+
+- une finale courue avant 6 h (Paris) appartient à la soirée de la veille. `advance` peut donc couper une
+  soirée en deux : ce n'est pas une anomalie ;
+- « Stories » ne compte pas les comptes `@example.test`, donc aucun des cinq rôles. Pour voir ses chiffres,
+  il faut 30 joueurs en `@players.example`, inscrits par les écrans (31 inscriptions : 20 secondes à quatre
+  navigateurs, avec un script gardé hors du dépôt).
+
 ## Les cinq rôles
 
 | Rôle | Pseudo | Comment il joue |
