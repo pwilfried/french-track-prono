@@ -894,7 +894,7 @@ Le schéma complet est dans `supabase/migrations/20261106000000_init.sql`.
 | Groupe | Tables |
 |---|---|
 | Joueurs et ligues | `profiles`, `leagues` (`closed_at` : ligue clôturée, #1200), `league_members`, `league_competitions`, `league_families`, `league_predictions` (#1068), `league_season_rankings` (classement figé par ligue et saison, #1200) |
-| Référentiel | `competitions`, `events` (dont `kind` et `sub_disciplines` des épreuves combinées), `athletes`, `entries` (liste de départ), `results`, `athlete_records` (PR, SB, WR, WB), `race_history_meetings` et `race_history_entries` (présences des meetings passés, sans marques), `athlete_race_adjustments`, `athlete_record_proposals` (RP/SB lus dans un PDF, à valider), `athlete_race_counts()` (fonction : courses par saison et niveau) ; niveau d'une compétition : `competitions.race_level` (v0.55, #1264 ; prix et règles : `docs/decisions/french-track-manager.md`) ; fiche d'une discipline pour un néophyte : `disciplines.description` et `disciplines.tip` (texte brut, 400 et 300 caractères au plus), `discipline_records` (records du monde et de France par sexe, avec leur date de mise à jour), écrits par un admin seulement (`admin_set_discipline_sheet`, `admin_set_discipline_record`) ; le schéma de l'épreuve est dessiné dans le code (`diagramOf`, `src/domain/discipline-sheet.ts`, v0.64, #1352) |
+| Référentiel | `competitions`, `events` (dont `kind` et `sub_disciplines` des épreuves combinées), `athletes`, `entries` (liste de départ), `entry_withdrawals` (partis de la liste après un prono, #3049), `results`, `athlete_records` (PR, SB, WR, WB), `race_history_meetings` et `race_history_entries` (présences des meetings passés, sans marques), `athlete_race_adjustments`, `athlete_record_proposals` (RP/SB lus dans un PDF, à valider), `athlete_race_counts()` (fonction : courses par saison et niveau) ; niveau d'une compétition : `competitions.race_level` (v0.55, #1264 ; prix et règles : `docs/decisions/french-track-manager.md`) ; fiche d'une discipline pour un néophyte : `disciplines.description` et `disciplines.tip` (texte brut, 400 et 300 caractères au plus), `discipline_records` (records du monde et de France par sexe, avec leur date de mise à jour), écrits par un admin seulement (`admin_set_discipline_sheet`, `admin_set_discipline_record`) ; le schéma de l'épreuve est dessiné dans le code (`diagramOf`, `src/domain/discipline-sheet.ts`, v0.64, #1352) |
 | Jeu | `predictions`, `score_events`, `scoring_rules`, `scale_versions` (chaque valeur du barème enregistrée, #1309), `joker_cuts` (jokers coupés, #2378), `ranking_exclusions` et `podium_flag_dismissals` (#1316), `reactions`, `badges`, `user_badges` (niveau de badge gagné, #821), `trophies` et `trophy_settings` (trophées de saison et compte FrenchTrack du Témoin d'or, #822), `season_settings` (bascule de la saison d'athlé, lue par `season_of()`, #1225), `fun_facts` et `fun_fact_settings` (« Le saviez-vous ? », #766) |
 | Communauté (v0.19) | `league_moments`, `game_moments` (#1992), `manager_moments`, `moment_reactions`, `moment_reaction_reports`, `frenchtrack_picks`, `announcements`, `polls`, `poll_votes` |
 | Modération (v0.71) | `player_sanctions` (avertissements et suspensions), `league_reports`, `moment_reaction_reports`, `pseudo_reports`, `private.handled_league_reports` (signalements de ligue traités : « Annuler », répétitions et limite de 20 par 24 h) ; règles : `docs/decisions/profils.md` |
@@ -1085,6 +1085,14 @@ Back-office (v0.8) : la liste de départ, le résultat et le calcul des points p
 fonctions `set_start_list()`, `set_results()` et `set_event_scores()`, avec la session de l'admin.
 Chacune écrit une ligne dans `admin_actions` (journal lisible par les admins seulement, écrit par
 la base elle-même via `private.log_admin_action()`, hors de l'API).
+
+Retirer un athlète déjà pronostiqué (#3049, décision du propriétaire du 29 déc. 2026) : l'admin le peut
+tant que l'épreuve n'est pas verrouillée, après avoir vu son nom et le nombre de joueurs concernés
+(`FT141` sans confirmation) ; un athlète classé reste. Sa cote part avec lui. Le prono garde l'athlète
+(un vide voudrait dire « autre athlète ») : la clé étrangère des pronos va vers `athletes`, et le
+déclencheur `trg_prediction_picks_entered` refuse un nouveau choix hors de la liste. `entry_withdrawals`,
+lisible par tous, garde son nom pour les podiums ; elle contient tous les partis, choisis ou non, pour ne
+rien dire des pronos avant le verrou.
 
 Historique immuable (v0.40, #1299) : `admin_actions` est en ajout seul. Un déclencheur refuse
 UPDATE, DELETE et TRUNCATE (FT067), même au propriétaire de la base et aux fonctions

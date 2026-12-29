@@ -66,6 +66,8 @@ myPredictionsReaderContract("in-memory fake", async () => {
     placed: world("placed"),
     scored: world("scored"),
     myLeagueName: "Ligue de test",
+    // The fake holds the names a card shows: whoever left keeps theirs.
+    withdraw: () => {},
     async cancel(id) {
       events.find((e) => e.eventId === id)!.cancellation = { reason: "weather", note: null };
     },
@@ -116,6 +118,11 @@ if (url && key) {
       placed,
       scored,
       myLeagueName: "Ligue de test",
+      withdraw: (eventId, athleteId) => {
+        sql(`delete from entries where event_id = '${eventId}' and athlete_id = '${athleteId}'`);
+        sql(`insert into entry_withdrawals (event_id, athlete_id)
+          values ('${eventId}', '${athleteId}')`);
+      },
       async cancel(id) {
         sql(`update events set status = 'finished', cancelled_at = now(), cancel_reason = 'weather'
              where id = '${id}'`);

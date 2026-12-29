@@ -26,6 +26,8 @@ export type MyPredictionsWorld = {
   scored: WorldEvent;
   /** Cancels a final of the world (#2302). */
   cancel(eventId: string): Promise<void>;
+  /** Takes an athlete off the start list of a final players predicted (#3049). */
+  withdraw(eventId: string, athleteId: string): void;
   /** The name of my one league, which plays `competitionSlug`; the other player is not in it. */
   myLeagueName: string;
 };
@@ -71,6 +73,19 @@ export function myPredictionsReaderContract(
       );
       expect(placed[0]!.athletes.every((x) => x.name.length > 0 && x.rank === null)).toBe(true);
       expect(placed[0]!.jokers).toEqual(["double"]);
+    });
+
+    it("still names an athlete of my podium who left the start list (#3049)", async () => {
+      const w = await world();
+      const [a] = w.placed.athleteIds as [string];
+      w.withdraw(w.placed.eventId, a);
+
+      const [placed] = await w.mine.placed(w.myId);
+
+      expect(placed!.podium.first).toBe(a);
+      const names = placed!.athletes.filter((x) => x.athleteId === a).map((x) => x.name);
+      expect(names).toHaveLength(1);
+      expect(names[0]).not.toBe("");
     });
 
     it("lists my scored podium with its points, its reasons and the official ranks", async () => {
