@@ -96,6 +96,8 @@ describe("validateLeagueName", () => {
     ["a Greek look-alike", "Ligue \u03BFfficielle"],
     ["a mathematical letter", "Ligue \u{1D4DE}"],
     ["a soft hyphen", "Off\u00ADicielle"],
+    ["stacked accents", `Ligue${"\u0301".repeat(8)}`],
+    ["right-to-left letters", "\u062F\u0648\u0631\u064A"],
   ])("refuses a name with %s (#1762)", (_, name) => {
     expect(validateLeagueName(name)).toEqual({ ok: false, code: "LEAGUE_NAME_INVALID" });
   });
