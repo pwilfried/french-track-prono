@@ -66,6 +66,8 @@ export type ManagerMercato = {
   closedRounds: string[];
   /** The format frozen at the opening of the mercato (#2100); null before. */
   legs: SeasonLegs | null;
+  /** The teams of the participants gone since the opening: the season is played with them (#2955). */
+  emptyTeams: number;
 };
 
 export type MercatoSettings = { startsAt: string | null; rounds: RoundMode };

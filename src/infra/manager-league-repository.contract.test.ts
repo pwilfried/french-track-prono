@@ -73,6 +73,7 @@ managerLeagueRepositoryContract("in-memory fake", async () => {
       rules.current = { ...rules.current, rules: { ...rules.current.rules, rounds } };
     },
     openMercato: async (id) => store.openMercato(id),
+    removeOther: async (id) => store.removeMember(id, "u2"),
     earlyCompetition: async () => {
       const early = {
         ...competitions[1]!,
@@ -141,6 +142,9 @@ if (url && key) {
       setRounds: (rounds) => change("rounds", JSON.stringify(rounds)),
       openMercato: async (id) =>
         void sql(`update manager_leagues set mercato_opened_at = now() where id = '${id}'`),
+      removeOther: async (id) =>
+        void sql(`delete from manager_members
+                  where league_id = '${id}' and user_id = '${other.userId}'`),
       earlyCompetition: async () => {
         const id = sql(`insert into competitions (slug, name, starts_on, ends_on)
           values ('test-manager-early-${crypto.randomUUID().slice(0, 8)}', 'Saison Manager 0',

@@ -52,6 +52,7 @@ import {
   splitByStart,
 } from "@/domain/manager-league";
 import type { RoundRules } from "@/domain/manager-round";
+import { DEFAULT_OUTFIT } from "@/domain/outfit";
 import {
   createSupabaseEventReader,
   createSupabaseManagerBids,
@@ -208,7 +209,11 @@ async function ManagerLeaguePage({
         name={league.name}
         place={
           season !== "error" && season.standing
-            ? { rank: season.standing.rank, total: count, points: season.standing.points }
+            ? {
+                rank: season.standing.rank,
+                total: count + mercato.emptyTeams,
+                points: season.standing.points,
+              }
             : null
         }
         subtitle={[
@@ -292,6 +297,9 @@ async function ManagerLeaguePage({
                       <p className="font-normal">{text.opensAt(text.when(mercato.startsAt))}</p>
                     )}
                   </>
+                )}
+                {mercato.emptyTeams > 0 && (
+                  <p className="font-normal">{text.emptyTeams(mercato.emptyTeams)}</p>
                 )}
               </div>
             )}
@@ -484,6 +492,18 @@ async function ManagerLeaguePage({
                         {text.adminBadge}
                       </span>
                     )}
+                  </li>
+                ))}
+                {Array.from({ length: mercato.emptyTeams }, (_, i) => (
+                  <li
+                    key={`empty-${i}`}
+                    className="flex min-h-12 items-center gap-3 rounded-2xl bg-game-card px-3.5 ring-1 ring-game-line"
+                  >
+                    <PlayerHead outfit={DEFAULT_OUTFIT} />
+                    <span className="flex min-w-0 flex-1 flex-col py-1.5">
+                      <span className="break-words font-semibold">{text.playerLeft}</span>
+                      <span className="text-xs text-game-ink-soft">{text.emptyTeam}</span>
+                    </span>
                   </li>
                 ))}
               </ol>
