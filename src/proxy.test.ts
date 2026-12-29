@@ -109,6 +109,27 @@ describe("proxy", () => {
     );
   });
 
+  // #3041: replayed from the browser's cache by the back button, it looped with the page it leads to.
+  it("never lets the browser keep the redirect to « Nos règles ont changé »", async () => {
+    auth.user = player;
+    auth.profile = profile;
+    auth.consents = [];
+
+    const response = await proxy(request("/ligues"));
+
+    expect(response.headers.get("location")).toContain("/nouvelles-regles");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("never lets the browser keep the redirect to the welcome page", async () => {
+    auth.user = player;
+
+    const response = await proxy(request("/"));
+
+    expect(response.headers.get("location")).toContain("/bienvenue");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
   it("lets a player who has not accepted read the texts or delete their account", async () => {
     auth.user = player;
     auth.profile = profile;

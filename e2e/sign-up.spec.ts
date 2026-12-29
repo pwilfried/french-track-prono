@@ -107,6 +107,12 @@ test("a new player without an event to go back to lands on the home", async ({ p
   await page.goto("/connexion");
   await signUp(page, player);
   await expect(page).toHaveURL(/\/$/);
+
+  // Back after a full load: the home, not the old redirect to the welcome page, which looped (#3041).
+  await page.goto("/regles");
+  await page.goBack();
+  await expect(page).toHaveURL((url) => url.pathname === "/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
 test("a return address written twice still shows the sign-in page", async ({ page }) => {
