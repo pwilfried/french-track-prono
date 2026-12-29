@@ -98,6 +98,7 @@ export default async function PerformancesPage({ params }: { params: Promise<{ s
             eventId={loaded.event.id}
             slug={slug}
             manager={loaded.sheet.manager}
+            places={loaded.sheet.places}
             unit={loaded.event.markUnit ?? "time"}
             range={loaded.event.markRange}
             // A final with a result is no longer cancelled: it is corrected (#2302).

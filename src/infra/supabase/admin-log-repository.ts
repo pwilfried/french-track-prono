@@ -5,6 +5,7 @@ import type {
   AdminAction,
   AdminActionKind,
   AdminLogRepository,
+  LoggedMerge,
   UndoOutcome,
 } from "@/application/list-admin-actions";
 import { kindsOf, type AdminLogValues } from "@/domain/admin-log";
@@ -23,6 +24,47 @@ type Row = {
   admin: { id: string; pseudo: string } | null;
   event: { id: string; slug: string; discipline: string; gender: EventGender } | null;
 };
+
+/** What `private.merge_athlete` logs; `into_country` and `lost` since #3032. */
+type MergePayload = {
+  action: "merge";
+  name: string;
+  into_name: string;
+  into_country?: string;
+  lost?: {
+    country: string;
+    gender: EventGender;
+    birth_date: string | null;
+    manager_price: number | null;
+    wikidata_id: string | null;
+    world_athletics_id: string | null;
+    disciplines: string[];
+    records: NonNullable<LoggedMerge["lost"]>["records"];
+  };
+};
+
+function mergeOf(row: Row): LoggedMerge | null {
+  const payload = row.payload as MergePayload | null;
+  if (row.action !== "edit_athlete" || payload?.action !== "merge") return null;
+  const lost = payload.lost;
+  return {
+    name: payload.name,
+    into: payload.into_name,
+    intoCountry: payload.into_country ?? null,
+    lost: lost
+      ? {
+          countryCode: lost.country,
+          gender: lost.gender,
+          birthDate: lost.birth_date,
+          managerPrice: lost.manager_price,
+          wikidataId: lost.wikidata_id,
+          worldAthleticsId: lost.world_athletics_id,
+          disciplines: lost.disciplines,
+          records: lost.records,
+        }
+      : null,
+  };
+}
 
 /** What `admin_undo_action` raises, as outcomes (an id that is not a uuid: no such line). */
 const UNDO_OUTCOMES: Record<string, UndoOutcome> = {
@@ -80,6 +122,7 @@ export function createSupabaseAdminLogRepository(client: SupabaseClient): AdminL
           reversible: row.reversible,
           undoes: row.undoes,
           undoneBy: undoneBy.get(row.id) ?? null,
+          merged: mergeOf(row),
         }),
       );
     },

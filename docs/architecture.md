@@ -1099,7 +1099,8 @@ indicateurs de records de chaque athlète d'une épreuve, dans `event_performanc
 `admin_set_performances()` (journalisée), qui remplace aussi `results` par les arrivés classés 1
 à 3 (même règle que `podiumFromPerformances` dans `src/domain/performance.ts`) ; lecture publique ;
 `admin_manager_lined_up()` signale à l'admin les athlètes alignés (titulaires et remplaçants du
-banc, #1053). Détail :
+banc, #1053). Les places à saisir après le podium viennent de `src/domain/result-places.ts` (#3027).
+Détail :
 `docs/decisions/french-track-manager.md`, section 4.
 
 Points Manager (v0.15, issue #431) : les tables World Athletics vivent en TypeScript, donc le calcul
