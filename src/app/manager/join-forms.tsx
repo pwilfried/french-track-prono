@@ -1,7 +1,5 @@
 "use client";
 
-import { useActionState } from "react";
-
 import { messages } from "@/app/messages.fr";
 import { Field } from "@/components/account/field";
 import { SubmitButton } from "@/components/account/submit-button";
@@ -13,18 +11,18 @@ import {
   type JoinManagerLeagueState,
 } from "./actions";
 import { PlayFieldset } from "@/components/sanctions/suspension";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 const text = messages.manager;
 
 /** The invite code, typed or brought by the link (#420). */
 export function JoinManagerLeagueForm({ initialCode }: { initialCode: string }) {
-  const [state, action] = useActionState<JoinManagerLeagueState, FormData>(
-    joinManagerLeagueAction,
-    { value: initialCode },
-  );
+  const [state, form] = useSafeActionState<JoinManagerLeagueState>(joinManagerLeagueAction, {
+    value: initialCode,
+  });
   return (
     <PlayFieldset>
-      <form action={action} noValidate className="flex flex-col gap-5">
+      <form {...form} noValidate className="flex flex-col gap-5">
         <Field
           id="code"
           name="code"
@@ -46,13 +44,12 @@ export function JoinManagerLeagueForm({ initialCode }: { initialCode: string }) 
 
 /** One tap to join a public league of the list; a full league says so. */
 export function JoinPublicManagerLeagueForm({ id, name }: { id: string; name: string }) {
-  const [state, action] = useActionState<JoinManagerLeagueState, FormData>(
-    joinPublicManagerLeagueAction,
-    { value: id },
-  );
+  const [state, form] = useSafeActionState<JoinManagerLeagueState>(joinPublicManagerLeagueAction, {
+    value: id,
+  });
   return (
     <PlayFieldset>
-      <form action={action} className="flex flex-col items-end gap-1">
+      <form {...form} className="flex flex-col items-end gap-1">
         <input type="hidden" name="league" value={id} />
         <SubmitButton pendingLabel={text.joining} variant="muted">
           <span aria-hidden>{text.join}</span>
@@ -70,14 +67,14 @@ export function JoinPublicManagerLeagueForm({ id, name }: { id: string; name: st
 
 /** « Rejoindre une ligue » on the Manager home (#1482): same action and same limit as the invite link. */
 export function JoinWithCodeForm() {
-  const [state, action, pending] = useActionState<JoinManagerLeagueState, FormData>(
+  const [state, form, pending] = useSafeActionState<JoinManagerLeagueState>(
     joinManagerLeagueAction,
     { value: "" },
   );
   return (
     <PlayFieldset>
       <JoinWithCodeView
-        action={action}
+        {...form}
         pending={pending}
         error={state.error}
         defaultValue={state.value}

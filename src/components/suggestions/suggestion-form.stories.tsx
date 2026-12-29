@@ -121,3 +121,21 @@ export const LongText: Story = {
     mineCount: 128,
   },
 };
+
+/** The network cuts the sending (#2959): the form stays, with the message and why. */
+export const ConnectionLost: Story = {
+  args: {
+    send: async () => {
+      throw new TypeError("Failed to fetch");
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByLabelText(text.message), "Un message écrit dans le métro");
+    await userEvent.click(canvas.getByRole("button", { name: text.send }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      messages.errors.CONNECTION_LOST,
+    );
+    await expect(canvas.getByLabelText(text.message)).toHaveValue("Un message écrit dans le métro");
+  },
+};

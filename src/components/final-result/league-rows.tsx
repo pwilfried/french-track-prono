@@ -7,6 +7,7 @@ import { gameNumber, HitMark } from "@/components/my-predictions/format";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { PickHit } from "@/domain/prediction-history";
 import { cn } from "@/lib/utils";
+import { sendSafely } from "@/lib/safe-action";
 
 const text = messages.finalResult;
 
@@ -78,8 +79,8 @@ export function LeagueRows({
     setOpen(row);
     setSheet(null);
     start(async () => {
-      const read = await load(row.id!);
-      setSheet(read);
+      const read = await sendSafely(() => load(row.id!));
+      setSheet(typeof read === "object" && "error" in read ? "error" : read);
     });
   };
 

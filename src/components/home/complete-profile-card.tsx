@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import type { Club } from "@/application/clubs";
 import type { ErrorCode } from "@/application/errors";
@@ -15,6 +15,8 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { Outfit } from "@/domain/outfit";
 import { PROFILE_FAMILIES, profileFamilyAnimal } from "@/domain/profile-reminder";
 import { cn } from "@/lib/utils";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
+import { sendSafely } from "@/lib/safe-action";
 
 const text = messages.playerHome.completeProfile;
 
@@ -76,7 +78,7 @@ export function CompleteProfileCard({
   save: (state: CompleteProfileState, data: FormData) => Promise<CompleteProfileState>;
   later: () => Promise<void>;
 }) {
-  const [state, action] = useActionState(save, initial);
+  const [state, form] = useSafeActionState(save, initial);
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<1 | 2>(1);
@@ -95,7 +97,10 @@ export function CompleteProfileCard({
   const putOff = () => {
     setHidden(true);
     setOpen(false);
-    startTransition(() => later());
+    startTransition(async () => {
+      // Lost on the way: the card comes back at the next visit.
+      await sendSafely(later);
+    });
   };
   const close = () => setOpen(false);
   // After the save, the home re-renders with `ask` false: the sheet keeps its confirmation until
@@ -161,7 +166,7 @@ export function CompleteProfileCard({
             </p>
           </div>
         ) : (
-          <form action={action} noValidate className="flex flex-col gap-4">
+          <form {...form} noValidate className="flex flex-col gap-4">
             <section
               aria-labelledby="complete-profile-club"
               hidden={step !== 1}

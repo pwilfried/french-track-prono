@@ -12,6 +12,7 @@ import type { DisciplineFamily } from "@/domain/discipline";
 import { expressTransferCheck, type TransferProblem } from "@/domain/manager-jokers";
 import { managerFamilyOf, type ManagerSex, type TeamQuota } from "@/domain/manager-rules";
 import { cn } from "@/lib/utils";
+import { sendSafely } from "@/lib/safe-action";
 
 const text = messages.expressTransfer;
 
@@ -329,7 +330,7 @@ export function ExpressTransferPanel({
           onClick={() => {
             setError(null);
             startTransition(async () => {
-              const result = await sign(out!.athleteId, incoming!.athleteId);
+              const result = await sendSafely(() => sign(out!.athleteId, incoming!.athleteId));
               if (result.error) setError(result.error);
               else setSigned({ inName: incoming!.name, outName: out!.name });
             });

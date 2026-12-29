@@ -148,3 +148,20 @@ export const TouchTargets: Story = {
     }
   },
 };
+
+/** The network cuts « Passer » (#2959): the tour stays and says so. */
+export const ConnectionLost: Story = {
+  args: {
+    exit: fn(async () => {
+      throw new TypeError("Failed to fetch");
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: text.skipLabel }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      messages.errors.CONNECTION_LOST,
+    );
+    await expect(canvas.getByRole("heading", heading(text.principle.title))).toBeVisible();
+  },
+};

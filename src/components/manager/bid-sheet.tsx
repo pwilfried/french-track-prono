@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
@@ -8,6 +8,7 @@ import { Check } from "@/components/game/icons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import type { ErrorCode } from "@/application/errors";
 import { MAX_BID_DIGITS } from "@/domain/manager-bid";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 const text = messages.catalogue;
 const step =
@@ -47,7 +48,7 @@ export function BidSheet({
 }) {
   const [amount, setAmount] = useState(String(current ?? price));
   const [saved, setSaved] = useState<string | null>(null);
-  const [state, formAction] = useActionState<BidSheetState, FormData>(async (previous, data) => {
+  const [state, form] = useSafeActionState<BidSheetState>(async (previous, data) => {
     const result = await action(previous, data);
     if (!result.error) {
       const withdrawn = data.get("intent") === "withdraw";
@@ -73,7 +74,7 @@ export function BidSheet({
 
   return (
     <BottomSheet open={open} onClose={close} title={text.sheet.title(name)}>
-      <form action={formAction} noValidate className="flex flex-col gap-3">
+      <form {...form} noValidate className="flex flex-col gap-3">
         <input type="hidden" name="league" value={leagueId} />
         <input type="hidden" name="athlete" value={athleteId} />
         {draft && <input type="hidden" name="draft" value="1" />}

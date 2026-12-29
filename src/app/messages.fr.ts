@@ -4824,7 +4824,6 @@ export const messages = {
     title: "Pas de réseau",
     body: "Cette page n'est pas disponible hors ligne. Reviens quand le réseau revient.",
     retry: "Réessayer",
-    prediction: "Pas de réseau : ton podium n'est pas enregistré. Réessaie une fois connecté.",
   },
   /** The Athletes view of the « Compétitions » tab (#1345). No emoji, no « · ». */
   athletes: {
@@ -8638,6 +8637,8 @@ export const messages = {
     submit: "Supprimer définitivement",
     submitting: "Suppression…",
     cancel: "Garder mon compte",
+    connectionLost:
+      "Réseau coupé : on ne sait pas si ton compte est supprimé. Réessaie : si on te demande de te connecter, c'est qu'il l'est déjà.",
     done: "Ton compte est supprimé. Merci d'avoir joué !",
     home: "Retour à l'accueil",
   },
@@ -9959,6 +9960,8 @@ export const messages = {
     },
   },
   errors: {
+    OFFLINE: "Pas de réseau : rien n'est enregistré. Réessaie une fois connecté.",
+    CONNECTION_LOST: "Réseau coupé : on ne sait pas si c'est enregistré. Vérifie ou réessaie.",
     EVENTS_UNAVAILABLE: "Impossible de charger les épreuves pour le moment.",
     EVENT_NOT_FOUND: "Cette épreuve n'existe pas.",
     PROGRAM_ALERT_UNAVAILABLE: "L'alerte n'a pas pu être enregistrée. Réessaie.",
