@@ -30,6 +30,7 @@ type PodiumRow = FinalRow & {
   predictions: { p1: string | null; p2: string | null; p3: string | null }[];
   // A result shares the entry's key, so PostgREST embeds it as one object (or null), not a list.
   entries: { athlete_id: string; athletes: { name: string }; results: { rank: number } | null }[];
+  entry_withdrawals: { athlete_id: string; athletes: { name: string } }[];
   league_joker_plays: { kind: string }[];
   score_events: {
     points: number;
@@ -39,8 +40,8 @@ type PodiumRow = FinalRow & {
 
 const FINAL =
   `id, slug, discipline, gender, starts_at, lock_at, ${CANCELLATION_COLUMNS}, competitions!inner(slug, name), disciplines(family)` as const;
-/** My podium, the start list with the official ranks, my jokers: everything a card shows. */
-const PODIUM = `${FINAL}, predictions!inner(p1, p2, p3), entries(athlete_id, athletes(name), results(rank)), league_joker_plays(kind)`;
+/** All a card shows: my podium, the start list with the ranks, who withdrew (#3049), my jokers. */
+const PODIUM = `${FINAL}, predictions!inner(p1, p2, p3), entries(athlete_id, athletes(name), results(rank)), entry_withdrawals(athlete_id, athletes(name)), league_joker_plays(kind)`;
 
 function finalOf(row: FinalRow): MyFinal {
   return {
@@ -62,11 +63,18 @@ function podiumOf(row: PodiumRow): PlacedRow {
   return {
     final: finalOf(row),
     podium: { first: slotFromRow(p.p1), second: slotFromRow(p.p2), third: slotFromRow(p.p3) },
-    athletes: row.entries.map((e) => ({
-      athleteId: e.athlete_id,
-      name: e.athletes.name,
-      rank: e.results?.rank ?? null,
-    })),
+    athletes: [
+      ...row.entry_withdrawals.map((w) => ({
+        athleteId: w.athlete_id,
+        name: w.athletes.name,
+        rank: null,
+      })),
+      ...row.entries.map((e) => ({
+        athleteId: e.athlete_id,
+        name: e.athletes.name,
+        rank: e.results?.rank ?? null,
+      })),
+    ],
     jokers: row.league_joker_plays.map((j) => j.kind),
   };
 }

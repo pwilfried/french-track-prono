@@ -17,24 +17,38 @@ export type StartListAthleteFixture = Omit<Candidate, "fit" | "entered"> & {
 
 /**
  * Test double of the StartListRepository port, with the rules of the database: only an admin
- * writes, and an athlete marked as in use (predicted, or in the result) cannot be removed. An
- * import creates its athletes with the checks of admin_create_athletes and saves the start list
+ * writes, an athlete marked as in use (in the result, or predicted once locked) cannot be removed,
+ * and one players picked leaves only when confirmed (#3049). An import creates its athletes with the checks of admin_create_athletes and saves the start list
  * in one go, or changes nothing. One store shared by every session.
  */
 export function createInMemoryStartListStore(fixtures: StartListAthleteFixture[]) {
   const athletes = [...fixtures];
   const stored = new Map<string, StartListEntry[]>();
   const inUse = new Map<string, string[]>();
+  const picked = new Map<string, Map<string, number>>();
   const entered = new Map<string, string[]>();
   const rounds = new Map<string, { next: string; ranked: { athleteId: string; rank: number }[] }>();
   const genders = new Map<string, EventGender>();
-  /** Whether these entries would remove an athlete in use from the start list. */
-  const dropsInUse = (eventId: string, entries: StartListEntry[]) => {
-    const kept = entries.map((e) => e.athleteId);
-    return (inUse.get(eventId) ?? []).some((id) => !kept.includes(id));
+  /** The athletes of the start list named on a podium. */
+  const picksOf = (eventId: string) => {
+    const list = stored.get(eventId) ?? [];
+    return [...(picked.get(eventId) ?? [])].filter(([id]) => list.some((e) => e.athleteId === id));
   };
-  const replace = (eventId: string, entries: StartListEntry[]): StartListOutcome => {
-    if (dropsInUse(eventId, entries)) return "athlete_in_use";
+  /** Why these entries would be refused, null when they are not. */
+  const refusal = (eventId: string, entries: StartListEntry[], confirmed: string[]) => {
+    const leaves = (id: string) => !entries.some((e) => e.athleteId === id);
+    if ((inUse.get(eventId) ?? []).some(leaves)) return "athlete_in_use" as const;
+    return picksOf(eventId).some(([id]) => leaves(id) && !confirmed.includes(id))
+      ? ("to_confirm" as const)
+      : null;
+  };
+  const replace = (
+    eventId: string,
+    entries: StartListEntry[],
+    confirmed: string[],
+  ): StartListOutcome => {
+    const refused = refusal(eventId, entries, confirmed);
+    if (refused) return refused;
     stored.set(
       eventId,
       entries.map((e) => ({ ...e })),
@@ -58,7 +72,11 @@ export function createInMemoryStartListStore(fixtures: StartListAthleteFixture[]
     enter(eventId: string, athleteIds: string[]) {
       entered.set(eventId, athleteIds);
     },
-    /** Marks athletes of an event as predicted or ranked, so they cannot leave its start list. */
+    /** Declares that `players` players named an athlete on their podium of an open event. */
+    pick(eventId: string, athleteId: string, players: number) {
+      picked.set(eventId, new Map(picked.get(eventId)).set(athleteId, players));
+    },
+    /** Marks athletes of an event as ranked, so they cannot leave its start list. */
     markInUse(eventId: string, athleteIds: string[]) {
       inUse.set(eventId, athleteIds);
     },
@@ -95,11 +113,21 @@ export function createInMemoryStartListStore(fixtures: StartListAthleteFixture[]
           stored.set(round.next, [...list, ...joining]);
           return joining.length;
         },
-        async replace(eventId, entries) {
+        async replace(eventId, entries, confirmed) {
           if (!options.isAdmin) return "not_admin";
-          return replace(eventId, entries);
+          return replace(eventId, entries, confirmed);
         },
-        async importList(eventId, lines, created) {
+        async picks(eventId) {
+          if (!options.isAdmin) return [];
+          return picksOf(eventId)
+            .map(([athleteId, players]) => ({
+              athleteId,
+              name: athletes.find((a) => a.athleteId === athleteId)?.name ?? "",
+              players,
+            }))
+            .sort((a, b) => b.players - a.players || a.name.localeCompare(b.name));
+        },
+        async importList(eventId, lines, created, confirmed) {
           if (!options.isAdmin) return "not_admin";
           const indexes = lines.flatMap((l) => ("newIndex" in l ? [l.newIndex] : []));
           if (
@@ -131,9 +159,10 @@ export function createInMemoryStartListStore(fixtures: StartListAthleteFixture[]
             if (!athleteId) return "invalid";
             entries.push({ athleteId, seasonBest: line.seasonBest });
           }
-          if (dropsInUse(eventId, entries)) return "athlete_in_use";
+          const refused = refusal(eventId, entries, confirmed);
+          if (refused) return refused;
           athletes.push(...staged);
-          return replace(eventId, entries);
+          return replace(eventId, entries, confirmed);
         },
       };
     },

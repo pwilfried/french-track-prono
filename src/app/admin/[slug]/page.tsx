@@ -19,7 +19,7 @@ import { ChipStatus } from "@/components/ui/chip-status";
 import { eventSteps, eveningWhen, type Step } from "@/domain/admin-evenings";
 import { competitionDay, TIME_ZONE } from "@/domain/competition";
 import { countdown, eventPhase, splitDuration } from "@/domain/countdown";
-import type { EventDetail } from "@/domain/event";
+import { startingEntries, type EventDetail } from "@/domain/event";
 import { CountryFlag } from "@/components/athletes/country-flag";
 import { MedalDot } from "@/components/game/medal-dot";
 import { isValidOfficialPodium } from "@/domain/official-result";
@@ -263,7 +263,7 @@ export default async function AdminEventPage({
     final ? finalSteps(event, client) : [null, null],
     final && !hasResult ? loadCancellationEffects(event, client) : null,
   ]);
-  const entries = event.entries.length;
+  const entries = startingEntries(event).length;
   const steps = eventSteps({
     locked,
     final,
@@ -462,7 +462,7 @@ export default async function AdminEventPage({
                   <FrenchTrackPickForm
                     eventId={event.id}
                     slug={slug}
-                    startList={event.entries}
+                    startList={startingEntries(event)}
                     initial={challenge?.podium ?? null}
                     from="event"
                   />

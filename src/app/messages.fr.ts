@@ -3603,6 +3603,18 @@ export const messages = {
     saving: "Enregistrement…",
     saved: (n: number) =>
       `✓ Liste de départ enregistrée : ${n} ${n <= 1 ? "athlète" : "athlètes"}.`,
+    /** Athletes left out that players picked (#3049): what the admin confirms. */
+    withdraw: {
+      title: "Retirer du départ ?",
+      players: (n: number) =>
+        n <= 1 ? "Sur le podium d'un joueur" : `Sur le podium de ${playersCount(n)}`,
+      body: (n: number) =>
+        n === 1
+          ? "Cet athlète ne sera plus proposé et sa cote est retirée. Les joueurs peuvent le remplacer jusqu'au verrouillage."
+          : "Ces athlètes ne seront plus proposés et leurs cotes sont retirées. Les joueurs peuvent les remplacer jusqu'au verrouillage.",
+      confirm: "Retirer et enregistrer",
+      cancel: "Annuler",
+    },
   },
   /** One or two athletes ranked only (#2382): what the admin is told before sending. */
   incompletePodium: {
@@ -10285,7 +10297,7 @@ export const messages = {
     DELETION_NOT_CONFIRMED: "Coche la case pour confirmer la suppression.",
     START_LIST_INVALID: "Choisis entre 1 et 24 athlètes, chacun une seule fois.",
     START_LIST_IN_USE:
-      "Un athlète déjà pronostiqué ou classé ne peut pas être retiré de la liste de départ.",
+      "Un athlète classé reste sur la liste de départ. Une fois l'épreuve verrouillée, un athlète pronostiqué aussi.",
     START_LIST_UNAVAILABLE: "La liste de départ n'a pas pu être enregistrée. Réessaie.",
     IMPORT_COUNTRY_MISSING:
       "Chaque nouvel athlète a besoin d'un nom et d'un code pays à trois lettres (FRA, USA…).",

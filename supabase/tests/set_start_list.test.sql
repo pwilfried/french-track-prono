@@ -1,5 +1,5 @@
 -- pgTAP: set_start_list replaces the start list of an event, for an admin only, and never removes
--- an athlete already predicted or in the result. Everything is rolled back at the end.
+-- an athlete in the result, nor one already predicted without a confirmation (withdrawn_athlete.test.sql). Everything is rolled back at the end.
 begin;
 select plan(8);
 
@@ -62,7 +62,7 @@ set local role authenticated;
 select throws_ok(
   $$select set_start_list((select event_id from fixture),
     jsonb_build_array(entry(2), entry(3), entry(5)))$$,
-  '23503', null, 'an athlete already predicted cannot be removed');
+  'FT141', null, 'an athlete already predicted is not removed without a confirmation (#3049)');
 
 select throws_ok(
   $$select set_start_list((select event_id from fixture),

@@ -8,7 +8,7 @@ import { PhotoFinishCard } from "@/components/photo-finish/photo-finish-card";
 import { competitionDay } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
 import type { EventDetail } from "@/domain/event";
-import { compareEvents } from "@/domain/event";
+import { compareEvents, podiumNames } from "@/domain/event";
 import { disciplineRulesOf } from "@/domain/discipline-rules";
 import { rulesFromScale } from "@/domain/fun-facts";
 import { jokerValuesOf } from "@/domain/joker-values";
@@ -103,7 +103,7 @@ async function load(event: EventDetail, userId: string, requested: string | unde
     const shown =
       views.find((v) => v.leagueId === requested) ??
       [...views].sort((a, b) => byGap(a) - byGap(b))[0]!;
-    const names = Object.fromEntries(event.entries.map((e) => [e.athleteId, e.name]));
+    const names = Object.fromEntries(podiumNames(event));
     const leagues = views.map((v) => ({
       id: v.leagueId,
       name: mine.find((l) => l.id === v.leagueId)?.name ?? "",

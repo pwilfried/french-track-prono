@@ -5,9 +5,10 @@ import { useActionState, useState } from "react";
 import type { ImportEntry } from "@/application/import-start-list";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
+import { ConfirmWithdrawals } from "@/components/admin/confirm-withdrawals";
 import { importReport, parseStartListCsv, type ImportLine } from "@/domain/start-list-import";
 
-import { importStartListAction, type AdminActionState } from "../actions";
+import { importStartListAction, type StartListActionState } from "../actions";
 
 type Athlete = { athleteId: string; name: string; countryCode: string };
 /** What the admin decided for one line: an athlete, a new athlete (with country), or skip. */
@@ -33,7 +34,7 @@ export function ImportForm({
   slug: string;
   candidates: Athlete[];
 }) {
-  const [state, action] = useActionState<AdminActionState, FormData>(importStartListAction, {});
+  const [state, action] = useActionState<StartListActionState, FormData>(importStartListAction, {});
   const [text, setText] = useState("");
   const [parseError, setParseError] = useState<"CSV_EMPTY" | "CSV_NO_NAME" | null>(null);
   const [lines, setLines] = useState<ImportLine[] | null>(null);
@@ -198,6 +199,7 @@ export function ImportForm({
           <SubmitButton pendingLabel={messages.import.applying}>
             {messages.import.apply(entries.length)}
           </SubmitButton>
+          <ConfirmWithdrawals toConfirm={state.toConfirm} />
         </form>
       )}
     </div>

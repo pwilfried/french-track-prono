@@ -4,7 +4,7 @@ import { listDisciplines } from "@/application/disciplines";
 import { getEventOdds } from "@/application/set-event-odds";
 import { eventOddsSuggestion } from "@/application/suggest-odds";
 import { tidyMark } from "@/domain/discipline";
-import type { EventDetail } from "@/domain/event";
+import { startingEntries, type EventDetail } from "@/domain/event";
 import { createSupabaseDisciplineRepository, createSupabaseOddsRepository } from "@/infra";
 
 /**
@@ -23,7 +23,7 @@ export async function loadOddsForm(event: EventDetail, client: SupabaseClient) {
   return {
     odds: page.odds,
     suggestion,
-    startList: event.entries.map((e) => ({
+    startList: startingEntries(event).map((e) => ({
       athleteId: e.athleteId,
       name: e.name,
       countryCode: e.countryCode,

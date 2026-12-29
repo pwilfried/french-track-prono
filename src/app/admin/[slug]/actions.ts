@@ -7,12 +7,17 @@ import { removeFrenchTrackPick, setFrenchTrackPick } from "@/application/frencht
 import { getEvent } from "@/application/get-event";
 import { promoteToNextRound } from "@/application/promote-to-next-round";
 import { setEventOdds } from "@/application/set-event-odds";
+import { startingEntries } from "@/domain/event";
 import { parseOdds } from "@/domain/odds";
 import { UseCaseError, type ErrorCode } from "@/application/errors";
 import { importStartList, type ImportEntry } from "@/application/import-start-list";
 import { cancelCompetitionRest, cancelEvent, restoreEvent } from "@/application/cancel-event";
 import { recomputeResultSheet } from "@/application/save-result-sheet";
-import { setStartList, type StartListEntry } from "@/application/set-start-list";
+import {
+  setStartList,
+  type StartListEntry,
+  type StartListPick,
+} from "@/application/set-start-list";
 import {
   createSupabaseEventCancellationRepository,
   createSupabaseEventReader,
@@ -28,6 +33,9 @@ import { sheetPorts } from "./sheet-ports";
 
 /** Only errors come back: on success the action goes back to the event page, which shows the new state. */
 export type AdminActionState = { error?: ErrorCode };
+
+/** A start list to save: an error, or the athletes players picked it leaves out, to confirm. */
+export type StartListActionState = AdminActionState & { toConfirm?: StartListPick[] };
 
 /**
  * Where a step saved goes back to: the event checklist when its form sits there (`from=event`,
@@ -146,6 +154,16 @@ export async function cancelRestAction(
   redirect(`/admin?annulees=${cancelled}`);
 }
 
+/** The athletes the admin confirmed taking off the list; anything malformed confirms nobody. */
+function confirmedOf(data: FormData): string[] {
+  try {
+    const parsed: unknown = JSON.parse(formText(data, "confirmed"));
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Reads the start list the form sends as JSON; anything malformed becomes an empty list. */
 function entriesOf(data: FormData): StartListEntry[] {
   try {
@@ -161,16 +179,20 @@ function entriesOf(data: FormData): StartListEntry[] {
 }
 
 export async function saveStartListAction(
-  _: AdminActionState,
+  _: StartListActionState,
   data: FormData,
-): Promise<AdminActionState> {
+): Promise<StartListActionState> {
   const { client } = await adminOnly();
   const slug = formText(data, "slug");
   try {
-    await setStartList({ startLists: createSupabaseStartListRepository(client) }).execute({
+    const result = await setStartList({
+      startLists: createSupabaseStartListRepository(client),
+    }).execute({
       eventId: formText(data, "eventId"),
       entries: entriesOf(data),
+      confirmed: confirmedOf(data),
     });
+    if (!result.saved) return { toConfirm: result.toConfirm };
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;
@@ -209,17 +231,21 @@ function importOf(data: FormData): ImportEntry[] {
 }
 
 export async function importStartListAction(
-  _: AdminActionState,
+  _: StartListActionState,
   data: FormData,
-): Promise<AdminActionState> {
+): Promise<StartListActionState> {
   const { client } = await adminOnly();
   const slug = formText(data, "slug");
   try {
     // The new athletes take the gender of the event, read by the database.
-    await importStartList({ startLists: createSupabaseStartListRepository(client) }).execute({
+    const result = await importStartList({
+      startLists: createSupabaseStartListRepository(client),
+    }).execute({
       eventId: formText(data, "eventId"),
       entries: importOf(data),
+      confirmed: confirmedOf(data),
     });
+    if (!result.saved) return { toConfirm: result.toConfirm };
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;
@@ -312,7 +338,7 @@ export async function saveFrenchTrackPickAction(
       }).execute({ competitionSlug: null, eventSlug: slug });
       await setFrenchTrackPick({ frenchTrack }).execute({
         eventId: event.id,
-        startList: event.entries.map((e) => e.athleteId),
+        startList: startingEntries(event).map((e) => e.athleteId),
         podium: {
           first: formText(data, "first"),
           second: formText(data, "second"),

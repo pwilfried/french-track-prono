@@ -95,6 +95,21 @@ if (url && key) {
       expect(events).toHaveLength(28);
     });
 
+    it("names who left a start list, off the entries (#3049)", async () => {
+      const { competitionSlug, events } = createTestCompetition({ open: 1 });
+      const { eventId, athleteIds } = events[0]!;
+      const slug = sql(`select slug from events where id = '${eventId}'`);
+      sql(`delete from entries where event_id = '${eventId}' and athlete_id = '${athleteIds[0]}'`);
+      sql(`insert into entry_withdrawals (event_id, athlete_id)
+        values ('${eventId}', '${athleteIds[0]}')`);
+      const name = sql(`select name from athletes where id = '${athleteIds[0]}'`);
+
+      const event = await supabaseReader().findBySlug(competitionSlug, slug);
+
+      expect(event?.withdrawn).toEqual([{ athleteId: athleteIds[0], name }]);
+      expect(event?.entries.map((e) => e.athleteId)).not.toContain(athleteIds[0]);
+    });
+
     it("flags the 5 featured events", async () => {
       const events = await supabaseReader().listByCompetition(COMPETITION);
 

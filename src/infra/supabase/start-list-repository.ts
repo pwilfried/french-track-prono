@@ -5,6 +5,7 @@ import type { StartListImportRepository } from "@/application/import-start-list"
 import type {
   Candidate,
   StartListEntry,
+  StartListPick,
   StartListRepository,
 } from "@/application/set-start-list";
 
@@ -94,20 +95,36 @@ export function createSupabaseStartListRepository(
       throw new UseCaseError("ROUND_UNAVAILABLE");
     },
 
-    async replace(eventId, entries) {
+    async replace(eventId, entries, confirmed) {
       const { error } = await client.rpc("set_start_list", {
         p_event: eventId,
         p_entries: entries.map((e) => ({ athlete_id: e.athleteId, season_best: e.seasonBest })),
+        p_confirmed: confirmed,
       });
       if (!error) return "saved";
       // 42501: the session is not an admin's.
       if (error.code === "42501") return "not_admin";
-      // 23503: a removed athlete is predicted or in the result.
+      // 23503: a removed athlete is in the result, or predicted in a locked event.
       if (error.code === "23503") return "athlete_in_use";
+      // FT141: a removed athlete is predicted, not confirmed.
+      if (error.code === "FT141") return "to_confirm";
       throw new UseCaseError("START_LIST_UNAVAILABLE");
     },
 
-    async importList(eventId, lines, athletes) {
+    async picks(eventId) {
+      const { data, error } = await client.rpc("admin_start_list_picks", { p_event: eventId });
+      if (error?.code === "42501") return [];
+      if (error) throw new UseCaseError("START_LIST_UNAVAILABLE");
+      return (data as { athlete_id: string; name: string; players: number }[]).map(
+        (row): StartListPick => ({
+          athleteId: row.athlete_id,
+          name: row.name,
+          players: row.players,
+        }),
+      );
+    },
+
+    async importList(eventId, lines, athletes, confirmed) {
       const { error } = await client.rpc("admin_import_start_list", {
         p_event: eventId,
         p_entries: lines.map((l) =>
@@ -121,11 +138,13 @@ export function createSupabaseStartListRepository(
           country: a.countryCode,
           slug: a.slug,
         })),
+        p_confirmed: confirmed,
       });
       if (!error) return "saved";
-      // 42501: not an admin; 23503: a removed athlete is predicted or in the result.
+      // The same refusals as `replace`.
       if (error.code === "42501") return "not_admin";
       if (error.code === "23503") return "athlete_in_use";
+      if (error.code === "FT141") return "to_confirm";
       // 23505: a new athlete is already in the catalogue or twice; 22023: out of bounds.
       if (error.code === "23505") return "duplicate";
       if (error.code === "22023") return "invalid";

@@ -10,7 +10,7 @@ import { athleteSlug } from "@/domain/start-list-import";
 
 /**
  * An event of its own with four athletes on its start list, an athlete on none, an athlete of a
- * gender, and a way to make an athlete of the list "in use" (predicted or in the result).
+ * gender, and ways to make an athlete of the list "in use" (in the result) or predicted.
  */
 export type StartListWorld = {
   eventId: string;
@@ -26,6 +26,8 @@ export type StartListWorld = {
   /** Enters these athletes in the competition of the event (its « engagés »). */
   enter: (athleteIds: string[]) => void;
   markInUse: (athleteId: string) => void;
+  /** A player names these three athletes on their podium. */
+  predict: (athleteIds: [string, string, string]) => Promise<void> | void;
   /** Makes the event a round leading to a new event, ranks its first three athletes 1 to 3. */
   makeRound: () => Promise<string>;
   admin: StartListRepository & StartListImportRepository;
@@ -85,7 +87,7 @@ export function startListRepositoryContract(name: string, world: () => Promise<S
         { athleteId: w.outsiderId, seasonBest: "11.01" },
       ];
 
-      expect(await w.admin.replace(w.eventId, next)).toBe("saved");
+      expect(await w.admin.replace(w.eventId, next, [])).toBe("saved");
 
       expect((await w.player.find(w.eventId)).sort(byId)).toEqual([...next].sort(byId));
     });
@@ -95,7 +97,7 @@ export function startListRepositoryContract(name: string, world: () => Promise<S
       const before = (await w.admin.find(w.eventId)).sort(byId);
 
       expect(
-        await w.player.replace(w.eventId, [{ athleteId: w.outsiderId, seasonBest: null }]),
+        await w.player.replace(w.eventId, [{ athleteId: w.outsiderId, seasonBest: null }], []),
       ).toBe("not_admin");
 
       expect((await w.admin.find(w.eventId)).sort(byId)).toEqual(before);
@@ -110,10 +112,41 @@ export function startListRepositoryContract(name: string, world: () => Promise<S
         await w.admin.replace(
           w.eventId,
           w.athleteIds.slice(1).map((athleteId) => ({ athleteId, seasonBest: null })),
+          [w.athleteIds[0]!],
         ),
       ).toBe("athlete_in_use");
 
       expect((await w.admin.find(w.eventId)).sort(byId)).toEqual(before);
+    });
+
+    it("takes a predicted athlete off the start list only once confirmed (#3049)", async () => {
+      const w = await world();
+      const [a, b, c, d] = w.athleteIds as [string, string, string, string];
+      await w.predict([a, b, c]);
+      await w.predict([a, d, b]);
+      const without = [b, c, d].map((athleteId) => ({ athleteId, seasonBest: null }));
+
+      expect(await w.player.picks(w.eventId)).toEqual([]);
+      const picks = await w.admin.picks(w.eventId);
+      expect(new Map(picks.map((p) => [p.athleteId, p.players]))).toEqual(
+        new Map([
+          [a, 2],
+          [b, 2],
+          [c, 1],
+          [d, 1],
+        ]),
+      );
+      expect(picks.every((p) => p.name !== "")).toBe(true);
+
+      expect(await w.admin.replace(w.eventId, without, [])).toBe("to_confirm");
+      expect(await w.admin.importList(w.eventId, without, [], [b])).toBe("to_confirm");
+      expect(await w.admin.find(w.eventId)).toHaveLength(4);
+
+      expect(await w.admin.replace(w.eventId, without, [a])).toBe("saved");
+      expect((await w.admin.find(w.eventId)).map((e) => e.athleteId)).not.toContain(a);
+      // Gone from the list, they are not to confirm again.
+      expect((await w.admin.picks(w.eventId)).map((p) => p.athleteId)).not.toContain(a);
+      expect(await w.admin.importList(w.eventId, without.slice(1), [], [b])).toBe("saved");
     });
 
     it("imports a start list with a new athlete in one go (#2183)", async () => {
@@ -127,6 +160,7 @@ export function startListRepositoryContract(name: string, world: () => Promise<S
             { newIndex: 0, seasonBest: null },
           ],
           [newAthlete(0, "Contrat Nouvelle")],
+          [],
         ),
       ).toBe("saved");
 
@@ -144,13 +178,18 @@ export function startListRepositoryContract(name: string, world: () => Promise<S
         { newIndex: 1, seasonBest: null },
       ];
 
-      expect(await w.player.importList(w.eventId, lines.slice(0, 1), [twin])).toBe("not_admin");
-      expect(await w.admin.importList(w.eventId, lines, [twin, { ...twin, index: 1 }])).toBe(
+      expect(await w.player.importList(w.eventId, lines.slice(0, 1), [twin], [])).toBe("not_admin");
+      expect(await w.admin.importList(w.eventId, lines, [twin, { ...twin, index: 1 }], [])).toBe(
         "duplicate",
       );
       w.markInUse(w.athleteIds[0]!);
       expect(
-        await w.admin.importList(w.eventId, lines.slice(0, 1), [newAthlete(0, "Contrat Perdue")]),
+        await w.admin.importList(
+          w.eventId,
+          lines.slice(0, 1),
+          [newAthlete(0, "Contrat Perdue")],
+          [],
+        ),
       ).toBe("athlete_in_use");
 
       expect((await w.admin.find(w.eventId)).sort(byId)).toEqual(before);

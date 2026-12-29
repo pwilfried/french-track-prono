@@ -152,7 +152,7 @@ export function createSupabaseEventReader(client: SupabaseClient): EventReader {
       if (found.error) throw unavailable("events", found.error);
       if (!found.data) return null;
 
-      const [entriesQuery, resultsQuery] = await Promise.all([
+      const [entriesQuery, resultsQuery, withdrawnQuery] = await Promise.all([
         client
           .from("entries")
           .select("season_best, athletes!inner(id, slug, name, country_code)")
@@ -164,9 +164,15 @@ export function createSupabaseEventReader(client: SupabaseClient): EventReader {
           .eq("event_id", found.data.id)
           .order("rank")
           .returns<ResultRow[]>(),
+        client
+          .from("entry_withdrawals")
+          .select("athletes!inner(id, name)")
+          .eq("event_id", found.data.id)
+          .returns<{ athletes: { id: string; name: string } }[]>(),
       ]);
       if (entriesQuery.error) throw unavailable("entries", entriesQuery.error);
       if (resultsQuery.error) throw unavailable("results", resultsQuery.error);
+      if (withdrawnQuery.error) throw unavailable("entry_withdrawals", withdrawnQuery.error);
 
       const entries: Entry[] = entriesQuery.data.map((row) => ({
         athleteId: row.athletes.id,
@@ -195,6 +201,7 @@ export function createSupabaseEventReader(client: SupabaseClient): EventReader {
       return {
         ...toSummary(found.data),
         entries,
+        withdrawn: withdrawnQuery.data.map(({ athletes: a }) => ({ athleteId: a.id, name: a.name })),
         results,
         subDisciplines: found.data.sub_disciplines ?? [],
         previousRounds: await previousRounds(client, found.data.id),

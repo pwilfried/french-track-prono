@@ -93,6 +93,7 @@ if (url && key) {
         const outcome = await startLists.replace(
           eventId,
           event.athleteIds.map((athleteId) => ({ athleteId, seasonBest: null })),
+          [],
         );
         if (outcome !== "saved") throw new Error(`could not act: ${outcome}`);
       },

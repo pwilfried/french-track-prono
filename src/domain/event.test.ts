@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   compareEvents,
   compareResults,
+  podiumNames,
+  startingEntries,
   winnerOf,
   type EventSummary,
   type ResultLine,
@@ -79,5 +81,33 @@ describe("winnerOf", () => {
 
   it("gives no winner before the result", () => {
     expect(winnerOf([])).toBeNull();
+  });
+});
+
+describe("an athlete who withdrew", () => {
+  const entry = (athleteId: string) => ({
+    athleteId,
+    slug: athleteId,
+    name: `Name of ${athleteId}`,
+    countryCode: "FRA",
+    seasonBest: null,
+  });
+  // « kept » still has an entry: a published Manager express evening keeps it (#2410).
+  const event = {
+    entries: [entry("runs"), entry("kept")],
+    withdrawn: [
+      { athleteId: "kept", name: "Name of kept" },
+      { athleteId: "gone", name: "Name of gone" },
+    ],
+  };
+
+  it("is off the start list, entry kept or not", () => {
+    expect(startingEntries(event).map((e) => e.athleteId)).toEqual(["runs"]);
+    expect(startingEntries({ entries: event.entries })).toHaveLength(2);
+  });
+
+  it("keeps their name on the podiums", () => {
+    expect(podiumNames(event).get("gone")).toBe("Name of gone");
+    expect(podiumNames(event).get("runs")).toBe("Name of runs");
   });
 });

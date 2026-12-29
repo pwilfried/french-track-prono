@@ -27,7 +27,7 @@ import { eveningChainNext, type ChainNext } from "@/components/my-predictions/hr
 import { animalOrHare } from "@/domain/band";
 import { competitionDay, TIME_ZONE } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
-import { isOpenEvent, type EventDetail } from "@/domain/event";
+import { isOpenEvent, startingEntries, type EventDetail } from "@/domain/event";
 import { formatMark, tidyMark } from "@/domain/discipline";
 import { disciplineRulesOf } from "@/domain/discipline-rules";
 import { jokerValuesOf } from "@/domain/joker-values";
@@ -90,7 +90,7 @@ async function loadEvent(slug: string): Promise<EventDetail | "error"> {
  * athlète »; null while the odds of a competition that plays with them are not set.
  */
 async function loadChoices(event: EventDetail): Promise<PickerAthlete[] | null> {
-  if (!event.oddsRequired) return event.entries;
+  if (!event.oddsRequired) return startingEntries(event);
   try {
     const odds = createSupabaseOddsRepository(createPublicSupabaseClient());
     const found = await getEventOdds({ odds }).execute({ eventId: event.id });
@@ -100,7 +100,7 @@ async function loadChoices(event: EventDetail): Promise<PickerAthlete[] | null> 
     const marks = new Map(
       [...found.marks].map(([id, m]) => [id, { pr: tidy(m.pr), sb: tidy(m.sb) }] as const),
     );
-    return pickChoices(event.entries, found.odds, marks, messages.picker.other);
+    return pickChoices(startingEntries(event), found.odds, marks, messages.picker.other);
   } catch (error) {
     if (error instanceof UseCaseError) return null;
     throw error;
@@ -567,7 +567,7 @@ async function EventPage({
       : null;
   const showStartList = !(user && open) || suspended;
   const markOf = new Map(event.results.map((result) => [result.athleteId, result.mark]));
-  const startList = sortStartList(event.entries, event.markUnit);
+  const startList = sortStartList(startingEntries(event), event.markUnit);
   const bySeasonBest = !!event.markUnit && startList.some((entry) => entry.seasonBest);
 
   if (winner) {

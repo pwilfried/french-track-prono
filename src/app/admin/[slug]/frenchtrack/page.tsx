@@ -6,6 +6,7 @@ import { getEvent } from "@/application/get-event";
 import { ErrorNotice } from "@/components/error-notice";
 import { eventPhase } from "@/domain/countdown";
 import { CountryFlag } from "@/components/athletes/country-flag";
+import { startingEntries } from "@/domain/event";
 import { createSupabaseEventReader, createSupabaseFrenchTrackRepository } from "@/infra";
 
 import { messages } from "../../../messages.fr";
@@ -88,13 +89,13 @@ export default async function FrenchTrackPickPage({
             <p>{text.none}</p>
           )}
         </div>
-      ) : event.entries.length < 3 ? (
+      ) : startingEntries(event).length < 3 ? (
         <p className="rounded-card bg-muted p-4 text-sm">{text.emptyStartList}</p>
       ) : (
         <FrenchTrackPickForm
           eventId={event.id}
           slug={slug}
-          startList={event.entries}
+          startList={startingEntries(event)}
           initial={challenge?.podium ?? null}
         />
       )}

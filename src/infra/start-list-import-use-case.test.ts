@@ -15,8 +15,8 @@ function world(isAdmin = true) {
   ]);
   store.setGender("e1", "F");
   const startLists = store.session({ isAdmin });
-  const run = (entries: ImportEntry[]) =>
-    importStartList({ startLists }).execute({ eventId: "e1", entries });
+  const run = (entries: ImportEntry[], confirmed?: string[]) =>
+    importStartList({ startLists }).execute({ eventId: "e1", entries, confirmed });
   return { store, startLists, run };
 }
 
@@ -38,6 +38,25 @@ const fresh = (name: string, countryCode = "FRA"): ImportEntry => ({
 });
 
 describe("importStartList", () => {
+  it("names a predicted athlete left out of the paste, and creates nobody until confirmed (#3049)", async () => {
+    const { store, startLists, run } = world();
+    await run([
+      { athleteId: "a1", seasonBest: null },
+      { athleteId: "a2", seasonBest: null },
+    ]);
+    store.pick("e1", "a2", 4);
+    const paste = [{ athleteId: "a1", seasonBest: null }, fresh("Finaliste Inventée", "FRA")];
+
+    expect(await run(paste)).toEqual({
+      saved: false,
+      toConfirm: [{ athleteId: "a2", name: "Autre Connue", players: 4 }],
+    });
+    expect(created(store)).toEqual([]);
+
+    expect(await run(paste, ["a2"])).toEqual({ saved: true });
+    expect((await startLists.find("e1")).map((e) => e.athleteId)).toEqual(["a1", "athlete-new-3"]);
+  });
+
   it("creates the new athletes and saves the whole start list with season bests", async () => {
     const { store, startLists, run } = world();
 

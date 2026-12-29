@@ -30,6 +30,7 @@ describe("listStartListCandidates", () => {
       },
       find: async () => [],
       replace: async () => "saved",
+      picks: async () => [],
       promote: async () => "not_admin",
     };
 
