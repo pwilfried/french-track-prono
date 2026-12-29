@@ -25,6 +25,15 @@ export type CompetitionFields = {
   endsOn: string;
 };
 
+/** A round an event can lead to (#3048); `chosen`: it does. */
+export type NextRound = {
+  slug: string;
+  round: Round;
+  /** ISO 8601, UTC. */
+  startsAt: string;
+  chosen: boolean;
+};
+
 /**
  * Port: corrections in the back-office (#293). Real adapter = Supabase (admin session), fake =
  * memory. Something predicted cannot be deleted, nor an event's round changed (`has_predictions`).
@@ -48,6 +57,13 @@ export interface CompetitionEditRepository {
     },
   ): Promise<Outcome | "locked">;
   removeEvent(eventSlug: string): Promise<Outcome>;
+  /**
+   * The rounds the event can lead to, by slug: the next ones of its race, none for a final. The only
+   * one is chosen by itself (#3048); among several, the admin chooses.
+   */
+  nextRounds(eventSlug: string): Promise<NextRound[]>;
+  /** `unknown`: no such event, or not one of its next rounds. */
+  setNextRound(eventSlug: string, next: string): Promise<"saved" | "not_admin" | "unknown">;
   /**
    * Moves every event of a competition by whole days (#1070): each keeps its Paris time, its lock
    * moves with it.
@@ -167,6 +183,17 @@ export function deleteCompetitionEvent(ports: { competitions: CompetitionEditRep
   return {
     async execute(input: { eventSlug: string }): Promise<void> {
       check(await ports.competitions.removeEvent(input.eventSlug), "EVENT_NOT_FOUND");
+    },
+  };
+}
+
+/** The admin chooses the round a heat or a semi-final leads to, when there are several (#3048). */
+export function chooseNextRound(ports: {
+  competitions: Pick<CompetitionEditRepository, "setNextRound">;
+}) {
+  return {
+    async execute(input: { eventSlug: string; next: string }): Promise<void> {
+      check(await ports.competitions.setNextRound(input.eventSlug, input.next), "EVENT_NOT_FOUND");
     },
   };
 }

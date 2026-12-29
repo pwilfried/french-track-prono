@@ -20,6 +20,64 @@ export function competitionEditRepositoryContract(
   world: () => Promise<CompetitionEditWorld>,
 ) {
   describe(`CompetitionEditRepository contract: ${name}`, () => {
+    it("leads each round to the next one, and lets the admin choose between two", async () => {
+      const w = await world();
+      const tag = Math.random().toString(36).slice(2, 8);
+      const slug = (await w.admin.create({
+        slug: `rounds-${tag}`,
+        name: `Test rounds ${tag}`,
+        scope: "france",
+        venue: "outdoor",
+        city: null,
+        countryCode: null,
+        startsOn: "2099-06-10",
+        endsOn: "2099-06-11",
+      })) as string;
+      const add = (round: "final" | "semi" | "series", name: string) =>
+        w.admin.addEvent(slug, {
+          slug: `${slug}-${name}`,
+          discipline: "100 m",
+          gender: "F",
+          round,
+          startsAt: "2099-06-10T18:35:00.000Z",
+          lockAt: "2099-06-10T18:30:00.000Z",
+        }) as Promise<string>;
+      const heat = await add("series", "heat");
+      const final = await add("final", "final");
+      expect(await w.admin.nextRounds(heat)).toEqual([
+        { slug: final, round: "final", startsAt: "2099-06-10T18:35:00.000Z", chosen: true },
+      ]);
+      expect(await w.admin.nextRounds(final)).toEqual([]);
+
+      const semi1 = await add("semi", "semi-1");
+      const chosen = async () =>
+        (await w.admin.nextRounds(heat)).map((r) => [r.slug, r.chosen] as const);
+      expect(await chosen()).toEqual([[semi1, true]]);
+      const toChoose = async () =>
+        (await w.admin.find(slug))!.eventList.filter((e) => e.nextToChoose).map((e) => e.slug);
+      expect(await toChoose()).toEqual([]);
+
+      const semi2 = await add("semi", "semi-2");
+      expect(await chosen()).toEqual([
+        [semi1, false],
+        [semi2, false],
+      ]);
+      expect(await toChoose()).toEqual([heat]);
+
+      expect(await w.player.setNextRound(heat, semi2)).toBe("not_admin");
+      expect(await w.admin.setNextRound(heat, final)).toBe("unknown");
+      expect(await w.admin.setNextRound(heat, semi2)).toBe("saved");
+      expect(await chosen()).toEqual([
+        [semi1, false],
+        [semi2, true],
+      ]);
+      expect(await toChoose()).toEqual([]);
+
+      await w.admin.removeEvent(semi2);
+      expect(await chosen()).toEqual([[semi1, true]]);
+      await w.admin.remove(slug);
+    });
+
     const setUp = async (w: CompetitionEditWorld) => {
       const tag = Math.random().toString(36).slice(2, 8);
       const slug = (await w.admin.create({
@@ -32,16 +90,21 @@ export function competitionEditRepositoryContract(
         startsOn: "2099-06-10",
         endsOn: "2099-06-11",
       })) as string;
-      const event = (round: "final" | "series", n: number) =>
+      // Two races: a heat of the same one would keep the predicted final closed (#3048).
+      const event = (round: "final" | "series", n: number, discipline: string) =>
         w.admin.addEvent(slug, {
           slug: `${slug}-f-100m-${n}`,
-          discipline: "100 m",
+          discipline,
           gender: "F",
           round,
           startsAt: "2099-06-10T18:35:00.000Z",
           lockAt: "2099-06-10T18:30:00.000Z",
         }) as Promise<string>;
-      return { slug, free: await event("series", 1), predicted: await event("final", 2) };
+      return {
+        slug,
+        free: await event("series", 1, "200 m"),
+        predicted: await event("final", 2, "100 m"),
+      };
     };
 
     it("lets the admin correct a competition and move an event", async () => {

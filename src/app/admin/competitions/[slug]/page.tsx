@@ -511,6 +511,11 @@ export default async function AdminCompetitionPage({
                                     {messages.adminCompetitions.needsFinal}
                                   </span>
                                 )}
+                              {e.nextToChoose && (
+                                <span className="rounded-full bg-gold-soft px-2.5 py-1 text-xs font-bold text-gold-ink">
+                                  {messages.adminCompetitions.nextToChoose}
+                                </span>
+                              )}
                               <span aria-hidden="true">›</span>
                             </Link>
                           </li>

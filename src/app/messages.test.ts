@@ -219,3 +219,25 @@ describe("sign-in code note (#2593)", () => {
     );
   });
 });
+
+// #2987: a mark guessed for the 7th earned nothing, and no text said so.
+describe("texts about the guessed marks", () => {
+  const onPodium = /si l'athlète finit sur le podium/;
+
+  it("say that a mark only counts for an athlete on the podium", () => {
+    expect(messages.rules.marks(5, 2)).toMatch(onPodium);
+    expect(messages.rules.marks(5, 0)).toMatch(onPodium);
+    expect(messages.rules.marks(0, 2)).toMatch(onPodium);
+    expect(messages.picker.marksHint("±0,05 s")).toMatch(onPodium);
+    expect(messages.disciplines.rules.toleranceHint).toMatch(onPodium);
+    const facts = messages.funFacts.game({
+      exactSlot: 3,
+      wrongPlace: 1,
+      perfectPodium: 14,
+      markExact: 5,
+      double: null,
+      allOrNothing: null,
+    });
+    expect(facts.find((fact) => fact.id === "game-mark")?.body).toMatch(onPodium);
+  });
+});

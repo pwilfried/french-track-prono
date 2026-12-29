@@ -12,13 +12,15 @@ import {
   type PreviousRound,
   type ResultLine,
 } from "@/domain/event";
-import { compareRounds, type Round } from "@/domain/rounds";
+import { compareRounds, roundsBefore, type Round } from "@/domain/rounds";
 
 import { CANCELLATION_COLUMNS, toCancellation, type CancellationRow } from "./cancellation-row";
+import { LAP_COLUMNS, toLap, type LapRow } from "./lap-row";
 import { toMarkRange, type MarkRangeRow } from "./mark-range-row";
 
 type EventRow = CancellationRow & {
   id: string;
+  competition_id: string;
   slug: string;
   discipline: string;
   gender: EventGender;
@@ -45,7 +47,7 @@ type EntryRow = {
 
 type ResultRow = { athlete_id: string; rank: number; mark: string | null };
 
-const EVENT_COLUMNS = `id, slug, discipline, gender, starts_at, lock_at, is_featured, status, round, ${CANCELLATION_COLUMNS}` as const;
+const EVENT_COLUMNS = `id, competition_id, slug, discipline, gender, starts_at, lock_at, is_featured, status, round, ${CANCELLATION_COLUMNS}` as const;
 
 function toSummary(row: EventRow): EventSummary {
   return {
@@ -73,32 +75,38 @@ function resultLine({ rank, mark, entries: { athletes: a } }: RoundResultRow): R
   return { athleteId: a.id, slug: a.slug, name: a.name, countryCode: a.country_code, rank, mark };
 }
 
-/** The rounds leading to an event (their `parent_id` is the event), with their results. */
-async function previousRounds(client: SupabaseClient, eventId: string): Promise<PreviousRound[]> {
-  const rounds = await client
+/** The rounds to run before an event (`roundsBefore`), with their results. */
+async function previousRounds(client: SupabaseClient, event: EventRow): Promise<PreviousRound[]> {
+  const race = await client
     .from("events")
-    .select("id, slug, round, status")
-    .eq("parent_id", eventId)
-    .returns<{ id: string; slug: string; round: Round; status: EventStatus }[]>();
-  if (rounds.error) throw new UseCaseError("EVENTS_UNAVAILABLE");
-  if (rounds.data.length === 0) return [];
+    .select(LAP_COLUMNS)
+    .eq("competition_id", event.competition_id)
+    .eq("discipline", event.discipline)
+    .eq("gender", event.gender)
+    .returns<LapRow[]>();
+  if (race.error) throw new UseCaseError("EVENTS_UNAVAILABLE");
+  const laps = race.data.map(toLap);
+  const self = laps.find((r) => r.id === event.id);
+  const rounds = self ? roundsBefore(self, laps) : [];
+  if (rounds.length === 0) return [];
   // Results reach athletes through the start list (composite foreign key on entries).
   const results = await client
     .from("results")
     .select("event_id, rank, mark, entries!inner(athletes!inner(id, slug, name, country_code))")
     .in(
       "event_id",
-      rounds.data.map((r) => r.id),
+      rounds.map((r) => r.id),
     )
     .order("rank")
     .returns<RoundResultRow[]>();
   if (results.error) throw new UseCaseError("EVENTS_UNAVAILABLE");
-  return rounds.data
+  return rounds
     .sort((a, b) => compareRounds(a.round, b.round) || a.slug.localeCompare(b.slug))
     .map((round) => ({
       slug: round.slug,
       round: round.round,
       status: round.status,
+      direct: round.direct,
       results: results.data.filter((r) => r.event_id === round.id).map(resultLine),
     }));
 }
@@ -204,7 +212,7 @@ export function createSupabaseEventReader(client: SupabaseClient): EventReader {
         withdrawn: withdrawnQuery.data.map(({ athletes: a }) => ({ athleteId: a.id, name: a.name })),
         results,
         subDisciplines: found.data.sub_disciplines ?? [],
-        previousRounds: await previousRounds(client, found.data.id),
+        previousRounds: await previousRounds(client, found.data),
         oddsRequired: found.data.competitions.odds_enabled,
         competitionSlug: found.data.competitions.slug,
         ...(found.data.disciplines

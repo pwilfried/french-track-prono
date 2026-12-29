@@ -11,8 +11,8 @@ export type BacklogEvent = EventSummary & {
 
 /** An event whose lock is coming (#1292), with the rounds leading to it. */
 export type UpcomingEvent = BacklogEvent & {
-  /** Heats, quarters, semi-finals leading to it; empty for a first round. */
-  previousRounds: { slug: string; status: EventStatus }[];
+  /** The rounds to run before it, `direct` when they lead straight to it; empty for a first round. */
+  previousRounds: { slug: string; status: EventStatus; direct: boolean }[];
 };
 
 /**

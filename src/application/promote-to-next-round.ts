@@ -10,7 +10,7 @@ export function promoteToNextRound(ports: { startLists: StartListRepository }) {
       }
       const outcome = await ports.startLists.promote(input.eventId, input.top);
       if (outcome === "not_admin") throw new UseCaseError("NOT_ADMIN");
-      if (outcome === "no_next_round") throw new UseCaseError("ROUND_UNAVAILABLE");
+      if (outcome === "no_next_round") throw new UseCaseError("NO_NEXT_ROUND");
       return outcome;
     },
   };
