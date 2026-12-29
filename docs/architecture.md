@@ -1071,7 +1071,10 @@ sinon), puis mène aux jokers de la ligue d'origine. Hors ligue, la feuille ne v
 le prono ne compte nulle part. La règle vit dans `leagueOffer()` (`src/domain/prediction-league-offer.ts`).
 La carte « Ta prochaine action » de l'accueil (#1149) regarde toutes les compétitions, pas
 seulement celles des ligues du joueur, et nomme le jour des autres finales (« ce soir »,
-« demain », jour de la semaine ; `src/domain/home.ts`).
+« demain », jour de la semaine ; `src/domain/home.ts`). Une finale qui attend ses tours
+(`awaitsRounds`, voir « Tours ») n'y est jamais proposée ni comptée, pas plus que dans « Mes pronos »
+et le rappel « pronos oubliés » (#3145). S'il ne reste que de telles finales, la carte annonce la
+première, ou la prochaine compétition si elle commence avant.
 
 Ajouts nécessaires au schéma (à faire dans la version indiquée) :
 
@@ -1726,7 +1729,7 @@ catégorie) quand il n'y en a qu'un, quel que soit l'ordre de saisie (`private.l
 trigger, #3048) ; quand il y en a plusieurs (deux demies), l'admin choisit sur la page du tour
 (`admin_set_next_round()`). Une finale attend tous les tours qui la précèdent, de proche en proche,
 et ceux de sa course qui ne mènent encore nulle part (`private.rounds_before()`, même règle dans
-`roundsBefore`, `src/domain/rounds.ts`). Pas de colonne `is_predictable` stockée : la règle est calculée, elle ne peut pas
+`roundsBefore` et `awaitsRounds`, `src/domain/rounds.ts`). Pas de colonne `is_predictable` stockée : la règle est calculée, elle ne peut pas
 diverger du statut des tours. Les joueurs ne voient que les finales dans la liste.
 
 Fonctions SQL (#457) : règle pour toute nouvelle fonction, vérifiée par

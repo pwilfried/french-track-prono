@@ -250,8 +250,9 @@ describe("nextAction", () => {
           waiting("second", "2026-11-24T19:00:00Z"),
           waiting("first", "2026-11-24T18:00:00Z"),
           waiting("locked", "2026-11-23T11:00:00Z"),
+          waiting("predicted", "2026-11-23T18:00:00Z"),
         ],
-        predicted: new Set(["done"]),
+        predicted: new Set(["done", "predicted"]),
         competitions: [competition("next", "2026-12-10")],
       });
       expect(action).toMatchObject({ kind: "waiting", final: { id: "first" } });
