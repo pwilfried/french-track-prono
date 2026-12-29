@@ -954,7 +954,11 @@ saison ; terminée : `admin_list_manager_leagues()`), leurs participants (taille
 restant : `admin_manager_league_members()`) ; l'admin renomme (`admin_rename_manager_league()`),
 retire un participant (`admin_remove_manager_member()`, jamais le créateur) ou supprime la ligue
 (`admin_delete_manager_league()`, tout part en cascade), journalisé `moderate_league` avec
-`game = 'manager'`. Les signalements (ligues, réactions et messages des fils, pseudos) se traitent un par un sur
+`game = 'manager'`.
+Si le créateur d'une ligue Manager supprime son compte, ou si un admin ou la purge des comptes inactifs le
+supprime (#2953), la ligue passe au plus ancien participant ni suspendu ni inactif (`private.is_idle()`), à
+défaut au plus ancien ; seul, elle est supprimée (`private.hand_manager_leagues_over()`).
+Les signalements (ligues, réactions et messages des fils, pseudos) se traitent un par un sur
 `/admin/signalements` (#1925, `docs/decisions/profils.md`, « File des signalements ») ; la pastille
 « Joueurs » du menu les compte (`getAdminTodo`). Dans la fiche d'un joueur, l'admin remplace un pseudo
 choquant ou trompeur par « Joueur_ » suivi de chiffres, avec un avertissement
