@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
@@ -26,6 +26,7 @@ import {
   type OutfitUnlocks,
 } from "@/domain/outfit";
 import { cn } from "@/lib/utils";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 const text = messages.outfit;
 
@@ -108,7 +109,7 @@ export function OutfitEditor({
   initialTab?: Tab;
 }) {
   const key = draftKey(userId);
-  const [state, action] = useActionState<OutfitEditorState, FormData>(async (previous, data) => {
+  const [state, form] = useSafeActionState<OutfitEditorState>(async (previous, data) => {
     const next = await save(previous, data);
     // Saved: nothing left to keep, unless the player chose something else meanwhile.
     const kept = parseDraft(readDraft(key), ownedWith(unlocks, next.saved ?? stored));
@@ -148,7 +149,7 @@ export function OutfitEditor({
   };
 
   return (
-    <form action={action} noValidate className="flex flex-1 flex-col">
+    <form {...form} noValidate className="flex flex-1 flex-col">
       {KEYS.map((field) => (
         <input
           key={field}

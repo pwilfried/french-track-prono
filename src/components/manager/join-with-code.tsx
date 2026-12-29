@@ -1,3 +1,5 @@
+import type { ComponentProps } from "react";
+
 import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
 
@@ -9,18 +11,20 @@ const text = messages.manager;
  */
 export function JoinWithCodeView({
   action,
+  onReset,
   pending = false,
   error,
   defaultValue = "",
 }: {
   action?: (formData: FormData) => void;
+  onReset?: ComponentProps<"form">["onReset"];
   pending?: boolean;
   error?: ErrorCode;
   defaultValue?: string;
 }) {
   const errorId = "join-code-error";
   return (
-    <form action={action} noValidate className="flex flex-col gap-2">
+    <form action={action} onReset={onReset} noValidate className="flex flex-col gap-2">
       <div className="flex gap-2">
         <label htmlFor="home-code" className="sr-only">
           {text.codeLabel}

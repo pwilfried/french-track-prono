@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 
 import { finishRoundAction, type BidFormState } from "./bid-actions";
 import { PlayFieldset } from "@/components/sanctions/suspension";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 const text = messages.catalogue;
 
@@ -16,11 +17,11 @@ const text = messages.catalogue;
  * round closes as soon as every participant has finished it.
  */
 export function FinishRoundForm({ leagueId }: { leagueId: string }) {
-  const [state, action] = useActionState<BidFormState, FormData>(finishRoundAction, {});
+  const [state, form] = useSafeActionState<BidFormState>(finishRoundAction, {});
   const [confirming, setConfirming] = useState(false);
   return (
     <PlayFieldset>
-      <form action={action} className="flex flex-col gap-2 border-t border-border pt-3">
+      <form {...form} className="flex flex-col gap-2 border-t border-border pt-3">
         <input type="hidden" name="league" value={leagueId} />
         {confirming ? (
           <>

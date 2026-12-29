@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import type { ManagerRoundReveal } from "@/application/manager-reveal";
 import { messages } from "@/app/messages.fr";
+import { SafeForm } from "@/components/account/safe-form";
 import { SubmitButton } from "@/components/account/submit-button";
 import { RevealCard } from "@/components/manager/reveal-card";
 import { RoundSummary } from "@/components/manager/round-summary";
@@ -60,13 +61,13 @@ export function RoundReveal({
         <RoundSummary round={reveal.round} athletes={reveal.athletes} />
         {/* A server action, not a link: the round is marked seen before the mercato opens, which
             drops the cached « open the reveal » answer of the mercato (#1120). */}
-        <form action={leaveRoundRevealAction}>
+        <SafeForm action={leaveRoundRevealAction} className="flex flex-col gap-2">
           <input type="hidden" name="league" value={leagueId} />
           <input type="hidden" name="round" value={reveal.round} />
           <SubmitButton pendingLabel={text.backingToMercato} className={GAME_ACTION_BUTTON}>
             {text.backToMercato}
           </SubmitButton>
-        </form>
+        </SafeForm>
         <Link href={`/manager/${leagueId}/equipe`} className={GAME_OUTLINE_BUTTON}>
           {text.seeTeam}
         </Link>
@@ -149,13 +150,13 @@ export function RoundReveal({
             >
               {text.seeAll}
             </button>
-            <form action={leaveRoundRevealAction}>
+            <SafeForm action={leaveRoundRevealAction} className="flex flex-col gap-2">
               <input type="hidden" name="league" value={leagueId} />
               <input type="hidden" name="round" value={reveal.round} />
               <SubmitButton pendingLabel={text.backingToMercato} className={GAME_ACTION_BUTTON}>
                 {text.backToMercato}
               </SubmitButton>
-            </form>
+            </SafeForm>
           </>
         )}
       </div>

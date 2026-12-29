@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { BibPicker } from "@/components/account/bib-picker";
 import { Field } from "@/components/account/field";
 import { SubmitButton } from "@/components/account/submit-button";
 import { TermsLabel } from "@/components/account/terms-label";
 import type { Outfit } from "@/domain/outfit";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 import { messages } from "../messages.fr";
 import { createProfileAction, type WelcomeState } from "./actions";
@@ -22,7 +23,7 @@ export function WelcomeForm({
   /** Drawn at random by the page, so that the newcomer may keep it as is. */
   outfit: Outfit;
 }) {
-  const [state, action] = useActionState<WelcomeState, FormData>(createProfileAction, {
+  const [state, form] = useSafeActionState<WelcomeState>(createProfileAction, {
     pseudo: "",
     bibNumber: String(outfit.number),
     bibColor: outfit.color,
@@ -48,7 +49,7 @@ export function WelcomeForm({
   const generalError = text && !fieldError ? text : undefined;
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-5">
+    <form {...form} noValidate className="flex flex-col gap-5">
       <input type="hidden" name="next" value={next} />
       <Field
         id="pseudo"

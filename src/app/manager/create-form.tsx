@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import type { SeasonCompetition } from "@/application/manager-leagues";
@@ -14,6 +14,7 @@ import type { ManagerJoker } from "@/domain/manager-jokers";
 
 import { createManagerLeagueAction, type ManagerLeagueFormState } from "./actions";
 import { PlayFieldset } from "@/components/sanctions/suspension";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 const text = messages.manager;
 
@@ -47,17 +48,19 @@ export function CreateManagerLeagueForm({
   /** The values in force (#2377). */
   jokerValues: JokerValues;
 }) {
-  const [state, action] = useActionState<ManagerLeagueFormState, FormData>(
-    createManagerLeagueAction,
-    { value: "", isPublic: false, players: DEFAULT_PLAYERS, competitionIds: [] },
-  );
+  const [state, form] = useSafeActionState<ManagerLeagueFormState>(createManagerLeagueAction, {
+    value: "",
+    isPublic: false,
+    players: DEFAULT_PLAYERS,
+    competitionIds: [],
+  });
   const [isPublicNow, setPublicNow] = useState(state.isPublic);
   const [missing, setMissing] = useState(() => missingAtFirst(PROPOSED_MANAGER_JOKERS, jokers));
   const jokersMissing = !isPublicNow && jokers.length > 0 && missing > 0;
   const competitionError = state.error && COMPETITION_ERRORS.has(state.error);
   return (
     <PlayFieldset>
-      <form action={action} noValidate className="flex flex-col gap-[22px]">
+      <form {...form} noValidate className="flex flex-col gap-[22px]">
         <LeagueNameField
           value={state.value}
           error={state.error && !competitionError ? messages.errors[state.error] : undefined}

@@ -95,3 +95,26 @@ export const ChooseMyDiscipline: Story = {
 export const LongPseudo: Story = {
   args: { initial: { ...initial, pseudo: "Un pseudo vraiment très très long, quarante c" } },
 };
+
+/** The network cuts the save (#2959): every field stays as chosen, those React would reset too. */
+export const ConnectionLost: Story = {
+  args: {
+    openPrivate: true,
+    save: async () => {
+      throw new TypeError("Failed to fetch");
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const pseudo = canvas.getByLabelText(messages.editProfile.pseudoLabel);
+    await userEvent.clear(pseudo);
+    await userEvent.type(pseudo, "Nina");
+    await userEvent.click(canvas.getByRole("radio", { name: messages.welcome.sexM }));
+    await userEvent.click(canvas.getByRole("button", { name: messages.editProfile.save }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      messages.errors.CONNECTION_LOST,
+    );
+    await expect(pseudo).toHaveValue("Nina");
+    await expect(canvas.getByRole("radio", { name: messages.welcome.sexM })).toBeChecked();
+  },
+};

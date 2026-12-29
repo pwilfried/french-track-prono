@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, type InputHTMLAttributes } from "react";
+import { type InputHTMLAttributes } from "react";
 
 import { Captcha } from "@/components/account/captcha";
 import { SubmitButton } from "@/components/account/submit-button";
 import { Check, Lock } from "@/components/game/icons";
 import { MAX_EMAIL_LENGTH } from "@/domain/auth";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 import { messages } from "../messages.fr";
 import { signInAction, type SignInState } from "./actions";
@@ -98,10 +99,11 @@ export function SignInForm({
   linkError: boolean;
   eventName: string | null;
 }) {
-  const [current, action] = useActionState<SignInState, FormData>(signInAction, {
-    step: "email",
-    email: "",
-  });
+  const [current, form] = useSafeActionState<SignInState>(
+    signInAction,
+    { step: "email", email: "" },
+    { resent: undefined },
+  );
 
   if (current.step === "email") {
     return (
@@ -124,7 +126,7 @@ export function SignInForm({
               {messages.signIn.subtitle}
             </p>
           </header>
-          <form action={action} noValidate className="flex flex-col gap-3.5">
+          <form {...form} noValidate className="flex flex-col gap-3.5">
             <GameField
               id="email"
               name="email"
@@ -165,7 +167,7 @@ export function SignInForm({
   // « Autre e-mail » shows at the top left but comes last in the form, so that pressing Enter
   // in the code field signs in rather than going back.
   return (
-    <form action={action} noValidate className="game-surface relative flex flex-1 flex-col">
+    <form {...form} noValidate className="game-surface relative flex flex-1 flex-col">
       <input type="hidden" name="email" value={current.email} />
       <input type="hidden" name="next" value={next} />
       <div className="mx-auto flex w-full max-w-md flex-col gap-[18px] px-4 pb-6 pt-5">
