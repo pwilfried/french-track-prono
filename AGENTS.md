@@ -427,6 +427,21 @@ GitHub », #2868).
 
 ## Closing a milestone: adversarial check
 
+**D'abord, une répétition courte** (#2931). Le 28 déc. 2026, le propriétaire a trouvé en 20 minutes, avec
+un vrai PDF de meeting, quatre bugs que les tests ne voyaient pas (#2918, #2919, #2921, #2924) : il ne
+doit plus être le premier à jouer un écran nouveau. L'agent de `break-check` commence donc par jouer les
+écrans changés par la version, dans le navigateur, avec les outils de `docs/repetition/README.md`
+(« Répétition courte ») :
+
+- en admin sérieux, puis pressé, et en joueur ; sur un catalogue rempli, et avec un document en désordre
+  quand l'écran en lit un. L'attendu est écrit et commité avant le premier geste ;
+- 30 min au plus, préparation comprise : au-delà, réduis le parcours, ne le supprime pas ;
+- le bilan de `break-check` dit ce qui a été joué, ce qui ne l'a pas été et pourquoi, le temps passé et les
+  anomalies. Elles suivent le point 3 ci-dessous : celle qui casse le critère de la version retient le tag ;
+- une version sans changement d'écran ni de règle du jeu n'en a pas : le bilan le dit en une ligne.
+
+Puis le contrôle adversarial.
+
 Décision du propriétaire du 12 déc. 2026. L'agent qui traite `break-check` (après `refactor-check`,
 avant `docs-check`, sur Opus) se pose la question : « si j'étais un joueur qui voulait casser ce
 milestone, que ferais-je ? ». Pour chaque écran, route ou fonction SQL ajouté par le milestone :
