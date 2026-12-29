@@ -5236,7 +5236,7 @@ export const messages = {
         "Un athlète sur le podium mais à la mauvaise place compte comme bien placé (le bonus podium parfait reste pour un vrai podium parfait). Le parachute des frileux.",
       spy: "Avant le verrouillage, montre la tendance des pronos de la ligue sur l'épreuve. Sans effet sur les points, et grillé dès qu'il sort.",
       outsider: `Les points de cote de « Autre athlète » ${times(v.outsider)}. Pour ceux qui flairent le coup.`,
-      sabotage: `Choisis un joueur de la ligue : il perd ${v.sabotage} % de ses points de l'épreuve. Un seul Sabotage par joueur et par épreuve : le premier posé compte, les suivants reviennent dans la main.`,
+      sabotage: `Choisis un joueur de la ligue : il perd ${v.sabotage} % de ses points de l'épreuve. Un seul Sabotage par joueur et par épreuve : le premier posé compte, les suivants reviennent dans la main. Si tu quittes la ligue avant le verrou, ta carte est annulée.`,
       mirror: `Tu prends les points du leader de la ligue au verrou${extra(v.mirror)}. Ton podium ne compte pas. Seulement hors du top 3.`,
       chrono: `Donne le temps ou la marque du vainqueur : dans la marge, + ${v.chrono} points. Sinon, rien de perdu. Sans marque saisie dans les résultats, la carte revient dans la main.`,
       cocorico: `Les points « bonne place » de chaque athlète français bien placé sur ton podium ${times(v.cocorico)}. Grisé sans Français engagé et aux championnats nationaux.`,
