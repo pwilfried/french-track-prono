@@ -21,11 +21,20 @@ export function isValidOfficialPodium(lines: OfficialLine[]): boolean {
 }
 
 /**
- * The podium places nobody took (#2382): the place earns nothing. A rank skipped because of a tie
- * is not empty: with two athletes tied first, rank 2 is skipped and only rank 3 can be empty.
+ * The ranks from 1 to `last` nobody took. A rank skipped because of a tie is not empty: with two
+ * athletes tied first, rank 2 is skipped and only rank 3 can be empty.
  */
+export function emptyRanks(lines: { rank: number }[], last: number): number[] {
+  return Array.from({ length: Math.max(0, last) }, (_, n) => n + 1).filter(
+    (rank) =>
+      !lines.some((line) => line.rank === rank) &&
+      lines.filter((line) => line.rank < rank).length < rank,
+  );
+}
+
+/** The podium places nobody took (#2382): the place earns nothing. */
 export function emptyPodiumRanks(lines: OfficialLine[]): number[] {
-  return [1, 2, 3].filter((rank) => lines.filter((line) => line.rank <= rank).length < rank);
+  return emptyRanks(lines, 3);
 }
 
 export type SheetPodiumState = "complete" | "incomplete" | "nobody" | "invalid";

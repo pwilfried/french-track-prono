@@ -1,9 +1,11 @@
-import type { PerformanceRepository } from "@/application/enter-performances";
+import type { PerformanceRepository, PlaceScoring } from "@/application/enter-performances";
 import type { Performance } from "@/domain/performance";
 import type { KnownRecord } from "@/domain/record-gap";
 
 /** What the fake needs to know about the events: their day and start lists (athlete ids). */
 export type PerformanceEventFixture = { id: string; day: string; athleteIds: string[] };
+
+const NO_GAME: PlaceScoring = { individualFinal: true, express: false, nationalTeam: false };
 
 /**
  * Test double of the PerformanceRepository port, with the rules of the database: everybody reads
@@ -14,11 +16,16 @@ export function createInMemoryPerformanceStore(events: PerformanceEventFixture[]
   const stored = new Map<string, Performance[]>();
   const linedUp = new Map<string, string[]>();
   const known: KnownRecord[] = [];
+  const scoring = new Map<string, PlaceScoring>();
   const copy = (line: Performance): Performance => ({ ...line, records: [...line.records] });
   return {
     /** Lines athletes of an event up in a Manager league (only those of its start list count). */
     lineUp(eventId: string, athleteIds: string[]) {
       linedUp.set(eventId, athleteIds);
+    },
+    /** Says which published games play an event, or that it is a heat; none on a final otherwise. */
+    score(eventId: string, change: Partial<PlaceScoring>) {
+      scoring.set(eventId, { ...(scoring.get(eventId) ?? NO_GAME), ...change });
     },
     /** Gives an athlete a PB or an SB, from elsewhere than the sheets. */
     know(record: KnownRecord) {
@@ -33,6 +40,9 @@ export function createInMemoryPerformanceStore(events: PerformanceEventFixture[]
           if (!options.isAdmin) return "not_admin";
           const event = events.find((e) => e.id === eventId);
           return (linedUp.get(eventId) ?? []).filter((id) => event?.athleteIds.includes(id));
+        },
+        async placeScoring(eventId) {
+          return { ...(scoring.get(eventId) ?? NO_GAME) };
         },
         async knownRecords(eventId) {
           const event = events.find((e) => e.id === eventId);
