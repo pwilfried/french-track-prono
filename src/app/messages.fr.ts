@@ -6530,7 +6530,6 @@ export const messages = {
       take: (discipline: string) => `Prendre ${discipline}`,
       otherDiscipline: "Choisir une autre discipline",
       chooseDiscipline: "Choisir une discipline",
-      merge: "Fusionner",
       mergeKeeps: (keep: string, entries: number) => `Garder la fiche ${keep} (${entries} départs)`,
       mergeInto: (drop: string, entries: number) =>
         `Y reporter la fiche ${drop} (${entries} départs)`,
