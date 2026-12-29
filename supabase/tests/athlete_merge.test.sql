@@ -1,7 +1,7 @@
 -- pgTAP: the back-office pastes athletes, merges a duplicate into the right athlete and deletes an
 -- athlete never used (#1214). Rolled back at the end.
 begin;
-select plan(33);
+select plan(34);
 
 insert into auth.users (id, email) values
   ('d1d1d1d1-0000-0000-0000-000000000001', 'merge-admin@example.test'),
@@ -22,6 +22,9 @@ insert into athletes (id, slug, name, country_code, gender, wikidata_id, wikidat
 insert into athlete_disciplines (athlete_id, discipline, is_primary) values
   ('d1d1d1d1-aaaa-0000-0000-00000000000b', '200 m', true),
   ('d1d1d1d1-aaaa-0000-0000-00000000000d', '100 m', true);
+
+update athletes set birth_date = '2001-02-03', manager_price = 7
+ where id = 'd1d1d1d1-aaaa-0000-0000-00000000000d';
 
 insert into competitions (id, slug, name, starts_on, ends_on) values
   ('d1d1d1d1-cccc-0000-0000-000000000001', 'merge-pgtap', 'Meeting Doublons', current_date - 1, current_date + 1);
@@ -152,6 +155,17 @@ select is((select payload ->> 'into_name' from admin_actions
            where action = 'edit_athlete' and payload ->> 'action' = 'merge'
              and payload ->> 'athlete' = 'd1d1d1d1-aaaa-0000-0000-00000000000d'),
   'Zoé Gardée', 'the merge is logged');
+-- What the admin needs to create the lost file again (#3032): taken before the merge moves it.
+select is((select payload -> 'lost' || jsonb_build_object('into_country', payload -> 'into_country')
+           from admin_actions
+           where action = 'edit_athlete' and payload ->> 'action' = 'merge'
+             and payload ->> 'athlete' = 'd1d1d1d1-aaaa-0000-0000-00000000000d'),
+  '{"country": "FRA", "gender": "F", "birth_date": "2001-02-03", "manager_price": 7,
+    "wikidata_id": "Q999999991", "world_athletics_id": null, "disciplines": ["100 m"],
+    "records": [{"discipline": "100 m", "kind": "pr", "surface": "outdoor", "mark": "11.10"},
+                {"discipline": "100 m", "kind": "sb", "surface": "outdoor", "mark": "11.10"}],
+    "into_country": "FRA"}'::jsonb,
+  'the log keeps the file that disappeared');
 
 -- Delete.
 set local role authenticated;

@@ -21,6 +21,7 @@ const line = (id: string, adminPseudo: string, eventSlug: string): AdminAction =
   reversible: false,
   undoes: null,
   undoneBy: null,
+  merged: null,
 });
 
 describe("listAdminActions", () => {
