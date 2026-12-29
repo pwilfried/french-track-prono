@@ -107,10 +107,11 @@ export function listAdminEvenings(ports: AdminEveningsPorts) {
             (e) =>
               !e.cancellation &&
               !startLists.has(e.id) &&
-              e.previousRounds.length > 0 &&
               e.previousRounds.every((r) => r.status === "finished"),
           )
-          .flatMap((e) => e.previousRounds.map((r) => [r.slug, e.round] as const)),
+          .flatMap((e) =>
+            e.previousRounds.filter((r) => r.direct).map((r) => [r.slug, e.round] as const),
+          ),
       );
       const horizon = now.getTime() + AGENDA_HOURS * HOUR;
 

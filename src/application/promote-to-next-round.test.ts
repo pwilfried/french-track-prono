@@ -38,7 +38,7 @@ describe("promoteToNextRound", () => {
   it("says when a round leads nowhere, or when the player is not admin", async () => {
     await expect(
       promoteToNextRound(repository("no_next_round")).execute({ eventId: "final", top: 2 }),
-    ).rejects.toEqual(new UseCaseError("ROUND_UNAVAILABLE"));
+    ).rejects.toEqual(new UseCaseError("NO_NEXT_ROUND"));
     await expect(
       promoteToNextRound(repository("not_admin")).execute({ eventId: "s", top: 2 }),
     ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));

@@ -7,7 +7,7 @@ import type {
 import { UseCaseError } from "@/application/errors";
 import type { CompetitionScope, CompetitionVenue } from "@/domain/competition";
 import type { EventGender } from "@/domain/event";
-import type { Round } from "@/domain/rounds";
+import { nextRounds, type Lap, type Round } from "@/domain/rounds";
 
 import { readAll } from "./read-all";
 
@@ -87,12 +87,14 @@ export function createSupabaseCompetitionAdminRepository(
       const { data, error } = await client
         .from("competitions")
         .select(
-          `${COLUMNS}, eventList:events(slug, discipline, gender, round, starts_at, status, cancel_reason, entries(athletes(id, name, country_code))), athletes:competition_athletes(athletes(id, slug, name, country_code, gender))`,
+          `${COLUMNS}, eventList:events(id, parent_id, slug, discipline, gender, round, starts_at, status, cancel_reason, entries(athletes(id, name, country_code))), athletes:competition_athletes(athletes(id, slug, name, country_code, gender))`,
         )
         .eq("slug", slug)
         .maybeSingle<
           CompetitionRow & {
             eventList: {
+              id: string;
+              parent_id: string | null;
               slug: string;
               discipline: string;
               gender: EventGender;
@@ -109,15 +111,24 @@ export function createSupabaseCompetitionAdminRepository(
         >();
       if (error) throw new UseCaseError("COMPETITIONS_UNAVAILABLE");
       if (!data) return null;
+      const laps: Lap[] = data.eventList.map((e) => ({
+        id: e.id,
+        parentId: e.parent_id,
+        competitionId: slug,
+        discipline: e.discipline,
+        gender: e.gender,
+        round: e.round,
+      }));
       return {
         ...summary(data),
-        eventList: data.eventList.map((e) => ({
+        eventList: data.eventList.map((e, i) => ({
           slug: e.slug,
           discipline: e.discipline,
           gender: e.gender,
           round: e.round,
           startsAt: new Date(e.starts_at).toISOString(),
           entries: e.entries.length,
+          ...(!e.parent_id && nextRounds(laps[i]!, laps).length > 1 ? { nextToChoose: true } : {}),
           finished: e.status === "finished",
           cancelled: e.cancel_reason !== null,
           entrants: e.entries

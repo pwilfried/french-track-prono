@@ -16,7 +16,12 @@ function event(
   slug: string,
   paris: string,
   competitionSlug: string,
-  options: { round?: Round; status?: EventStatus; previousRounds?: string[] } = {},
+  options: {
+    round?: Round;
+    status?: EventStatus;
+    previousRounds?: string[];
+    earlier?: string[];
+  } = {},
 ): UpcomingEvent {
   const at = parisToUtc(paris);
   return {
@@ -31,7 +36,10 @@ function event(
     round: options.round ?? "final",
     competitionSlug,
     competitionName: `Meeting ${competitionSlug.toUpperCase()}`,
-    previousRounds: (options.previousRounds ?? []).map((slug) => ({ slug, status: "upcoming" })),
+    previousRounds: [
+      ...(options.previousRounds ?? []).map((slug) => ({ slug, direct: true })),
+      ...(options.earlier ?? []).map((slug) => ({ slug, direct: false })),
+    ].map((r) => ({ ...r, status: "upcoming" })),
   };
 }
 
@@ -218,6 +226,28 @@ describe("listAdminEvenings", () => {
     // And the final misses its start list, its odds not possible yet
     const final = evenings.tabs.todo.find((b) => b.day === "2026-08-11")!.rows[0]!;
     expect(final.steps).toMatchObject({ startList: "missing", odds: "later" });
+  });
+
+  it("never asks to qualify a heat for the final it only reaches through a semi-final", async () => {
+    const world: World = {
+      events: [
+        event("b-heat", "2026-08-10T10:00", "b", { round: "series", status: "finished" }),
+        event("b-semi", "2026-08-10T11:00", "b", { round: "semi", status: "finished" }),
+        event("b-final", "2026-08-11T20:00", "b", {
+          previousRounds: ["b-semi"],
+          earlier: ["b-heat"],
+        }),
+      ],
+      startLists: ["b-heat", "b-semi"],
+    };
+
+    const evenings = await run(world);
+
+    const tonight = evenings.tabs.todo.find((b) => b.day === "2026-08-10")!;
+    expect(tonight.rows.map((r) => [r.event.slug, r.qualify])).toEqual([
+      ["b-heat", null],
+      ["b-semi", "final"],
+    ]);
   });
 
   it("leaves a final's start list grey while its heats are not run", async () => {

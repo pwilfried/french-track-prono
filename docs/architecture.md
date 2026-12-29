@@ -375,7 +375,8 @@ un autre membre présent (`league_joker_plays.target_id`) ; ses points de l'épr
 (`played_at`) ; les suivants, et celui qui vise un membre absent au verrou, sont ratés : la carte
 revient dans la main de son auteur après le verrou (`private.sabotage_missed()`, lue par
 `league_joker_plays_of()`). Qui a saboté reste caché aux autres jusqu'aux points de l'épreuve
-(RLS). Miroir : seulement hors du top 3 de la ligue au moment de le poser (au moins trois autres
+(RLS). La carte d'un auteur parti avant le verrou est retirée de l'épreuve par la base (#3099,
+`private.void_departed_cards()`, `docs/decisions/cartes-joueurs-partis.md`). Miroir : seulement hors du top 3 de la ligue au moment de le poser (au moins trois autres
 membres présents ont plus de points ; la base compte les pronos ajoutés à la ligue, jokers des
 lignes compris, sans Sabotage ni Miroir : `private.league_member_points()`) ; il marque les points
 du leader au verrou (1er sur les épreuves verrouillées avant, ordre du classement de la ligue),
@@ -1735,7 +1736,12 @@ Tours (v0.8, issue #198) : une série, un quart ou une demi-finale pointe vers l
 alimente (`events.parent_id`). On ne pronostique que les finales, et une finale seulement quand
 tous ses tours précédents sont terminés (`is_predictable()`, vérifié par le trigger de
 verrouillage, code FT001). `promote_to_next_round()` qualifie les N premiers d'un tour (ex æquo
-compris). Pas de colonne `is_predictable` stockée : la règle est calculée, elle ne peut pas
+compris). Un tour pointe tout seul vers le suivant de sa course (même compétition, discipline et
+catégorie) quand il n'y en a qu'un, quel que soit l'ordre de saisie (`private.link_rounds()`, par
+trigger, #3048) ; quand il y en a plusieurs (deux demies), l'admin choisit sur la page du tour
+(`admin_set_next_round()`). Une finale attend tous les tours qui la précèdent, de proche en proche,
+et ceux de sa course qui ne mènent encore nulle part (`private.rounds_before()`, même règle dans
+`roundsBefore`, `src/domain/rounds.ts`). Pas de colonne `is_predictable` stockée : la règle est calculée, elle ne peut pas
 diverger du statut des tours. Les joueurs ne voient que les finales dans la liste.
 
 Fonctions SQL (#457) : règle pour toute nouvelle fonction, vérifiée par
@@ -1884,9 +1890,10 @@ Le schéma et le seed ont été exécutés sur Supabase local et sont couverts p
 proposé (ou « Autre athlète ») sur le podium rapporte sa cote × 3 à la bonne place, × 2 à une place
 d'écart, × 1 à deux places, arrondi au point. « Autre athlète » est juste quand un athlète non
 proposé finit à cette place. Une perf rapporte 5 dans la tolérance de la discipline, 2 dans le
-double. Ces valeurs sont des lignes de `scoring_rules`, modifiables dans
-`/admin/bareme`. Cas : cotes A 2, B 3, C 1,5, autre 8 ; résultat A 1er (10.79), B 2e (10.87),
-X 3e non proposé, C 4e ; tolérance 0,05.
+double, seulement pour un athlète sur le podium (décision du propriétaire du 29 déc. 2026, #2987) :
+les marques des places 4 et suivantes de la feuille ne comptent pas. Ces valeurs sont des lignes de
+`scoring_rules`, modifiables dans `/admin/bareme`. Cas : cotes A 2, B 3, C 1,5, autre 8 ; résultat
+A 1er (10.79), B 2e (10.87), X 3e non proposé, C 4e ; tolérance 0,05.
 
 | # | Situation | Points attendus |
 |---|---|---|
@@ -1911,6 +1918,7 @@ J4 et J5, le cas des cotes ci-dessus (A 2, B 3, C 1,5, autre 8 ; X non proposé 
 | J7 | Sabotage sur un membre à 42 ; à 7 | 21 ; 4 |
 | J8 | Deux Sabotages sur le même membre | le premier posé divise par 2, le second est raté et revient dans la main |
 | J9 | Sabotage sur un membre parti avant le verrou ; sur soi-même | raté |
+| J24 | Sabotage d'un auteur parti avant le verrou (quitté, retiré, suspendu sans fin, compte supprimé), même revenu depuis ; parti après (pgTAP, #3099) | retiré, la cible garde ses points et le Sabotage suivant compte ; rien ne change |
 | J10 | Miroir, leader au verrou à 21 sur l'épreuve | 26 (21 + 5) |
 | J11 | Miroir, leader à 21 saboté ; leader à 21 avec le Double | 16 (11 + 5) ; 47 (42 + 5) |
 | J12 | Miroir dans le top 3 (égalités comprises) | refusé |

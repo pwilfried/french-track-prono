@@ -11,6 +11,7 @@ import {
   type BacklogEvent,
 } from "@/application/result-backlog";
 import { CancelEvent, CancelledEvent } from "@/components/admin/cancel-event";
+import { NextRoundCard } from "@/components/admin/next-round";
 import { StepCard } from "@/components/admin/step-card";
 import { ErrorNotice } from "@/components/error-notice";
 import { PodiumMedals } from "@/components/podium/podium-medals";
@@ -24,7 +25,9 @@ import type { EventDetail } from "@/domain/event";
 import { CountryFlag } from "@/components/athletes/country-flag";
 import { MedalDot } from "@/components/game/medal-dot";
 import { isValidOfficialPodium } from "@/domain/official-result";
+import { numberRounds } from "@/domain/rounds";
 import {
+  createSupabaseCompetitionEditRepository,
   createSupabaseEventCancellationRepository,
   createSupabaseEventPredictionCounter,
   createSupabaseEventReader,
@@ -38,6 +41,7 @@ import { currentCompetition } from "../../competition";
 import { messages } from "../../messages.fr";
 import { ActionNotice, AdminShell } from "../competitions/admin-shell";
 import { adminOnly } from "../guard";
+import { chooseNextRoundAction } from "../competitions/actions";
 import { cancelEventAction, restoreEventAction } from "./actions";
 import { ComputeForm } from "./compute-form";
 import { loadOddsForm } from "./cotes/odds-data";
@@ -262,9 +266,11 @@ export default async function AdminEventPage({
   // One or two ranked athletes count (#2382); a gap in the places does not.
   const scorable = isValidOfficialPodium(event.results);
   const cancellation = event.cancellation ?? null;
-  const [[odds, challenge], effects] = await Promise.all([
+  const roundsLeft = event.previousRounds.filter((r) => r.status !== "finished").length;
+  const [[odds, challenge], effects, nextRounds] = await Promise.all([
     final ? finalSteps(event, client) : [null, null],
     final && !hasResult ? loadCancellationEffects(event, client) : null,
+    final ? [] : step(() => createSupabaseCompetitionEditRepository(client).nextRounds(event.slug)),
   ]);
   const entries = event.entries.length;
   const steps = eventSteps({
@@ -275,7 +281,7 @@ export default async function AdminEventPage({
     odds: !!odds && odds !== "error" && odds.odds !== null,
     frenchTrack: !!challenge && challenge !== "error" && !!challenge.podium,
     cancelled: cancellation !== null,
-    roundsLeft: event.previousRounds.some((r) => r.status !== "finished"),
+    roundsLeft: roundsLeft > 0,
   });
   // #1208, #1303: once a sheet is sent, how many players it scored, then on to the next event.
   const sent = !!search.enregistre && !savedStep && hasResult;
@@ -333,15 +339,22 @@ export default async function AdminEventPage({
             <ChipStatus tone="neutral">{text.predictions(predictionCount)}</ChipStatus>
           )}
         </div>
+        {final && roundsLeft > 0 && !locked && !cancellation && (
+          <p className="rounded-2xl bg-gold-soft px-3.5 py-3 text-sm font-semibold text-gold-ink">
+            {messages.rounds.finalClosed(roundsLeft)}
+          </p>
+        )}
         {event.previousRounds.length > 0 && (
           <nav aria-label={messages.rounds.previousLinks} className="flex flex-wrap gap-2">
-            {event.previousRounds.map((round, index) => (
+            {numberRounds(event.previousRounds).map((round) => (
               <Link
                 key={round.slug}
                 href={`/admin/${round.slug}`}
                 className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-semibold"
               >
-                {messages.rounds.label(round.round, index + 1)}
+                {round.status === "finished"
+                  ? messages.rounds.label(round.round, round.number)
+                  : messages.rounds.withoutResult(messages.rounds.label(round.round, round.number))}
               </Link>
             ))}
           </nav>
@@ -382,6 +395,13 @@ export default async function AdminEventPage({
             {text.startList.edit}
           </Link>
         </StepCard>
+
+        {!final &&
+          (nextRounds === "error" ? (
+            <p className="text-sm">{messages.errors.COMPETITIONS_UNAVAILABLE}</p>
+          ) : (
+            <NextRoundCard slug={slug} rounds={nextRounds} action={chooseNextRoundAction} />
+          ))}
 
         {final && (
           <StepCard
@@ -537,7 +557,13 @@ export default async function AdminEventPage({
                   )
                 )}
                 {!final ? (
-                  <PromoteForm eventId={event.id} slug={slug} />
+                  nextRounds === "error" || nextRounds.some((r) => r.chosen) ? (
+                    <PromoteForm eventId={event.id} slug={slug} />
+                  ) : (
+                    nextRounds.length > 0 && (
+                      <p className="text-sm">{messages.rounds.promoteAfterChoice}</p>
+                    )
+                  )
                 ) : (
                   scorable && <ComputeForm slug={slug} />
                 )}

@@ -2,27 +2,20 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { BacklogEvent, ResultBacklogReader } from "@/application/result-backlog";
-import type { EventGender, EventStatus } from "@/domain/event";
-import type { Round } from "@/domain/rounds";
+import { compareRounds, roundsBefore } from "@/domain/rounds";
 
 import { CANCELLATION_COLUMNS, toCancellation, type CancellationRow } from "./cancellation-row";
+import { LAP_COLUMNS, toLap, type LapRow, type RaceEvent } from "./lap-row";
 import { readAll } from "./read-all";
 
-type Row = CancellationRow & {
-  id: string;
-  slug: string;
-  discipline: string;
-  gender: EventGender;
-  starts_at: string;
+type Row = CancellationRow & LapRow & {
   lock_at: string;
   is_featured: boolean;
-  status: EventStatus;
-  round: Round;
   competitions: { slug: string; name: string; is_draft: boolean };
 };
 
 const COLUMNS =
-  `id, slug, discipline, gender, starts_at, lock_at, is_featured, status, round, ${CANCELLATION_COLUMNS}, competitions!inner(slug, name, is_draft)` as const;
+  `${LAP_COLUMNS}, lock_at, is_featured, ${CANCELLATION_COLUMNS}, competitions!inner(slug, name, is_draft)` as const;
 
 const toEvent = (row: Row): BacklogEvent => ({
   id: row.id,
@@ -77,24 +70,32 @@ export function createSupabaseResultBacklog(client: SupabaseClient): ResultBackl
       const seen = new Set<string>();
       events.data = events.data.filter((e) => !seen.has(e.id) && seen.add(e.id));
       if (events.data.length === 0) return [];
-      // The rounds leading to an event point to it (`parent_id`); ids in chunks, short URLs.
-      type RoundRow = { slug: string; status: EventStatus; parent_id: string };
-      const ids = events.data.map((e) => e.id);
-      const rounds: RoundRow[] = [];
-      for (let i = 0; i < ids.length; i += 100) {
-        const chunk = await client
-          .from("events")
-          .select("slug, status, parent_id")
-          .in("parent_id", ids.slice(i, i + 100))
-          .returns<RoundRow[]>();
+      // Every round of these competitions: a final waits for those of its race, however far back.
+      const competitions = [...new Set(events.data.map((e) => e.competition_id))];
+      const rounds: RaceEvent[] = [];
+      // Ids in chunks, short URLs.
+      for (let i = 0; i < competitions.length; i += 100) {
+        const chunk = await readAll<LapRow>((first, last) =>
+          client
+            .from("events")
+            .select(LAP_COLUMNS)
+            .in("competition_id", competitions.slice(i, i + 100))
+            .neq("round", "final")
+            .order("id")
+            .range(first, last)
+            .returns<LapRow[]>(),
+        );
         if (chunk.error) throw new UseCaseError("EVENTS_UNAVAILABLE");
-        rounds.push(...chunk.data);
+        rounds.push(...chunk.data.map(toLap));
       }
+      rounds.sort((a, b) => compareRounds(a.round, b.round) || a.slug.localeCompare(b.slug));
       return events.data.map((row) => ({
         ...toEvent(row),
-        previousRounds: rounds
-          .filter((r) => r.parent_id === row.id)
-          .map((r) => ({ slug: r.slug, status: r.status })),
+        previousRounds: roundsBefore(toLap(row), rounds).map((r) => ({
+          slug: r.slug,
+          status: r.status,
+          direct: r.direct,
+        })),
       }));
     },
   };

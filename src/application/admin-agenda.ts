@@ -113,7 +113,7 @@ async function prepare(
     const startList = startLists.has(event.id);
     const withOdds = isFinal ? odds.has(event.id) : null;
     const frenchTrack = isFinal ? challenged.has(event.slug) : null;
-    const heats = event.previousRounds;
+    const heats = event.previousRounds.filter((r) => r.direct);
     const promoteFrom =
       !startList && heats.length > 0 && heats.every((r) => r.status === "finished")
         ? heats[0]!.slug

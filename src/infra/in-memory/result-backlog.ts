@@ -4,6 +4,7 @@ import type {
   UpcomingEvent,
 } from "@/application/result-backlog";
 import { eventPhase } from "@/domain/countdown";
+import { roundsBefore, type Lap } from "@/domain/rounds";
 
 /**
  * Test double of the ResultBacklogReader port: events added by hand (a round with the event it
@@ -14,6 +15,11 @@ export function createInMemoryResultBacklog(events: BacklogEvent[] = []) {
   const parents = new Map<string, string>();
   const withResult = new Set<string>();
   const statusOf = (e: BacklogEvent) => (withResult.has(e.id) ? "finished" : e.status);
+  const lapOf = (e: BacklogEvent): BacklogEvent & Lap => ({
+    ...e,
+    competitionId: e.competitionSlug,
+    parentId: parents.get(e.id) ?? null,
+  });
   return {
     add: (event: BacklogEvent, parentId?: string) => {
       all.push(event);
@@ -33,9 +39,11 @@ export function createInMemoryResultBacklog(events: BacklogEvent[] = []) {
             .map((e): UpcomingEvent => ({
               ...e,
               status: statusOf(e),
-              previousRounds: all
-                .filter((r) => parents.get(r.id) === e.id)
-                .map((r) => ({ slug: r.slug, status: statusOf(r) })),
+              previousRounds: roundsBefore(lapOf(e), all.map(lapOf)).map((r) => ({
+                slug: r.slug,
+                status: statusOf(r),
+                direct: r.direct,
+              })),
             }));
         },
       };
