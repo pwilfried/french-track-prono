@@ -5,6 +5,7 @@ import type {
 } from "@/application/create-competition";
 import type { CompetitionEditRepository } from "@/application/edit-competition";
 import { parisToUtc, utcToParis } from "@/domain/competition";
+import { nextRounds, type Lap } from "@/domain/rounds";
 
 /** The same Paris time, `days` later (or earlier). */
 const shiftDays = (iso: string, days: number) => {
@@ -42,6 +43,28 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
       .map((e) => locks.get(e.slug)!)
       .sort()[0];
     if (!c.draft && first && Date.parse(first) <= Date.now()) c.firstLockAt ??= first;
+  };
+  /** The round each event leads to, by slug. */
+  const parents = new Map<string, string>();
+  const lapsOf = (c: CompetitionFile) =>
+    c.eventList.map((e): Lap & { slug: string; startsAt: string } => ({
+      ...e,
+      id: e.slug,
+      competitionId: c.slug,
+      parentId: parents.get(e.slug) ?? null,
+    }));
+  /** As `private.link_rounds`: the only next round is chosen by itself, a second one undoes it. */
+  const linkRounds = (c: CompetitionFile, added: string[] = []) => {
+    const laps = lapsOf(c);
+    for (const lap of laps) {
+      const open = nextRounds(lap, laps).map((r) => r.id);
+      const kept =
+        open.includes(lap.parentId ?? "") &&
+        (open.filter((id) => !added.includes(id)).length !== 1 || added.includes(lap.id));
+      const next = open.length === 1 ? open[0]! : kept ? lap.parentId! : null;
+      if (next) parents.set(lap.id, next);
+      else parents.delete(lap.id);
+    }
   };
   const free = (slug: string, taken: (s: string) => boolean) => {
     let candidate = slug;
@@ -97,6 +120,13 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
           return found && visible(found)
             ? {
                 ...structuredClone(found),
+                eventList: structuredClone(found.eventList).map((e) => {
+                  const laps = lapsOf(found);
+                  const lap = laps.find((l) => l.id === e.slug)!;
+                  return !lap.parentId && nextRounds(lap, laps).length > 1
+                    ? { ...e, nextToChoose: true }
+                    : e;
+                }),
                 events: found.eventList.length,
                 finals: found.eventList.filter((e) => e.round === "final").length,
                 entered: found.athletes.length,
@@ -144,6 +174,7 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
             entrants: [],
           });
           setLock(slug, event.lockAt);
+          linkRounds(found, [slug]);
           return slug;
         },
         async setAthlete(competition, athleteId, entered) {
@@ -192,7 +223,9 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
           if (locked && changed && !change.reason) return "locked";
           if (change.round !== event.round && predicted.has(eventSlug)) return "has_predictions";
           keepFirstLock(owner);
+          const renamed = event.round !== change.round;
           event.round = change.round;
+          if (renamed) linkRounds(owner, [eventSlug]);
           event.startsAt = change.startsAt;
           if (!locked || change.reopen) setLock(eventSlug, change.lockAt);
           return "saved";
@@ -216,6 +249,27 @@ export function createInMemoryCompetitionAdminStore(athletes: EnteredAthlete[]) 
           if (predicted.has(eventSlug)) return "has_predictions";
           keepFirstLock(owner);
           owner.eventList = owner.eventList.filter((e) => e.slug !== eventSlug);
+          linkRounds(owner);
+          return "saved";
+        },
+        async nextRounds(eventSlug) {
+          const owner = stored.find((c) => c.eventList.some((e) => e.slug === eventSlug));
+          if (!owner) return [];
+          const laps = lapsOf(owner);
+          const event = laps.find((l) => l.id === eventSlug)!;
+          return nextRounds(event, laps)
+            .sort((a, b) => a.slug.localeCompare(b.slug))
+            .map(({ slug, round, startsAt }) => ({
+              slug,
+              round,
+              startsAt,
+              chosen: slug === event.parentId,
+            }));
+        },
+        async setNextRound(eventSlug, next) {
+          if (!options.isAdmin) return "not_admin";
+          if (!(await this.nextRounds(eventSlug)).some((r) => r.slug === next)) return "unknown";
+          parents.set(eventSlug, next);
           return "saved";
         },
       };

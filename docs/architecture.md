@@ -1721,7 +1721,12 @@ Tours (v0.8, issue #198) : une série, un quart ou une demi-finale pointe vers l
 alimente (`events.parent_id`). On ne pronostique que les finales, et une finale seulement quand
 tous ses tours précédents sont terminés (`is_predictable()`, vérifié par le trigger de
 verrouillage, code FT001). `promote_to_next_round()` qualifie les N premiers d'un tour (ex æquo
-compris). Pas de colonne `is_predictable` stockée : la règle est calculée, elle ne peut pas
+compris). Un tour pointe tout seul vers le suivant de sa course (même compétition, discipline et
+catégorie) quand il n'y en a qu'un, quel que soit l'ordre de saisie (`private.link_rounds()`, par
+trigger, #3048) ; quand il y en a plusieurs (deux demies), l'admin choisit sur la page du tour
+(`admin_set_next_round()`). Une finale attend tous les tours qui la précèdent, de proche en proche,
+et ceux de sa course qui ne mènent encore nulle part (`private.rounds_before()`, même règle dans
+`roundsBefore`, `src/domain/rounds.ts`). Pas de colonne `is_predictable` stockée : la règle est calculée, elle ne peut pas
 diverger du statut des tours. Les joueurs ne voient que les finales dans la liste.
 
 Fonctions SQL (#457) : règle pour toute nouvelle fonction, vérifiée par

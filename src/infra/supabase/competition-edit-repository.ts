@@ -2,6 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { CompetitionEditRepository } from "@/application/edit-competition";
 import { UseCaseError } from "@/application/errors";
+import { nextRounds } from "@/domain/rounds";
+
+import { LAP_COLUMNS, toLap, type LapRow } from "./lap-row";
 
 type Outcome = "saved" | "not_admin" | "unknown" | "has_predictions" | "has_result";
 
@@ -65,6 +68,43 @@ export function createSupabaseCompetitionEditRepository(
     async removeEvent(eventSlug) {
       const { error } = await client.rpc("admin_delete_event", { p_slug: eventSlug });
       return error?.code === "FT100" ? "in_express" : outcomeOf(error);
+    },
+    async nextRounds(eventSlug) {
+      const found = await client
+        .from("events")
+        .select(LAP_COLUMNS)
+        .eq("slug", eventSlug)
+        .maybeSingle<LapRow>();
+      if (found.error) throw new UseCaseError("COMPETITIONS_UNAVAILABLE");
+      if (!found.data || found.data.round === "final") return [];
+      const event = toLap(found.data);
+      const race = await client
+        .from("events")
+        .select(LAP_COLUMNS)
+        .eq("competition_id", event.competitionId)
+        .eq("discipline", event.discipline)
+        .eq("gender", event.gender)
+        .returns<LapRow[]>();
+      if (race.error) throw new UseCaseError("COMPETITIONS_UNAVAILABLE");
+      return nextRounds(event, race.data.map(toLap))
+        .sort((a, b) => a.slug.localeCompare(b.slug))
+        .map(({ id, slug, round, startsAt }) => ({
+          slug,
+          round,
+          startsAt,
+          chosen: id === event.parentId,
+        }));
+    },
+    async setNextRound(eventSlug, next) {
+      const { error } = await client.rpc("admin_set_next_round", {
+        p_slug: eventSlug,
+        p_next: next,
+      });
+      if (!error) return "saved";
+      if (error.code === "42501") return "not_admin";
+      // FT004: no such event; 22023: not one of its next rounds.
+      if (error.code === "FT004" || error.code === "22023") return "unknown";
+      throw new UseCaseError("COMPETITIONS_UNAVAILABLE");
     },
   };
 }

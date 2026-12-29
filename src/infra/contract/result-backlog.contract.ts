@@ -9,8 +9,8 @@ export type ResultBacklogWorld = {
   /** Adds an event to a competition (index), locked `hoursAgo` hours ago (negative: still open); returns its id. */
   addEvent(competition: number, hoursAgo: number): Promise<string>;
   enterResult(eventId: string): Promise<void>;
-  /** Adds a heat leading to an event, locked 3 hours ago. */
-  addRound(parentId: string): Promise<{ id: string; slug: string }>;
+  /** Adds a round leading to an event, locked 3 hours ago: a semi-final unless told otherwise. */
+  addRound(parentId: string, round?: "semi" | "series"): Promise<{ id: string; slug: string }>;
 };
 
 /** Contract of the ResultBacklogReader port (#1208), run against the fake AND Supabase. */
@@ -51,6 +51,7 @@ export function resultBacklogContract(name: string, world: () => Promise<ResultB
       const past = await w.addEvent(1, 1);
       const heat = await w.addRound(soon);
       const otherHeat = await w.addRound(soon);
+      const early = await w.addRound(heat.id, "series");
       await w.enterResult(heat.id);
 
       const now = new Date();
@@ -64,10 +65,11 @@ export function resultBacklogContract(name: string, world: () => Promise<ResultB
         ].sort(),
       );
       const rounds = ours.find((e) => e.id === soon)!.previousRounds;
-      expect(rounds.map((r) => [r.slug, r.status]).sort()).toEqual(
+      expect(rounds.map((r) => [r.slug, r.status, r.direct]).sort()).toEqual(
         [
-          [heat.slug, "finished"],
-          [otherHeat.slug, "upcoming"],
+          [heat.slug, "finished", true],
+          [otherHeat.slug, "upcoming", true],
+          [early.slug, "upcoming", false],
         ].sort(),
       );
       expect(ours.find((e) => e.id === tomorrow)!.previousRounds).toEqual([]);

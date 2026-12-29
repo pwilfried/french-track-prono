@@ -55,7 +55,7 @@ export type EventDetail = EventSummary & {
   results: ResultLine[];
   /** The disciplines of a combined event (decathlon...), in order; empty for a single event. */
   subDisciplines: string[];
-  /** The rounds leading to this one (heats, semi-finals...), in running order, with their results. */
+  /** The rounds to run before this one (heats, semi-finals...), in running order, with their results. */
   previousRounds: PreviousRound[];
   /** Its competition plays with odds: predictions open once the admin has set them. */
   oddsRequired?: boolean;
@@ -70,6 +70,8 @@ export type EventDetail = EventSummary & {
 /** A round leading to an event, as its page shows it. */
 export type PreviousRound = {
   slug: string;
+  /** It leads straight to the event, not through another round. */
+  direct: boolean;
   round: Round;
   status: EventStatus;
   results: ResultLine[];

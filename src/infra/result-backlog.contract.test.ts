@@ -1,5 +1,7 @@
 import { describe, it } from "vitest";
 
+import type { Round } from "@/domain/rounds";
+
 import { sql } from "./contract/database";
 import { resultBacklogContract } from "./contract/result-backlog.contract";
 import {
@@ -13,7 +15,12 @@ resultBacklogContract("in-memory fake", async () => {
   const tag = crypto.randomUUID().slice(0, 8);
   const competitions = [0, 1].map((n) => ({ slug: `backlog-${n}-${tag}`, name: `Meeting ${n}` }));
   let count = 0;
-  const add = (competition: number, hoursAgo: number, parentId?: string) => {
+  const add = (
+    competition: number,
+    hoursAgo: number,
+    parentId?: string,
+    round: Round = "final",
+  ) => {
     const id = `e${++count}`;
     const at = new Date(Date.now() - hoursAgo * 3_600_000).toISOString();
     store.add(
@@ -26,7 +33,7 @@ resultBacklogContract("in-memory fake", async () => {
         lockAt: at,
         isFeatured: false,
         status: "upcoming",
-        round: parentId ? "series" : "final",
+        round,
         competitionSlug: competitions[competition]!.slug,
         competitionName: competitions[competition]!.name,
       },
@@ -43,8 +50,8 @@ resultBacklogContract("in-memory fake", async () => {
     async enterResult(eventId) {
       store.enterResult(eventId);
     },
-    async addRound(parentId) {
-      const id = add(0, 3, parentId);
+    async addRound(parentId, round = "semi") {
+      const id = add(0, 3, parentId, round);
       return { id, slug: id };
     },
   };
@@ -83,12 +90,12 @@ if (url && key) {
           `insert into results (event_id, athlete_id, rank) values ('${eventId}', '${athlete}', 1)`,
         );
       },
-      async addRound(parentId) {
+      async addRound(parentId, round = "semi") {
         const slug = `backlog-${tag}-${++count}`;
         const at = `now() - interval '3 hours'`;
         const id = sql(`insert into events
             (competition_id, slug, discipline, gender, starts_at, lock_at, round, parent_id)
-          select competition_id, '${slug}', '100 m', 'F', ${at}, ${at}, 'series', id
+          select competition_id, '${slug}', '100 m', 'F', ${at}, ${at}, '${round}', id
           from events where id = '${parentId}' returning id`);
         return { id, slug };
       },

@@ -178,8 +178,9 @@ describe("admin agenda", () => {
     const p = ports({
       upcoming: [
         event("final-100m", "2026-08-11T20:00", "euro", "final", [
-          { slug: "heat-1", status: "finished" },
-          { slug: "heat-2", status: "finished" },
+          { slug: "early", status: "finished", direct: false },
+          { slug: "heat-1", status: "finished", direct: true },
+          { slug: "heat-2", status: "finished", direct: true },
         ]),
         event("heat-200m", "2026-08-11T18:00", "euro", "series"),
       ],

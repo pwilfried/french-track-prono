@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { UseCaseError } from "./errors";
 import {
+  chooseNextRound,
   deleteCompetition,
   deleteCompetitionEvent,
   editCompetition,
@@ -32,6 +33,11 @@ function repository(outcome: Outcome = "saved") {
     removeEvent: async (slug) => {
       calls.push(["removeEvent", slug]);
       return outcome === "locked" ? "saved" : outcome;
+    },
+    nextRounds: async () => [],
+    setNextRound: async (...args) => {
+      calls.push(["setNextRound", ...args]);
+      return outcome === "saved" || outcome === "not_admin" ? outcome : "unknown";
     },
     shiftEvents: async (...args) => {
       calls.push(["shiftEvents", ...args]);
@@ -283,5 +289,24 @@ describe("deleteCompetitionEvent", () => {
     expect(
       await codeOf(deleteCompetitionEvent(repository("in_express")).execute({ eventSlug: "e" })),
     ).toBe("EVENT_IN_EXPRESS");
+  });
+});
+
+describe("chooseNextRound", () => {
+  const input = { eventSlug: "heat", next: "semi-2" };
+
+  it("links the round to the one the admin chose", async () => {
+    const { competitions, calls } = repository();
+    await chooseNextRound({ competitions }).execute(input);
+    expect(calls).toEqual([["setNextRound", "heat", "semi-2"]]);
+  });
+
+  it("refuses a player, and a round that cannot come next", async () => {
+    await expect(
+      chooseNextRound({ competitions: repository("not_admin").competitions }).execute(input),
+    ).rejects.toEqual(new UseCaseError("NOT_ADMIN"));
+    await expect(
+      chooseNextRound({ competitions: repository("unknown").competitions }).execute(input),
+    ).rejects.toEqual(new UseCaseError("EVENT_NOT_FOUND"));
   });
 });

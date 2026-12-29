@@ -15,6 +15,7 @@ import {
 import { listDisciplines } from "@/application/disciplines";
 import { setFeaturedCompetition } from "@/application/list-competitions";
 import {
+  chooseNextRound,
   deleteCompetition,
   deleteCompetitionEvent,
   editCompetition,
@@ -203,6 +204,18 @@ export async function editEventAction(data: FormData) {
       // « Corriger une erreur »: required by the database once the event is locked (#1302).
       reason: formText(data, "reason"),
     });
+    revalidatePath(`/admin/${eventSlug}`);
+    return `/admin/${eventSlug}?enregistre=1`;
+  });
+}
+
+/** Where a round leads, when its race has several next rounds (#3048). */
+export async function chooseNextRoundAction(data: FormData) {
+  const eventSlug = formText(data, "eventSlug");
+  await change(`/admin/${eventSlug}`, "event", async (client) => {
+    await chooseNextRound({
+      competitions: createSupabaseCompetitionEditRepository(client),
+    }).execute({ eventSlug, next: formText(data, "next") });
     revalidatePath(`/admin/${eventSlug}`);
     return `/admin/${eventSlug}?enregistre=1`;
   });
