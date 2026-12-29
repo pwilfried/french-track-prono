@@ -79,6 +79,17 @@ export function managerJokerContract(
       expect((await w.bob.plays(w.leagueId)).filter((p) => p.competitionId === w.open)).toEqual([]);
     });
 
+    it("keeps one card on the matchday when two tabs play two at the same time (#2367)", async () => {
+      const w = await world();
+      const both = await Promise.allSettled([
+        w.anna.play(w.leagueId, w.open, "captain", w.annaTeam[0]!),
+        w.anna.play(w.leagueId, w.open, "false_start", w.bobTeam[0]!),
+      ]);
+      expect(both).toContainEqual({ status: "fulfilled", value: "done" });
+      const mine = (await w.anna.plays(w.leagueId)).filter((p) => p.competitionId === w.open);
+      expect(mine).toHaveLength(1);
+    });
+
     it("refuses a joker on a bonus matchday, the home advantage away, and a target that does not fit", async () => {
       const w = await world();
       expect(await w.anna.play(w.leagueId, w.bonus, "home_advantage", null)).toBe("no_duel");
