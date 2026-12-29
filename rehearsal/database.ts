@@ -102,9 +102,14 @@ function read({ days = 0, minutes = 0 }: TimeStep): Required<TimeStep> {
   return { days, minutes };
 }
 
-/** SQL: a time, moved back by the step. */
+/**
+ * SQL: a time, moved back by the step. Minutes alone are plain minutes: through the Paris clock, a
+ * lock and a start on each side of the hour repeated at the end of October would swap (#3085).
+ */
 const movedBack = (time: string, { days, minutes }: Required<TimeStep>) =>
-  `(((${time}) at time zone 'Europe/Paris' - interval '${days} days') at time zone 'Europe/Paris'
+  days === 0
+    ? `((${time}) - interval '${minutes} minutes')`
+    : `(((${time}) at time zone 'Europe/Paris' - interval '${days} days') at time zone 'Europe/Paris'
       - interval '${minutes} minutes')`;
 
 /** SQL: « going », the competitions that move, and by how many days their own days do. */

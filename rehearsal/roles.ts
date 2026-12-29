@@ -1,4 +1,4 @@
-/** The five people of a rehearsal, each with an account and a browser of their own. */
+/** The people of a rehearsal, each with an account and a browser of their own. */
 export type Role = {
   email: string;
   pseudo: string;
@@ -42,5 +42,38 @@ export const ROLES: Record<string, Role> = {
   "joueur-nimporte-quoi": role("joueur-nimporte-quoi", {
     pseudo: "Patatras",
     plays: "touche partout, saisit n'importe quoi, change d'avis, joue après l'heure",
+  }),
+  // The season (#2932): these join the players above, for the year.
+  "saison-reguliere": role("saison-reguliere", {
+    pseudo: "Metronome",
+    plays: "joue toutes les finales, les favoris d'abord, sans joker",
+  }),
+  "saison-distrait": role("saison-distrait", {
+    pseudo: "Unsurdeux",
+    plays: "oublie une soirée sur deux",
+  }),
+  "saison-mars": role("saison-mars", {
+    pseudo: "Tardivement",
+    plays: "arrive en cours de saison et rejoint une ligue déjà lancée",
+  }),
+  "saison-juin": role("saison-juin", {
+    pseudo: "Departjuin",
+    plays: "joue le début de la saison, quitte sa ligue, ne revient pas",
+  }),
+  "saison-premier": role("saison-premier", {
+    pseudo: "Toutenhaut",
+    plays: "joue juste, mène sa ligue, défend sa place",
+  }),
+  "saison-dernier": role("saison-dernier", {
+    pseudo: "Zeropointe",
+    plays: "se trompe toujours, dernier sans point",
+  }),
+  "saison-indecis": role("saison-indecis", {
+    pseudo: "Changedavis",
+    plays: "refait chaque podium jusqu'au verrou",
+  }),
+  "saison-jokers": role("saison-jokers", {
+    pseudo: "Jokermaniac",
+    plays: "pose un joker dès qu'il le peut",
   }),
 };

@@ -58,6 +58,15 @@ it("moves every start with its lock, by the same step", async () => {
     expect(event("e.starts_at - e.lock_at")).toBe("00:05:00");
 });
 
+it("keeps a lock before its start across the hour repeated at the end of October (#3085)", async () => {
+  sql(`update events set lock_at = '2026-10-25 00:55+00', starts_at = '2026-10-25 01:00+00'
+       where slug = '${slug}-3'`);
+
+  await advance([slug], { minutes: 60 }, { acceptLateMembers: true });
+
+  expect(ofFirst("e.starts_at - e.lock_at")).toBe("00:05:00");
+});
+
 it("closes the predictions of the final gone by, and of no other", async () => {
   joinTestLeague(player, slug);
 
