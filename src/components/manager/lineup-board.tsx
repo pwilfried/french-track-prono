@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { Fragment, useRef, useState } from "react";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { Check, Grip, Lock, More, Swap } from "@/components/game/icons";
@@ -32,6 +33,7 @@ import {
 } from "@/domain/manager-lineup";
 import { managerFamilyOf, type ManagerSex } from "@/domain/manager-rules";
 import { shortAthleteName } from "@/domain/manager-team";
+import { reportError } from "@/lib/report-error";
 import { cn } from "@/lib/utils";
 
 import {
@@ -131,6 +133,8 @@ export function LineupBoard({
   const [swapOut, setSwapOut] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
   const [saving, setSaving] = useState(false);
+  // The sending itself failed (#2962): `error` only carries the answers of the server.
+  const [failed, setFailed] = useState(false);
   // Saved from this screen: the banner shows at once, before the page brings its new status (#874).
   const [saved, setSaved] = useState(false);
   const dragging = useRef<number | null>(null);
@@ -152,6 +156,26 @@ export function LineupBoard({
     }
     setOpen(null);
   };
+
+  const validate = async (sheet: MatchSheet) => {
+    if (!onValidate) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      if (await onValidate(sheet)) {
+        setSaved(true);
+        setChanged(false);
+      }
+    } catch (failure) {
+      // The page the server sends the player to, when they are signed out.
+      unstable_rethrow(failure);
+      reportError(failure, "manager-lineup");
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const alert = failed ? messages.errors.LINEUPS_UNAVAILABLE : error;
 
   const progress = lineupProgress(places, athletes, placed);
   const nobodyEntered = !athletes.some((a) => a.entered);
@@ -666,24 +690,16 @@ export function LineupBoard({
               )}
             </div>
           )}
-          {error && (
+          {alert && (
             <p role="alert" className="text-sm font-semibold text-secondary">
-              {error}
+              {alert}
             </p>
           )}
           {!nobodyEntered && (
             <button
               type="button"
               disabled={!progress.ready || saving}
-              onClick={async () => {
-                setSaving(true);
-                const ok = await onValidate(matchSheetOf(sentPlaced, sentPlan));
-                setSaving(false);
-                if (ok) {
-                  setSaved(true);
-                  setChanged(false);
-                }
-              }}
+              onClick={() => validate(matchSheetOf(sentPlaced, sentPlan))}
               className={cn(buttonVariants(), "w-full")}
             >
               {saving ? text.validating : text.validate}
