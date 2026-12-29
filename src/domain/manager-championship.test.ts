@@ -10,6 +10,7 @@ import {
   matchdayState,
   nextDuel,
   seasonDuels,
+  seasonPlayers,
   type PlayedDuel,
   type SeasonMatchday,
 } from "./manager-championship";
@@ -51,6 +52,16 @@ describe("duelOutcome", () => {
         expect(mine.points + theirs.points).toBe(a === b ? 2 : 3);
       }),
     );
+  });
+});
+
+describe("seasonPlayers", () => {
+  it("adds after the participants each side of the schedule who left, once", () => {
+    const fixtures = [
+      { round: 1, home: "ana", away: "gone" },
+      { round: 2, home: "gone", away: "bob" },
+    ];
+    expect(seasonPlayers(["ana", "bob"], fixtures)).toEqual(["ana", "bob", "gone"]);
   });
 });
 

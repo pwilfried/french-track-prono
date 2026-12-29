@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { messages } from "@/app/messages.fr";
+import { playerName } from "@/components/manager/player-name";
 import { PlayerHead } from "@/components/game/player-head";
 import {
   Bolt,
@@ -122,67 +123,58 @@ const whereOf = (moment: FeedMoment) =>
 
 /** The sentence of a moment, written from its facts: no text is ever stored (#671). */
 function momentText(moment: FeedMoment): string {
+  const pseudo = playerName(moment);
   switch (moment.kind) {
     case "perfect_podium":
       return text.text.perfect_podium(
-        moment.pseudo,
+        pseudo,
         moment.event ? messages.events.name(moment.event.discipline, moment.event.gender) : null,
       );
     case "new_leader":
-      return text.text.new_leader(moment.pseudo);
+      return text.text.new_leader(pseudo);
     case "duel_result":
       return text.text.duel_result(
-        moment.pseudo,
-        moment.otherPseudo ?? null,
+        pseudo,
+        moment.otherPseudo === undefined ? null : playerName({ pseudo: moment.otherPseudo }),
         moment.scores ?? null,
       );
     case "mercato_win":
       return text.text.mercato_win(
-        moment.pseudo,
+        pseudo,
         moment.athletes?.length ?? 0,
         moment.round ?? null,
         moment.price ?? 0,
       );
     case "badge":
       return text.text.badge(
-        moment.pseudo,
+        pseudo,
         moment.badge ? messages.badges[moment.badge].name : null,
         moment.level ? messages.badgeLevels.in[moment.level] : null,
       );
     case "streak":
-      return text.text.streak(moment.pseudo, moment.length ?? null);
+      return text.text.streak(pseudo, moment.length ?? null);
     case "member_left":
-      return text.text.member_left(moment.pseudo, moment.removed ?? false);
+      return text.text.member_left(pseudo, moment.removed ?? false);
     case "personal_best":
-      return text.text.personal_best(moment.pseudo, moment.athlete ?? null);
+      return text.text.personal_best(pseudo, moment.athlete ?? null);
     case "express_transfer":
-      return text.text.express_transfer(
-        moment.pseudo,
-        moment.athlete ?? null,
-        moment.released ?? null,
-      );
+      return text.text.express_transfer(pseudo, moment.athlete ?? null, moment.released ?? null);
     case "sabotage":
-      return text.text.sabotage(moment.pseudo, moment.otherPseudo ?? null, whereOf(moment));
+      return text.text.sabotage(pseudo, moment.otherPseudo ?? null, whereOf(moment));
     case "mirror":
-      return text.text.mirror(moment.pseudo, whereOf(moment));
+      return text.text.mirror(pseudo, whereOf(moment));
     case "sabotage_missed":
       return text.text.sabotage_missed(moment.otherPseudo ?? null);
     case "jokers_changed":
       return text.text.jokers_changed(
-        moment.pseudo,
+        pseudo,
         (moment.jokers?.added ?? []).map((j) => messages.leagueJokers.name[j]),
         (moment.jokers?.removed ?? []).map((j) => messages.leagueJokers.name[j]),
       );
     case "trophy":
       return moment.trophy
-        ? trophyText(moment.pseudo, moment.trophy)
-        : text.text.trophy(
-            moment.pseudo,
-            "league",
-            messages.trophies.kinds.league.name,
-            null,
-            null,
-          );
+        ? trophyText(pseudo, moment.trophy)
+        : text.text.trophy(pseudo, "league", messages.trophies.kinds.league.name, null, null);
   }
 }
 
@@ -330,7 +322,7 @@ export function MomentCard({
               <PlayerHead outfit={moment.outfit} size={24} />
             )}
             <span className="min-w-0 break-words">
-              {boldPseudo(momentText(moment), moment.pseudo)}
+              {boldPseudo(momentText(moment), playerName(moment))}
             </span>
           </p>
           <JokerPoints moment={moment} />

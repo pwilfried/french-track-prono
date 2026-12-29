@@ -22,7 +22,8 @@ export type MercatoWinFact = {
   closedAt: string;
 };
 
-export type DuelSide = { userId: string; pseudo: string; outfit?: Outfit; score: number };
+/** `pseudo`: null once the player left the league (#2954). */
+export type DuelSide = { userId: string; pseudo: string | null; outfit?: Outfit; score: number };
 
 /** A head-to-head whose matchday has its Manager scores. */
 export type DuelFact = {

@@ -30,12 +30,14 @@ const duel = (round: number, home: string, away: string, homeScore: number, away
  * Two leagues of zoe's: « Ligue des copains » is over (zoe champion ahead of max), « Ligue du
  * club » is over too (zoe second), « Ligue en cours » still plays.
  */
-function world(userId = "zoe") {
+function world(userId = "zoe", championGone = false) {
   const leagues: Record<string, ManagerLeagueFile> = {
     L: {
       id: "L",
       name: "Ligue des copains",
-      participants: [participant("zoe", 7), participant("max", 12)],
+      participants: [participant("zoe", 7), participant("max", 12)].filter(
+        (p) => !(championGone && p.userId === "zoe"),
+      ),
     } as ManagerLeagueFile,
     P: {
       id: "P",
@@ -53,7 +55,7 @@ function world(userId = "zoe") {
       leagueId: "L",
       leagueName: "Ligue des copains",
       endedAt: "2026-06-01T20:00:00.000Z",
-      championId: "zoe",
+      championId: championGone ? null : "zoe",
       standings: managerStandings(["zoe", "max"], copains),
       duels: copains,
       players: [
@@ -113,6 +115,18 @@ describe("getManagerSeasonEnd", () => {
 
     expect(view.review).toMatchObject({ champion: false, rank: 2, managerPoints: 2100 });
     expect(view.review?.rival).toMatchObject({ userId: "zoe", wins: 0, draws: 1, losses: 1 });
+  });
+
+  it("keeps the champion who left since first, without a pseudo (#2954)", async () => {
+    // Given zoe, champion, deleted her account: the honours no longer name a champion
+    const view = await getManagerSeasonEnd(world("max", true)).execute({ leagueId: "L" });
+
+    // Then the first of the frozen standings is still the champion
+    expect(view.champion).toMatchObject({ pseudo: null });
+    expect(view.rows.map((r) => [r.participant.pseudo, r.champion])).toEqual([
+      [null, true],
+      ["Joueur max", false],
+    ]);
   });
 
   it("freezes nothing while the season still plays", async () => {

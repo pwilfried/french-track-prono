@@ -675,6 +675,14 @@ les scores déjà stockés (tables ÷ diviseur, pronos à 0).
   calculés ; un participant sans score y compte pour 0. Égalité complète (points, victoires,
   différence, marqués) : même rang. Les journées bonus n'ont ni confrontation ni points de
   classement, et ne comptent ni dans V/N/D ni dans la différence.
+- **Joueur parti** (#2954, décision du propriétaire du 29 déc. 2026) : un participant qui supprime
+  son compte pendant la saison, ou qu'un admin retire, laisse une équipe vide. Ses confrontations
+  déjà jouées ne bougent plus (score, points, classement), même si la compétition est recalculée :
+  la ligne de l'équipe vide et celle de son adversaire sont gardées (`private.settled_manager_scores()`).
+  Un score encore provisoire part avec lui. Ensuite l'équipe vide marque 0 : son adversaire gagne dès
+  qu'il marque un point, 0 à 0 est un nul, et ses jokers comptent. Elle reste au classement et au
+  palmarès (elle peut y être première), sous le nom « Joueur parti » ; ni pseudo, ni e-mail, ni
+  identifiant du compte n'est gardé. Ni remplaçant invité, ni duel annulé.
 - Écrans (#433) : `/manager/<id>/journee/<n>` (sans numéro : la journée en cours) montre les
   confrontations de la journée avec leurs scores, ou « Journée bonus » ; `/manager/<id>/classement`
   le classement (rang, points, V/N/D, différence, marqués). On y va depuis la page de la ligue.

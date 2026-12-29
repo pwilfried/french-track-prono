@@ -9,6 +9,7 @@ import { getMyManagerJokers, type MyManagerJokers } from "@/application/manager-
 import { LockLine } from "@/components/countdown/lock-line";
 import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
+import { playerName } from "@/components/manager/player-name";
 import { jokerValuesOf } from "@/domain/joker-values";
 import { cn } from "@/lib/utils";
 import {
@@ -150,7 +151,7 @@ async function LineupPage({ params }: { params: Promise<{ id: string; slug: stri
                 <p>
                   <span className="font-semibold">{text.firstLeg.outcome[firstLeg.outcome]}</span>{" "}
                   {text.firstLeg.line(
-                    firstLeg.opponentPseudo,
+                    playerName({ pseudo: firstLeg.opponentPseudo }),
                     firstLeg.myScore,
                     firstLeg.theirScore,
                   )}

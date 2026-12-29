@@ -59,6 +59,8 @@ function world(
     scores?: DuelScore[];
     locked?: string[];
     member?: boolean;
+    /** max left the league: neither a participant nor a lineup any more. */
+    maxGone?: boolean;
     legs?: 1 | 2 | null;
   } = {},
 ) {
@@ -67,7 +69,9 @@ function world(
     name: "Ligue des copains",
     mercato: { legs: options.legs ?? null },
     rules: { lineup: { max: 4, perFamily: 1, bench: 0 }, tablesDivisor: 10 },
-    participants: [participant("zoe", 7), participant("max", 12), participant("ali", 3)],
+    participants: [participant("zoe", 7), participant("max", 12), participant("ali", 3)].filter(
+      (p) => !(options.maxGone && p.userId === "max"),
+    ),
   } as unknown as ManagerLeagueFile;
   const managerLeagues: Pick<ManagerLeagueRepository, "find"> = {
     find: async (id) => (id === "L" ? league : null),
@@ -100,7 +104,7 @@ function world(
           ? {
               locked: true,
               // max did not line up for matchday 2.
-              lineups: competitionId === "c1" ? lineups : lineups.slice(0, 1),
+              lineups: competitionId === "c1" && !options.maxGone ? lineups : lineups.slice(0, 1),
             }
           : { locked: false, lineups: [] },
     scores: async (_, competitionId) =>
@@ -175,6 +179,26 @@ describe("getManagerDuel", () => {
     ]);
     expect(view.top.cards.map((c) => c && [c.athleteId, c.family, c.points])).toEqual([
       ["m1", "sprint", 938],
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("still shows who scored for a player who left since, without a pseudo (#2954)", async () => {
+    // Given max left the league after matchday 1: his lineup is gone, his score stays
+    // When zoe opens the head-to-head
+    const view = await getManagerDuel(world({ maxGone: true })).execute({
+      leagueId: "L",
+      round: 1,
+      home: "zoe",
+    });
+
+    // Then the result has not moved, and his athlete is still on the stadium
+    expect(view.outcome).toEqual({ outcome: "win", points: 3 });
+    expect(view.top).toMatchObject({ participant: { pseudo: null }, score: 950, linedUp: true });
+    expect(view.top.cards.map((c) => c && [c.athleteId, c.points])).toEqual([
+      ["m1", 938],
       null,
       null,
       null,

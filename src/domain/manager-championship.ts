@@ -74,6 +74,16 @@ const compare = (a: StandingRow, b: StandingRow) =>
   b.points - a.points || b.wins - a.wins || b.difference - a.difference || b.scored - a.scored;
 
 /**
+ * Who is in the standings: the participants, then the places of the schedule that nobody holds any
+ * more (#2954). A player who leaves during the season leaves an empty team: what it played stays,
+ * the rest scores 0. Same rule as private.manager_players() in the database.
+ */
+export const seasonPlayers = (
+  participants: readonly string[],
+  fixtures: readonly SeasonFixture[],
+): string[] => [...new Set([...participants, ...fixtures.flatMap((f) => [f.home, f.away])])];
+
+/**
  * The standings of the players, from the results of the head-to-heads played. Equal players keep
  * the order of `players` and share their rank.
  */

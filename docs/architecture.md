@@ -958,6 +958,10 @@ retire un participant (`admin_remove_manager_member()`, jamais le créateur) ou 
 Si le créateur d'une ligue Manager supprime son compte, ou si un admin ou la purge des comptes inactifs le
 supprime (#2953), la ligue passe au plus ancien participant ni suspendu ni inactif (`private.is_idle()`), à
 défaut au plus ancien ; seul, elle est supprimée (`private.hand_manager_leagues_over()`).
+Un participant qui part pendant la saison (compte supprimé, ou retiré par un admin) laisse une équipe vide,
+« Joueur parti » (#2954) : sa place prend un identifiant tiré au hasard dans `manager_fixtures`, `manager_scores`
+et `manager_honours` (déclencheur `private.follow_manager_member()` sur `manager_members`), donc ces colonnes n'ont
+plus de clé étrangère vers le joueur. Règle du jeu : `docs/decisions/french-track-manager.md`, section 5.
 Les signalements (ligues, réactions et messages des fils, pseudos) se traitent un par un sur
 `/admin/signalements` (#1925, `docs/decisions/profils.md`, « File des signalements ») ; la pastille
 « Joueurs » du menu les compte (`getAdminTodo`). Dans la fiche d'un joueur, l'admin remplace un pseudo

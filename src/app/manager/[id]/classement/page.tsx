@@ -7,6 +7,7 @@ import { ErrorNotice } from "@/components/error-notice";
 import { LeagueHero } from "@/components/leagues/league-hero";
 import { SECTION_TITLE } from "@/components/game/section-title";
 import { cn } from "@/lib/utils";
+import { playerName } from "@/components/manager/player-name";
 import { createSupabaseManagerSeasonRepository } from "@/infra";
 
 import { messages } from "../../../messages.fr";
@@ -99,11 +100,11 @@ export default async function ManagerStandingsPage({
                             d.mine ? "font-extrabold" : "font-medium",
                           )}
                         >
-                          <span className="break-words">{d.home.pseudo}</span>
+                          <span className="break-words">{playerName(d.home)}</span>
                           <span className="text-center font-game text-[15px] text-muted-foreground">
                             {text.versus}
                           </span>
-                          <span className="text-right break-words">{d.away.pseudo}</span>
+                          <span className="text-right break-words">{playerName(d.away)}</span>
                         </li>
                       ))}
                     </ul>
