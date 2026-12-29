@@ -779,6 +779,20 @@ personne n'a le bonus du podium parfait. Aucun classé : l'épreuve s'annule. `s
   (`src/domain/photo-finish.ts`, `src/application/photo-finish.ts`, bloc de `/epreuves/[slug]`).
   Calculé sur tous les résultats encore possibles, jamais écrit.
 
+### Dater une épreuve de nuit (#3054)
+
+Décision du propriétaire du 29 déc. 2026. Une date écrite à l'écran est **le vrai jour à Paris** (`parisDay`) :
+une finale du jeudi 7 à 5 h s'écrit « jeudi 7, 5 h », chez le joueur comme au back-office, et aucun
+jour n'apparaît avant le début de la compétition. Les programmes (onglet « Compétitions », fiche de
+compétition du back-office) se rangent donc au vrai jour ; avant midi, nuit comprise, c'est « Matin ».
+**Une soirée** (`competitionDay`, la nuit jusqu'à 6 h avec la veille) sert à regrouper et à calculer :
+classement « Ce soir », « Soirées », « À jouer », stories, carte « Ma soirée », grands moments. Une soirée
+prend la date de sa première épreuve (`eveningDates`), et une épreuve de nuit y porte son jour,
+« jeu. 7 05:00 » (`eveningHour`) ; « Demain » ne se dit que si cette date est demain (`eveningWhen`,
+`src/domain/evening-date.ts`). Deux exceptions : le jour écrit par le classement « Ce soir » et par les
+grands moments de la communauté reste celui de la soirée. Les dates d'une compétition sont celles
+saisies par l'admin.
+
 ### Jeux du championnat : ce qu'ils partagent (v0.68)
 
 Le pentathlon et Ma sélection se jouent sur toute une compétition. L'admin les règle en brouillon

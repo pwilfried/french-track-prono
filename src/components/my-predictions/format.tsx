@@ -4,7 +4,8 @@ import { messages } from "@/app/messages.fr";
 import type { MyFinal, MyPick } from "@/application/my-predictions";
 import { Animal } from "@/components/band/animal";
 import { animalOrHare } from "@/domain/band";
-import { competitionDay, TIME_ZONE } from "@/domain/competition";
+import { TIME_ZONE } from "@/domain/competition";
+import { eveningDates, eveningWhen } from "@/domain/evening-date";
 import { cn } from "@/lib/utils";
 
 const text = messages.myPredictions;
@@ -28,18 +29,19 @@ export const dayAndHour = (instant: string) =>
   `${dayOf.format(new Date(instant))} ${hourOf.format(new Date(instant))}`;
 // Noon UTC is the same date in Paris.
 const noon = (day: string) => new Date(`${day}T12:00:00Z`);
-/** A competition day (YYYY-MM-DD) as « mar. 15 déc. ». */
-export const dayName = (day: string) => dayOf.format(noon(day));
+const dayName = (day: string) => dayOf.format(noon(day));
+/** The dates (YYYY-MM-DD) of a list of finals: « mar. 15 déc. », « mar. 15 déc. – mer. 16 déc. ». */
+export const daysName = (first: string, last: string) =>
+  text.toDo.days(dayName(first), dayName(last));
 
-/** « Ce soir », « Hier soir », « Demain », else the day: the competition day against today's. */
-export function eveningName(day: string, now: Date): string {
-  const days = Math.round(
-    (Date.parse(day) - Date.parse(competitionDay(now.toISOString()))) / 86_400_000,
-  );
-  if (days === 0) return text.tonight;
-  if (days === -1) return text.lastNight;
-  if (days === 1) return text.tomorrow;
-  return dayName(day);
+/** « Ce soir », « Hier soir », « Demain », else the true dates of the finals of the evening (#3054). */
+export function eveningName(finals: readonly MyFinal[], now: Date): string {
+  const when = eveningWhen(finals, now);
+  if (when === "tonight") return text.tonight;
+  if (when === "yesterday") return text.lastNight;
+  if (when === "tomorrow") return text.tomorrow;
+  const { first, last } = eveningDates(finals);
+  return daysName(first, last);
 }
 
 /** The animal of a final's family (#1445), decorative: the event's name sits next to it. */

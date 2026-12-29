@@ -8,6 +8,7 @@ import {
   type StoryTile,
   type StoryVisual,
 } from "@/domain/evening-story";
+import { competitionDay, parisDay } from "@/domain/competition";
 import type { Round } from "@/domain/rounds";
 
 import { messages } from "../../messages.fr";
@@ -130,6 +131,25 @@ export function hasStoryFinal(events: readonly { round: Round; cancelled?: boole
   return events.some((e) => e.round === "final" && !e.cancelled);
 }
 
+/**
+ * The evening the « Stories » link of each day of a programme opens (#3054), by day: days are true
+ * Paris dates, stories go by evening. An evening is linked from its own day, or, when nothing runs
+ * that day (a first final at 3:30 am), from the day of its finals.
+ */
+export function storyEveningsByDay(
+  events: readonly { startsAt: string; round: Round; cancelled?: boolean }[],
+): Map<string, string> {
+  const days = new Set(events.map((e) => parisDay(e.startsAt)));
+  const evenings = new Map<string, string>();
+  for (const e of events) {
+    if (!hasStoryFinal([e])) continue;
+    const evening = competitionDay(e.startsAt);
+    if (days.has(evening)) evenings.set(evening, evening);
+    else if (!evenings.has(parisDay(e.startsAt))) evenings.set(parisDay(e.startsAt), evening);
+  }
+  return evenings;
+}
+
 /** An evening of the choice, as `admin-evenings` lists them: those with stories. */
 export function storyEvenings(evenings: AdminEvenings) {
   return Object.values(evenings.tabs)
@@ -138,7 +158,7 @@ export function storyEvenings(evenings: AdminEvenings) {
     .map((b) => ({
       competition: b.competitionSlug,
       day: b.day,
-      label: text.eveningOption(b.competitionName, b.day, b.when),
+      label: text.eveningOption(b.competitionName, b.date, b.when),
     }))
     .sort((a, b) => a.day.localeCompare(b.day) || a.label.localeCompare(b.label));
 }

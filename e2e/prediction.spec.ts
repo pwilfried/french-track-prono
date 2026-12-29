@@ -128,7 +128,7 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   // On the day of the event, « Terminées » shows it with my result and my points (#488, #546,
   // #659), and the progress line counts my points.
   const day = sql(
-    `select to_char((starts_at at time zone 'Europe/Paris') - interval '6 hours', 'YYYY-MM-DD')
+    `select to_char(starts_at at time zone 'Europe/Paris', 'YYYY-MM-DD')
      from events where slug = '${slug}'`,
   );
   await page.goto(`/competitions?competition=ultimate-championship-2026&jour=${day}`);

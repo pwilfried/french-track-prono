@@ -1,4 +1,4 @@
-import { TIME_ZONE } from "./competition";
+import { parisDay } from "./competition";
 import { isOpenEvent, type EventSummary } from "./event";
 
 export type EventDay<T extends { startsAt: string } = EventSummary> = {
@@ -6,10 +6,6 @@ export type EventDay<T extends { startsAt: string } = EventSummary> = {
   day: string;
   events: T[];
 };
-
-// The en-CA locale formats a date as YYYY-MM-DD.
-const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE });
-const parisDay = (date: Date | string) => dayFormat.format(new Date(date));
 
 /** Groups events by calendar day in Paris time. Keeps the order of the input. */
 export function groupEventsByDay<T extends { startsAt: string }>(events: T[]): EventDay<T>[] {

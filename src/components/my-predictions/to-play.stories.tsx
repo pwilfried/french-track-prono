@@ -48,6 +48,17 @@ const manyLeagues = {
 const view = (toDo: MyFinal[], placed: MyFinal[] = [], scope = inLeagues) =>
   myToPlay(toDo, placed, now, scope);
 
+/** Finals after midnight (#3054): the true date, Sunday 27, in the title and on each line. */
+export const NightFinals: Story = {
+  render: () => <ToPlayList now={now} view={view([final("nuit-100m", "100 m", 34 * 60 - 10)])} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText(/dim\. 27 juin/)).toBeVisible();
+    await expect(canvas.getByText(/^Finale dim\. 27 05:00, ferme dans/)).toBeVisible();
+    await expect(canvas.queryByText(/Demain/)).toBeNull();
+  },
+};
+
 /** Without a league (#1842): open finals, free predictions, no ring, an invitation to a league. */
 export const FreePredictions: Story = {
   render: () => <ToPlayList now={now} view={view(tonight, [], noLeague)} />,

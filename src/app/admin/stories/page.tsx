@@ -5,6 +5,7 @@ import { getEveningStory } from "@/application/evening-story";
 import { NavSelect, StoryBoard } from "@/components/admin/story-board";
 import { ErrorNotice } from "@/components/error-notice";
 import { competitionDay, isDay } from "@/domain/competition";
+import { eveningDates } from "@/domain/evening-date";
 import { nothingLocked, type EveningStory } from "@/domain/evening-story";
 import { createSupabaseEveningStoryReader } from "@/infra";
 
@@ -116,7 +117,14 @@ export default async function StoriesPage({
       ? evenings
       : [
           ...evenings,
-          { ...evening, label: text.eveningOption(story.competitionName, evening.day, "other") },
+          {
+            ...evening,
+            label: text.eveningOption(
+              story.competitionName,
+              eveningDates(story.finals).first,
+              "other",
+            ),
+          },
         ].sort((a, b) => a.day.localeCompare(b.day)),
   );
 

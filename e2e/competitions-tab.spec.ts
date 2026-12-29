@@ -93,3 +93,53 @@ test("a competition without programme offers « Me prévenir », which a player 
 
   sql(`delete from competitions where slug = '${slug}'`);
 });
+
+test("a final at 3:30 am has its true date on every screen, and no day comes before the first (#3054)", async ({
+  page,
+}) => {
+  const tag = `e2e-night-${Date.now() % 1000000}`;
+  // A championship in Asia: its first final at 03:30 on its first day, the second at 03:40 the next.
+  sql(`with c as (
+      insert into competitions (slug, name, starts_on, ends_on)
+      values ('${tag}', 'Championnat de nuit ${tag}', current_date + 300, current_date + 302)
+      returning id
+    )
+    insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+    select id, '${tag}-' || d.slug, d.discipline, 'F', s, s
+    from c, (values ('100m', '100 m', 0, '03:30'), ('200m', '200 m', 1, '03:40')) d(slug, discipline, n, hour),
+      lateral (select ((current_date + 300 + d.n) + d.hour::time) at time zone 'Europe/Paris' as s) t`);
+  const [first, second] = [300, 301].map((n) => sql(`select current_date + ${n}`)) as [
+    string,
+    string,
+  ];
+  const longDay = (day: string) =>
+    new Date(`${day}T12:00:00Z`).toLocaleDateString("fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      timeZone: "UTC",
+    });
+
+  try {
+    await page.goto(`/competitions?competition=${tag}`);
+    const days = page.getByRole("navigation", { name: "Jours de la compétition" });
+    await expect(days.getByRole("link")).toHaveCount(3);
+    await days.getByRole("link", { name: longDay(second) }).click();
+    await page.waitForURL(new RegExp(`jour=${second}`));
+    await page
+      .getByRole("region", { name: /^Matin/ })
+      .getByRole("link", { name: /^200\sm femmes,/ })
+      .click();
+    await page.waitForURL(new RegExp(`/epreuves/${tag}-200m`));
+    // « Retour » leads to the same day.
+    await expect(
+      page.locator("main").getByRole("link", { name: "Retour aux compétitions" }),
+    ).toHaveAttribute("href", `/competitions?competition=${tag}&jour=${second}`);
+
+    await page.goto(`/competitions/${tag}`);
+    await expect(page.getByText(new RegExp(`^${longDay(first)}$`, "i"))).toBeVisible();
+    await expect(page.getByText(new RegExp(`^${longDay(second)}$`, "i"))).toBeVisible();
+  } finally {
+    sql(`delete from competitions where slug = '${tag}'`);
+  }
+});

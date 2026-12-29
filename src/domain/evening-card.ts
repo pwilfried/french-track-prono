@@ -36,7 +36,9 @@ export type EveningPlace = {
  * another player's pseudo, nor the e-mail or the name.
  */
 export type EveningCard = {
-  /** The competition day, YYYY-MM-DD. */
+  /** The competition day (YYYY-MM-DD, the night until 6 am in it): to tell whether it is over. */
+  evening: string;
+  /** The date to write, YYYY-MM-DD: the true Paris date of its first final (#3054). */
   day: string;
   /** The name of the competition of the evening; null when unknown. */
   competition: string | null;
@@ -86,6 +88,7 @@ export function cardToShare(card: EveningCard): EveningCard {
 
 /** The card of the evening; null without any final predicted, so nothing is offered. */
 export function eveningCardOf(input: {
+  evening: string;
   day: string;
   competition: string | null;
   pseudo: string;
@@ -97,6 +100,7 @@ export function eveningCardOf(input: {
   const board = eveningBoard(input.finals);
   const top = board.finals[0];
   return {
+    evening: input.evening,
     day: input.day,
     competition: input.competition,
     pseudo: input.pseudo,

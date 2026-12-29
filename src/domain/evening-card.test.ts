@@ -77,6 +77,7 @@ describe("eveningCardDay", () => {
 
 describe("eveningCardOf", () => {
   const base = {
+    evening: "2026-08-13",
     day: "2026-08-13",
     competition: "Championnats démo",
     pseudo: "Démo Gazelle",
@@ -112,7 +113,7 @@ describe("eveningCardOf", () => {
       ...({ email: "demo@example.test" } as object),
     });
     expect(Object.keys(card ?? {}).sort()).toEqual(
-      ["best", "bib", "board", "competition", "day", "place", "pseudo", "total"].sort(),
+      ["best", "bib", "board", "competition", "day", "evening", "place", "pseudo", "total"].sort(),
     );
   });
 });

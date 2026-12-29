@@ -14,6 +14,7 @@ import {
   StoryChallenge,
   StoryFinal,
 } from "@/domain/evening-story";
+import { eveningDates } from "@/domain/evening-date";
 
 import { messages } from "../../messages.fr";
 import { CARD_DISPLAY_FONT as DISPLAY, loadCardFonts } from "../../card-fonts";
@@ -23,8 +24,6 @@ const text = messages.storyImages;
 
 export type StoryImageInput = {
   story: EveningStory;
-  /** YYYY-MM-DD. */
-  day: string;
   /** The final to draw; without it, the one the evening proposes. */
   eventId?: string;
   site: string;
@@ -121,7 +120,10 @@ function frame(input: StoryImageInput, footBottom: number, children: ReactNode) 
           color: INK_SOFT,
         }}
       >
-        {messages.eveningCard.when(input.story.competitionName, input.day)}
+        {messages.eveningCard.when(
+          input.story.competitionName,
+          eveningDates(input.story.finals).first,
+        )}
       </div>
       {children}
       <div

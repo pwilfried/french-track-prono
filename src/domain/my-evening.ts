@@ -1,4 +1,5 @@
 import { competitionDay } from "./competition";
+import { eveningDates } from "./evening-date";
 import { eventPhase } from "./countdown";
 
 /** What « Mes pronos » needs of a final to sort it into an evening (#1445). */
@@ -23,14 +24,13 @@ export function closingWithinADay(finals: Final[], now: Date): number {
 export function nextEvening<T extends Final>(
   finals: T[],
   now: Date,
-): { competitionSlug: string; day: string; finals: T[] } | null {
+): { competitionSlug: string; finals: T[] } | null {
   const open = finals.filter((f) => eventPhase(now, f.lockAt) === "open");
   const first = [...open].sort((a, b) => a.lockAt.localeCompare(b.lockAt))[0];
   if (!first) return null;
   const day = competitionDay(first.startsAt);
   return {
     competitionSlug: first.competitionSlug,
-    day,
     finals: open
       .filter(
         (f) => f.competitionSlug === first.competitionSlug && competitionDay(f.startsAt) === day,
@@ -41,7 +41,7 @@ export function nextEvening<T extends Final>(
 
 /**
  * « Plus tard » (#1445): the finals by competition, the first to start first, each with its finals
- * in order and the competition days they span.
+ * in order and the true Paris dates they span (#3054).
  */
 export function laterByCompetition<T extends Final>(
   finals: T[],
@@ -50,12 +50,10 @@ export function laterByCompetition<T extends Final>(
   for (const f of [...finals].sort(byStart)) {
     groups.set(f.competitionSlug, [...(groups.get(f.competitionSlug) ?? []), f]);
   }
-  return [...groups].map(([competitionSlug, list]) => ({
-    competitionSlug,
-    firstDay: competitionDay(list[0]!.startsAt),
-    lastDay: competitionDay(list.at(-1)!.startsAt),
-    finals: list,
-  }));
+  return [...groups].map(([competitionSlug, list]) => {
+    const { first, last } = eveningDates(list);
+    return { competitionSlug, firstDay: first, lastDay: last, finals: list };
+  });
 }
 
 /** At most this many finals in a chain of « Faire mes n podiums » (bounds the URL). */

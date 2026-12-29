@@ -6,6 +6,7 @@ import {
   type EveningCard,
   type EveningFinal,
 } from "@/domain/evening-card";
+import { eveningDates } from "@/domain/evening-date";
 import type { EventSummary } from "@/domain/event";
 import type { LeaguePlay } from "@/domain/league-jokers";
 import { eveningRecap, linesOfDay } from "@/domain/ranking";
@@ -145,7 +146,8 @@ export function getMyEveningCard(
 
       const competition = input.competitions.find((c) => c.slug === lines[0]?.competitionSlug);
       return eveningCardOf({
-        day,
+        evening: day,
+        day: eveningDates(lines.map((l) => ({ startsAt: l.eventStartsAt }))).first,
         competition: competition?.name ?? null,
         pseudo: input.pseudo,
         bib: input.bib,
