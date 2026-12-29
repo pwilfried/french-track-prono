@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CountryFlag } from "@/components/athletes/country-flag";
 import type { PreviousRound } from "@/domain/event";
+import { numberRounds } from "@/domain/rounds";
 import { athleteHref } from "@/domain/redirect";
 import { messages } from "../../messages.fr";
 
@@ -35,8 +36,8 @@ export function PreviousRounds({
         {messages.rounds.previous(rounds.length)}
       </summary>
       <div className={`mt-2 flex flex-col gap-4 ${game ? "px-4 pb-2" : ""}`}>
-        {rounds.map((round, index) => (
-          <section key={round.slug} aria-label={messages.rounds.label(round.round, index + 1)}>
+        {numberRounds(rounds).map((round) => (
+          <section key={round.slug} aria-label={messages.rounds.label(round.round, round.number)}>
             <h3
               className={
                 game
@@ -44,7 +45,7 @@ export function PreviousRounds({
                   : `text-xs font-bold uppercase tracking-wider ${soft}`
               }
             >
-              {messages.rounds.label(round.round, index + 1)},{" "}
+              {messages.rounds.label(round.round, round.number)},{" "}
               {messages.events.status[round.status]}
             </h3>
             {round.results.length === 0 ? (

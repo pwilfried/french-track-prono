@@ -1722,7 +1722,12 @@ Tours (v0.8, issue #198) : une série, un quart ou une demi-finale pointe vers l
 alimente (`events.parent_id`). On ne pronostique que les finales, et une finale seulement quand
 tous ses tours précédents sont terminés (`is_predictable()`, vérifié par le trigger de
 verrouillage, code FT001). `promote_to_next_round()` qualifie les N premiers d'un tour (ex æquo
-compris). Pas de colonne `is_predictable` stockée : la règle est calculée, elle ne peut pas
+compris). Un tour pointe tout seul vers le suivant de sa course (même compétition, discipline et
+catégorie) quand il n'y en a qu'un, quel que soit l'ordre de saisie (`private.link_rounds()`, par
+trigger, #3048) ; quand il y en a plusieurs (deux demies), l'admin choisit sur la page du tour
+(`admin_set_next_round()`). Une finale attend tous les tours qui la précèdent, de proche en proche,
+et ceux de sa course qui ne mènent encore nulle part (`private.rounds_before()`, même règle dans
+`roundsBefore`, `src/domain/rounds.ts`). Pas de colonne `is_predictable` stockée : la règle est calculée, elle ne peut pas
 diverger du statut des tours. Les joueurs ne voient que les finales dans la liste.
 
 Fonctions SQL (#457) : règle pour toute nouvelle fonction, vérifiée par
@@ -1871,9 +1876,10 @@ Le schéma et le seed ont été exécutés sur Supabase local et sont couverts p
 proposé (ou « Autre athlète ») sur le podium rapporte sa cote × 3 à la bonne place, × 2 à une place
 d'écart, × 1 à deux places, arrondi au point. « Autre athlète » est juste quand un athlète non
 proposé finit à cette place. Une perf rapporte 5 dans la tolérance de la discipline, 2 dans le
-double. Ces valeurs sont des lignes de `scoring_rules`, modifiables dans
-`/admin/bareme`. Cas : cotes A 2, B 3, C 1,5, autre 8 ; résultat A 1er (10.79), B 2e (10.87),
-X 3e non proposé, C 4e ; tolérance 0,05.
+double, seulement pour un athlète sur le podium (décision du propriétaire du 29 déc. 2026, #2987) :
+les marques des places 4 et suivantes de la feuille ne comptent pas. Ces valeurs sont des lignes de
+`scoring_rules`, modifiables dans `/admin/bareme`. Cas : cotes A 2, B 3, C 1,5, autre 8 ; résultat
+A 1er (10.79), B 2e (10.87), X 3e non proposé, C 4e ; tolérance 0,05.
 
 | # | Situation | Points attendus |
 |---|---|---|
