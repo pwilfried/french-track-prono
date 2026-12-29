@@ -81,6 +81,16 @@ export function leagueJokerContract(name: string, world: () => Promise<LeagueJok
       expect(double.playedLeagues).toBeGreaterThanOrEqual(1);
     });
 
+    it("plays a joker once when two tabs play it at the same time (#2367)", async () => {
+      const w = await world();
+      const both = await Promise.all([
+        w.anna.play(w.leagueId, w.first, "double"),
+        w.anna.play(w.leagueId, w.second, "double"),
+      ]);
+      expect(both.sort()).toEqual(["done", "not_available"]);
+      expect(await w.anna.plays(w.leagueId)).toHaveLength(1);
+    });
+
     it("reads the jokers the league received", async () => {
       const w = await world();
 
