@@ -261,6 +261,23 @@ describe("computeManagerScores", () => {
     expect(w.stored()).toEqual(first);
   });
 
+  it("counts the joker played against the empty place of a player who left (#2954)", async () => {
+    // Given Zoé, Alice her captain, meets a place no participant holds any more
+    const w = world();
+    w.sheet.participants = [w.sheet.participants[0]!];
+    w.sheet.participants[0]!.joker = { kind: "captain", athleteId: "a1" };
+    w.sheet.duels = [{ leagueId: "L", homeId: "gone", awayId: "zoe" }];
+
+    // When the admin runs the computation
+    await computeManagerScores({ scores: w.scores({ isAdmin: true }), now: after }).execute({
+      competitionSlug: "meeting",
+    });
+
+    // Then Alice counts twice, and the empty place gets no line
+    expect(w.stored()).toHaveLength(1);
+    expect(w.stored()[0]).toMatchObject({ userId: "zoe", total: 2 * (points + 70) });
+  });
+
   it("ignores a joker outside a head-to-head and counts the 9th starter of the extended bench", async () => {
     const w = world(starters("a2"));
     const zoe = w.sheet.participants[0]!;

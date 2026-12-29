@@ -5,6 +5,7 @@ import {
   matchdayState,
   nextDuel,
   seasonDuels,
+  seasonPlayers,
   type DuelResult,
   type FirstLegResult,
   type MatchdayState,
@@ -19,7 +20,7 @@ import { UseCaseError } from "./errors";
 import {
   participantLookup,
   type ManagerLeagueRepository,
-  type ManagerParticipant,
+  type SeasonPlayer,
 } from "./manager-leagues";
 
 /** The season of a league as its participants read it: schedule (#432) and Manager scores (#431). */
@@ -50,8 +51,8 @@ type Ports = {
 };
 
 export type MatchdayDuel = {
-  home: ManagerParticipant;
-  away: ManagerParticipant;
+  home: SeasonPlayer;
+  away: SeasonPlayer;
   /** Null until the competition is scored. */
   homeScore: number | null;
   awayScore: number | null;
@@ -80,14 +81,14 @@ export type ManagerStandingsView = {
   started: boolean;
   /** Every matchday of the schedule is scored, bonus ones included (#434). */
   ended: boolean;
-  rows: (StandingRow & { participant: ManagerParticipant; mine: boolean })[];
+  rows: (StandingRow & { participant: SeasonPlayer; mine: boolean })[];
   next: {
     round: number;
     competitionName: string | null;
-    opponent: ManagerParticipant;
+    opponent: SeasonPlayer;
     home: boolean;
     /** Every head-to-head of that matchday, the player's first. */
-    duels: { home: ManagerParticipant; away: ManagerParticipant; mine: boolean }[];
+    duels: { home: SeasonPlayer; away: SeasonPlayer; mine: boolean }[];
   } | null;
 };
 
@@ -105,7 +106,12 @@ export async function loadSeason(ports: Omit<Ports, "userId">, leagueId: string)
   // The current matchday: the first not played yet, else the last one.
   const current =
     matchdays.find((m) => matchdayState(m, scored) === "upcoming") ?? matchdays.at(-1);
-  return { league, season, matchdays, current, participant, scored };
+  /** Who the standings rank: the participants and the places of those who left. */
+  const players = seasonPlayers(
+    league.participants.map((p) => p.userId),
+    season.fixtures,
+  );
+  return { league, season, matchdays, current, participant, players, scored };
 }
 
 /**
@@ -191,15 +197,12 @@ export function getManagerMatchday(ports: Ports) {
 export function getManagerStandings(ports: Ports) {
   return {
     async execute(input: { leagueId: string }): Promise<ManagerStandingsView> {
-      const { league, season, matchdays, participant, scored } = await loadSeason(
+      const { league, season, matchdays, participant, players, scored } = await loadSeason(
         ports,
         input.leagueId,
       );
       const duels = seasonDuels(matchdays, season.fixtures, season.scores);
-      const rows = managerStandings(
-        league.participants.map((p) => p.userId),
-        duels,
-      ).map((row) => ({
+      const rows = managerStandings(players, duels).map((row) => ({
         ...row,
         participant: participant(row.userId),
         mine: row.userId === ports.userId,
@@ -239,7 +242,7 @@ export function getFirstLegResult(ports: Ports) {
     async execute(input: {
       leagueId: string;
       competitionId: string;
-    }): Promise<(FirstLegResult & { opponentPseudo: string }) | null> {
+    }): Promise<(FirstLegResult & { opponentPseudo: string | null }) | null> {
       const { season, matchdays, participant } = await loadSeason(ports, input.leagueId);
       const result = firstLegAgainst(
         ports.userId,

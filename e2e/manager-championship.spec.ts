@@ -80,7 +80,18 @@ test("a participant reads the matchday results and the Manager standings, bonus 
   );
   await expect(page.getByRole("listitem", { name: "Ma confrontation" })).toHaveCount(0);
 
+  // The rival deletes their account (#2954): what was played stays, under « Joueur parti ».
+  sql(`select private.delete_account('${rivalId}')`);
+  await page.goto(`/manager/${league}/classement`);
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(1).getByRole("cell")).toHaveText(["1", "+200", "3"]);
+  await expect(rows.nth(2)).toContainText("Joueur parti");
+  await expect(rows.nth(2).getByRole("cell")).toHaveText(["2", "-200", "0"]);
+  await page.goto(`/manager/${league}/journee/1`);
+  await expect(mine).toContainText("Joueur parti");
+  await expect(mine).toContainText("700");
+  await expect(mine).toContainText("Victoire");
+
   sql(`delete from manager_leagues where id = '${league}'`);
   sql(`delete from competitions where id in ('${competitions.join("','")}')`);
-  sql(`delete from auth.users where id = '${rivalId}'`);
 });

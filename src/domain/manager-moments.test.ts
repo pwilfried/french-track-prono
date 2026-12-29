@@ -79,6 +79,18 @@ describe("manager moments: duel result", () => {
     ]);
   });
 
+  it("keeps the head-to-head of a player who left, without a pseudo (#2954)", () => {
+    const [moment] = duelMoments([
+      {
+        round: 1,
+        home: { userId: "ana", pseudo: "Ana", score: 700 },
+        away: { userId: "gone", pseudo: null, score: 950 },
+        scoredAt: "2026-07-10T20:00:00.000Z",
+      },
+    ]);
+    expect(moment).toMatchObject({ pseudo: null, otherPseudo: "Ana", scores: [950, 700] });
+  });
+
   it("tells a draw from the home side", () => {
     const [moment] = duelMoments([duel(2, ["ana", 800], ["bob", 800])]);
     expect(moment).toMatchObject({ pseudo: "ana", otherPseudo: "bob", scores: [800, 800] });

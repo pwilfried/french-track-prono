@@ -669,6 +669,11 @@ describe("what each notification says (#1093, #1982)", () => {
     expect(texts(due(2310, 1980))[0]).toBe(
       "Victoire 2310-1980 contre Gazelle | Journée 3. Ton dos, c'est tout ce que Gazelle a vu",
     );
+    // The opponent left the league since (#2954): no pseudo any more.
+    const gone = { ...due(42, 38), payload: { ...due(42, 38).payload, opponent: null } };
+    expect(texts(gone)[0]).toBe(
+      "Victoire 42-38 contre Joueur parti | Journée 3. Ton dos, c'est tout ce que Joueur parti a vu",
+    );
     for (const t of texts(due(2310, 1980))) expect(t).toMatch(/^Victoire 2310-1980.*Journée 3\..*Gazelle/);
     for (const t of texts(due(1980, 2310))) expect(t).toMatch(/^Défaite 1980-2310.*Journée 3\..*Gazelle/);
     for (const t of texts(due(40, 40))) expect(t).toMatch(/^(Ex aequo|Photo-finish :|Égalité) 40-40.*Journée 3\./);

@@ -9,6 +9,7 @@ import { ChipStatus } from "@/components/ui/chip-status";
 import { LeagueHero } from "@/components/leagues/league-hero";
 import { DuelPlaces } from "@/components/manager/duel-places";
 import { DuelStadium } from "@/components/manager/duel-stadium";
+import { playerName } from "@/components/manager/player-name";
 import { DuelJokers } from "@/components/manager/manager-jokers";
 import {
   createSupabaseManagerCatalogue,
@@ -83,13 +84,13 @@ export default async function ManagerDuelPage({
   const live = bottom.score === null;
   const sides = {
     top: {
-      pseudo: top.participant.pseudo,
+      pseudo: playerName(top.participant),
       linedUp: top.linedUp,
       score: top.score,
       cards: top.cards,
     },
     bottom: {
-      pseudo: bottom.participant.pseudo,
+      pseudo: playerName(bottom.participant),
       linedUp: bottom.linedUp,
       score: bottom.score,
       cards: bottom.cards,
@@ -157,8 +158,8 @@ export default async function ManagerDuelPage({
         {view.locked && (
           <DuelJokers
             sides={[
-              { pseudo: top.participant.pseudo, joker: top.joker },
-              { pseudo: bottom.participant.pseudo, joker: bottom.joker },
+              { pseudo: playerName(top.participant), joker: top.joker },
+              { pseudo: playerName(bottom.participant), joker: bottom.joker },
             ]}
           />
         )}
@@ -176,7 +177,7 @@ export default async function ManagerDuelPage({
               ? text.outcome(view.outcome.outcome, view.outcome.points)
               : !view.mine && view.result
                 ? championship.result(view.result)
-                : `${top.participant.pseudo} ${championship.vs} ${bottom.participant.pseudo}`}
+                : `${playerName(top.participant)} ${championship.vs} ${playerName(bottom.participant)}`}
           </p>
           <p className="text-muted-foreground">{details.join(", ")}</p>
         </section>

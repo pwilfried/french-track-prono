@@ -88,6 +88,26 @@ export const DuelResult: Story = {
   },
 };
 
+/** The winner left the Manager league since (#2954): the score stays, under one name. */
+export const DuelPlayerLeft: Story = {
+  args: {
+    moment: {
+      ...base,
+      key: "duel-left",
+      kind: "duel_result",
+      pseudo: null,
+      outfit: undefined,
+      otherPseudo: "Perche Dorée",
+      scores: [9104, 8979],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      sentence(within(canvasElement), "Joueur parti bat Perche Dorée 9104 à 8979."),
+    ).toBeVisible();
+  },
+};
+
 /** The athletes a player won in a mercato round: one card, folded names and prices (#979). */
 export const MercatoWin: Story = {
   args: {
@@ -258,7 +278,7 @@ export const TrophyPodiumUpdated: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(sentence(canvas, /Podium mis à jour/)).toBeVisible();
-    await expect(canvas.queryByText(new RegExp(base.pseudo))).toBeNull();
+    await expect(canvas.queryByText(new RegExp(base.pseudo!))).toBeNull();
   },
 };
 

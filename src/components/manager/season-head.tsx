@@ -23,6 +23,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { eyebrow, soft } from "./manager-home";
+import { playerName } from "./player-name";
 import { RefreshButton } from "./refresh-button";
 
 const text = messages.seasonHead;
@@ -107,13 +108,13 @@ export function NextMatchdayCard({
       </div>
       {next.opponent ? (
         <p
-          aria-label={text.duelLabel(next.opponent.pseudo, next.home ?? true)}
+          aria-label={text.duelLabel(playerName(next.opponent), next.home ?? true)}
           className="flex flex-wrap items-center gap-2 font-semibold"
         >
           <span>{text.you}</span>
           <span className={`text-sm ${soft}`}>{text.vs}</span>
           <PlayerHead outfit={next.opponent.outfit} />
-          <span className="min-w-0 break-words">{next.opponent.pseudo}</span>
+          <span className="min-w-0 break-words">{playerName(next.opponent)}</span>
           <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold">
             {text.venue(next.home ?? true)}
           </span>
@@ -155,12 +156,12 @@ export function PreviousResultLink({
   return (
     <Link
       href={duelHref(leagueId, previous)}
-      aria-label={text.previousLabel(round, outcome, opponent.pseudo, myScore, theirScore)}
+      aria-label={text.previousLabel(round, outcome, playerName(opponent), myScore, theirScore)}
       className="flex min-h-12 items-center gap-3 rounded-2xl bg-game-card px-3.5 py-2 ring-1 ring-game-line"
     >
       <span className="text-sm font-bold text-muted-foreground">{text.previousRound(round)}</span>
       <OutcomeLetter outcome={outcome} />
-      <span className="min-w-0 flex-1 break-words font-semibold">{opponent.pseudo}</span>
+      <span className="min-w-0 flex-1 break-words font-semibold">{playerName(opponent)}</span>
       <span className="font-game font-black tabular-nums">{text.score(myScore, theirScore)}</span>
       <span aria-hidden="true" className="text-muted-foreground">
         ›
@@ -233,7 +234,7 @@ export function AfterMatchdayCard({
         </span>
         <span className={`text-sm ${soft}`}>{text.vs}</span>
         <PlayerHead outfit={after.opponent.outfit} />
-        <span className="min-w-0 break-words">{after.opponent.pseudo}</span>
+        <span className="min-w-0 break-words">{playerName(after.opponent)}</span>
       </p>
       <dl className="flex flex-col gap-2">
         <div className="rounded-2xl bg-white/10 px-3 py-2">
@@ -336,7 +337,7 @@ export function MiniStandings({
             </span>
             <PlayerHead outfit={r.participant.outfit} mine={r.mine} />
             <span className="min-w-0 flex-1 break-words font-semibold">
-              {r.participant.pseudo}
+              {playerName(r.participant)}
               {r.mine && <span className="sr-only"> ({messages.managerChampionship.me})</span>}
             </span>
             <span className="whitespace-nowrap">
@@ -351,8 +352,8 @@ export function MiniStandings({
       {gap && (
         <p className="text-sm text-muted-foreground">
           {gap.kind === "tie"
-            ? text.gap.tie(gap.other.pseudo, gap.by)
-            : text.gap[gap.kind](gap.points, gap.other.pseudo)}
+            ? text.gap.tie(playerName(gap.other), gap.by)
+            : text.gap[gap.kind](gap.points, playerName(gap.other))}
         </p>
       )}
     </section>
@@ -447,7 +448,7 @@ export function SeasonCalendar({ calendar }: { calendar: HeadCalendarDay[] }) {
                 <span className="break-words text-sm">
                   {d.bonus
                     ? text.bonusTag
-                    : d.opponent && text.calendarAgainst(d.opponent.pseudo, d.home ?? true)}
+                    : d.opponent && text.calendarAgainst(playerName(d.opponent), d.home ?? true)}
                 </span>
               </span>
               {(d.bonus || state) && (
@@ -539,7 +540,7 @@ export function LiveMatchdayCard({ leagueId, live }: { leagueId: string; live: H
       </div>
       {live.opponent && live.theirScore !== null ? (
         <p
-          aria-label={text.liveScoreLabel(live.myScore, live.opponent.pseudo, live.theirScore)}
+          aria-label={text.liveScoreLabel(live.myScore, playerName(live.opponent), live.theirScore)}
           className="flex flex-wrap items-center gap-2 font-semibold"
         >
           <span>{text.you}</span>
@@ -547,7 +548,7 @@ export function LiveMatchdayCard({ leagueId, live }: { leagueId: string; live: H
             {text.score(live.myScore, live.theirScore)}
           </span>
           <PlayerHead outfit={live.opponent.outfit} />
-          <span className="min-w-0 break-words">{live.opponent.pseudo}</span>
+          <span className="min-w-0 break-words">{playerName(live.opponent)}</span>
         </p>
       ) : (
         <p className="font-game text-2xl font-black tabular-nums">
@@ -651,7 +652,7 @@ export function SeasonEndBlocks({ leagueId, end }: { leagueId: string; end: Head
         </h2>
         {!champion && end.champion && (
           <p className="break-words text-sm font-semibold">
-            {seasonEnd.championOf(end.champion.pseudo)}
+            {seasonEnd.championOf(playerName(end.champion))}
           </p>
         )}
         <p className="font-game font-black tabular-nums">
@@ -685,7 +686,7 @@ export function SeasonEndBlocks({ leagueId, end }: { leagueId: string; end: Head
                 ? text.biggestWinValue(
                     end.biggestWin.myScore,
                     end.biggestWin.theirScore,
-                    end.biggestWin.opponent.pseudo,
+                    playerName(end.biggestWin.opponent),
                     end.biggestWin.round,
                   )
                 : text.noWin,

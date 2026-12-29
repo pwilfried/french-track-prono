@@ -361,7 +361,8 @@ const ROUT_RATIO = 1.5;
  * @returns {Variants}
  */
 function duelOverOf(p, tag, leagues) {
-  const o = name(p.opponent);
+  // No pseudo: they left the league since (#2954). As messages.manager.playerLeft in the app.
+  const o = name(p.opponent ?? "Joueur parti");
   const l = suffixOf(p.league_name, leagues);
   const score = `${p.my_score}-${p.their_score}`;
   const j = `Journée ${p.round}`;

@@ -1301,6 +1301,8 @@ export const messages = {
   },
   manager: {
     title: "French Track Manager",
+    /** The name of a side whose player left the league (#2954); push.mjs says the same. */
+    playerLeft: "Joueur parti",
     slogan: "Recrute tes athlètes. Construis ton équipe. Domine la saison.",
     back: "French Track Manager",
     /** A page of the league opened from an old link, a notification often (#1277). */
@@ -9527,7 +9529,7 @@ export const messages = {
     removeMember: (pseudo: string) => `Retirer ${pseudo}`,
     removeMemberTitle: (pseudo: string) => `Retirer ${pseudo} de la ligue ?`,
     removeMemberBody:
-      "Ses enchères, ses athlètes, ses compositions et ses jokers partent avec lui. Un face-à-face déjà tiré contre lui se joue contre une équipe vide.",
+      "Ses enchères, ses athlètes, ses compositions et ses jokers partent avec lui. Ses confrontations déjà jouées gardent leur score ; les suivantes se jouent contre une équipe vide, « Joueur parti », qui marque 0.",
     removeMemberSubmit: "Retirer",
     memberRemoved: "Participant retiré.",
     remove: "Supprimer…",

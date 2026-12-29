@@ -11,6 +11,7 @@ import { ErrorNotice } from "@/components/error-notice";
 import { ChevronLeft, ChevronRight } from "@/components/game/icons";
 import { PAGE_TITLE } from "@/components/game/section-title";
 import { PlayerHead } from "@/components/game/player-head";
+import { playerName } from "@/components/manager/player-name";
 import { createSupabaseManagerSeasonRepository } from "@/infra";
 
 import { messages } from "../../../../messages.fr";
@@ -53,7 +54,9 @@ function MyDuel({ duel, href, userId }: { duel: MatchdayDuel; href: string; user
   const side = (who: typeof a, score: number | null, me: boolean, dim: boolean) => (
     <span className="flex min-w-0 flex-col items-center gap-1">
       <PlayerHead outfit={who.outfit} size={40} mine={me} />
-      <b className="max-w-full break-words text-center text-sm">{me ? text.you : who.pseudo}</b>
+      <b className="max-w-full break-words text-center text-sm">
+        {me ? text.you : playerName(who)}
+      </b>
       <b className={`font-game text-[40px] leading-none font-black ${dim ? "opacity-80" : ""}`}>
         {text.score(score)}
       </b>
@@ -79,7 +82,7 @@ function MyDuel({ duel, href, userId }: { duel: MatchdayDuel; href: string; user
         )}
         <Link
           href={href}
-          aria-label={messages.managerDuel.openLabel(duel.home.pseudo, duel.away.pseudo)}
+          aria-label={messages.managerDuel.openLabel(playerName(duel.home), playerName(duel.away))}
           className="inline-flex min-h-11 items-center gap-1 text-sm font-bold"
         >
           {text.openDuel}
@@ -105,17 +108,17 @@ function OtherDuel({ duel, href }: { duel: MatchdayDuel; href: string }) {
     </span>
   );
   return (
-    <li aria-label={text.duelLabel(home.pseudo, away.pseudo)}>
+    <li aria-label={text.duelLabel(playerName(home), playerName(away))}>
       <Link
         href={href}
-        aria-label={messages.managerDuel.openLabel(home.pseudo, away.pseudo)}
+        aria-label={messages.managerDuel.openLabel(playerName(home), playerName(away))}
         className="grid min-h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl bg-game-card px-3.5 py-3 ring-1 ring-game-line"
       >
-        {cell(home.pseudo, homeScore, result === "home", false)}
+        {cell(playerName(home), homeScore, result === "home", false)}
         <span className="text-xs text-game-ink-soft">
           {result === "draw" ? text.draw : text.vs}
         </span>
-        {cell(away.pseudo, awayScore, result === "away", true)}
+        {cell(playerName(away), awayScore, result === "away", true)}
       </Link>
     </li>
   );

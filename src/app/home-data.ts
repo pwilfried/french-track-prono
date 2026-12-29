@@ -38,6 +38,7 @@ import {
   createSupabasePredictionRepository,
   createSupabaseProfileReminderRepository,
 } from "@/infra";
+import { playerName } from "@/components/manager/player-name";
 
 import {
   currentCompetition,
@@ -272,7 +273,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
                 mercato: season.mercato,
                 lineup: season.lineup,
                 round: season.round,
-                opponent: season.next?.opponent.pseudo ?? null,
+                opponent: season.next ? playerName(season.next.opponent) : null,
               },
             ]
           : [];

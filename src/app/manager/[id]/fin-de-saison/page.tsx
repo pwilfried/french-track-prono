@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SECTION_TITLE } from "@/components/game/section-title";
+import { playerName } from "@/components/manager/player-name";
 import { Cup } from "@/components/game/icons";
 import { Singlet } from "@/components/game/singlet";
 import { Podium } from "@/components/game/podium";
@@ -86,7 +87,7 @@ export default async function ManagerSeasonEndPage({
                   ? view.review.champion
                     ? text.champion
                     : text.place(view.review.rank, view.review.players)
-                  : text.championOf(view.champion?.pseudo ?? "?")}
+                  : text.championOf(playerName(view.champion ?? { pseudo: null }))}
               </h2>
               <p className="text-muted-foreground">
                 {text.season(view.leagueName, yearOf(view.endedAt!))}
@@ -106,7 +107,7 @@ export default async function ManagerSeasonEndPage({
               steps={view.rows.slice(0, 3).map((r) => ({
                 key: r.userId,
                 rank: r.rank,
-                name: r.participant.pseudo,
+                name: playerName(r.participant),
                 score: text.podiumScore(r.points),
                 mine: r.mine,
               }))}
@@ -165,7 +166,7 @@ export default async function ManagerSeasonEndPage({
                     ...(view.review.rival
                       ? [
                           [
-                            text.rival(view.review.rival.participant.pseudo),
+                            text.rival(playerName(view.review.rival.participant)),
                             text.rivalValue(
                               view.review.rival.wins,
                               view.review.rival.draws,
