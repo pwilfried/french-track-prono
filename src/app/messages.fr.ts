@@ -9241,6 +9241,10 @@ export const messages = {
     save: "Enregistrer mon podium",
     saving: "Enregistrement…",
     saved: "Podium enregistré. Tu peux le modifier jusqu'au verrouillage.",
+    /** Over a podium that differs from the one on file (#2964); the second while a step is empty. */
+    unsaved: "Changement pas encore enregistré. Touche « Enregistrer mon podium ».",
+    unsavedIncomplete:
+      "Changement pas encore enregistré. Complète ton podium, puis touche « Enregistrer mon podium ».",
     /** The save, on the button and in the notice at the top of the screen. */
     savedShort: "✓ Podium enregistré",
     none: "Tu n'avais pas pronostiqué cette épreuve : 0 point.",

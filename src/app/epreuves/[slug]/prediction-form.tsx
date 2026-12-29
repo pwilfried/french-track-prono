@@ -31,7 +31,13 @@ import {
 } from "@/domain/mark-range";
 import type { PredictionJoker } from "@/domain/league-jokers";
 import { leagueOffer } from "@/domain/prediction-league-offer";
-import { isComplete, OTHER_ATHLETE, type PodiumDraft } from "@/domain/podium-draft";
+import {
+  isComplete,
+  OTHER_ATHLETE,
+  samePrediction,
+  type PodiumDraft,
+  type TypedPrediction,
+} from "@/domain/podium-draft";
 import { athleteHref } from "@/domain/redirect";
 import { cn } from "@/lib/utils";
 
@@ -94,6 +100,19 @@ export function PredictionForm({
   const [state, action] = useActionState(savePredictionAction, initial);
   const router = useRouter();
   const [draft, setDraft] = useState(initial.draft);
+  // A mark belongs to its athlete: moving him on the podium keeps it.
+  const [markValues, setMarkValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      SLOTS.flatMap(([slot]) => {
+        const id = initial.draft[slot];
+        return id ? [[id, initial.marks[slot]]] : [];
+      }),
+    ),
+  );
+  // The prediction in the database, as far as this page knows; null before the first save.
+  const [onFile, setOnFile] = useState<TypedPrediction | null>(
+    isComplete(initial.draft) ? initial : null,
+  );
   // Bumped when a podium kept in the tab is restored: the picker starts again from it.
   const [restored, setRestored] = useState(0);
   const podiumRef = useRef<HTMLDivElement>(null);
@@ -157,6 +176,7 @@ export function PredictionForm({
   }, [state, leagues, origin, originCounted, offer?.mode]);
   if (answered !== state) {
     setAnswered(state);
+    if (state.saved) setOnFile(state);
     if (state.saved && !sheetOffered && leagues && leagues.list.length > 0) {
       setSheetOffered(true);
       if (offer?.mode !== "none") setSheetOpen(true);
@@ -187,7 +207,14 @@ export function PredictionForm({
   }, [chainHref, state, sheetOpen, installOpen, router]);
   // The button shows the save until the player changes the podium or the marks.
   const [editedAfter, setEditedAfter] = useState<PredictionState | null>(null);
-  const justSaved = state !== initial && state.saved === true && editedAfter !== state;
+  // The podium shown may differ from the one on file: kept in the tab, or changed since (#2964).
+  const markOf = (slot: keyof PodiumDraft) => markValues[draft[slot] ?? ""] ?? "";
+  const marks =
+    markUnit && markRange
+      ? { first: markOf("first"), second: markOf("second"), third: markOf("third") }
+      : onFile?.marks;
+  const unsaved = !!onFile && !!marks && !samePrediction({ draft, marks }, onFile);
+  const justSaved = state !== initial && state.saved === true && editedAfter !== state && !unsaved;
   const edited = () => setEditedAfter(state);
   const submit = (data: FormData) => {
     const isOffline = !navigator.onLine;
@@ -195,8 +222,6 @@ export function PredictionForm({
     if (isOffline) setNotice({ kind: "error", text: messages.offline.prediction });
     else action(data);
   };
-
-  const hasPodium = isComplete(initial.draft) || state.saved === true;
 
   return (
     <>
@@ -208,10 +233,15 @@ export function PredictionForm({
         {!isComplete(initial.draft) && <FirstPredictionTips />}
         {/* Stays for a player who comes back; the notice is what announces a save. */}
         {/* A refused save hides it: the podium shown is not the one saved (#981). */}
-        {!state.error && (state.saved || isComplete(initial.draft)) && (
+        {!state.error && onFile && !unsaved && (
           <p className="mx-4 flex items-center gap-2 rounded-[14px] bg-game-win px-3.5 py-3 text-sm font-extrabold text-game-night">
             <Check className="size-[18px] shrink-0" strokeWidth={3} />
             {messages.prediction.saved}
+          </p>
+        )}
+        {!state.error && unsaved && (
+          <p className="mx-4 rounded-[14px] bg-game-gold px-3.5 py-3 text-sm font-extrabold text-game-night">
+            {complete ? messages.prediction.unsaved : messages.prediction.unsavedIncomplete}
           </p>
         )}
         <div ref={podiumRef} id="podium" className="scroll-mt-4">
@@ -244,6 +274,8 @@ export function PredictionForm({
             tolerance={tolerance}
             initialDraft={initial.draft}
             initial={initial.marks}
+            values={markValues}
+            onChange={(id, text) => setMarkValues((v) => ({ ...v, [id]: text }))}
             serverError={markError}
           />
         )}
@@ -264,7 +296,7 @@ export function PredictionForm({
         <SaveNotice notice={notice} dismiss={setNotice} />
       </form>
       {installOpen && <PodiumInstallSheet onClose={() => setInstallOpen(false)} />}
-      {leagues && leagues.list.length > 0 && hasPodium && !locked && (
+      {leagues && leagues.list.length > 0 && onFile && !locked && (
         <>
           <PredictionLeaguesBlock
             leagues={leagues.list}
@@ -394,6 +426,8 @@ function MarkFields({
   tolerance,
   initialDraft,
   initial,
+  values,
+  onChange,
   serverError,
 }: {
   draft: PodiumDraft;
@@ -405,18 +439,12 @@ function MarkFields({
   tolerance?: number;
   initialDraft: PodiumDraft;
   initial: MarkTexts;
+  /** The marks typed so far, by athlete id. */
+  values: Record<string, string>;
+  onChange: (athleteId: string, text: string) => void;
   /** The save refused a mark: every field says why, the podium stays as composed. */
   serverError?: "MARK_INVALID" | "MARK_OUT_OF_RANGE";
 }) {
-  // A mark belongs to its athlete: moving him on the podium keeps it.
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      SLOTS.flatMap(([slot]) => {
-        const id = initialDraft[slot];
-        return id ? [[id, initial[slot]]] : [];
-      }),
-    ),
-  );
   // The marks on file: kept as they are even when the bounds changed since (#2552).
   const keptOf = (id: string) => {
     const saved = SLOTS.find(([slot]) => initialDraft[slot] === id);
@@ -478,10 +506,7 @@ function MarkFields({
                 maxLength={MARK_MAX_LENGTH}
                 autoComplete="off"
                 value={values[id] ?? ""}
-                onChange={(e) => {
-                  const text = e.target.value;
-                  setValues((v) => ({ ...v, [id]: text }));
-                }}
+                onChange={(e) => onChange(id, e.target.value)}
                 onBlur={() => setChecked((c) => ({ ...c, [id]: true }))}
                 aria-labelledby={labelId}
                 aria-invalid={problem ? true : undefined}
