@@ -66,6 +66,16 @@ export function emailChangeContract(name: string, world: () => Promise<EmailChan
       );
     });
 
+    it("refuses the two codes typed in the wrong order (#2367)", async () => {
+      const w = await world();
+      const email = newAddress();
+      const before = await w.currentEmail();
+      await w.emails.request(email);
+
+      expect(await w.emails.confirm(before, await w.latestCode(email))).toBe("invalid");
+      expect(await w.currentEmail()).toBe(before);
+    });
+
     it("refuses an address another player uses", async () => {
       const w = await world();
       expect(await w.emails.request(w.takenEmail)).toBe("taken");
