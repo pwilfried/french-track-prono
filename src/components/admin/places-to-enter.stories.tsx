@@ -22,18 +22,14 @@ export const ExpressAfterThePodium: Story = {
   args: { games: ["manager_express"], places: 6, missing: [4, 5, 6] },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Manager express : saisis les six premiers.")).toBeVisible();
-    await expect(
-      canvas.getByText("Il manque les 4e, 5e et 6e places : elles rapportent des points."),
-    ).toBeVisible();
+    await expect(canvas.getByText("Il manque les 4e, 5e et 6e places.")).toBeVisible();
   },
 };
 
 export const OnePlaceMissing: Story = {
   args: { games: ["manager_express"], places: 6, missing: [6] },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("Il manque la 6e place : elle rapporte des points."),
-    ).toBeVisible();
+    await expect(canvas.getByText("Il manque la 6e place.")).toBeVisible();
   },
 };
 

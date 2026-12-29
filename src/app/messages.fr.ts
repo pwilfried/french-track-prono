@@ -3606,8 +3606,8 @@ export const messages = {
     },
     missing: (places: number[]) =>
       places.length === 1
-        ? `Il manque la ${place(places[0]!)} place : elle rapporte des points.`
-        : `Il manque les ${namesFr(places.map(place))} places : elles rapportent des points.`,
+        ? `Il manque la ${place(places[0]!)} place.`
+        : `Il manque les ${namesFr(places.map(place))} places.`,
     complete: "✓ Aucune place ne manque.",
   },
   /** « PB » or « SB » ticked with a mark that beats no known record (#2396), before sending. */
