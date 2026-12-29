@@ -13,7 +13,7 @@ import { sendSafely } from "./safe-action";
  *
  * `unconfirmed`: what of the last answer must not stay next to that error (`{ saved: undefined }`).
  */
-export function useSafeActionState<S extends { error?: ErrorCode }>(
+export function useSafeActionState<S extends { error?: ErrorCode | null }>(
   action: (previous: Awaited<S>, data: FormData) => Promise<S>,
   initial: Awaited<S>,
   unconfirmed?: Partial<S>,

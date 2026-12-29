@@ -27,7 +27,7 @@ export function SafeForm({
     <form {...form} className={className}>
       {children}
       {state.error && (
-        <p role="alert" className="mt-2 text-sm font-semibold text-accent-text">
+        <p role="alert" className="w-full text-sm font-semibold text-accent-text">
           {messages.errors[state.error]}
         </p>
       )}

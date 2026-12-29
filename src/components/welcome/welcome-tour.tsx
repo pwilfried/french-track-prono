@@ -103,7 +103,7 @@ export function WelcomeTour({
       className="flex flex-1 touch-pan-y flex-col overflow-hidden bg-game-page text-game-ink outline-none"
     >
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <div className="flex items-center justify-between gap-2 px-4 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
           <div className="flex min-w-0 items-center gap-2.5">
             <ol className="flex items-center gap-1">
               {Array.from({ length: TOTAL }, (_, i) => (

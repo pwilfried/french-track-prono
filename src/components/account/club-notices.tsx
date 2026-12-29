@@ -19,7 +19,7 @@ export function ClubNotices({ notices }: { notices: ClubNotice[] }) {
         <li
           key={notice.id}
           role="status"
-          className="flex items-center gap-3 rounded-card border border-border bg-card p-3.5"
+          className="flex flex-wrap items-center gap-3 rounded-card border border-border bg-card p-3.5"
         >
           {notice.kind === "removed" ||
           notice.kind === "pseudo_renamed" ||
@@ -41,7 +41,7 @@ export function ClubNotices({ notices }: { notices: ClubNotice[] }) {
                       ? text.managerLeagueDeleted(notice.clubName)
                       : text.removed(notice.clubName)}
           </p>
-          <SafeForm action={dismissClubNoticeAction}>
+          <SafeForm action={dismissClubNoticeAction} className="contents">
             <input type="hidden" name="id" value={notice.id} />
             <SubmitButton
               pendingLabel={text.dismissing}

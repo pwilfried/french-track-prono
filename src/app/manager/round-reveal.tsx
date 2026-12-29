@@ -61,7 +61,7 @@ export function RoundReveal({
         <RoundSummary round={reveal.round} athletes={reveal.athletes} />
         {/* A server action, not a link: the round is marked seen before the mercato opens, which
             drops the cached « open the reveal » answer of the mercato (#1120). */}
-        <SafeForm action={leaveRoundRevealAction}>
+        <SafeForm action={leaveRoundRevealAction} className="flex flex-col gap-2">
           <input type="hidden" name="league" value={leagueId} />
           <input type="hidden" name="round" value={reveal.round} />
           <SubmitButton pendingLabel={text.backingToMercato} className={GAME_ACTION_BUTTON}>
@@ -150,7 +150,7 @@ export function RoundReveal({
             >
               {text.seeAll}
             </button>
-            <SafeForm action={leaveRoundRevealAction}>
+            <SafeForm action={leaveRoundRevealAction} className="flex flex-col gap-2">
               <input type="hidden" name="league" value={leagueId} />
               <input type="hidden" name="round" value={reveal.round} />
               <SubmitButton pendingLabel={text.backingToMercato} className={GAME_ACTION_BUTTON}>
