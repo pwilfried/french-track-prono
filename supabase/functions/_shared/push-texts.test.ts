@@ -169,6 +169,13 @@ const WORST: Due[] = [
     ref: "a1",
     payload: { ...league, pseudo: PSEUDO, named },
   })),
+  // #3012: the title of a finished Manager season given to someone else by a corrected result.
+  ...[true, false].map((won) => ({
+    kind: "title_change",
+    evening: "e",
+    ref: "l1:1",
+    payload: { ...league, won, champion: PSEUDO, former: PSEUDO },
+  })),
   // #1284: the admin alert, in its three cases, with the longest event and competition.
   ...[
     { no_start_list: true, no_odds: true },
@@ -568,6 +575,24 @@ describe("what each notification says (#1093, #1982)", () => {
       expect(t).toContain("Antilope");
       expect(t).toContain("Gazelle");
       expect(t).not.toMatch(/[Tt]on équipe/);
+    }
+  });
+
+  it("tells the new champion and the former one that a corrected result moved the title (#3012)", () => {
+    const payload = { ...league, league_name: "Les Lièvres", won: true, champion: "Gazelle", former: "Antilope" };
+    const won = { kind: "title_change", evening: "e", ref: "l1:1", payload };
+    expect(notificationOf(won, now)).toMatchObject({ url: "/manager/l1/fin-de-saison", tag: "title_change-l1:1" });
+    const lost = { ...won, payload: { ...payload, won: false } };
+    for (const [due, other, me] of [[won, "Antilope", "Gazelle"], [lost, "Gazelle", "Antilope"]] as const) {
+      for (const t of texts(due)) {
+        expect(t).toContain("Résultat corrigé");
+        expect(t).toContain(other);
+        expect(t).not.toContain(me);
+        expect(t).toMatch(/ · Les Lièvres$/);
+      }
+    }
+    for (const t of texts({ ...lost, payload: { ...payload, won: false, champion: null } })) {
+      expect(t).toContain("Joueur parti");
     }
   });
 

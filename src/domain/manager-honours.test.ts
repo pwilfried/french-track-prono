@@ -93,6 +93,7 @@ describe("seasonReview", () => {
       { userId: "ana", managerPoints: 2500, bestAthlete: { name: "Athlète A", points: 1200 } },
       { userId: "bob", managerPoints: 1500, bestAthlete: null },
     ],
+    titleChange: null,
   };
 
   it("gives the champion their place, record, Manager points, best athlete and rival", () => {

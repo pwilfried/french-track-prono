@@ -108,6 +108,8 @@ export type EveningPreview = {
     recordGaps: RecordGap[];
   })[];
   skipped: EveningSkipped[];
+  /** The Manager seasons already over whose champion these results may change (#3012): a warning. */
+  finishedSeasons: number;
 };
 
 const sameSheet = (a: Performance[], b: Performance[]) => {
@@ -154,7 +156,10 @@ export function previewEvening(ports: Ports) {
             previous.length === 0 ? "none" : sameSheet(previous, item.lines) ? "same" : "different",
         } as const);
       }
-      return { text, items, skipped };
+      const [event] = events;
+      const finishedSeasons = event ? await ports.performances.finishedSeasons(event.id) : 0;
+      if (finishedSeasons === "not_admin") throw new UseCaseError("NOT_ADMIN");
+      return { text, items, skipped, finishedSeasons };
     },
   };
 }

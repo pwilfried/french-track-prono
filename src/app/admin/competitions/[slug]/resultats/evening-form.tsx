@@ -5,6 +5,7 @@ import { useRef, useState, useTransition } from "react";
 
 import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
+import { FinishedSeasons } from "@/components/admin/finished-seasons";
 import { IncompletePodium } from "@/components/admin/incomplete-podium";
 import { RecordGaps } from "@/components/admin/record-gaps";
 import { blockingProblems, type EveningConfirmations } from "@/domain/evening-results";
@@ -192,6 +193,7 @@ export function EveningForm({ competition }: { competition: string }) {
           {view.skipped > 0 && (
             <p className="rounded-card bg-muted p-3">{t.skipped(view.skipped)}</p>
           )}
+          <FinishedSeasons count={view.finishedSeasons} />
           <ul className="flex flex-col gap-2">
             {view.items.map((i) => {
               const state = states[i.block] ?? "idle";

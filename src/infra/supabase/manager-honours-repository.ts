@@ -28,20 +28,23 @@ type PlayerJson = {
   manager_points: number;
   best_athlete: { athlete_id?: string; name: string; points: number } | null;
 };
-type HonoursRow = {
+export type HonoursRow = {
   league_id: string;
   champion_id: string | null;
   ended_at: string;
   standings: StandingJson[];
   duels: DuelJson[];
   players: PlayerJson[];
+  champion_changed_at: string | null;
+  former_champion_id: string | null;
   league: { name: string } | null;
 };
 
-const COLUMNS =
-  "league_id, champion_id, ended_at, standings, duels, players, league:manager_leagues(name)";
+export const HONOURS_COLUMNS =
+  "league_id, champion_id, ended_at, standings, duels, players, champion_changed_at, former_champion_id, league:manager_leagues(name)";
 
-const toHonours = (row: HonoursRow, countries: Map<string, string>): ManagerHonours => ({
+/** Without `countries`, the best athletes come without theirs. */
+export const toHonours = (row: HonoursRow, countries = new Map<string, string>()): ManagerHonours => ({
   leagueId: row.league_id,
   leagueName: row.league?.name ?? "",
   endedAt: new Date(row.ended_at).toISOString(),
@@ -76,6 +79,7 @@ const toHonours = (row: HonoursRow, countries: Map<string, string>): ManagerHono
         : {}),
     },
   })),
+  titleChange: row.champion_changed_at ? { formerId: row.former_champion_id } : null,
 });
 
 /** The participants read the frozen honours of their leagues (#434), row level security. */
@@ -101,7 +105,7 @@ export function createSupabaseManagerHonoursRepository(
     async find(leagueId) {
       const { data, error } = await client
         .from("manager_honours")
-        .select(COLUMNS)
+        .select(HONOURS_COLUMNS)
         .eq("league_id", leagueId)
         .maybeSingle();
       if (error) throw new UseCaseError("MANAGER_HONOURS_UNAVAILABLE");
@@ -113,7 +117,7 @@ export function createSupabaseManagerHonoursRepository(
       // A player finishes a few seasons a year: one page is enough.
       const { data, error } = await client
         .from("manager_honours")
-        .select(COLUMNS)
+        .select(HONOURS_COLUMNS)
         .order("ended_at", { ascending: false })
         .order("league_id");
       if (error) throw new UseCaseError("MANAGER_HONOURS_UNAVAILABLE");

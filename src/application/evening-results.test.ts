@@ -51,6 +51,7 @@ const ports = (lockAt: string) =>
         day: "2026-07-10",
         records: [{ athleteId: "a1", kind: "pb", mark: "9.80", value: 9.8, date: "2025-07-01" }],
       }),
+      finishedSeasons: async () => 2,
       replace: async () => "saved",
     },
     documents: { pdfLines: async () => "unreadable" },
@@ -66,6 +67,8 @@ describe("evening results use cases", () => {
     expect(preview.items).toHaveLength(1);
     expect(preview.items[0]!.problems).toEqual([]);
     expect(preview.skipped).toHaveLength(1);
+    // The Manager seasons already over that these results may change (#3012)
+    expect(preview.finishedSeasons).toBe(2);
   });
 
   it("tells the PB of the document the known record beats, without blocking the event (#2396)", async () => {

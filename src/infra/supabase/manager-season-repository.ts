@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ManagerSeasonRepository } from "@/application/manager-championship";
 import { UseCaseError } from "@/application/errors";
 
+import { HONOURS_COLUMNS, toHonours, type HonoursRow } from "./manager-honours-repository";
 import { readAll } from "./read-all";
 
 type MatchdayRow = {
@@ -17,14 +18,14 @@ type ScoreRow = { competition_id: string; user_id: string; total: number };
 /**
  * The participants read the schedule (#432) and the Manager scores (#431) of their leagues
  * directly, row level security keeping out everyone else. Provisional scores (#665) are left out:
- * the season and its standings only count complete competitions.
+ * the season and its standings only count complete competitions. Over, it comes with its honours.
  */
 export function createSupabaseManagerSeasonRepository(
   client: SupabaseClient,
 ): ManagerSeasonRepository {
   return {
     async season(leagueId) {
-      const [matchdays, fixtures, scores] = await Promise.all([
+      const [matchdays, fixtures, scores, honours] = await Promise.all([
         // A season has a few dozen matchdays at most: one page is enough.
         client
           .from("manager_matchdays")
@@ -55,8 +56,13 @@ export function createSupabaseManagerSeasonRepository(
             .order("user_id")
             .range(from, to),
         ),
+        client
+          .from("manager_honours")
+          .select(HONOURS_COLUMNS)
+          .eq("league_id", leagueId)
+          .maybeSingle<HonoursRow>(),
       ]);
-      if (matchdays.error || fixtures.error || scores.error) {
+      if (matchdays.error || fixtures.error || scores.error || honours.error) {
         throw new UseCaseError("MANAGER_SEASON_UNAVAILABLE");
       }
       return {
@@ -72,6 +78,7 @@ export function createSupabaseManagerSeasonRepository(
           userId: s.user_id,
           total: s.total,
         })),
+        ...(honours.data ? { honours: toHonours(honours.data) } : {}),
       };
     },
   };

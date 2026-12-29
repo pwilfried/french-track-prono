@@ -18,6 +18,7 @@ performanceRepositoryContract("in-memory fake", async () => {
     lineUp: async (ids) => store.lineUp(eventId, ids),
     expressEvening: async (state) => store.score(eventId, { express: state === "published" }),
     nationalTeam: async (state) => store.score(eventId, { nationalTeam: state === "published" }),
+    endSeason: async () => store.endSeasons(eventId, 1),
     makeHeat: async () => store.score(eventId, { individualFinal: false }),
     makeRelay: async () => store.score(eventId, { individualFinal: false }),
     admin: store.session({ isAdmin: true }),
@@ -87,6 +88,18 @@ if (url && key) {
           sql(`update national_team_games set published_at = now()
             where competition_id = (select competition_id from events where id = '${eventId}')`);
         }
+      },
+      endSeason: async () => {
+        sql(`with l as (
+            insert into manager_leagues (name, owner_id, rules, competition_ids)
+            select 'Saison finie', '${player.userId}', '{}', array[competition_id]
+            from events where id = '${eventId}' returning id, competition_ids
+          ), d as (
+            insert into manager_matchdays (league_id, round, competition_id)
+            select id, 1, competition_ids[1] from l
+          )
+          insert into manager_honours (league_id, standings, duels, players)
+          select id, '[]', '[]', '[]' from l`);
       },
       makeHeat: async () => {
         sql(`update events set round = 'series' where id = '${eventId}'`);

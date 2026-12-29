@@ -30,7 +30,7 @@ const duel = (round: number, home: string, away: string, homeScore: number, away
  * Two leagues of zoe's: « Ligue des copains » is over (zoe champion ahead of max), « Ligue du
  * club » is over too (zoe second), « Ligue en cours » still plays.
  */
-function world(userId = "zoe", championGone = false) {
+function world(userId = "zoe", championGone = false, options: { formerId?: string | null } = {}) {
   const leagues: Record<string, ManagerLeagueFile> = {
     L: {
       id: "L",
@@ -62,6 +62,7 @@ function world(userId = "zoe", championGone = false) {
         { userId: "zoe", managerPoints: 3200, bestAthlete: { name: "Athlète A", points: 1400 } },
         { userId: "max", managerPoints: 2100, bestAthlete: null },
       ],
+      titleChange: options.formerId === undefined ? null : { formerId: options.formerId },
     },
     {
       leagueId: "C",
@@ -71,6 +72,7 @@ function world(userId = "zoe", championGone = false) {
       standings: managerStandings(["zoe", "ana"], club),
       duels: club,
       players: [],
+      titleChange: null,
     },
   ];
   // As the database: a player reads the honours of their leagues only.
@@ -83,6 +85,21 @@ function world(userId = "zoe", championGone = false) {
 }
 
 describe("getManagerSeasonEnd", () => {
+  it("says a corrected result moved the title, to the new champion, the former one and the others (#3012)", async () => {
+    // Given a corrected result gave zoe the title max held
+    const change = async (userId: string, formerId: string | null) =>
+      (await getManagerSeasonEnd(world(userId, false, { formerId })).execute({ leagueId: "L" }))
+        .titleChange;
+
+    // Then each reads what it did to them
+    expect(await change("zoe", "max")).toMatchObject({ mine: "won", former: { userId: "max" } });
+    expect(await change("max", "max")).toMatchObject({ mine: "lost", former: { userId: "max" } });
+    // And a former champion whose account is gone has no name
+    expect(await change("max", null)).toEqual({ mine: null, former: null });
+    // And nothing is said when no correction moved it
+    expect((await getManagerSeasonEnd(world()).execute({ leagueId: "L" })).titleChange).toBeNull();
+  });
+
   it("crowns the first of the frozen standings and gives the champion their season", async () => {
     // Given the season of « Ligue des copains » is over
     // When zoe opens the end of the season
@@ -137,6 +154,7 @@ describe("getManagerSeasonEnd", () => {
       ended: false,
       endedAt: null,
       champion: null,
+      titleChange: null,
       rows: [],
       review: null,
     });

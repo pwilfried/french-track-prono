@@ -53,6 +53,15 @@ export function createSupabasePerformanceRepository(client: SupabaseClient): Per
       throw new UseCaseError("PERFORMANCES_UNAVAILABLE");
     },
 
+    async finishedSeasons(eventId) {
+      const { data, error } = await client.rpc("admin_finished_manager_seasons", {
+        p_event: eventId,
+      });
+      if (!error) return data as number;
+      if (error.code === "42501") return "not_admin";
+      throw new UseCaseError("PERFORMANCES_UNAVAILABLE");
+    },
+
     async placeScoring(eventId) {
       const { data, error } = await client
         .from("events")

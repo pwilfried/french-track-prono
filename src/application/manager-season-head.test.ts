@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { EventSummary, ResultLine } from "@/domain/event";
 import type { CatalogueAthlete } from "@/domain/manager-catalogue";
+import { managerStandings } from "@/domain/manager-championship";
 import { AFTER_MATCHDAY_HOURS } from "@/domain/manager-stage";
 import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
@@ -70,6 +71,7 @@ function world(
     results?: Record<string, ResultLine[]>;
     /** The participant who left the league. */
     gone?: string;
+    honours?: ManagerSeasonData["honours"];
   } = {},
 ) {
   const league = {
@@ -99,6 +101,7 @@ function world(
       { round: 3, home: "max", away: "ana" },
     ],
     scores: options.scores ?? [],
+    ...(options.honours ? { honours: options.honours } : {}),
   };
   const bids: MyManagerBids = {
     budget: 100,
@@ -550,6 +553,42 @@ describe("the head of the season tab of a Manager league", () => {
       ["ana", false, false],
     ]);
     expect(head.next).toBeNull();
+  });
+
+  it("tells the end of the season of the honours, and that a corrected result moved the title (#3012)", async () => {
+    // Given a season whose corrected honours crown max, one result of its last matchday missing again
+    const duels = [{ round: 1, home: "zoe", away: "max", homeScore: 600, awayScore: 700 }];
+    const head = await getSeasonHead(
+      world({
+        scores: matchday1(900, 500, 600, 300),
+        honours: {
+          leagueId: "L",
+          leagueName: "Ligue des copains",
+          endedAt: NOW,
+          championId: "max",
+          standings: managerStandings(["zoe", "max"], duels),
+          duels,
+          players: [
+            { userId: "zoe", managerPoints: 640, bestAthlete: { name: "Athlète A", points: 400 } },
+          ],
+          titleChange: { formerId: "zoe" },
+        },
+      }),
+    ).execute({ leagueId: "L", now: NOW });
+
+    // Then zoe reads the same season as on « Fin de saison », and why she lost the title
+    expect(head.stage).toBe("over");
+    expect(head.next).toBeNull();
+    expect(head.end).toMatchObject({
+      champion: { userId: "max" },
+      titleChange: { mine: "lost", former: { userId: "zoe" } },
+      rank: 2,
+      players: 2,
+      losses: 1,
+      points: 0,
+      managerPoints: 640,
+      bestAthlete: { name: "Athlète A", points: 400 },
+    });
   });
 
   // Break check v0.52 (#1782): the head of the season reads nothing of a league the player is

@@ -86,10 +86,10 @@ export async function savePerformancesAction(
       confirmOutOfRange: data.get("confirmOutOfRange") === "on",
     };
     if (formText(data, "intent") !== "send") {
-      const { podium, emptyRanks, recordGaps, summary } = await previewResultSheet(
+      const { podium, emptyRanks, recordGaps, finishedSeasons, summary } = await previewResultSheet(
         sheetPorts(client),
       ).execute(sheet);
-      return { preview: { podium, emptyRanks, recordGaps, summary } };
+      return { preview: { podium, emptyRanks, recordGaps, finishedSeasons, summary } };
     }
     await saveResultSheet(sheetPorts(client)).execute(sheet);
   } catch (error) {

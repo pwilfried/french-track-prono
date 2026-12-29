@@ -2663,6 +2663,13 @@ export const messages = {
     champion: "Tu es champion",
     place: (rank: number, players: number) => `Tu finis ${ordinal(rank)} sur ${players}`,
     championOf: (pseudo: string) => `Champion : ${pseudo}`,
+    /** The title given to someone else by a corrected result (#3012); `mine`: what the player got. */
+    titleChange: (mine: "won" | "lost" | null, champion: string, former: string | null) =>
+      mine === "won"
+        ? `Résultat corrigé : le titre te revient${former ? `, tu passes devant ${former}` : ""}.`
+        : mine === "lost"
+          ? `Résultat corrigé : ${champion} passe devant toi et prend le titre.`
+          : `Résultat corrigé : ${champion} prend le titre${former ? ` à la place de ${former}` : ""}.`,
     season: (league: string, year: number) => `${league}, saison ${year}`,
     summary: (champion: boolean, wins: number, played: number) =>
       champion
@@ -2689,6 +2696,14 @@ export const messages = {
     honoursTitle: "Palmarès Manager",
     honourPlace: (champion: boolean, rank: number, players: number) =>
       champion ? "Champion" : `${ordinal(rank)} sur ${players}`,
+  },
+  /** Before a result is sent (#3012): the finished seasons it may change. */
+  finishedSeasons: {
+    title: (n: number) => (n <= 1 ? "1 saison Manager finie" : `${n} saisons Manager finies`),
+    warning: (n: number) =>
+      n <= 1
+        ? "Elle compte cette compétition. Un résultat corrigé refait son palmarès : si le champion change, l'ancien et le nouveau sont prévenus."
+        : "Elles comptent cette compétition. Un résultat corrigé refait leur palmarès : si un champion change, l'ancien et le nouveau sont prévenus.",
   },
   /** The competition picker of a league, Manager or predictions (#663). */
   seasonPicker: {

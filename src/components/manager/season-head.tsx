@@ -655,6 +655,15 @@ export function SeasonEndBlocks({ leagueId, end }: { leagueId: string; end: Head
             {seasonEnd.championOf(playerName(end.champion))}
           </p>
         )}
+        {end.titleChange && (
+          <p className="break-words text-sm font-semibold">
+            {seasonEnd.titleChange(
+              end.titleChange.mine,
+              playerName(end.champion ?? { pseudo: null }),
+              end.titleChange.former && playerName(end.titleChange.former),
+            )}
+          </p>
+        )}
         <p className="font-game font-black tabular-nums">
           {text.endRecord(end.wins, end.draws, end.losses, end.points)}
         </p>

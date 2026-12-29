@@ -15,6 +15,7 @@ const NO_GAME: PlaceScoring = { individualFinal: true, express: false, nationalT
 export function createInMemoryPerformanceStore(events: PerformanceEventFixture[]) {
   const stored = new Map<string, Performance[]>();
   const linedUp = new Map<string, string[]>();
+  const finished = new Map<string, number>();
   const known: KnownRecord[] = [];
   const scoring = new Map<string, PlaceScoring>();
   const copy = (line: Performance): Performance => ({ ...line, records: [...line.records] });
@@ -22,6 +23,10 @@ export function createInMemoryPerformanceStore(events: PerformanceEventFixture[]
     /** Lines athletes of an event up in a Manager league (only those of its start list count). */
     lineUp(eventId: string, athleteIds: string[]) {
       linedUp.set(eventId, athleteIds);
+    },
+    /** Ends Manager seasons played on the event's competition. */
+    endSeasons(eventId: string, count: number) {
+      finished.set(eventId, count);
     },
     /** Says which published games play an event, or that it is a heat; none on a final otherwise. */
     score(eventId: string, change: Partial<PlaceScoring>) {
@@ -40,6 +45,9 @@ export function createInMemoryPerformanceStore(events: PerformanceEventFixture[]
           if (!options.isAdmin) return "not_admin";
           const event = events.find((e) => e.id === eventId);
           return (linedUp.get(eventId) ?? []).filter((id) => event?.athleteIds.includes(id));
+        },
+        async finishedSeasons(eventId) {
+          return options.isAdmin ? (finished.get(eventId) ?? 0) : "not_admin";
         },
         async placeScoring(eventId) {
           return { ...(scoring.get(eventId) ?? NO_GAME) };

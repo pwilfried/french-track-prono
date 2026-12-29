@@ -14,7 +14,7 @@ import {
   type SeasonScore,
   type StandingRow,
 } from "@/domain/manager-championship";
-import { seasonOver } from "@/domain/manager-honours";
+import { seasonOver, type ManagerHonours } from "@/domain/manager-honours";
 
 import { UseCaseError } from "./errors";
 import {
@@ -33,6 +33,8 @@ export type ManagerSeasonData = {
    * have their result (#665); provisional scores are left out.
    */
   scores: SeasonScore[];
+  /** The honours, once the season is over: every screen reads its standings there (#3012). */
+  honours?: ManagerHonours;
 };
 
 /**
@@ -94,7 +96,8 @@ export type ManagerStandingsView = {
 
 /**
  * The league of the player and its season, matchdays in order, the current one and who is who;
- * LEAGUE_NOT_FOUND outside it.
+ * LEAGUE_NOT_FOUND outside it. The head-to-heads played and the standings come from the honours once
+ * the season is over: a player gone or a competition deleted since does not move them.
  */
 export async function loadSeason(ports: Omit<Ports, "userId">, leagueId: string) {
   const league = await ports.managerLeagues.find(leagueId);
@@ -111,7 +114,21 @@ export async function loadSeason(ports: Omit<Ports, "userId">, leagueId: string)
     league.participants.map((p) => p.userId),
     season.fixtures,
   );
-  return { league, season, matchdays, current, participant, players, scored };
+  const honours = season.honours ?? null;
+  const duels = honours?.duels ?? seasonDuels(matchdays, season.fixtures, season.scores);
+  return {
+    league,
+    season,
+    matchdays,
+    current,
+    participant,
+    players,
+    scored,
+    honours,
+    over: honours !== null || seasonOver(matchdays, scored),
+    duels,
+    rows: honours?.standings ?? managerStandings(players, duels),
+  };
 }
 
 /**
@@ -135,16 +152,20 @@ export function legOf(
 export function getManagerMatchday(ports: Ports) {
   return {
     async execute(input: { leagueId: string; round?: number }): Promise<ManagerMatchdayView> {
-      const { league, season, matchdays, current, participant, scored } = await loadSeason(
-        ports,
-        input.leagueId,
-      );
+      const {
+        league,
+        season,
+        matchdays,
+        current,
+        participant,
+        scored,
+        duels: allDuels,
+      } = await loadSeason(ports, input.leagueId);
       if (!current) throw new UseCaseError("MANAGER_SEASON_NOT_STARTED");
       const matchday =
         input.round === undefined ? current : matchdays.find((m) => m.round === input.round);
       if (!matchday) throw new UseCaseError("MATCHDAY_NOT_FOUND");
       const state = matchdayState(matchday, scored);
-      const allDuels = seasonDuels(matchdays, season.fixtures, season.scores);
       const played = new Map(
         allDuels.filter((d) => d.round === matchday.round).map((d) => [d.home, d]),
       );
@@ -197,21 +218,20 @@ export function getManagerMatchday(ports: Ports) {
 export function getManagerStandings(ports: Ports) {
   return {
     async execute(input: { leagueId: string }): Promise<ManagerStandingsView> {
-      const { league, season, matchdays, participant, players, scored } = await loadSeason(
+      const { league, season, matchdays, participant, scored, over, ...loaded } = await loadSeason(
         ports,
         input.leagueId,
       );
-      const duels = seasonDuels(matchdays, season.fixtures, season.scores);
-      const rows = managerStandings(players, duels).map((row) => ({
+      const rows = loaded.rows.map((row) => ({
         ...row,
         participant: participant(row.userId),
         mine: row.userId === ports.userId,
       }));
-      const next = nextDuel(ports.userId, matchdays, season.fixtures, scored);
+      const next = over ? null : nextDuel(ports.userId, matchdays, season.fixtures, scored);
       return {
         leagueName: league.name,
         started: matchdays.length > 0,
-        ended: seasonOver(matchdays, scored),
+        ended: over,
         rows,
         next: next && {
           round: next.round,

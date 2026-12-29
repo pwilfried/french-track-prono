@@ -423,6 +423,7 @@ const over: SeasonHead = {
   live: null,
   end: {
     champion: zoe,
+    titleChange: null,
     rank: 1,
     players: 4,
     wins: 4,
@@ -574,6 +575,50 @@ export const SeasonEndNotChampion: Story = {
     await expect(canvas.getByText(messages.managerSeasonEnd.championOf("Gazelle"))).toBeVisible();
     await expect(canvas.getByText(text.noWin)).toBeVisible();
     await expect(canvas.getByText(text.noBestBuy)).toBeVisible();
+  },
+};
+
+/** A corrected result gave the title to someone else (#3012): the former champion reads why. */
+export const SeasonEndCorrected: Story = {
+  args: {
+    head: {
+      ...over,
+      end: {
+        ...over.end!,
+        champion: ana,
+        titleChange: { former: zoe, mine: "lost" },
+        rank: 2,
+        rows: [row(ana, 1, 4, 1, 1, { champion: true }), row(zoe, 2, 3, 1, 2, { mine: true })],
+      },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText("Résultat corrigé : Gazelle passe devant toi et prend le titre."),
+    ).toBeVisible();
+  },
+};
+
+/** The new champion, whose predecessor left; then a member who is neither. */
+export const SeasonEndCorrectedForOthers: Story = {
+  render: (args) => (
+    <div className="flex flex-col gap-5">
+      {(["won", null] as const).map((mine) => (
+        <SeasonHeadBlocks
+          key={String(mine)}
+          {...args}
+          head={{
+            ...over,
+            end: { ...over.end!, titleChange: { former: mine ? null : ana, mine } },
+          }}
+        />
+      ))}
+    </div>
+  ),
+  args: { head: over },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Résultat corrigé : le titre te revient.")).toBeVisible();
+    await expect(canvas.getByText(/prend le titre à la place de Gazelle\.$/)).toBeVisible();
   },
 };
 

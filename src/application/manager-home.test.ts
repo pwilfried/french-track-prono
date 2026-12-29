@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { managerStandings } from "@/domain/manager-championship";
 import { DEFAULT_OUTFIT } from "@/domain/outfit";
 
 import type { ManagerSeasonData, ManagerSeasonRepository } from "./manager-championship";
@@ -40,6 +41,7 @@ function world(
     scores?: ManagerSeasonData["scores"];
     lineups?: LineupCompetition[];
     competitions?: { firstEventAt: string }[];
+    honours?: ManagerSeasonData["honours"];
   } = {},
 ) {
   const league = {
@@ -76,6 +78,7 @@ function world(
       { round: 2, home: "max", away: "zoe" },
     ],
     scores: options.scores ?? [],
+    ...(options.honours ? { honours: options.honours } : {}),
   };
   const season: ManagerSeasonRepository = {
     season: async () => (options.started ? data : { matchdays: [], fixtures: [], scores: [] }),
@@ -92,6 +95,31 @@ const zoeWinsMatchday1 = [
 ];
 
 describe("the seasons of my Manager leagues", () => {
+  it("reads the place of a finished season in its honours (#3012)", async () => {
+    // Given a season over whose honours crown max, while the scores still stored would crown zoe
+    const duels = [{ round: 1, home: "zoe", away: "max", homeScore: 600, awayScore: 700 }];
+    const honours = {
+      leagueId: "L",
+      leagueName: "Ligue des copains",
+      endedAt: NOW,
+      championId: "max",
+      standings: managerStandings(["zoe", "max"], duels),
+      duels,
+      players: [],
+      titleChange: null,
+    };
+
+    const season = await getManagerSeason(
+      world({ started: true, scores: zoeWinsMatchday1, honours }),
+    ).execute({ leagueId: "L", now: NOW });
+
+    expect(season).toMatchObject({
+      step: "champion",
+      standing: { rank: 2, points: 0 },
+      next: null,
+    });
+  });
+
   it("has no season for a player without a Manager league", async () => {
     // Given zoe is in no Manager league
     // When she opens the Manager tab

@@ -954,6 +954,35 @@ function replacementOf(kind, p, tag) {
 }
 
 /**
+ * A corrected result gave the title of a finished Manager season to someone else (#3012): to the new
+ * champion (`won`) and to the former one, always with the reason and the league. A name is null when
+ * the team has no player any more.
+ * @param {{ league_id: string, league_name: string, won: boolean, champion: string | null,
+ *           former: string | null }} p
+ * @param {string} tag
+ * @returns {Variants}
+ */
+function titleChangeOf(p, tag) {
+  const l = [" · ", name(p.league_name)];
+  const other = name((p.won ? p.former : p.champion) ?? "Joueur parti");
+  return {
+    url: `/manager/${p.league_id}/fin-de-saison`,
+    tag,
+    variants: p.won
+      ? [
+          text(title`Le titre Manager te revient`, body`Résultat corrigé : tu passes devant ${other}${l}`),
+          text(title`À toi la plus haute marche`, body`Résultat corrigé : le titre passe de ${other} à toi${l}`),
+          text(title`Nouveau verdict : titre pour toi`, body`Résultat corrigé : tu finis devant ${other}${l}`),
+        ]
+      : [
+          text(title`Ton titre Manager change de mains`, body`Résultat corrigé : ${other} passe devant toi${l}`),
+          text(title`Nouveau verdict pour ta saison`, body`Résultat corrigé : le titre revient à ${other}${l}`),
+          text(title`La photo-finish a été revue`, body`Résultat corrigé : ${other} prend le titre${l}`),
+        ],
+  };
+}
+
+/**
  * A prediction league with a new admin (#1326), named by the team in place of an inactive one: to
  * the new admin (`named`) and to the former one, who stays a member. Always the league name.
  * @param {{ league_id: string, league_name: string, pseudo: string, named: boolean }} p
@@ -1018,6 +1047,8 @@ export function notificationVariants(due, now = Date.now()) {
       return sabotagedOf(p, tag, predictions);
     case "league_admin":
       return leagueAdminOf(p, tag);
+    case "title_change":
+      return titleChangeOf(p, tag);
     case "community":
       return communityOf(p, tag);
     case "suggestion_done":

@@ -189,6 +189,41 @@ test("the admin saves one results sheet: prediction points and the Manager head-
   await expect(stadium.getByRole("heading", { name: /^Stade de/ })).toContainText(`${theirs}`);
   await expect(stadium.getByRole("heading", { name: /^Mon stade/ })).toContainText(`${mine}`);
 
+  // The season of this league is over with its only matchday: the admin is champion (#3012).
+  await page.goto(`/manager/${league}`);
+  await expect(page.getByRole("heading", { name: "Tu es champion" })).toBeVisible();
+
+  // The winner did not finish after all: before sending, the admin reads that a finished season
+  // may change.
+  sql(`update profiles set is_admin = true where id = '${adminId}'`);
+  await page.goto(`/admin/${slug}/performances`);
+  await card(alpha).getByLabel("Statut").selectOption({ label: "Abandon" });
+  await card(bravo).getByLabel("Place").fill("1");
+  await card(charlie).getByLabel("Place").fill("2");
+  await card(delta).getByLabel("Place").fill("3");
+  await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+  await expect(review).toContainText("1 saison Manager finie");
+  await review.getByRole("button", { name: "Envoyer" }).click();
+  await page.waitForURL(new RegExp(`/admin/${slug}\\?enregistre=1$`));
+  sql(`update profiles set is_admin = false where id = '${adminId}'`);
+
+  // The league, the standings and the end of the season crown the same player, and say why.
+  const rival = `Rival Feuille ${tag}`;
+  const why = `Résultat corrigé : ${rival} passe devant toi et prend le titre.`;
+  const firstRow = (table: string) =>
+    page.getByRole("table", { name: table }).getByRole("row").nth(1);
+  await page.goto(`/manager/${league}`);
+  await expect(page.getByRole("heading", { name: "Tu finis 2e sur 2" })).toBeVisible();
+  await expect(page.getByText(why)).toBeVisible();
+  await expect(firstRow("Classement final du championnat")).toContainText(rival);
+  await page.goto(`/manager/${league}/classement`);
+  await expect(page.getByText("Saison terminée : le classement est figé.")).toBeVisible();
+  await expect(firstRow("Classement du championnat")).toContainText(rival);
+  await page.goto(`/manager/${league}/fin-de-saison`);
+  await expect(page.getByRole("heading", { name: "Tu finis 2e sur 2" })).toBeVisible();
+  await expect(page.getByText(why)).toBeVisible();
+  await expect(firstRow("Classement final du championnat")).toContainText(rival);
+
   sql(`delete from manager_leagues where id = '${league}'`);
   sql(`delete from competitions where id = '${competition}'`);
   sql(`delete from athletes where slug like 'e2e-sheet-_-${tag}'`);

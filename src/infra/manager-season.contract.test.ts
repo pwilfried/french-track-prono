@@ -34,6 +34,17 @@ managerSeasonContract("in-memory fake", async () => {
     firstId: "ana",
     secondId: "bob",
     competitions,
+    end: async () =>
+      store.end({
+        leagueId: "L",
+        leagueName: "Saison",
+        endedAt: "2026-11-13T10:00:00.000Z",
+        championId: "ana",
+        standings: [],
+        duels: [],
+        players: [],
+        titleChange: null,
+      }),
     player: store.session("ana"),
     outsider: store.session("max"),
   };
@@ -81,6 +92,10 @@ if (url && key) {
       firstId: first.userId,
       secondId: second.userId,
       competitions,
+      end: async () => {
+        sql(`insert into manager_honours (league_id, champion_id, standings, duels, players)
+             values ('${leagueId}', '${first.userId}', '[]', '[]', '[]')`);
+      },
       player: createSupabaseManagerSeasonRepository(first.client),
       outsider: createSupabaseManagerSeasonRepository(outsider.client),
     };

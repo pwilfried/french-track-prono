@@ -2,7 +2,6 @@ import type { EventSummary } from "@/domain/event";
 import {
   duelOutcome,
   managerStandings,
-  seasonDuels,
   type DuelOutcome,
   type StandingRow,
 } from "@/domain/manager-championship";
@@ -25,6 +24,7 @@ import { UseCaseError } from "./errors";
 import type { EventReader } from "./list-events";
 import type { ManagerBidRepository } from "./manager-bids";
 import type { ManagerCatalogueRepository } from "./manager-catalogue";
+import { titleChangeView, type TitleChangeView } from "./manager-honours";
 import { loadSeason, type ManagerSeasonRepository } from "./manager-championship";
 import { countedFor, type ManagerDuelRepository } from "./manager-duel";
 import type { ManagerLeagueRepository, SeasonPlayer } from "./manager-leagues";
@@ -156,6 +156,7 @@ export type HeadLive = {
 /** « Fin de saison » on the league page (#1170): the champion, the standings, the player's season. */
 export type HeadEnd = {
   champion: SeasonPlayer | null;
+  titleChange: TitleChangeView | null;
   rank: number;
   players: number;
   wins: number;
@@ -223,10 +224,18 @@ const EMPTY: Omit<SeasonHead, "stage"> = {
 export function getSeasonHead(ports: Ports) {
   return {
     async execute(input: { leagueId: string; now: string }): Promise<SeasonHead> {
-      const { league, season, matchdays, participant, players, scored } = await loadSeason(
-        ports,
-        input.leagueId,
-      );
+      const {
+        league,
+        season,
+        matchdays,
+        participant,
+        players,
+        scored,
+        honours,
+        over,
+        duels,
+        rows,
+      } = await loadSeason(ports, input.leagueId);
       if (matchdays.length === 0) return { ...EMPTY, stage: "mercato" };
       const mine = await ports.lineups.mine(league.id);
       if (mine === "not_member") throw new UseCaseError("LEAGUE_NOT_FOUND");
@@ -234,16 +243,18 @@ export function getSeasonHead(ports: Ports) {
       const competitionOf = (m: { competitionId: string | null }) =>
         m.competitionId === null ? undefined : competitions.get(m.competitionId);
 
-      const stage = seasonStage({
-        mercato: "closed",
-        matchdays: matchdays.map((m) => ({
-          round: m.round,
-          bonus: m.bonus,
-          lockAt: competitionOf(m)?.lockAt ?? null,
-          scored: m.competitionId !== null && scored.has(m.competitionId),
-        })),
-        now: input.now,
-      });
+      const stage: SeasonStage = over
+        ? "over"
+        : seasonStage({
+            mercato: "closed",
+            matchdays: matchdays.map((m) => ({
+              round: m.round,
+              bonus: m.bonus,
+              lockAt: competitionOf(m)?.lockAt ?? null,
+              scored: m.competitionId !== null && scored.has(m.competitionId),
+            })),
+            now: input.now,
+          });
 
       const me = ports.userId;
       const fixtureOf = (round: number) =>
@@ -257,6 +268,7 @@ export function getSeasonHead(ports: Ports) {
 
       // The next matchday to line up for: the first one with a competition not locked yet.
       const nextDay = matchdays.find((m) => {
+        if (over) return false;
         const c = competitionOf(m);
         return c && !scored.has(c.competitionId) && Date.parse(input.now) < Date.parse(c.lockAt);
       });
@@ -293,7 +305,6 @@ export function getSeasonHead(ports: Ports) {
         };
       }
 
-      const duels = seasonDuels(matchdays, season.fixtures, season.scores);
       const myDuels = duels.filter((d) => d.home === me || d.away === me);
       const last = myDuels.at(-1);
       const previous: HeadResult | null = last
@@ -312,7 +323,6 @@ export function getSeasonHead(ports: Ports) {
           })()
         : null;
 
-      const rows = managerStandings(players, duels);
       const myRow = rows.find((r) => r.userId === me);
       const standings: HeadStandings | null =
         duels.length > 0 && myRow
@@ -476,9 +486,11 @@ export function getSeasonHead(ports: Ports) {
             theirScore: home ? d.awayScore : d.homeScore,
           };
         });
+        const figures = honours?.players.find((p) => p.userId === me);
         const champion = rows[0]?.userId ?? null;
         end = {
           champion: champion === null ? null : participant(champion),
+          titleChange: honours && titleChangeView(honours, me, participant),
           rank: myRow.rank,
           players: rows.length,
           wins: myRow.wins,
@@ -491,11 +503,15 @@ export function getSeasonHead(ports: Ports) {
             mine: r.userId === me,
             champion: r.userId === champion,
           })),
-          managerPoints: season.scores
-            .filter((s) => s.userId === me)
-            .reduce((sum, s) => sum + s.total, 0),
+          managerPoints:
+            figures?.managerPoints ??
+            season.scores.filter((s) => s.userId === me).reduce((sum, s) => sum + s.total, 0),
           biggestWin: biggestWin(mine),
-          bestAthlete: best ? { name: names.get(best[0]) ?? "?", points: best[1] } : null,
+          bestAthlete: figures
+            ? figures.bestAthlete
+            : best
+              ? { name: names.get(best[0]) ?? "?", points: best[1] }
+              : null,
           bestBuy: buy && {
             name: names.get(buy.athleteId) ?? "?",
             paid: buy.paid,

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { managerStandings } from "@/domain/manager-championship";
+
 import { UseCaseError } from "./errors";
 import {
   getFirstLegResult,
@@ -26,6 +28,7 @@ function world(
     started?: boolean;
     legs?: 1 | 2 | null;
     gone?: string;
+    honours?: ManagerSeasonData["honours"];
   } = {},
 ) {
   const league = {
@@ -69,6 +72,7 @@ function world(
       // A bonus matchday brings Manager points, never championship points.
       { competitionId: "c7", userId: "max", total: 5000 },
     ],
+    ...(options.honours ? { honours: options.honours } : {}),
   };
   const season: ManagerSeasonRepository = {
     season: async () =>
@@ -240,6 +244,37 @@ describe("getManagerStandings", () => {
       opponent: { userId: "bea" },
       home: false,
     });
+  });
+
+  it("reads the standings of a finished season in its honours (#3012)", async () => {
+    // Given a season over whose honours crown max, while the scores still stored would crown zoe:
+    // a competition was deleted since, or the scores computed again with other rules
+    const duels = [{ round: 1, home: "zoe", away: "max", homeScore: 600, awayScore: 700 }];
+    const honours = {
+      leagueId: "L",
+      leagueName: "Ligue des copains",
+      endedAt: "2026-11-13T10:00:00.000Z",
+      championId: "max",
+      standings: managerStandings(["zoe", "max"], duels),
+      duels,
+      players: [],
+      titleChange: null,
+    };
+    const ports = world({ honours });
+
+    // When zoe opens the standings
+    const view = await getManagerStandings(ports).execute({ leagueId: "L" });
+
+    // Then they are those of the honours, with nothing left to play
+    expect(view.ended).toBe(true);
+    expect(view.rows.map((r) => [r.userId, r.rank, r.points])).toEqual([
+      ["max", 1, 3],
+      ["zoe", 2, 0],
+    ]);
+    expect(view.next).toBeNull();
+    // And the matchday shows the head-to-head they count
+    const day = await getManagerMatchday(ports).execute({ leagueId: "L", round: 1 });
+    expect(day.duels.find((d) => d.mine)).toMatchObject({ homeScore: 600, awayScore: 700 });
   });
 
   it("says the season is over only once the bonus matchday is scored too", async () => {

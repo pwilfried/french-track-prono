@@ -29,6 +29,11 @@ export interface PerformanceRepository {
    * competition, in any order. Lineups are private: only an admin reads them.
    */
   linedUp(eventId: string): Promise<string[] | "not_admin">;
+  /**
+   * How many Manager seasons already over play the competition of the event: a corrected result may
+   * change their champion (#3012). Admin only.
+   */
+  finishedSeasons(eventId: string): Promise<number | "not_admin">;
   /** The published games that play the event, for the places they count. Everybody reads. */
   placeScoring(eventId: string): Promise<PlaceScoring>;
   /**

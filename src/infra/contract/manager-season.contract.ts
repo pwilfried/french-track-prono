@@ -13,6 +13,8 @@ export type ManagerSeasonWorld = {
   firstId: string;
   secondId: string;
   competitions: { id: string; name: string }[];
+  /** Ends the season: `first` is champion of its honours. */
+  end: () => Promise<void>;
   player: ManagerSeasonRepository;
   /** A player who is not in the league. */
   outsider: ManagerSeasonRepository;
@@ -56,6 +58,20 @@ export function managerSeasonContract(name: string, world: () => Promise<Manager
         { competitionId: w.competitions[0]!.id, userId: w.firstId, total: 900 },
         { competitionId: w.competitions[0]!.id, userId: w.secondId, total: 700 },
       ]);
+    });
+
+    it("comes with its honours once the season is over", async () => {
+      const w = await world();
+      expect((await w.player.season(w.leagueId)).honours).toBeUndefined();
+
+      await w.end();
+
+      expect((await w.player.season(w.leagueId)).honours).toMatchObject({
+        leagueId: w.leagueId,
+        championId: w.firstId,
+        titleChange: null,
+      });
+      expect((await w.outsider.season(w.leagueId)).honours).toBeUndefined();
     });
 
     it("shows nothing of the league to a player outside it", async () => {

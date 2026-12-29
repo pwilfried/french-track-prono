@@ -29,6 +29,8 @@ type PodiumView = { name: string; rank: number; mark: string | null }[];
 export type EveningView = {
   text: string;
   skipped: number;
+  /** The Manager seasons already over whose champion these results may change (#3012). */
+  finishedSeasons: number;
   items: {
     block: number;
     slug: string | null;
@@ -70,6 +72,7 @@ async function run<T>(work: () => Promise<T>): Promise<Outcome<T>> {
 const viewOf = (preview: EveningPreview): EveningView => ({
   text: preview.text,
   skipped: preview.skipped.length,
+  finishedSeasons: preview.finishedSeasons,
   items: preview.items.map((i, block) => {
     const nameOf = (athleteId: string) =>
       i.event?.entries.find((e) => e.athleteId === athleteId)?.name ?? "";

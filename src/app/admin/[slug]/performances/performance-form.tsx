@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
+import { FinishedSeasons } from "@/components/admin/finished-seasons";
 import { IncompletePodium } from "@/components/admin/incomplete-podium";
 import { PlacesToEnter } from "@/components/admin/places-to-enter";
 import { RecordGaps } from "@/components/admin/record-gaps";
@@ -375,7 +376,7 @@ function Review({
   placesMissing: number[];
   onCorrect: () => void;
 }) {
-  const { podium, emptyRanks, recordGaps, summary } = preview;
+  const { podium, emptyRanks, recordGaps, finishedSeasons, summary } = preview;
   const tiles = summary
     ? [
         { value: summary.scored, label: t.review.scored },
@@ -435,6 +436,7 @@ function Review({
           name: rows.find((r) => r.athleteId === g.athleteId)?.name ?? "?",
         }))}
       />
+      <FinishedSeasons count={finishedSeasons} />
       {tiles.length > 0 && (
         <dl className="grid grid-cols-3 gap-2">
           {tiles.map((tile) => (
