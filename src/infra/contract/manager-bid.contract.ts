@@ -61,6 +61,22 @@ export function managerBidContract(name: string, world: () => Promise<ManagerBid
       }
     });
 
+    it("keeps the budget when two tabs bid at the same time (#2367)", async () => {
+      const w = await world();
+      try {
+        const both = await Promise.all([
+          w.first.place(w.leagueId, w.cheap, 60),
+          w.first.place(w.leagueId, w.dear, 60),
+        ]);
+        expect(both.sort()).toEqual(["over_budget", "placed"]);
+        const mine = await w.first.mine(w.leagueId);
+        if (mine === "not_member") throw new Error("the participant reads their bids");
+        expect(mine.bids.map((b) => b.amount)).toEqual([60]);
+      } finally {
+        await w.restore();
+      }
+    });
+
     it("moves the time of a changed bid and frees the credits of a withdrawn one", async () => {
       const w = await world();
       try {

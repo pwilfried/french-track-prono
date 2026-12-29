@@ -38,6 +38,8 @@ describe("validatePseudo", () => {
     ["a mathematical letter", "\u{1D49C}nna"],
     ["a zero-width space", "An\u200Bna"],
     ["a right-to-left override", "An\u202Ena"],
+    ["stacked accents", `Anna${"\u0301".repeat(8)}`],
+    ["right-to-left letters", "\u0644\u0627\u0639\u0628"],
   ])("rejects a pseudo with %s (#1762)", (_, input) => {
     expect(validatePseudo(input)).toEqual({ ok: false, code: "PSEUDO_INVALID" });
   });
