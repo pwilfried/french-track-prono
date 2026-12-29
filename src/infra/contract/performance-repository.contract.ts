@@ -19,6 +19,8 @@ export type PerformanceWorld = {
   expressEvening: (state: "draft" | "published") => Promise<void>;
   /** Gives its competition a « Ma sélection », a draft until it is published. */
   nationalTeam: (state: "draft" | "published") => Promise<void>;
+  /** Ends a Manager season that plays the event's competition. */
+  endSeason: () => Promise<void>;
   /** Makes the event a heat. */
   makeHeat: () => Promise<void>;
   /** Makes the start list one of relay teams. */
@@ -147,6 +149,16 @@ export function performanceRepositoryContract(
       expect(await relay.admin.placeScoring(relay.eventId)).toMatchObject({
         individualFinal: false,
       });
+    });
+
+    it("tells only an admin how many Manager seasons over play the competition", async () => {
+      const w = await world();
+      expect(await w.admin.finishedSeasons(w.eventId)).toBe(0);
+
+      await w.endSeason();
+
+      expect(await w.admin.finishedSeasons(w.eventId)).toBe(1);
+      expect(await w.player.finishedSeasons(w.eventId)).toBe("not_admin");
     });
 
     it("tells only an admin which athletes of the start list are lined up", async () => {

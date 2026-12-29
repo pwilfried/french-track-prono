@@ -3,6 +3,8 @@ import type {
   ManagerSeasonRepository,
 } from "@/application/manager-championship";
 
+import type { ManagerHonours } from "@/domain/manager-honours";
+
 /** A league the fake knows: its participants and its season. */
 export type ManagerSeasonFixture = {
   leagueId: string;
@@ -16,6 +18,10 @@ export type ManagerSeasonFixture = {
  */
 export function createInMemoryManagerSeasonStore(leagues: ManagerSeasonFixture[]) {
   return {
+    /** The season of a league is over. */
+    end(honours: ManagerHonours) {
+      leagues.find((l) => l.leagueId === honours.leagueId)!.season.honours = honours;
+    },
     session(userId: string): ManagerSeasonRepository {
       return {
         async season(leagueId) {

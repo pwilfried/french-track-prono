@@ -15,6 +15,8 @@ export type ManagerHonoursWorld = {
   firstId: string;
   secondId: string;
   athleteName: string;
+  /** A corrected result gives the title of « Finished » to `second`. */
+  correct: () => Promise<void>;
   player: ManagerHonoursRepository;
   /** A player who is in neither league. */
   outsider: ManagerHonoursRepository;
@@ -80,6 +82,18 @@ export function managerHonoursContract(name: string, world: () => Promise<Manage
           bestAthlete: expect.objectContaining({ name: w.athleteName, points: 1700 }),
         },
       ]);
+    });
+
+    it("says who held the title once a corrected result moved it", async () => {
+      const w = await world();
+      expect((await w.player.find(w.finishedId))!.titleChange).toBeNull();
+
+      await w.correct();
+
+      expect(await w.player.find(w.finishedId)).toMatchObject({
+        championId: w.secondId,
+        titleChange: { formerId: w.firstId },
+      });
     });
 
     it("has no honours for a season still playing", async () => {

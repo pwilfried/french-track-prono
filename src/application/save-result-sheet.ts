@@ -147,6 +147,8 @@ export type SheetPreview = {
   emptyRanks: number[];
   /** The boxes « PB » and « SB » the known records contradict (#2396): a warning. */
   recordGaps: RecordGap[];
+  /** The Manager seasons already over whose champion the result may change (#3012): a warning. */
+  finishedSeasons: number;
   /** Null on a heat: no prediction points. */
   predictions: ScoreLine[] | null;
   summary: SheetSummary | null;
@@ -163,9 +165,13 @@ export function previewResultSheet(ports: Pick<Ports, "performances" | "points" 
       const lines = checkedLines(input);
       const podium = podiumFromPerformances(lines);
       const emptyRanks = emptyPodiumRanks(podium);
-      const known = await ports.performances.knownRecords(input.eventId);
+      const [known, finishedSeasons] = await Promise.all([
+        ports.performances.knownRecords(input.eventId),
+        ports.performances.finishedSeasons(input.eventId),
+      ]);
+      if (finishedSeasons === "not_admin") throw new UseCaseError("NOT_ADMIN");
       const gaps = recordGaps(lines, known.records, input.unit, known.day);
-      const sheet = { podium, emptyRanks, recordGaps: gaps };
+      const sheet = { podium, emptyRanks, recordGaps: gaps, finishedSeasons };
       if (!input.final) return { ...sheet, predictions: null, summary: null };
       const event = await ports.points.loadEvent(input.eventId);
       if (!event) throw new UseCaseError("EVENT_NOT_FOUND");

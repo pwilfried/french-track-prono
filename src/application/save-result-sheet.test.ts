@@ -84,6 +84,8 @@ function world(
     frenchTrack?: Podium;
     /** The PB and SB the athletes already have (#2396). */
     known?: KnownRecord[];
+    /** The Manager seasons already over on the competition (#3012). */
+    finishedSeasons?: number;
     /** The games that play the event besides the Manager leagues (#3027). */
     scoring?: Partial<PlaceScoring>;
   } = {},
@@ -112,6 +114,7 @@ function world(
         nationalTeam: false,
         ...options.scoring,
       }),
+      finishedSeasons: async () => options.finishedSeasons ?? 0,
       knownRecords: async () => ({ day: "2026-07-10", records: options.known ?? [] }),
       replace: async (eventId, lines) => {
         if (!isAdmin) return "not_admin";
@@ -640,6 +643,15 @@ describe("previewResultSheet", () => {
       expect(preview.recordGaps).toEqual([
         { athleteId: "a4", kind: "pb", mark: "10.99", known: "10.85" },
       ]);
+    }
+  });
+
+  it("tells how many finished Manager seasons the result may change, on a final as on a heat (#3012)", async () => {
+    const w = world({ finishedSeasons: 2 });
+
+    for (const final of [true, false]) {
+      const preview = await previewResultSheet(w.admin).execute({ ...sheet, final, lines: podium });
+      expect(preview.finishedSeasons).toBe(2);
     }
   });
 

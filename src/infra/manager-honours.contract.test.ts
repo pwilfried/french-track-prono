@@ -26,6 +26,7 @@ managerHonoursContract("in-memory fake", async () => {
           { userId: "ana", managerPoints: 1800, bestAthlete: { name: "Athlète A", points: 1700 } },
           { userId: "bob", managerPoints: 6300, bestAthlete: null },
         ],
+        titleChange: null,
       },
     },
   ]);
@@ -36,6 +37,7 @@ managerHonoursContract("in-memory fake", async () => {
     firstId: "ana",
     secondId: "bob",
     athleteName: "Athlète A",
+    correct: async () => store.changeTitle("L", "bob"),
     player: store.session("ana"),
     outsider: store.session("max"),
   };
@@ -100,6 +102,12 @@ if (url && key) {
       firstId: first.userId,
       secondId: second.userId,
       athleteName,
+      // As private.correct_manager_honours() leaves the row (pgTAP: manager_honours_corrected).
+      correct: async () => {
+        sql(`update manager_honours set champion_id = '${second.userId}',
+               former_champion_id = '${first.userId}', champion_changed_at = now()
+             where league_id = '${finishedId}'`);
+      },
       player: createSupabaseManagerHonoursRepository(first.client),
       outsider: createSupabaseManagerHonoursRepository(outsider.client),
     };

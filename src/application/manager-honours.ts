@@ -25,6 +25,22 @@ type Ports = {
   userId: string;
 };
 
+/** A corrected result gave the title to someone else (#3012); `mine`: what it did to the player. */
+export type TitleChangeView = { former: SeasonPlayer | null; mine: "won" | "lost" | null };
+
+export function titleChangeView(
+  honours: ManagerHonours,
+  userId: string,
+  participant: (id: string) => SeasonPlayer,
+): TitleChangeView | null {
+  if (!honours.titleChange) return null;
+  const { formerId } = honours.titleChange;
+  return {
+    former: formerId === null ? null : participant(formerId),
+    mine: honours.championId === userId ? "won" : formerId === userId ? "lost" : null,
+  };
+}
+
 /** « Fin de saison » (#434): the final standings, the champion, the player's season. */
 export type ManagerSeasonEndView = {
   leagueName: string;
@@ -32,6 +48,7 @@ export type ManagerSeasonEndView = {
   ended: boolean;
   endedAt: string | null;
   champion: SeasonPlayer | null;
+  titleChange: TitleChangeView | null;
   rows: (StandingRow & { participant: SeasonPlayer; champion: boolean; mine: boolean })[];
   /** Null when the season is not over or the player is not in the standings. */
   review:
@@ -54,6 +71,7 @@ export function getManagerSeasonEnd(ports: Ports) {
           ended: false,
           endedAt: null,
           champion: null,
+          titleChange: null,
           rows: [],
           review: null,
         };
@@ -67,6 +85,7 @@ export function getManagerSeasonEnd(ports: Ports) {
         ended: true,
         endedAt: honours.endedAt,
         champion: championId === null ? null : participant(championId),
+        titleChange: titleChangeView(honours, ports.userId, participant),
         rows: honours.standings.map((row) => ({
           ...row,
           participant: participant(row.userId),

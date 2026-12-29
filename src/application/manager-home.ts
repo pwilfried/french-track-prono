@@ -1,5 +1,4 @@
-import { managerStandings, nextDuel, seasonDuels } from "@/domain/manager-championship";
-import { seasonOver } from "@/domain/manager-honours";
+import { nextDuel } from "@/domain/manager-championship";
 import { currentSeasonStep, type SeasonProgress, type SeasonStep } from "@/domain/manager-home";
 import { mercatoDeadline, mercatoStatus } from "@/domain/manager-league";
 import { lineupStatus } from "@/domain/manager-lineup";
@@ -85,7 +84,7 @@ function openRound(league: ManagerLeagueFile, now: string): MySeason["mercato"] 
 
 /** The lineups are read once the mercato is closed only. */
 async function seasonOf(ports: Ports, leagueId: string, now: string): Promise<MySeason> {
-  const { league, season, matchdays, current, participant, players, scored } = await loadSeason(
+  const { league, season, matchdays, current, participant, scored, over, rows } = await loadSeason(
     ports,
     leagueId,
   );
@@ -125,21 +124,18 @@ async function seasonOf(ports: Ports, leagueId: string, now: string): Promise<My
       ? lineupStatus({ lockAt: upcoming.lockAt, validated: upcoming.lineup !== null }, now)
       : null,
     scored: scored.size > 0,
-    over: seasonOver(matchdays, scored),
+    over,
   };
   const step = currentSeasonStep(progress);
-  const row = managerStandings(
-    players,
-    seasonDuels(matchdays, season.fixtures, season.scores),
-  ).find((r) => r.userId === ports.userId);
-  const next = nextDuel(ports.userId, matchdays, season.fixtures, scored);
+  const row = rows.find((r) => r.userId === ports.userId);
+  const next = over ? null : nextDuel(ports.userId, matchdays, season.fixtures, scored);
   return {
     ...base,
     step,
     round: { current: current.round, total: matchdays.length },
     // No place before matchday 1 is scored: everybody would be « 1re place » (#936).
     standing:
-      row && scored.size > 0
+      row && (over || scored.size > 0)
         ? {
             rank: row.rank,
             points: row.points,

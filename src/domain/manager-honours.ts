@@ -26,7 +26,7 @@ export type PlayerSeasonStats = {
   bestAthlete: { name: string; points: number; country?: string | null } | null;
 };
 
-/** The frozen honours of a finished season. */
+/** The frozen honours of a finished season; only the correction of a result makes them again (#3012). */
 export type ManagerHonours = {
   leagueId: string;
   leagueName: string;
@@ -38,6 +38,8 @@ export type ManagerHonours = {
   /** Every head-to-head of the season, first matchday first. */
   duels: (PlayedDuel & { round: number })[];
   players: PlayerSeasonStats[];
+  /** Set once a corrected result gave the title to someone else; `formerId` null: they are gone. */
+  titleChange: { formerId: string | null } | null;
 };
 
 /**

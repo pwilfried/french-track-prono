@@ -92,6 +92,15 @@ export default async function ManagerSeasonEndPage({
               <p className="text-muted-foreground">
                 {text.season(view.leagueName, yearOf(view.endedAt!))}
               </p>
+              {view.titleChange && (
+                <p className="text-sm font-semibold break-words">
+                  {text.titleChange(
+                    view.titleChange.mine,
+                    playerName(view.champion ?? { pseudo: null }),
+                    view.titleChange.former && playerName(view.titleChange.former),
+                  )}
+                </p>
+              )}
               {view.review && (
                 <p className="text-sm">
                   {text.summary(

@@ -1156,7 +1156,14 @@ ne la retient pas (`seasonOver`, `src/domain/manager-honours.ts`). Un déclenche
 `manager_scores` appelle alors `private.close_manager_season()`, qui fige une fois pour toutes
 `manager_honours` : champion (le premier du classement ; sur une égalité complète, le premier
 arrivé dans la ligue), classement final, confrontations directes et, par joueur, points Manager
-marqués (journées bonus comprises) et meilleur athlète. Un calcul refait ensuite ne change rien.
+marqués (journées bonus comprises) et meilleur athlète. Un calcul refait ensuite ne change rien ;
+seule la correction officielle d'un résultat refait le palmarès (#3012) : `admin_set_performances()`
+note la compétition dans `manager_honours.corrected` quand la feuille diffère de la précédente, puis
+les scores Manager recalculés et complets appellent `private.correct_manager_honours()`, qui
+remplace les scores de cette journée dans `manager_honours.scores` (les autres restent ceux figés),
+refait le palmarès (`private.manager_palmares()`) et les trophées Manager déjà tirés. Une fois la
+saison finie, `loadSeason` (`src/application/manager-championship.ts`) lit confrontations et
+classement dans le palmarès : ligue, classement, accueil et fin de saison disent la même chose.
 Lecture par les participants (`ManagerHonoursRepository`). Page `/manager/[id]/fin-de-saison`
 (rang final, « Ma saison », bilan face au rival : le joueur juste devant, le 2e pour le
 champion) ; le palmarès est rappelé dans le profil.
@@ -1615,6 +1622,9 @@ les clés VAPID, des rappels groupés (#681, règles de référence dans `src/do
   (`replacement_done`) ; au plus une invitation (ou un avis) par jour du même expéditeur, même
   après une annulation ; comptés dans la limite de 3 par jour, jamais garantis (l'invitation reste
   visible sur l'accueil) ;
+  titre changé par un résultat corrigé (#3012, `title_change`, `private.manager_title_due()`) : au nouveau
+  et à l'ancien champion, une fois, dans les 48 h ; rien si le titre est revenu avant l'envoi ; compté
+  dans la limite de 3 par jour (la raison reste écrite sur la ligue et la fin de saison) ;
   révélation d'un tour de mercato (#1093, `mercato_reveal`) : à chaque participant qui n'a pas
   encore vu la révélation, une fois par tour, y compris quand le tour se clôt plus tôt (#1084) ou
   quand le dernier joueur clôt son mercato (le tour en cours se clôt alors même sans offre, #1166) ;

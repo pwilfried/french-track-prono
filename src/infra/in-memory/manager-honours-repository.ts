@@ -10,6 +10,12 @@ export type ManagerHonoursFixture = { members: string[]; honours: ManagerHonours
  */
 export function createInMemoryManagerHonoursStore(seasons: ManagerHonoursFixture[]) {
   return {
+    /** A corrected result gives the title of a league to someone else. */
+    changeTitle(leagueId: string, championId: string) {
+      const honours = seasons.find((s) => s.honours.leagueId === leagueId)!.honours;
+      honours.titleChange = { formerId: honours.championId };
+      honours.championId = championId;
+    },
     session(userId: string): ManagerHonoursRepository {
       const visible = () =>
         seasons
