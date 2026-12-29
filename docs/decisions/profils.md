@@ -136,7 +136,8 @@ dans le code (`src/domain`) et en base.
 - **7 ou 30 jours** : points et places restent, les podiums posés avant comptent. **Sans fin** :
   `profiles.blocked_at` suit la suspension, et `private.hidden_from_ranking()` sort le joueur des
   classements de la saison en cours et des suivantes ; les saisons finies avant le gardent. Une
-  page de ligue ne montre plus du tout ce joueur, comme avant, saisons finies comprises.
+  page de ligue ne montre plus du tout ce joueur, comme avant, saisons finies comprises. Ses cartes
+  qui visent un autre joueur sont annulées avant le verrou (#3099, `cartes-joueurs-partis.md`).
 - **Motif** : dans `player_sanctions`, lue par le joueur et l'admin seulement (RLS), jamais dans
   `profiles`. Le joueur lit ses sanctions par `my_sanctions()` et ferme le message par
   `mark_my_sanction_read()` ; une suspension en cours reste « non lue », sa fin est à annoncer.
