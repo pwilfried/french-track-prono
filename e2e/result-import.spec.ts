@@ -41,10 +41,23 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
        values ('${adminId}', '${event}', '${ids[0]}', '${ids[1]}', '${ids[2]}')`);
   sql(`update events set starts_at = now() - interval '1 hour', lock_at = now() - interval '1 hour'
        where id = '${event}'`);
+  // #3027: a Manager express evening plays the event, and scores its first six.
+  sql(`with v as (
+      insert into express_evenings (competition_id) values ('${competition}') returning id
+    )
+    insert into express_events (evening_id, event_id, position) select id, '${event}', 1 from v`);
+  sql(`update express_evenings set published_at = now(), lock_at = now() - interval '1 hour'
+       where competition_id = '${competition}'`);
   sql(`update profiles set is_admin = true where id = '${adminId}'`);
   await passSecondFactor(page);
 
   await page.goto(`/admin/${slug}/performances`);
+
+  // Four athletes at the start: four places to enter, not only the podium.
+  const places = page.getByRole("status").filter({ hasText: "saisis les six premiers" });
+  await expect(places).toContainText("Manager express");
+  await expect(places).toContainText("Il manque les 1re, 2e, 3e et 4e places");
+  await expect(page.getByText("le podium suffit")).toHaveCount(0);
 
   // #2382: nobody ranked is refused, and leads to the cancellation of the event.
   const card = (name: string) => page.getByRole("listitem", { name, exact: true });
@@ -82,6 +95,15 @@ test("the admin pastes a World Athletics results table: the sheet is pre-filled,
   await expect(card(athletes[0]!.name).getByLabel("Record perso")).toBeChecked();
   await expect(card(athletes[3]!.name).getByLabel("Statut")).toHaveValue("dnf");
   expect(sql(`select count(*) from results where event_id = '${event}'`)).toBe("0");
+
+  // #3027: the check still warns of a 4th place left out; an athlete out of the race takes none.
+  await expect(places).toContainText("Aucune place ne manque");
+  await card(athletes[3]!.name).getByLabel("Statut").selectOption({ label: "Non saisi" });
+  await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+  const check = page.getByRole("dialog", { name: "Vérifie avant d'envoyer" });
+  await expect(check.getByText("Il manque la 4e place")).toBeVisible();
+  await check.getByRole("button", { name: "Corriger" }).click();
+  await card(athletes[3]!.name).getByLabel("Statut").selectOption("dnf");
 
   // #1303: nothing is sent before the check, then « Envoyer ».
 

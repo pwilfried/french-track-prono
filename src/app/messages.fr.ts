@@ -3593,6 +3593,23 @@ export const messages = {
     cancel: "Annuler l'épreuve",
     confirm: "Je confirme : personne d'autre n'est classé",
   },
+  /** The places the games count after the podium (#3027), on the results sheet and its check. */
+  placesToEnter: {
+    ask: (games: ("manager" | "manager_express" | "national_team")[], places: number) => {
+      const names = {
+        manager: "Manager",
+        manager_express: "Manager express",
+        national_team: "Ma sélection",
+      };
+      const count = places === 6 ? "six" : places === 8 ? "huit" : places;
+      return `${namesFr(games.map((game) => names[game]))} : saisis les ${count} premiers.`;
+    },
+    missing: (places: number[]) =>
+      places.length === 1
+        ? `Il manque la ${place(places[0]!)} place.`
+        : `Il manque les ${namesFr(places.map(place))} places.`,
+    complete: "✓ Aucune place ne manque.",
+  },
   /** « PB » or « SB » ticked with a mark that beats no known record (#2396), before sending. */
   recordGaps: {
     title: "À vérifier : records",
@@ -3606,7 +3623,7 @@ export const messages = {
     intro:
       "Une seule saisie par épreuve : les places 1 à 3 font le podium officiel des pronos, les marques et les records comptent pour French Track Manager. À l'enregistrement, les points des pronos et du Manager sont calculés. Une nouvelle saisie remplace la précédente.",
     empty: "Personne au départ : saisis d'abord la liste de départ.",
-    podiumOnly: "Aucune équipe Manager sur cette compétition : le podium suffit.",
+    podiumOnly: "Aucun jeu ne compte les places après le podium : le podium suffit.",
     missing: (missing: number, linedUp: number) =>
       linedUp === 0
         ? "Aucun athlète de cette épreuve n'est aligné dans une ligue Manager."

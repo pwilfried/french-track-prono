@@ -15,6 +15,14 @@ export type PerformanceWorld = {
   know: (record: KnownRecord) => Promise<void>;
   /** Lines these athletes up in a Manager league for the event's competition. */
   lineUp: (athleteIds: string[]) => Promise<void>;
+  /** Puts the event in a Manager express evening, a draft until it is published. */
+  expressEvening: (state: "draft" | "published") => Promise<void>;
+  /** Gives its competition a « Ma sélection », a draft until it is published. */
+  nationalTeam: (state: "draft" | "published") => Promise<void>;
+  /** Makes the event a heat. */
+  makeHeat: () => Promise<void>;
+  /** Makes the start list one of relay teams. */
+  makeRelay: () => Promise<void>;
   admin: PerformanceRepository;
   player: PerformanceRepository;
 };
@@ -107,6 +115,38 @@ export function performanceRepositoryContract(
       expect(await w.admin.replace(w.eventId, wrong)).toBe("athlete_not_in_event");
 
       expect(byAthlete(await w.admin.find(w.eventId))).toEqual(byAthlete(sheet(w)));
+    });
+
+    it("says which published games count the places of a final", async () => {
+      const w = await world();
+      const none = { individualFinal: true, express: false, nationalTeam: false };
+      expect(await w.admin.placeScoring(w.eventId)).toEqual(none);
+
+      // A draft plays nothing yet, even for the admin who prepares it.
+      await w.expressEvening("draft");
+      await w.nationalTeam("draft");
+      expect(await w.admin.placeScoring(w.eventId)).toEqual(none);
+
+      await w.expressEvening("published");
+      expect(await w.admin.placeScoring(w.eventId)).toEqual({ ...none, express: true });
+
+      await w.nationalTeam("published");
+      expect(await w.admin.placeScoring(w.eventId)).toEqual({
+        ...none,
+        express: true,
+        nationalTeam: true,
+      });
+    });
+
+    it("tells a heat and a relay from a final of athletes", async () => {
+      const [heat, relay] = [await world(), await world()];
+      await heat.makeHeat();
+      await relay.makeRelay();
+
+      expect(await heat.admin.placeScoring(heat.eventId)).toMatchObject({ individualFinal: false });
+      expect(await relay.admin.placeScoring(relay.eventId)).toMatchObject({
+        individualFinal: false,
+      });
     });
 
     it("tells only an admin which athletes of the start list are lined up", async () => {
