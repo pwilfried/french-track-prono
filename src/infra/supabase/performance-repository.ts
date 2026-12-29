@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { UseCaseError } from "@/application/errors";
 import type { PerformanceRepository } from "@/application/enter-performances";
 import type { Performance, PerformanceStatus, RecordFlag } from "@/domain/performance";
+import type { Round } from "@/domain/rounds";
 
 type Row = {
   athlete_id: string;
@@ -50,6 +51,31 @@ export function createSupabasePerformanceRepository(client: SupabaseClient): Per
       // 42501: the session is not an admin's.
       if (error.code === "42501") return "not_admin";
       throw new UseCaseError("PERFORMANCES_UNAVAILABLE");
+    },
+
+    async placeScoring(eventId) {
+      const { data, error } = await client
+        .from("events")
+        .select(
+          `round, entries(athletes!inner(kind)),
+           express_events(express_evenings!inner(published_at)),
+           competitions!inner(national_team_games(published_at))`,
+        )
+        .eq("id", eventId)
+        .maybeSingle<{
+          round: Round;
+          entries: { athletes: { kind: "athlete" | "team" } }[];
+          express_events: { express_evenings: { published_at: string | null } }[];
+          competitions: { national_team_games: { published_at: string | null } | null };
+        }>();
+      if (error || !data) throw new UseCaseError("PERFORMANCES_UNAVAILABLE");
+      return {
+        individualFinal:
+          data.round === "final" && data.entries.some((e) => e.athletes.kind === "athlete"),
+        // An admin reads the drafts too: only a published game counts.
+        express: data.express_events.some((e) => e.express_evenings.published_at !== null),
+        nationalTeam: !!data.competitions.national_team_games?.published_at,
+      };
     },
 
     async knownRecords(eventId) {

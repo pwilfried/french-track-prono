@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { GAME_DANGER_BUTTON, GAME_OUTLINE_BUTTON } from "@/components/game/game-buttons";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 import { leaveManagerLeagueAction, type LeaveManagerLeagueState } from "./actions";
 
@@ -24,10 +25,7 @@ export function LeaveManagerLeagueForm({
   leagueName: string;
   isPublic: boolean;
 }) {
-  const [state, action] = useActionState<LeaveManagerLeagueState, FormData>(
-    leaveManagerLeagueAction,
-    {},
-  );
+  const [state, form] = useSafeActionState<LeaveManagerLeagueState>(leaveManagerLeagueAction, {});
   const [asking, setAsking] = useState(false);
   return (
     <div className="flex flex-col gap-2">
@@ -45,7 +43,7 @@ export function LeaveManagerLeagueForm({
         title={text.title(leagueName)}
         game
       >
-        <form action={action} className="flex flex-col gap-3">
+        <form {...form} className="flex flex-col gap-3">
           <input type="hidden" name="league" value={leagueId} />
           <p className="text-base">{text.confirm(isPublic)}</p>
           {state.error && (

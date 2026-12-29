@@ -67,3 +67,25 @@ export const LongName: Story = {
     await expect(sheet.getByRole("button", { name: text.withdraw })).toBeVisible();
   },
 };
+
+/** The network cuts the second bid (#2959): the error replaces the confirmation, the amount stays. */
+export const ConnectionLost: Story = {
+  args: {
+    action: async (_?: unknown, data?: FormData) => {
+      if (data?.get("amount") === "13") throw new TypeError("Failed to fetch");
+      return {};
+    },
+  },
+  play: async () => {
+    const sheet = within(await screen.findByRole("dialog"));
+    await userEvent.click(sheet.getByRole("button", { name: text.confirm }));
+    await waitFor(() => expect(sheet.getByRole("status")).toBeVisible());
+    await userEvent.click(sheet.getByRole("button", { name: text.more }));
+    await userEvent.click(sheet.getByRole("button", { name: text.confirm }));
+    await waitFor(() =>
+      expect(sheet.getByRole("alert")).toHaveTextContent(messages.errors.CONNECTION_LOST),
+    );
+    await expect(sheet.queryByRole("status")).toBeNull();
+    await expect(sheet.getByRole("spinbutton")).toHaveValue(13);
+  },
+};

@@ -578,7 +578,9 @@ export function DashboardView({
                   {time.format(new Date(action.at))}
                 </time>
                 <span className="flex-1 font-semibold">
-                  {messages.adminLog.kind[action.kind]}
+                  {action.merged
+                    ? messages.adminLog.merge.title
+                    : messages.adminLog.kind[action.kind]}
                   {action.event
                     ? ` · ${messages.events.name(action.event.discipline, action.event.gender)}`
                     : ""}

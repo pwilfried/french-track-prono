@@ -1,10 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
-
 import { Field } from "@/components/account/field";
 import { SubmitButton } from "@/components/account/submit-button";
 import { MAX_EMAIL_LENGTH } from "@/domain/auth";
+import { useSafeActionState } from "@/lib/use-safe-action-state";
 
 import { messages } from "../../messages.fr";
 import { changeEmailAction, type EmailChangeState } from "./actions";
@@ -13,7 +12,7 @@ const text = messages.changeEmail;
 
 /** Three steps (#1278): the new address, the code of the current address, the code of the new one. */
 export function EmailForm({ currentEmail }: { currentEmail: string }) {
-  const [state, action] = useActionState<EmailChangeState, FormData>(changeEmailAction, {
+  const [state, form] = useSafeActionState<EmailChangeState>(changeEmailAction, {
     step: "ask",
     email: "",
     currentEmail,
@@ -24,7 +23,7 @@ export function EmailForm({ currentEmail }: { currentEmail: string }) {
     const old = state.step === "old";
     return (
       // The key resets the code field when the second step comes.
-      <form key={state.step} action={action} noValidate className="flex flex-col gap-5">
+      <form key={state.step} {...form} noValidate className="flex flex-col gap-5">
         <p role="status" className="rounded-card bg-muted p-4 break-words">
           {old ? text.sentOld(state.currentEmail) : text.sentNew(state.email)}
         </p>
@@ -42,7 +41,7 @@ export function EmailForm({ currentEmail }: { currentEmail: string }) {
     );
   }
   return (
-    <form action={action} noValidate className="flex flex-col gap-5">
+    <form {...form} noValidate className="flex flex-col gap-5">
       <Field
         id="email"
         name="email"

@@ -479,11 +479,30 @@ test("an admin sees the predictions of each duplicate, undoes « Pas un doublon 
     await page.goto("/admin/athletes?qualite=duplicates");
     await expect(main.getByRole("region", { name: /^Doublon possible/ })).toContainText(name);
 
+    // « Fusionner » asks first and says what sets the two athletes apart (#3032).
+    await card.getByRole("button", { name: "Fusionner", exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: "Fusionner ces deux fiches ?" });
+    await expect(sheet).toContainText("Pays différents : FRA et BEL.");
+    await sheet.getByRole("button", { name: "Annuler" }).click();
+    await expect(sheet).toBeHidden();
+    expect(sql(`select count(*) from athletes where slug = '${unused}'`).trim()).toBe("1");
+
     // The merge keeps the most used sheet and drops the other.
     await card.getByRole("button", { name: "Fusionner", exact: true }).click();
+    await sheet.getByRole("button", { name: "Fusionner", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/athletes/${used}\\?fusionne=1$`));
     expect(sql(`select count(*) from athletes where slug = '${unused}'`).trim()).toBe("0");
     expect(sql(`select count(*) from predictions where p1 = '${usedId}'`).trim()).toBe("1");
+
+    // The log names both and keeps the file that disappeared.
+    await page.goto(`/admin/historique?admin=${adminId}`);
+    const line = page
+      .getByRole("list", { name: "Actions" })
+      .getByRole("listitem")
+      .filter({ hasText: "Athlètes fusionnés" });
+    await expect(line).toContainText(`${name} (BEL) dans ${name} (FRA)`);
+    await line.getByText("Voir la fiche supprimée").click();
+    await expect(line.getByText("BEL", { exact: true })).toBeVisible();
 
     // A player gets the not-found page.
     sql(`update profiles set is_admin = false where id = '${adminId}'`);

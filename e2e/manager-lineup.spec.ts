@@ -125,6 +125,23 @@ test("a participant lines up their team before a competition and can no longer c
     page.getByText("Toutes les places que ton équipe peut remplir sont remplies."),
   ).toBeVisible();
 
+  // The network cuts the sending (#2962): the line-up stays, a message shows, the button works again.
+  await page.route("**/*", (route) =>
+    route.request().method() === "POST" && route.request().headers()["next-action"]
+      ? route.abort("internetdisconnected")
+      : route.fallback(),
+  );
+  await validate.click();
+  await expect(
+    page
+      .getByRole("main")
+      .getByRole("alert")
+      .filter({ hasText: /réessaie/i }),
+  ).toBeVisible();
+  await expect(validate).toBeEnabled();
+  await expect(page.getByLabel("3 places remplies sur 4")).toBeVisible();
+  await page.unrouteAll();
+
   await validate.click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText(
     "Alignement validé, modifiable jusqu'au verrouillage.",

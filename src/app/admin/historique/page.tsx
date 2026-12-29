@@ -11,6 +11,7 @@ import {
   type UndoOutcome,
 } from "@/application/list-admin-actions";
 import { SubmitButton } from "@/components/account/submit-button";
+import { LostAthlete } from "@/components/admin/lost-athlete";
 import { ErrorNotice } from "@/components/error-notice";
 import { answerText } from "@/components/pentathlon/answer-text";
 import { Lock } from "@/components/game/icons";
@@ -137,6 +138,15 @@ const JOKER_KINDS: readonly string[] = [
 
 /** « mauvaise place 3 → 4 · coup de flair 5 → 0 », or the size of what was written. */
 function detailOf(action: AdminAction): string[] {
+  if (action.merged) {
+    const { name, into, intoCountry, lost } = action.merged;
+    return [
+      text.merge.detail(
+        text.merge.who(name, lost?.countryCode ?? null),
+        text.merge.who(into, intoCountry),
+      ),
+    ];
+  }
   // Cancelled in time: the joker never left, nothing changed but its name is worth telling.
   if (action.kind === "cancel_joker_cut") {
     return Object.keys(action.after ?? {}).map((joker) => fieldName(action, joker));
@@ -316,7 +326,7 @@ export default async function AdminLogPage({ searchParams }: { searchParams: Pro
                             </span>
                           )}
                           {a.undoes && `${text.undoes} · `}
-                          {text.kind[a.kind]}
+                          {a.merged ? text.merge.title : text.kind[a.kind]}
                           {a.undoneBy && (
                             <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
                               {text.undone}
@@ -339,6 +349,9 @@ export default async function AdminLogPage({ searchParams }: { searchParams: Pro
                           {detail.map((part) => ` · ${part}`)}
                           {a.reason && ` · ${text.reason(a.reason)}`}
                         </span>
+                        {a.merged?.lost && (
+                          <LostAthlete name={a.merged.name} lost={a.merged.lost} />
+                        )}
                       </div>
                       {canUndo(a) && (
                         <form action={undoAdminActionAction} className="shrink-0">

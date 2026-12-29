@@ -18,7 +18,11 @@ import type { KnownRecord } from "@/domain/record-gap";
 import type { Podium } from "@/domain/podium-draft";
 
 import type { PointsRepository, ScoreLine } from "./compute-event-points";
-import { getPerformanceSheet, type PerformanceRepository } from "./enter-performances";
+import {
+  getPerformanceSheet,
+  type PerformanceRepository,
+  type PlaceScoring,
+} from "./enter-performances";
 import { UseCaseError } from "./errors";
 import type { FrenchTrackRepository } from "./frenchtrack";
 import type { LeagueMomentRepository } from "./league-moments";
@@ -80,6 +84,8 @@ function world(
     frenchTrack?: Podium;
     /** The PB and SB the athletes already have (#2396). */
     known?: KnownRecord[];
+    /** The games that play the event besides the Manager leagues (#3027). */
+    scoring?: Partial<PlaceScoring>;
   } = {},
 ) {
   const predictions = options.predictions ?? [];
@@ -100,6 +106,12 @@ function world(
         );
         return START_LIST.filter((id) => lineups.includes(id));
       },
+      placeScoring: async () => ({
+        individualFinal: true,
+        express: false,
+        nationalTeam: false,
+        ...options.scoring,
+      }),
       knownRecords: async () => ({ day: "2026-07-10", records: options.known ?? [] }),
       replace: async (eventId, lines) => {
         if (!isAdmin) return "not_admin";
@@ -292,7 +304,7 @@ describe("saveResultSheet", () => {
       eventId: EVENT,
       competitionSlug: "meeting",
     });
-    expect(sheet).toMatchObject({ manager: false, linedUp: [], missing: [] });
+    expect(sheet).toMatchObject({ manager: false, linedUp: [], missing: [], places: null });
 
     // When the admin enters places 1 to 3 only, without marks
     const saved = await save(w.admin, podium);
@@ -317,6 +329,49 @@ describe("saveResultSheet", () => {
     });
 
     expect(sheet).toMatchObject({ manager: true, linedUp: ["a2", "a5"], missing: ["a5"] });
+  });
+
+  describe("the places the sheet asks for", () => {
+    const zoe = {
+      leagueId: "L",
+      userId: "zoe",
+      bonuses,
+      tablesDivisor: 10,
+      lineup: starters("a1"),
+    };
+    const placesOf = async (options: Parameters<typeof world>[0]) =>
+      (
+        await getPerformanceSheet(world(options).admin).execute({
+          eventId: EVENT,
+          competitionSlug: "meeting",
+        })
+      ).places;
+
+    it("are the first six on a Manager express evening without any Manager league", async () => {
+      expect(await placesOf({ scoring: { express: true } })).toEqual({
+        games: ["manager_express"],
+        places: 6,
+      });
+    });
+
+    it("are the first six when a Manager league plays the final", async () => {
+      expect(await placesOf({ participants: [zoe] })).toEqual({ games: ["manager"], places: 6 });
+    });
+
+    it("are the first eight when « Ma sélection » plays the final with other games", async () => {
+      expect(
+        await placesOf({ participants: [zoe], scoring: { express: true, nationalTeam: true } }),
+      ).toEqual({ games: ["national_team"], places: 8 });
+    });
+
+    it("are the podium only on a heat or a relay, which no game of athletes scores by place", async () => {
+      expect(
+        await placesOf({
+          participants: [zoe],
+          scoring: { individualFinal: false, nationalTeam: true },
+        }),
+      ).toBeNull();
+    });
   });
 
   it("gives no prediction points on a heat, and still scores the Manager", async () => {
