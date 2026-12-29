@@ -448,7 +448,7 @@ export const messages = {
         f.markExact > 0 && {
           id: "game-mark",
           title: "La perf juste",
-          body: `Pronostiquer la perf de tes athlètes est facultatif, mais chaque perf dans la tolérance de la discipline rapporte ${points(f.markExact)} de plus.`,
+          body: `Pronostiquer la perf de tes athlètes est facultatif, mais si l'athlète finit sur le podium, une perf dans la tolérance de la discipline rapporte ${points(f.markExact)} de plus.`,
         },
       ].filter((fact) => fact !== false);
     },
@@ -5665,7 +5665,7 @@ export const messages = {
         near > 0 &&
           `${points(near)} dans le double${exact > 0 ? "" : " de la tolérance de la discipline"}`,
       ].filter(Boolean);
-      return `Tu peux aussi pronostiquer la perf de chacun de tes athlètes : ${rates.join(", ")}. C'est facultatif.`;
+      return `Tu peux aussi pronostiquer la perf de chacun de tes athlètes : ${rates.join(", ")}. La perf ne compte que si l'athlète finit sur le podium. C'est facultatif.`;
     },
     tolerancesTitle: "Quelques tolérances",
     jokerTitle: "Les jokers de ligue",
@@ -6277,7 +6277,8 @@ export const messages = {
       line: (tolerance: string, margin: string, min: string, max: string) =>
         `Tolérance ${tolerance}, Chrono ${margin}, ${min} à ${max}`,
       tolerance: "Tolérance du prono",
-      toleranceHint: "Écart maximal pour qu'une perf pronostiquée soit juste.",
+      toleranceHint:
+        "Écart maximal pour qu'une perf pronostiquée soit juste. Elle ne compte que si l'athlète finit sur le podium.",
       margin: "Marge du joker Chrono",
       marginHint: "Écart maximal avec la marque du vainqueur pour gagner les points du joker.",
       wholeFamily: (family: string, n: number) =>
@@ -9036,7 +9037,7 @@ export const messages = {
     otherHint: "N'importe quel athlète hors de cette liste",
     marksTitle: "Tes perfs",
     marksHint: (tolerance: string) =>
-      `Une perf est juste à ${tolerance} près de la marque officielle. Laisse vide pour ne pas parier.`,
+      `Une perf est juste à ${tolerance} près de la marque officielle. Elle ne compte que si l'athlète finit sur le podium. Laisse vide pour ne pas parier.`,
     markLabel: (name: string) => `Perf de ${name}`,
     /** Shown under a mark field: how to write it (#935). */
     markFormat: {

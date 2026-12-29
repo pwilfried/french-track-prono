@@ -21,6 +21,7 @@ Un rejeu qui doit rester vrai devient un test de la CI ; les autres ne vivent qu
 | [`2930.md`](2930.md) | Un petit meeting où tout va de travers | |
 | [`2931.md`](2931.md) | Répétition courte de la v0.76 | |
 | [`2932.md`](2932.md) | Une saison entière | |
+| [`3086.md`](3086.md) | Répétition courte de la v0.77.1 | `supabase/tests/break_check_v0771.test.sql` |
 
 ## Démarrer
 
