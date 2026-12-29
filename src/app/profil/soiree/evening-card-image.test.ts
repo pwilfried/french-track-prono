@@ -15,6 +15,7 @@ const final = (eventId: string, discipline: string, points: number): EveningFina
 });
 
 const card: EveningCard = {
+  evening: "2026-08-13",
   day: "2026-08-13",
   competition: "Championnats démo",
   pseudo: "Démo Gazelle",

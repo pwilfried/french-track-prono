@@ -146,6 +146,7 @@ export function getMyEveningCard(
 
       const competition = input.competitions.find((c) => c.slug === lines[0]?.competitionSlug);
       return eveningCardOf({
+        evening: day,
         day: eveningDates(lines.map((l) => ({ startsAt: l.eventStartsAt }))).first,
         competition: competition?.name ?? null,
         pseudo: input.pseudo,
