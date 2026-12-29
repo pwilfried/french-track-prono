@@ -42,7 +42,11 @@ export async function proxy(request: NextRequest) {
   // have accepted the texts in force (#1341).
   const { pathname, search } = request.nextUrl;
   const redirectTo = (target: URL) => {
-    const redirect = NextResponse.redirect(target);
+    // Never kept by the browser: replayed by the back button once the profile is made or the texts
+    // accepted, it would loop with the page it leads to (#3041).
+    const redirect = NextResponse.redirect(target, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
     // Keep the refreshed session cookies on the redirect.
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
     return redirect;

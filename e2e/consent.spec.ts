@@ -42,6 +42,11 @@ test("a player whose accepted texts are out of date accepts the new rules before
   await expect(page.getByText("À jour")).toHaveCount(2);
   await expect(page.getByText(/^Acceptées le /)).toBeVisible();
 
+  // Back: the page asked for, not the old redirect to the new rules, which looped (#3041).
+  await page.goBack();
+  await expect(page).toHaveURL(/\/ligues$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
   sql(`delete from auth.users where email = '${player.email}'`, { idempotent: true });
 });
 
@@ -61,6 +66,11 @@ test("a player who joined before the consents were kept accepts them once", asyn
   // Once is enough.
   await page.goto("/profil");
   await expect(page).toHaveURL(/\/profil$/);
+
+  // Back to the home, not to the browser's « too many redirects » (#3041).
+  await page.goBack();
+  await expect(page).toHaveURL((url) => url.pathname === "/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
   sql(`delete from auth.users where email = '${player.email}'`, { idempotent: true });
 });
