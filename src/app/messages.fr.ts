@@ -1303,6 +1303,12 @@ export const messages = {
     title: "French Track Manager",
     /** The name of a side whose player left the league (#2954); push.mjs says the same. */
     playerLeft: "Joueur parti",
+    /** On the league page, for those who stay (#2955): the season goes on with an empty team. */
+    emptyTeam: "Équipe vide : elle marque 0",
+    emptyTeams: (n: number) =>
+      n <= 1
+        ? "Un joueur est parti. Son équipe reste vide et marque 0 : la saison se joue quand même."
+        : `${n} joueurs sont partis. Leurs équipes restent vides et marquent 0 : la saison se joue quand même.`,
     slogan: "Recrute tes athlètes. Construis ton équipe. Domine la saison.",
     back: "French Track Manager",
     /** A page of the league opened from an old link, a notification often (#1277). */

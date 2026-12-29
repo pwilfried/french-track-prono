@@ -504,6 +504,13 @@ join demo_manager_ids i using (m)
 join demo_account_ids p using (n)
 on conflict do nothing;
 
+-- A participant removed since the last load is back: their team is not empty any more (#2955).
+update manager_leagues ml
+set empty_teams = greatest(0, ml.player_target - (select count(*) from manager_members mm
+                                                  where mm.league_id = ml.id))
+from demo_manager_ids i
+where ml.id = i.id;
+
 -- The two rounds of the closed mercatos.
 insert into manager_rounds (league_id, round, ends_at, closed_at)
 select i.id, r,

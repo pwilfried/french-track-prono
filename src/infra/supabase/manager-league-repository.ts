@@ -29,6 +29,7 @@ type MercatoRow = {
   mercato_closed_at: string | null;
   round_mode: "auto" | "custom";
   season_legs: 1 | 2 | null;
+  empty_teams: number;
 };
 
 /** The format the database planned for a league (#2100): its players over its competitions. */
@@ -172,7 +173,7 @@ export function createSupabaseManagerLeagueRepository(client: SupabaseClient): M
       const { data, error } = await client
         .from("manager_leagues")
         .select(
-          "id, name, is_public, invite_code, owner_id, rules, player_target, mercato_starts_at, mercato_opened_at, mercato_closed_at, round_mode, season_legs, manager_rounds(round, ends_at), manager_members(user_id, joined_at, profiles!inner(pseudo, outfit))",
+          "id, name, is_public, invite_code, owner_id, rules, player_target, mercato_starts_at, mercato_opened_at, mercato_closed_at, round_mode, season_legs, empty_teams, manager_rounds(round, ends_at), manager_members(user_id, joined_at, profiles!inner(pseudo, outfit))",
         )
         .eq("id", id)
         .returns<
@@ -207,6 +208,7 @@ export function createSupabaseManagerLeagueRepository(client: SupabaseClient): M
           closedAt: iso(row.mercato_closed_at),
           roundMode: row.round_mode,
           legs: row.season_legs,
+          emptyTeams: row.empty_teams,
           // Their real closes, in order: a round closes early once everyone finished it (#1084).
           closedRounds: [...row.manager_rounds]
             .sort((a, b) => a.round - b.round)

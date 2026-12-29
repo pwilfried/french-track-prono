@@ -55,6 +55,14 @@ export function createInMemoryManagerLeagueStore(
       const league = leagues.find((l) => l.id === id);
       if (league) league.mercato.openedAt = new Date().toISOString();
     },
+    /** Takes a participant out as the database would: an empty team once the mercato is open. */
+    removeMember(id: string, userId: string) {
+      const league = leagues.find((l) => l.id === id);
+      const at = league?.members.findIndex((m) => m.userId === userId) ?? -1;
+      if (!league || at < 0) return;
+      league.members.splice(at, 1);
+      if (isOpen(league)) league.mercato.emptyTeams += 1;
+    },
     session(player: ManagerParticipant): ManagerLeagueRepository {
       const enter = (league: (typeof leagues)[number]): JoinOutcome => {
         if (league.members.some((m) => m.userId === player.userId)) {
@@ -136,6 +144,7 @@ export function createInMemoryManagerLeagueStore(
               roundMode: "auto",
               closedRounds: [],
               legs: null,
+              emptyTeams: 0,
             },
             members: [{ ...player }],
           });

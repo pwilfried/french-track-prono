@@ -961,7 +961,8 @@ défaut au plus ancien ; seul, elle est supprimée (`private.hand_manager_league
 Un participant qui part pendant la saison (compte supprimé, ou retiré par un admin) laisse une équipe vide,
 « Joueur parti » (#2954) : sa place prend un identifiant tiré au hasard dans `manager_fixtures`, `manager_scores`
 et `manager_honours` (déclencheur `private.follow_manager_member()` sur `manager_members`), donc ces colonnes n'ont
-plus de clé étrangère vers le joueur. Règle du jeu : `docs/decisions/french-track-manager.md`, section 5.
+plus de clé étrangère vers le joueur. Le même déclencheur compte les départs depuis l'ouverture du mercato
+(`manager_leagues.empty_teams`, #2955) : le calendrier est tiré avec ces équipes vides. Règle du jeu : `docs/decisions/french-track-manager.md`, section 5.
 Les signalements (ligues, réactions et messages des fils, pseudos) se traitent un par un sur
 `/admin/signalements` (#1925, `docs/decisions/profils.md`, « File des signalements ») ; la pastille
 « Joueurs » du menu les compte (`getAdminTodo`). Dans la fiche d'un joueur, l'admin remplace un pseudo

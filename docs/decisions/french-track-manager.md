@@ -683,6 +683,11 @@ les scores déjà stockés (tables ÷ diviseur, pronos à 0).
   qu'il marque un point, 0 à 0 est un nul, et ses jokers comptent. Elle reste au classement et au
   palmarès (elle peut y être première), sous le nom « Joueur parti » ; ni pseudo, ni e-mail, ni
   identifiant du compte n'est gardé. Ni remplaçant invité, ni duel annulé.
+- **Départ pendant le mercato** (#2955, décision du propriétaire du 29 déc. 2026) : même règle. Chaque
+  départ laisse une équipe vide (`manager_leagues.empty_teams`) ; à la clôture du mercato, le calendrier
+  est tiré avec elle, donc avec le nombre d'équipes et le format du lancement. Pas de journée au repos,
+  pas de ligue annulée. La page de la ligue le dit aux autres. Avant l'ouverture du mercato, la place se
+  libère, comme pour un joueur qui quitte la ligue.
 - Écrans (#433) : `/manager/<id>/journee/<n>` (sans numéro : la journée en cours) montre les
   confrontations de la journée avec leurs scores, ou « Journée bonus » ; `/manager/<id>/classement`
   le classement (rang, points, V/N/D, différence, marqués). On y va depuis la page de la ligue.

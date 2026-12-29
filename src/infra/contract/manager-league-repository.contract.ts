@@ -20,6 +20,8 @@ export type ManagerLeagueWorld = {
   setRounds: (rounds: RoundRules) => Promise<void>;
   /** Opens the mercato of a league, whatever its players: nobody joins any more. */
   openMercato: (leagueId: string) => Promise<void>;
+  /** `other` is gone from a league: their account deleted, or removed by an admin. */
+  removeOther: (leagueId: string) => Promise<void>;
   /**
    * One more eligible competition, before the others, still « upcoming » whatever its days (#2818);
    * `start` moves its first event into the past.
@@ -347,6 +349,7 @@ export function managerLeagueRepositoryContract(
         roundMode: "auto",
         closedRounds: [],
         legs: null,
+        emptyTeams: 0,
       });
 
       expect(await w.other.join(code)).toEqual({ outcome: "joined", leagueId: created.id });
@@ -365,6 +368,7 @@ export function managerLeagueRepositoryContract(
         roundMode: "custom",
         closedRounds: [],
         legs: null,
+        emptyTeams: 0,
       });
       expect(set?.rules.rounds).toEqual({ firstHours: 48, longRounds: 1, nextHours: 12 });
 
@@ -440,6 +444,23 @@ export function managerLeagueRepositoryContract(
       await w.openMercato(created.id);
       expect(await w.other.leave(created.id)).toBe("mercato_open");
       expect((await w.creator.find(created.id))?.memberCount).toBe(2);
+    });
+
+    it("counts an empty team for a participant gone once the mercato is open", async () => {
+      const w = await world();
+      const created = await w.creator.create("Les Haies", false, w.competitionIds.slice(0, 6), 4);
+      if (typeof created === "string") throw new Error("the league is created");
+      const code = (await w.creator.find(created.id))!.inviteCode;
+      await w.other.join(code);
+      await w.removeOther(created.id);
+      expect((await w.creator.find(created.id))?.mercato.emptyTeams).toBe(0);
+
+      await w.other.join(code);
+      await w.openMercato(created.id);
+      await w.removeOther(created.id);
+      const league = await w.creator.find(created.id);
+      expect(league?.memberCount).toBe(1);
+      expect(league?.mercato.emptyTeams).toBe(1);
     });
 
     it("lets the creator delete a league before the mercato, and nobody else", async () => {
