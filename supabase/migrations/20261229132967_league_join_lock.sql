@@ -17,7 +17,7 @@ begin
       raise exception 'nothing left to predict' using errcode = 'FT032';
     end if;
     if (select count(*) from league_members where league_id = p_league)
-       >= case when v_league.is_public then 200 else 50 end then
+       >= (case when v_league.is_public then 200 else 50 end) then
       raise exception 'league full' using errcode = '54000';
     end if;
   end if;

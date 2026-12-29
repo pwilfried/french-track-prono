@@ -925,9 +925,8 @@ Une compétition sans date d'entrée (ligues d'avant #614, Ligue FrenchTrack) co
 épreuves. Ligues publiques (v0.7, #277) : tout joueur en crée une (case « Ligue
 publique »), elle se rejoint d'un appui sans code (`join_public_league`), 200 membres au plus
 (50 en privé ; `enter_league` verrouille la ligue avant de compter, donc deux entrées simultanées ne
-dépassent pas la limite, #2967), et
-son nom ne doit contenir aucun mot interdit (`isBannedLeagueName` / `is_banned_league_name`,
-code FT010) ; un joueur peut la signaler (`report_league`) et l'admin la renomme ou la supprime
+dépassent pas la limite, #2967), et son nom ne doit contenir aucun mot interdit
+(`isBannedLeagueName` / `is_banned_league_name`, code FT010) ; un joueur peut la signaler (`report_league`) et l'admin la renomme ou la supprime
 depuis le back-office (Ligues, action journalisée `moderate_league`, #321). Depuis la v0.11 (#383),
 le back-office liste toutes les ligues (`admin_list_leagues()`), efface des signalements infondés
 (`admin_dismiss_league_reports()`), lit les membres avec leurs points et leur rang (`getLeagueFile`,
