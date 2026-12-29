@@ -34,6 +34,9 @@ reconstruite à chaque nouveau commit : commite un changement de `src/` avant de
 | `joueur-passionne` | Chronofan | Joue tout : cotes, perfs, jokers, ligues ; vérifie ses points |
 | `joueur-nimporte-quoi` | Patatras | Touche partout, saisit n'importe quoi, joue après l'heure |
 
+La saison (#2932) ajoute huit joueurs, `saison-…` (`rehearsal/roles.ts`) : régulier, distrait, arrivé en
+cours d'année, parti en juin, premier, dernier, indécis, accro aux jokers.
+
 La première commande d'un rôle l'inscrit par les écrans (code reçu par e-mail, page de bienvenue ;
 double vérification pour un admin) et laisse son navigateur ouvert. Les suivantes y jouent un geste :
 du JavaScript avec `page`, `context`, `expect` (Playwright) et `code()` (le code de l'appli de
