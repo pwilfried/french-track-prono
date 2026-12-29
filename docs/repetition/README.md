@@ -14,6 +14,7 @@ Un rejeu qui doit rester vrai devient un test de la CI ; les autres ne vivent qu
 |---|---|---|
 | [`2367.md`](2367.md) | Le joueur chaotique | `e2e/chaotic-player.spec.ts`, cas « (#2367) » de `src/infra/contract/` |
 | [`2368.md`](2368.md) | Départs et changements en pleine partie | `supabase/tests/chaotic_player.test.sql` |
+| [`2851.md`](2851.md) | Contrôle final de la v0.77 : écrans oubliés, scénarios croisés, étapes rejouées | |
 | [`2852.md`](2852.md) | Une soirée de Diamond League entière | |
 | [`2853.md`](2853.md) | Saison Manager, première visite, profil, back-office | |
 | [`2929.md`](2929.md) | Un championnat de quatre jours | |

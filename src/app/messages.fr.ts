@@ -4634,6 +4634,26 @@ export const messages = {
       export_personal_data: "Export des données (RGPD)",
       sign_out_player: "Joueur déconnecté partout",
     } satisfies Record<AdminActionKind, string>,
+    /** The line of a merge of athletes (#3032). */
+    merge: {
+      title: "Athlètes fusionnés",
+      detail: (from: string, into: string) => `${from} dans ${into}`,
+      who: (name: string, country: string | null) => (country ? `${name} (${country})` : name),
+      lost: "Voir la fiche supprimée",
+      hint: "Une fusion ne s'annule pas. Voici de quoi recréer la fiche à la main.",
+      name: "Nom",
+      country: "Pays",
+      gender: "Catégorie",
+      birthDate: "Date de naissance",
+      disciplines: "Disciplines",
+      records: "Records",
+      record: (discipline: string, indoor: boolean, kind: "pr" | "sb", mark: string) =>
+        `${kind === "pr" ? "PB" : "SB"} au ${discipline}${indoor ? " en salle" : ""} : ${mark}`,
+      price: "Prix Manager",
+      credits: (n: number) => `${n} cr.`,
+      wikidata: "Wikidata",
+      worldAthletics: "World Athletics",
+    },
     /** The detail of a line without values before and after; null: nothing more to say. */
     size: (kind: AdminActionKind, n: number): string | null => {
       switch (kind) {
@@ -6527,7 +6547,6 @@ export const messages = {
       take: (discipline: string) => `Prendre ${discipline}`,
       otherDiscipline: "Choisir une autre discipline",
       chooseDiscipline: "Choisir une discipline",
-      merge: "Fusionner",
       mergeKeeps: (keep: string, entries: number) => `Garder la fiche ${keep} (${entries} départs)`,
       mergeInto: (drop: string, entries: number) =>
         `Y reporter la fiche ${drop} (${entries} départs)`,
@@ -6624,6 +6643,15 @@ export const messages = {
       keepsMostUsed: "Fusionner garde la fiche la plus utilisée.",
       notDuplicate: "Pas un doublon",
       merge: "Fusionner",
+      /** The sheet that asks before a merge from a card (#3032). */
+      confirm: {
+        title: "Fusionner ces deux fiches ?",
+        keep: "Fiche gardée",
+        drop: "Fiche supprimée",
+        country: (keep: string, drop: string) => `Pays différents : ${keep} et ${drop}.`,
+        discipline: (keep: string, drop: string) => `Disciplines différentes : ${keep} et ${drop}.`,
+        check: "Vérifie que c'est bien la même personne.",
+      },
       wikidata: "Relié à Wikidata",
       byHand: "Créé à la main",
       entries: (n: number) => (n === 1 ? "1 liste de départ" : `${n} listes de départ`),
