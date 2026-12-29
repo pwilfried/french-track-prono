@@ -77,6 +77,8 @@ export type Score = {
 
 const whole = (points: number) => Math.round(points + 1e-9);
 
+const lineOf = (final: Final, athlete: string) => final.result.find((l) => l.athlete === athlete);
+
 /** What one step of the podium earns, by reason. */
 function stepPoints(final: Final, prediction: Prediction, step: number, rules: Rules) {
   const picked = prediction.podium[step]!;
@@ -90,7 +92,7 @@ function stepPoints(final: Final, prediction: Prediction, step: number, rules: R
     const off = (p: number) => Math.abs(p - wanted);
     place = places.sort((a, b) => off(a) - off(b))[0] ?? null;
   } else {
-    place = final.result.find((l) => l.athlete === picked)?.place ?? null;
+    place = lineOf(final, picked)?.place ?? null;
   }
   const onPodium = place !== null && place <= 3;
   const gap = onPodium ? Math.abs(place! - wanted) : null;
@@ -109,7 +111,7 @@ function stepPoints(final: Final, prediction: Prediction, step: number, rules: R
 }
 
 function markPoints(final: Final, picked: string, given: string | null | undefined, rules: Rules) {
-  const official = hundredths(final.result.find((l) => l.athlete === picked)?.mark);
+  const official = hundredths(lineOf(final, picked)?.mark);
   const guess = hundredths(given);
   if (official === null || guess === null || final.tolerance === undefined) return 0;
   const gap = Math.abs(official - guess);

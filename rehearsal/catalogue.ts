@@ -95,7 +95,8 @@ export const newOf = (index: number) => athletesOf(index).slice(KNOWN_PER_EVENT)
 /** The next surname never used by the finals: for the races a flaw of the PDF adds. */
 export const FIRST_FREE_SURNAME = EVENTS.length * PER_EVENT;
 
-const eventOf = (title: string) => EVENTS.find((e) => e.title === title)!;
+/** The final of this title, as the PDF writes it without « Men » or « Women ». */
+export const eventOf = (title: string) => EVENTS.find((e) => e.title === title)!;
 
 /** One name, two people: the app has to ask which one runs. */
 export const HOMONYMS: [Athlete, Athlete] = [

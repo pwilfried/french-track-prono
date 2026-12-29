@@ -5,6 +5,7 @@ import {
   FIRST_FREE_SURNAME,
   HOMONYMS,
   NICKNAMED,
+  eventOf,
   inventAthlete,
   knownOf,
   newOf,
@@ -78,6 +79,9 @@ const find = (meeting: Meeting, title: string) => {
   return race;
 };
 
+const insertBefore = (meeting: Meeting, before: string, race: Race) =>
+  meeting.races.splice(meeting.races.indexOf(find(meeting, before)), 0, race);
+
 /** A race of its own, right before another one, filled with athletes seen nowhere else. */
 function addRace(
   meeting: Meeting,
@@ -86,8 +90,8 @@ function addRace(
     Partial<Race> & { model: string; from: number; count: number },
 ) {
   const { model, from, count, ...given } = race;
-  const event = EVENTS.find((e) => e.title === model)!;
-  meeting.races.splice(meeting.races.indexOf(find(meeting, before)), 0, {
+  const event = eventOf(model);
+  insertBefore(meeting, before, {
     round: "",
     entries: Array.from({ length: count }, (_, i) =>
       entryOf(inventAthlete(FIRST_FREE_SURNAME + from + i, event), i + 1, 300 + from + i),
@@ -109,7 +113,7 @@ function addRelay(
   before: string,
   race: Pick<Race, "title" | "time" | "teams" | "played">,
 ) {
-  meeting.races.splice(meeting.races.indexOf(find(meeting, before)), 0, {
+  insertBefore(meeting, before, {
     round: "",
     entries: [],
     unit: "time",
@@ -192,15 +196,12 @@ export const FLAWS = {
       flaws: ["sideRace"],
     }),
   pacers: (m) => {
-    for (const [title, from] of [
-      ["800m Men", 21],
-      ["1500m Men", 22],
+    for (const [model, from] of [
+      ["800m", 21],
+      ["1500m", 22],
     ] as const) {
-      const race = find(m, title);
-      const pacer = inventAthlete(
-        FIRST_FREE_SURNAME + from,
-        EVENTS.find((e) => `${e.title} Men` === title)!,
-      );
+      const race = find(m, `${model} Men`);
+      const pacer = inventAthlete(FIRST_FREE_SURNAME + from, eventOf(model));
       race.entries.push({
         ...entryOf(pacer, race.entries.length + 1, 0),
         ranking: "",
