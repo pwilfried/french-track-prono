@@ -3593,6 +3593,23 @@ export const messages = {
     cancel: "Annuler l'épreuve",
     confirm: "Je confirme : personne d'autre n'est classé",
   },
+  /** The places the games count after the podium (#3027), on the results sheet and its check. */
+  placesToEnter: {
+    ask: (games: ("manager" | "manager_express" | "national_team")[], places: number) => {
+      const names = {
+        manager: "Manager",
+        manager_express: "Manager express",
+        national_team: "Ma sélection",
+      };
+      const count = places === 6 ? "six" : places === 8 ? "huit" : places;
+      return `${namesFr(games.map((game) => names[game]))} : saisis les ${count} premiers.`;
+    },
+    missing: (places: number[]) =>
+      places.length === 1
+        ? `Il manque la ${place(places[0]!)} place.`
+        : `Il manque les ${namesFr(places.map(place))} places.`,
+    complete: "✓ Aucune place ne manque.",
+  },
   /** « PB » or « SB » ticked with a mark that beats no known record (#2396), before sending. */
   recordGaps: {
     title: "À vérifier : records",
@@ -3606,7 +3623,7 @@ export const messages = {
     intro:
       "Une seule saisie par épreuve : les places 1 à 3 font le podium officiel des pronos, les marques et les records comptent pour French Track Manager. À l'enregistrement, les points des pronos et du Manager sont calculés. Une nouvelle saisie remplace la précédente.",
     empty: "Personne au départ : saisis d'abord la liste de départ.",
-    podiumOnly: "Aucune équipe Manager sur cette compétition : le podium suffit.",
+    podiumOnly: "Aucun jeu ne compte les places après le podium : le podium suffit.",
     missing: (missing: number, linedUp: number) =>
       linedUp === 0
         ? "Aucun athlète de cette épreuve n'est aligné dans une ligue Manager."
@@ -4617,6 +4634,26 @@ export const messages = {
       export_personal_data: "Export des données (RGPD)",
       sign_out_player: "Joueur déconnecté partout",
     } satisfies Record<AdminActionKind, string>,
+    /** The line of a merge of athletes (#3032). */
+    merge: {
+      title: "Athlètes fusionnés",
+      detail: (from: string, into: string) => `${from} dans ${into}`,
+      who: (name: string, country: string | null) => (country ? `${name} (${country})` : name),
+      lost: "Voir la fiche supprimée",
+      hint: "Une fusion ne s'annule pas. Voici de quoi recréer la fiche à la main.",
+      name: "Nom",
+      country: "Pays",
+      gender: "Catégorie",
+      birthDate: "Date de naissance",
+      disciplines: "Disciplines",
+      records: "Records",
+      record: (discipline: string, indoor: boolean, kind: "pr" | "sb", mark: string) =>
+        `${kind === "pr" ? "PB" : "SB"} au ${discipline}${indoor ? " en salle" : ""} : ${mark}`,
+      price: "Prix Manager",
+      credits: (n: number) => `${n} cr.`,
+      wikidata: "Wikidata",
+      worldAthletics: "World Athletics",
+    },
     /** The detail of a line without values before and after; null: nothing more to say. */
     size: (kind: AdminActionKind, n: number): string | null => {
       switch (kind) {
@@ -6509,7 +6546,6 @@ export const messages = {
       take: (discipline: string) => `Prendre ${discipline}`,
       otherDiscipline: "Choisir une autre discipline",
       chooseDiscipline: "Choisir une discipline",
-      merge: "Fusionner",
       mergeKeeps: (keep: string, entries: number) => `Garder la fiche ${keep} (${entries} départs)`,
       mergeInto: (drop: string, entries: number) =>
         `Y reporter la fiche ${drop} (${entries} départs)`,
@@ -6606,6 +6642,15 @@ export const messages = {
       keepsMostUsed: "Fusionner garde la fiche la plus utilisée.",
       notDuplicate: "Pas un doublon",
       merge: "Fusionner",
+      /** The sheet that asks before a merge from a card (#3032). */
+      confirm: {
+        title: "Fusionner ces deux fiches ?",
+        keep: "Fiche gardée",
+        drop: "Fiche supprimée",
+        country: (keep: string, drop: string) => `Pays différents : ${keep} et ${drop}.`,
+        discipline: (keep: string, drop: string) => `Disciplines différentes : ${keep} et ${drop}.`,
+        check: "Vérifie que c'est bien la même personne.",
+      },
       wikidata: "Relié à Wikidata",
       byHand: "Créé à la main",
       entries: (n: number) => (n === 1 ? "1 liste de départ" : `${n} listes de départ`),

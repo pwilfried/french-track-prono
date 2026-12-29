@@ -5,7 +5,12 @@ import {
 } from "@/domain/athlete-import";
 import type { Discipline } from "@/domain/discipline";
 
-import type { AthleteAdminRepository, AthleteMergeConflict, AthleteUse } from "./edit-athlete";
+import type {
+  AthleteAdminRepository,
+  AthleteDuplicate,
+  AthleteMergeConflict,
+  AthleteUse,
+} from "./edit-athlete";
 import { UseCaseError } from "./errors";
 
 type Ports = { athletes: AthleteAdminRepository };
@@ -61,6 +66,11 @@ export function previewAthleteMerge(ports: Ports) {
     execute: (input: { fromId: string; intoId: string }): Promise<AthleteMergeConflict[]> =>
       ports.athletes.mergeConflicts(input.fromId, input.intoId),
   };
+}
+
+/** Which file of a possible duplicate a merge keeps: the most used one; on a tie, the first. */
+export function mergeOrder({ a, b }: Pick<AthleteDuplicate, "a" | "b">) {
+  return b.entries > a.entries ? { keep: b, drop: a } : { keep: a, drop: b };
 }
 
 /** Merges the duplicate `fromId` into `intoId`; returns the slug of the athlete kept. */

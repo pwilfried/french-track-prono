@@ -574,8 +574,11 @@ points » en fin de section.
   tables ; lue dans l'unité de la discipline et récrite comme les autres) et les records
   RP, MPS, RN, RC, RM. Un DNS, DNF ou DQ n'a que son statut. Les athlètes alignés dans au moins une
   ligue Manager pour la compétition viennent en tête, signalés « à saisir » tant qu'ils n'ont pas de
-  ligne, avec le compte de ceux qui manquent (un aligné sans performance compte 0). Sans ligue
-  Manager sur la compétition, la feuille le dit : le podium suffit. Une nouvelle saisie remplace la
+  ligne, avec le compte de ceux qui manquent (un aligné sans performance compte 0). La
+  feuille demande aussi le nombre de places du jeu publié le plus exigeant ouvert sur l'épreuve
+  (Manager ou Manager express : 6 ; « Ma sélection » : 8) et prévient, en haut et avant l'envoi, de
+  celles qui manquent, sans bloquer (#3027) ; une série ou un relais n'en demande pas pour le
+  Manager ni pour « Ma sélection ». Sans aucun de ces jeux, elle le dit : le podium suffit. Une nouvelle saisie remplace la
   précédente : un résultat corrigé se saisit à nouveau, et tout est recalculé (#416). En base :
   table `event_performances`, lecture publique, écriture seulement par `admin_set_performances`
   (journalisée `set_performances` dans `admin_actions`), qui remplace aussi `results` par les

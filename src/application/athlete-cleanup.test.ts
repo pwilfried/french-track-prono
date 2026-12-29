@@ -7,6 +7,7 @@ import {
   deleteAthlete,
   importAthletes,
   mergeAthlete,
+  mergeOrder,
   previewAthleteImport,
   previewAthleteMerge,
 } from "./athlete-cleanup";
@@ -229,5 +230,29 @@ describe("deleting an athlete", () => {
     await expect(deleteAthlete(fakeAthletes()).execute({ athleteId: "unknown" })).rejects.toEqual(
       new UseCaseError("ATHLETE_NOT_FOUND"),
     );
+  });
+});
+
+describe("mergeOrder", () => {
+  const side = (athleteId: string, entries: number) => ({
+    athleteId,
+    slug: athleteId,
+    name: "Zélie Inventée",
+    countryCode: "FRA",
+    discipline: null,
+    fromWikidata: false,
+    entries,
+    predictions: 0,
+  });
+
+  it("keeps the file on the most start lists, whichever comes first", () => {
+    const [used, unused] = [side("used", 2), side("unused", 1)];
+    expect(mergeOrder({ a: unused, b: used })).toEqual({ keep: used, drop: unused });
+    expect(mergeOrder({ a: used, b: unused })).toEqual({ keep: used, drop: unused });
+  });
+
+  it("keeps the first file when both are used as much", () => {
+    const [a, b] = [side("a", 1), side("b", 1)];
+    expect(mergeOrder({ a, b })).toEqual({ keep: a, drop: b });
   });
 });
