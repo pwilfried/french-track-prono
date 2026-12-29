@@ -46,8 +46,9 @@ const t = messages.performances;
  * Typing a place or a mark marks the athlete as finished; an athlete left « not entered » has no
  * line. Places 1 to 3 make the podium of the predictions; they are all it needs without a Manager
  * league on the competition (`manager` false) nor a game counting more `places` (#3027), whose
- * missing ones are said above the list and again in the check. Nothing is sent before a check (#1303): the
- * podium and what it would give, computed without writing, then « Envoyer » or « Corriger ».
+ * missing ones are said above the list and again in the check. Nothing is sent before a check
+ * (#1303): the podium and what it would give, computed without writing, then « Envoyer » or
+ * « Corriger ».
  */
 export function PerformanceForm({
   eventId,
