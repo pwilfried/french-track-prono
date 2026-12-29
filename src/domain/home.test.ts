@@ -374,6 +374,12 @@ describe("sameDayWhen", () => {
     expect(sameDayWhen("2026-11-24T14:00:00Z", now)).toEqual({ when: "tomorrow" });
   });
 
+  it("dates a night final by its true Paris day (#3054)", () => {
+    // 05:00 on Wednesday 25 in Paris: tomorrow's night, but the day after tomorrow.
+    expect(sameDayWhen("2026-11-25T04:00:00Z", now)).toEqual({ when: "later", day: "2026-11-25" });
+    expect(sameDayWhen("2026-11-24T04:00:00Z", now)).toEqual({ when: "evening" });
+  });
+
   it("gives the day for a later one", () => {
     expect(sameDayWhen("2026-11-28T14:00:00Z", now)).toEqual({ when: "later", day: "2026-11-28" });
   });

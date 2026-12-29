@@ -1,17 +1,6 @@
-import { competitionDay, daysBetween } from "./competition";
-
 /** The evenings page looks this far back (« Terminées ») and ahead (« À venir »), in days (#1301). */
 export const EVENINGS_PAST_DAYS = 7;
 export const EVENINGS_AHEAD_DAYS = 7;
-
-/** An evening against now; « other » is named by its date. */
-export type EveningWhen = "yesterday" | "tonight" | "tomorrow" | "other";
-
-/** Where an evening of competition (YYYY-MM-DD, Paris, the night until 6 am) falls from now. */
-export function eveningWhen(day: string, now: Date): EveningWhen {
-  const gap = daysBetween(competitionDay(now.toISOString()), day);
-  return gap === -1 ? "yesterday" : gap === 0 ? "tonight" : gap === 1 ? "tomorrow" : "other";
-}
 
 /** Green: done; red: missing; grey: not yet; « none »: does not apply (a heat, or too late). */
 export type Step = "done" | "missing" | "later" | "none";

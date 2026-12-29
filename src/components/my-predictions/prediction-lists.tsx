@@ -35,13 +35,11 @@ const competitionOf = (lines: MyFinal[]) =>
 
 function EveningHeading({
   id,
-  day,
   lines,
   now,
   total,
 }: {
   id: string;
-  day: string;
   lines: MyFinal[];
   now: Date;
   total?: number;
@@ -52,7 +50,7 @@ function EveningHeading({
       className="flex items-baseline justify-between gap-3 text-xs font-bold tracking-wide text-game-gold-text uppercase"
     >
       <span className="min-w-0 break-words">
-        {text.evening(eveningName(day, now), competitionOf(lines))}
+        {text.evening(eveningName(lines, now), competitionOf(lines))}
       </span>
       {total !== undefined && (
         <span
@@ -104,7 +102,7 @@ export function PlacedList({
         const id = `placed-${i}`;
         return (
           <section key={id} aria-labelledby={id} className="flex flex-col gap-2">
-            <EveningHeading id={id} day={evening.day} lines={evening.lines} now={now} />
+            <EveningHeading id={id} lines={evening.lines} now={now} />
             <ul className="flex flex-col gap-2">
               {evening.lines.map((line) => {
                 const open = eventPhase(now, line.lockAt) === "open";
@@ -183,7 +181,6 @@ export function ScoredList({
           <section key={id} aria-labelledby={id} className="flex flex-col gap-2">
             <EveningHeading
               id={id}
-              day={evening.day}
               lines={evening.lines}
               now={now}
               // Every final of the evening cancelled: no total (#2302).

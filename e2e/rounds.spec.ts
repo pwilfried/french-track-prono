@@ -28,7 +28,7 @@ test("a final opens to predictions once its semi-finals are run, and shows the s
 
   // Players see the final only in the list of its day (#659).
   const day = sql(
-    `select to_char((starts_at at time zone 'Europe/Paris') - interval '6 hours', 'YYYY-MM-DD')
+    `select to_char(starts_at at time zone 'Europe/Paris', 'YYYY-MM-DD')
      from events where slug = '${tag}-final'`,
   );
   await page.goto(`/competitions?competition=ultimate-championship-2026&jour=${day}&filtre=all`);

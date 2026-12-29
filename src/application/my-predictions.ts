@@ -180,8 +180,6 @@ export type EveningFinal = MyFinal & { placed: boolean };
 export type MyEvening = {
   competitionSlug: string;
   competitionName: string;
-  /** The competition day, YYYY-MM-DD. */
-  day: string;
   finals: EveningFinal[];
   /** When its first final locks. */
   firstLockAt: string;
@@ -229,7 +227,6 @@ export function myToPlay(
     evening: found && {
       competitionSlug: found.competitionSlug,
       competitionName: found.finals[0]!.competitionName,
-      day: found.day,
       finals: found.finals,
       firstLockAt: found.finals.map((f) => f.lockAt).sort()[0]!,
     },

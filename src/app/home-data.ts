@@ -322,7 +322,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     evening,
     shareEvening: eveningCard !== null,
     // « Hier soir » (#805): from the morning after an evening played; tonight, only the share button.
-    morningRecap: eveningCard !== null && eveningCard.day < day ? eveningCard : null,
+    morningRecap: eveningCard !== null && eveningCard.evening < day ? eveningCard : null,
     morningRecapAnimal: animalOrHare(
       eveningCard?.best ? families.get(eveningCard.best.discipline) : null,
     ),

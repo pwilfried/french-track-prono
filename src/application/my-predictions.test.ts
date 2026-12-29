@@ -365,7 +365,6 @@ describe("myToPlay", () => {
     // Then the evening is tonight in Lisbon, one of its three podiums placed
     expect(view.evening).toMatchObject({
       competitionName: "LISBON",
-      day: "2027-06-25",
       firstLockAt: "2027-06-25T18:00:00Z",
     });
     expect(view.evening!.finals.map((f) => [f.eventId, f.placed])).toEqual([

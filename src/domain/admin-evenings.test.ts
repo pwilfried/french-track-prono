@@ -1,25 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { eventSteps, eveningTab, eveningWhen } from "./admin-evenings";
-import { parisToUtc } from "./competition";
-
-const NOW = new Date(parisToUtc("2026-08-10T18:00"));
-
-describe("eveningWhen", () => {
-  it("names yesterday, tonight and tomorrow against now", () => {
-    expect(eveningWhen("2026-08-09", NOW)).toBe("yesterday");
-    expect(eveningWhen("2026-08-10", NOW)).toBe("tonight");
-    expect(eveningWhen("2026-08-11", NOW)).toBe("tomorrow");
-    expect(eveningWhen("2026-08-08", NOW)).toBe("other");
-    expect(eveningWhen("2026-08-12", NOW)).toBe("other");
-  });
-
-  it("keeps the night until 6 am in the evening before", () => {
-    const night = new Date(parisToUtc("2026-08-11T02:00"));
-    expect(eveningWhen("2026-08-10", night)).toBe("tonight");
-    expect(eveningWhen("2026-08-09", night)).toBe("yesterday");
-  });
-});
+import { eventSteps, eveningTab } from "./admin-evenings";
 
 describe("eventSteps", () => {
   const ready = {

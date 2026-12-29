@@ -1,5 +1,6 @@
 // The signed-in player's home (#346): the next final to predict and the next ones after it.
-import { competitionDay, daysBetween, daysUntil, utcToParis, parisDay } from "./competition";
+import { daysBetween, daysUntil, utcToParis, parisDay } from "./competition";
+import { eveningWhen } from "./evening-date";
 import { compareEvents, isOpenEvent, type EventSummary } from "./event";
 import type { EveningRecap } from "./ranking";
 
@@ -20,16 +21,15 @@ export function openFinals(
     .map((event) => ({ ...event, predicted: predictedEventIds.has(event.id) }));
 }
 
-/** When the other finals start, relative to now, for « N autres finales … » (competition days). */
+/** When the other finals start, relative to now, for « N autres finales … »; `day` is the true Paris date (#3054). */
 export type SameDayWhen =
   { when: "evening" | "today" | "tomorrow" } | { when: "later"; day: string };
 
 /** Tonight from 18:00 Paris time (the night until 6 am still belongs to the evening before). */
 export function sameDayWhen(startsAt: string, now: Date): SameDayWhen {
-  const day = competitionDay(startsAt);
-  const gap = daysBetween(competitionDay(now.toISOString()), day);
-  if (gap > 1) return { when: "later", day };
-  if (gap === 1) return { when: "tomorrow" };
+  const evening = eveningWhen([{ startsAt }], now);
+  if (evening === "tomorrow") return { when: "tomorrow" };
+  if (evening === "other") return { when: "later", day: parisDay(startsAt) };
   const hour = Number(utcToParis(startsAt).slice(11, 13));
   return { when: hour >= 18 || hour < 6 ? "evening" : "today" };
 }

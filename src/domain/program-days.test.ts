@@ -5,7 +5,7 @@ import { daySummary, groupByDay, openDay, searchEntrants } from "./program-days"
 const at = (startsAt: string) => ({ startsAt });
 
 describe("groupByDay", () => {
-  it("groups events by competition day, in time order", () => {
+  it("groups events by Paris date, in time order", () => {
     const days = groupByDay([
       at("2027-03-21T10:00:00Z"),
       at("2027-03-20T15:00:00Z"),
@@ -21,9 +21,9 @@ describe("groupByDay", () => {
     ]);
   });
 
-  it("keeps a 1 am event on the evening before", () => {
+  it("puts a 1:30 am event on its true date (#3054)", () => {
     const days = groupByDay([at("2027-03-21T00:30:00Z"), at("2027-03-20T18:00:00Z")]);
-    expect(days.map((d) => d.day)).toEqual(["2027-03-20"]);
+    expect(days.map((d) => d.day)).toEqual(["2027-03-20", "2027-03-21"]);
   });
 
   it("returns nothing for no event", () => {
