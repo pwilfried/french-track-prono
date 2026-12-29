@@ -63,7 +63,25 @@ Manager express, pentathlon, « Ma sélection ») : l'ordre, les écarts et les 
 La commande donne le prochain verrou. Une page déjà ouverte garde son ancien compte à rebours :
 recharge-la (ou laisse-la, pour jouer celui qui envoie trop tard).
 
-**Limite.** Ce que font les joueurs garde sa vraie heure. Dans une ligue, l'app ne compte que les
+**Tout le jeu à la fois** (#2929), pour un championnat, une semaine ou une saison :
+
+```sh
+npm run rehearsal -- advance --all --days 1
+```
+
+Toutes les dates du jeu reculent du même écart, dans la même transaction : compétitions, pronos,
+arrivées dans les ligues, comptes, Manager, messages. L'ordre et les intervalles restent vrais, donc
+ce saut peut passer des verrous, des jours et des mois : les points gagnés et ce qui compte dans une
+ligue ne changent pas. Trois choses à savoir :
+
+- l'heure de la machine reste la vraie. Un saut en jours garde les horaires affichés ; un saut en
+  minutes les change. Le plus simple : un programme dont les séances tombent à l'heure où l'on joue ;
+- une saison déjà écrite (trophée, classement figé) garde son année. La commande dit si une
+  compétition a changé de saison ;
+- une journée du monde réel (naissance, record, anniversaire d'une anecdote) ne bouge pas. Une
+  nouvelle colonne de type `date` se range dans `GAME_DAYS` ou `FACT_DAYS` (`rehearsal/database.ts`).
+
+**Limite du saut d'une compétition.** Ce que font les joueurs garde sa vraie heure. Dans une ligue, l'app ne compte que les
 finales verrouillées après l'arrivée du joueur : un saut qui place un verrou avant cette arrivée lui
 retirerait des points à tort. La commande refuse ce saut et donne le plus long possible. Donc :
 
@@ -148,7 +166,8 @@ npm run rehearsal -- points soiree.json
 
 Hors du calcul : les points du Manager, « Ma sélection » et le pentathlon.
 
-Après un changement de ces outils : `npm run rehearsal:test` (base locale démarrée). Un de ses tests
+Après un changement de ces outils : `npm run rehearsal:test` (base locale démarrée), puis
+`base --reset`, car un test fait vieillir toute la base de quatre mois. Un autre
 compare ce calcul et celui de l'app sur 5 000 finales inventées.
 
 ## Modèle de journal

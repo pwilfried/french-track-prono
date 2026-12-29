@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 
 import { startApp, stopApp } from "./app";
 import { CLOSE, OUTPUT, folderOf, sendStep, serve, type Outcome } from "./browser";
-import { advance, loadDemoSet } from "./database";
+import { advance, advanceAll, loadDemoSet, type Moved } from "./database";
 import { PUBLISHED, scoreFinal, totals, type Final, type Rules } from "./points";
 import { INCIDENTS, inventResults, resultsText, type Incident } from "./results";
 import { ROLES } from "./roles";
@@ -23,6 +23,8 @@ const USAGE = `npm run rehearsal -- <command>   (docs/repetition/README.md)
                             the PDF of the start lists, and the results to paste
   advance <slug>… [--days N] [--minutes N] [--late-members-ok]
                             lets time pass for these competitions
+  advance --all [--days N] [--minutes N]
+                            lets time pass for the whole game: predictions, leagues, accounts too
   points <file.json>        works the points out, apart from the app
   stop                      closes the browsers and the app`;
 
@@ -52,6 +54,7 @@ export async function main(argv: string[]): Promise<void> {
       days: { type: "string" },
       minutes: { type: "string" },
       "late-members-ok": { type: "boolean" },
+      all: { type: "boolean" },
     },
   });
   const [command, ...rest] = positionals;
@@ -73,11 +76,19 @@ export async function main(argv: string[]): Promise<void> {
         values.without?.split(",") ?? [],
       );
     case "advance": {
-      const moved = await advance(
-        rest,
-        { days: whole("days", values.days, 0), minutes: whole("minutes", values.minutes, 0) },
-        { acceptLateMembers: values["late-members-ok"] },
-      );
+      const step = {
+        days: whole("days", values.days, 0),
+        minutes: whole("minutes", values.minutes, 0),
+      };
+      if (values.all && rest.length > 0) throw new Error("--all moves everything: no competition");
+      const moved: Moved & { seasonsChanged?: number } = values.all
+        ? await advanceAll(step)
+        : await advance(rest, step, { acceptLateMembers: values["late-members-ok"] });
+      if (moved.seasonsChanged) {
+        console.log(
+          `!  ${moved.seasonsChanged} competition(s) now belong to another season: say it in the journal.`,
+        );
+      }
       return console.log(
         `${moved.events} event(s) moved. Next lock: ${moved.nextLock ? `${moved.nextLock} (Paris)` : "none left"}.`,
       );
