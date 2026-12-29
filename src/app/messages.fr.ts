@@ -5014,6 +5014,20 @@ export const messages = {
     promoteTop: "Nombre de qualifiés",
     promoted: "✓ Qualifiés ajoutés à la liste de départ du tour suivant.",
     previousLinks: "Tours précédents",
+    /** « Demi-finale 2, sans résultat ». */
+    withoutResult: (label: string) => `${label}, sans résultat`,
+    /** The rounds a final still waits for (#3048). */
+    finalClosed: (n: number) =>
+      `Les pronos restent fermés : il manque le résultat ${n === 1 ? "d'un tour" : `de ${n} tours`}.`,
+    /** Where a heat or a semi-final leads (#3048). */
+    next: "Tour suivant",
+    /** « Demi-finale 2, mer. 10 juin 20:35 ». */
+    at: (label: string, when: string) => `${label}, ${when}`,
+    nextNone: "Pas encore de tour suivant : ajoute la demi-finale ou la finale à la compétition.",
+    nextToChoose: "À choisir pour qualifier les athlètes de ce tour.",
+    nextPick: "Choisir le tour suivant",
+    nextSubmit: "Enregistrer le tour suivant",
+    promoteAfterChoice: "Pour qualifier les premiers, choisis d'abord le tour suivant, plus haut.",
   },
   /** The league jokers (#1090): their names and what they do, one way of saying each. */
   /** The jokers of the Manager leagues (#1091). */
@@ -7236,6 +7250,8 @@ export const messages = {
     deleteEvent: "Supprimer l'épreuve",
     deleteEventHint: "Possible tant que personne n'a pronostiqué cette épreuve.",
     needsFinal: "Pas de prono : ajoute la finale",
+    /** Several next rounds and none chosen (#3048). */
+    nextToChoose: "Tour suivant à choisir",
     challenge: "Défi",
     withoutChallenge: "Finales sans défi",
     allEvents: "Toutes les épreuves",
@@ -10253,6 +10269,7 @@ export const messages = {
     ODDS_NOT_READY:
       "Les cotes de cette épreuve arrivent bientôt : les pronos s'ouvriront avec elles.",
     ROUND_NOT_READY: "Les pronos ouvrent quand les tours précédents sont terminés.",
+    NO_NEXT_ROUND: "Ce tour ne mène à aucun autre : choisis d'abord le tour suivant.",
     ROUND_UNAVAILABLE: "La qualification n'a pas pu être faite. Réessaie.",
     PREDICTION_UNAVAILABLE:
       "Ton prono n'est pas disponible pour le moment. Réessaie dans un instant.",

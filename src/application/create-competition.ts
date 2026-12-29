@@ -51,6 +51,8 @@ export type CompetitionEvent = {
   /** ISO 8601, UTC. */
   startsAt: string;
   entries: number;
+  /** Its race has several next rounds and the admin has not chosen where it leads (#3048). */
+  nextToChoose?: boolean;
   /** The event has an official result (#1663). */
   finished: boolean;
   /** The event is cancelled (#2302): no story of it. */

@@ -98,7 +98,11 @@ test("an admin creates a French competition, an event and its entered athletes, 
     .getByRole("link", { name: /200\sm femmes/ })
     .click();
   await page.getByRole("button", { name: "Réglages de l'épreuve" }).click();
-  await page.getByLabel("Tour").selectOption("final");
+  // In the sheet: the page of a heat also has its « Tour suivant » (#3048).
+  await page
+    .getByRole("dialog", { name: "Réglages de l'épreuve" })
+    .getByLabel("Tour")
+    .selectOption("final");
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-27T19:10");
   await page.getByRole("button", { name: "Enregistrer l'épreuve" }).click();
   await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toContainText(
