@@ -15,7 +15,7 @@ import { ErrorNotice } from "@/components/error-notice";
 import { VenueChip } from "@/components/events/venue-chip";
 import { finalsWithoutChallenge } from "@/domain/admin-backlog";
 import type { ChampionshipGameState } from "@/domain/championship-game";
-import { TIME_ZONE, competitionDay } from "@/domain/competition";
+import { TIME_ZONE, parisDay } from "@/domain/competition";
 import { daySummary, groupByDay, openDay, searchEntrants } from "@/domain/program-days";
 import { CountryFlag } from "@/components/athletes/country-flag";
 import { ROUNDS } from "@/domain/rounds";
@@ -43,7 +43,7 @@ import {
   setAthleteAction,
 } from "../actions";
 import { ActionNotice, AdminShell } from "../admin-shell";
-import { hasStoryFinal, storiesHref } from "../../stories/story-view";
+import { storiesHref, storyEveningsByDay } from "../../stories/story-view";
 import { undoProgramImportAction } from "./program-pdf-actions";
 import { ProgramPdfForm } from "./program-pdf-form";
 import { TimetableForm } from "./timetable-form";
@@ -251,16 +251,12 @@ export default async function AdminCompetitionPage({
   const nowIso = new Date().toISOString();
   const programDays = groupByDay(shownEvents);
   // Every event counts, not only those the filter shows; a draft has no story (#2901).
-  const storyDays = new Set(
-    file.draft
-      ? []
-      : groupByDay(file.eventList)
-          .filter((d) => hasStoryFinal(d.events))
-          .map((d) => d.day),
-  );
+  const storyEveningOf = file.draft
+    ? new Map<string, string>()
+    : storyEveningsByDay(file.eventList);
   const opened = openDay(
     programDays.map((d) => d.day),
-    competitionDay(new Date().toISOString()),
+    parisDay(nowIso),
   );
   const dayName = new Intl.DateTimeFormat("fr-FR", {
     weekday: "long",
@@ -469,9 +465,13 @@ export default async function AdminCompetitionPage({
                             {messages.adminCompetitions.dayToEnter(summary.toEnter)}
                           </span>
                         )}
-                        {storyDays.has(d.day) && (
+                        {storyEveningOf.has(d.day) && (
                           <Link
-                            href={storiesHref({ competition: slug, day: d.day, from: slug })}
+                            href={storiesHref({
+                              competition: slug,
+                              day: storyEveningOf.get(d.day)!,
+                              from: slug,
+                            })}
                             className="inline-flex min-h-11 min-w-11 items-center justify-center text-sm text-brand underline dark:text-secondary"
                           >
                             {messages.adminStories.title}

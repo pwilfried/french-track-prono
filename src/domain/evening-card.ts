@@ -36,7 +36,7 @@ export type EveningPlace = {
  * another player's pseudo, nor the e-mail or the name.
  */
 export type EveningCard = {
-  /** The competition day, YYYY-MM-DD. */
+  /** The date to write, YYYY-MM-DD: the true Paris date of its first final (#3054). */
   day: string;
   /** The name of the competition of the evening; null when unknown. */
   competition: string | null;

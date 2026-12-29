@@ -46,7 +46,6 @@ describe("nextEvening", () => {
     const evening = nextEvening(finals, now);
 
     expect(evening?.competitionSlug).toBe("lisbon");
-    expect(evening?.day).toBe("2027-06-25");
     expect(evening?.finals.map((x) => x.id)).toEqual(["lis-1", "lis-2"]);
   });
 
@@ -85,6 +84,16 @@ describe("laterByCompetition", () => {
     expect(groups[0]).toMatchObject({ firstDay: "2027-06-28", lastDay: "2027-06-29" });
     expect(groups[0]!.finals.map((x) => x.id)).toEqual(["l1", "l2"]);
     expect(groups[1]!.finals.map((x) => x.id)).toEqual(["m1", "m2"]);
+  });
+
+  it("spans the true Paris dates of its finals, a night one too (#3054)", () => {
+    // 03:30 on 20 January and 03:40 on 21 January, in Paris.
+    const [asia] = laterByCompetition([
+      f("first", "asia", "2027-01-20T02:30:00Z"),
+      f("second", "asia", "2027-01-21T02:40:00Z"),
+    ]);
+
+    expect(asia).toMatchObject({ firstDay: "2027-01-20", lastDay: "2027-01-21" });
   });
 
   it("loses no final and adds none, whatever the order", () => {

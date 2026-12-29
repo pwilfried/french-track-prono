@@ -7,6 +7,7 @@ import {
   type TodoLevel,
 } from "@/domain/admin-agenda";
 import { competitionDay } from "@/domain/competition";
+import { eveningDates } from "@/domain/evening-date";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
 import type { SeasonCutover } from "@/domain/season";
 
@@ -43,7 +44,8 @@ export type AgendaEntry = {
   action: AgendaAction | null;
 };
 
-export type AgendaDay = { day: string; when: AgendaWhen; entries: AgendaEntry[] };
+/** An evening: `day` is its competition day, `date` the true Paris date of its first event (#3054). */
+export type AgendaDay = { day: string; date: string; when: AgendaWhen; entries: AgendaEntry[] };
 
 export const TODO_KINDS = [
   "results",
@@ -148,7 +150,15 @@ function byEvening(entries: AgendaEntry[], now: Date): AgendaDay[] {
   }
   return [...days.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([day, list]) => ({ day, when: agendaWhen(day, now), entries: list }));
+    .map(([day, list]) => {
+      const events = list.map((entry) => entry.event);
+      return {
+        day,
+        date: eveningDates(events).first,
+        when: agendaWhen(events, now),
+        entries: list,
+      };
+    });
 }
 
 /** The lines the window gives: odds missing, next rounds to qualify, challenges to set. */

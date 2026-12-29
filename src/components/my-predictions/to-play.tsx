@@ -9,19 +9,19 @@ import type {
   PlayScope,
 } from "@/application/my-predictions";
 import { lockLabel, splitDuration } from "@/domain/countdown";
+import { eveningHour } from "@/components/evening-hour";
 import { cn } from "@/lib/utils";
 
 import {
   CheckMark,
   dayAndHour,
-  dayName,
+  daysName,
   Empty,
   eveningName,
   eventHref,
   eventName,
   FinalAnimal,
   gameNumber,
-  hourOf,
   StatusTag,
 } from "./format";
 import { eveningChainHref, myPredictionsHref } from "./href";
@@ -187,7 +187,7 @@ export function EveningCard({
         {!free && <Ring placed={placed} total={evening.finals.length} />}
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="text-xs font-bold tracking-wide break-words text-game-gold-text uppercase">
-            {text.toDo.kicker(eveningName(evening.day, now), evening.competitionName)}
+            {text.toDo.kicker(eveningName(evening.finals, now), evening.competitionName)}
           </span>
           <h2 className="font-game text-[26px] leading-tight font-black uppercase">
             {toDo.length === 0
@@ -273,10 +273,7 @@ function EveningLine({ final, now, first }: { final: EveningFinal; now: Date; fi
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="font-semibold break-words">{eventName(final)}</span>
           <span className="text-xs text-game-ink-soft">
-            {text.toDo.finalAt(
-              hourOf.format(new Date(final.startsAt)),
-              durationUntil(now, final.lockAt),
-            )}
+            {text.toDo.finalAt(eveningHour(final.startsAt), durationUntil(now, final.lockAt))}
           </span>
         </span>
         {final.placed ? (
@@ -311,9 +308,7 @@ function Later({ competitions, all }: { competitions: LaterCompetition[]; all: b
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="font-semibold break-words">{c.competitionName}</span>
-              <span className="text-xs text-game-ink-soft">
-                {text.toDo.days(dayName(c.firstDay), dayName(c.lastDay))}
-              </span>
+              <span className="text-xs text-game-ink-soft">{daysName(c.firstDay, c.lastDay)}</span>
             </span>
             <span className="inline-flex h-7 shrink-0 items-center rounded-full bg-game-gold px-2.5 text-xs font-bold text-game-night">
               {text.toDo.finals(c.finals.length)}

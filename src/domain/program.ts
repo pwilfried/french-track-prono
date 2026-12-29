@@ -1,16 +1,15 @@
-import { competitionDay, utcToParis } from "./competition";
+import { parisDay, utcToParis } from "./competition";
 import { compareEvents, type EventSummary } from "./event";
 
-/** The part of a competition day an event starts in, Paris time (#659). */
+/** The part of a day an event starts in, Paris time (#659). */
 export type Session = "morning" | "afternoon" | "evening";
 const SESSIONS: Session[] = ["morning", "afternoon", "evening"];
 
-/** Before noon: morning; noon to 6 pm: afternoon; from 6 pm, and the night after: evening. */
+/** Before noon, the night included (#3054): morning; noon to 6 pm: afternoon; from 6 pm: evening. */
 export function sessionOf(startsAt: string): Session {
   const hour = Number(utcToParis(startsAt).slice(11, 13));
-  if (hour >= 6 && hour < 12) return "morning";
-  if (hour >= 12 && hour < 18) return "afternoon";
-  return "evening";
+  if (hour < 12) return "morning";
+  return hour < 18 ? "afternoon" : "evening";
 }
 
 /** One tab of the days bar: its events, whether it is today, whether all its events ran. */
@@ -21,8 +20,7 @@ const nextDay = (day: string) =>
 
 /**
  * The days of a competition (#659), from its first to its last date, plus any day an event falls on
- * outside them. An event belongs to its competition day in Paris time: the night until 6 am stays
- * on the evening before.
+ * outside them. An event belongs to its true Paris date, a night one too (#3054).
  */
 export function programDays(
   competition: { startsOn: string; endsOn: string },
@@ -34,7 +32,7 @@ export function programDays(
     byDay.set(day, []);
   }
   for (const event of events) {
-    const day = competitionDay(event.startsAt);
+    const day = parisDay(event.startsAt);
     byDay.set(day, [...(byDay.get(day) ?? []), event]);
   }
   return [...byDay.entries()]
@@ -59,9 +57,9 @@ export function defaultDay(
   return days[0]?.day ?? null;
 }
 
-/** The events of one competition day, Paris time. */
+/** The events of one day, Paris time. */
 export function eventsOfDay(events: EventSummary[], day: string): EventSummary[] {
-  return events.filter((e) => competitionDay(e.startsAt) === day);
+  return events.filter((e) => parisDay(e.startsAt) === day);
 }
 
 /** The events of a day by session, morning first, each in start order; no empty session. */
