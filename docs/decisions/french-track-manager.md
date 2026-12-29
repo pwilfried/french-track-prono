@@ -707,12 +707,20 @@ les scores déjà stockés (tables ÷ diviseur, pronos à 0).
   rien). Un déclencheur sur `manager_scores` fige alors le palmarès dans `manager_honours`, une
   seule fois : champion (premier du classement ; égalité complète : le premier arrivé dans la
   ligue), classement final, confrontations, points Manager marqués (journées bonus comprises) et
-  meilleur athlète de chacun (le plus de points Manager sur la saison). Un score recalculé
-  ensuite (#416) ne change plus le palmarès. Le « principal rival » de l'écran de fin de saison
+  meilleur athlète de chacun (le plus de points Manager sur la saison). Le « principal rival » de l'écran de fin de saison
   est le joueur juste devant au classement final (le 2e pour le champion). Nouvelle saison =
   nouvelle ligue, nouveau mercato ; le palmarès reste dans le profil. Écran :
   `/manager/<id>/fin-de-saison` (rang final, « Ma saison », bilan face au rival), annoncé sur le
   classement une fois la saison finie.
+- **Résultat corrigé après la fin** (#3012, décision du propriétaire du 29 déc. 2026, remplace « un
+  score recalculé ne change plus le palmarès ») : si la correction change le classement final, le
+  nouveau premier devient champion. Le palmarès entier est refait : champion, classement final,
+  confrontations, points Manager, meilleur athlète, rival, profil et trophées ; la date de fin ne
+  bouge pas. L'ancien et le nouveau champion sont prévenus une fois (« Résultat corrigé »), et la page
+  de la ligue comme la fin de saison disent pourquoi ; rien si le champion reste le même. L'admin lit,
+  avant d'envoyer une feuille, combien de saisons finies elle peut changer. Seule une feuille de
+  résultats différente refait un palmarès : ni un calcul relancé, ni le départ d'un joueur, ni la
+  suppression d'une compétition. Ligue, classement et fin de saison lisent tous le palmarès.
 
 ## 6. Accueil et tutoriel (v0.16)
 

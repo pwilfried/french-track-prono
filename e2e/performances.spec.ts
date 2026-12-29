@@ -197,7 +197,7 @@ test("the admin saves one results sheet: prediction points and the Manager head-
   // may change.
   sql(`update profiles set is_admin = true where id = '${adminId}'`);
   await page.goto(`/admin/${slug}/performances`);
-  await card(alpha).getByLabel("Statut").selectOption({ label: "Abandon" });
+  await card(alpha).getByLabel("Statut").selectOption("dnf");
   await card(bravo).getByLabel("Place").fill("1");
   await card(charlie).getByLabel("Place").fill("2");
   await card(delta).getByLabel("Place").fill("3");
