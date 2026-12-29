@@ -86,7 +86,8 @@ async function previousRounds(client: SupabaseClient, event: EventRow): Promise<
     .returns<LapRow[]>();
   if (race.error) throw new UseCaseError("EVENTS_UNAVAILABLE");
   const laps = race.data.map(toLap);
-  const rounds = roundsBefore(laps.find((r) => r.id === event.id)!, laps);
+  const self = laps.find((r) => r.id === event.id);
+  const rounds = self ? roundsBefore(self, laps) : [];
   if (rounds.length === 0) return [];
   // Results reach athletes through the start list (composite foreign key on entries).
   const results = await client
