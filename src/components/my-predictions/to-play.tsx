@@ -50,7 +50,13 @@ export function ToPlayList({
   now: Date;
   all?: boolean;
 }) {
-  if (!view.evening) return <Empty action>{text.toDo.empty}</Empty>;
+  if (!view.evening) {
+    return (
+      <Empty action>
+        {view.waiting > 0 ? text.toDo.emptyWaiting(view.waiting) : text.toDo.empty}
+      </Empty>
+    );
+  }
   return (
     <div className="flex flex-col gap-6">
       <EveningCard evening={view.evening} now={now} scope={view} />
@@ -178,6 +184,8 @@ export function EveningCard({
   const toDo = evening.finals.filter((f) => !f.placed);
   const placed = evening.finals.length - toDo.length;
   const free = scope.free;
+  // Nothing to do now, but finals still closed: not « Tout est posé » (#3145).
+  const waiting = toDo.length === 0 ? scope.waiting : 0;
   return (
     <section
       aria-label={text.toDo.eveningLabel}
@@ -191,7 +199,9 @@ export function EveningCard({
           </span>
           <h2 className="font-game text-[26px] leading-tight font-black uppercase">
             {toDo.length === 0
-              ? text.toDo.allPlaced
+              ? waiting > 0
+                ? text.toDo.placedSoFar
+                : text.toDo.allPlaced
               : free
                 ? text.toDo.freeLeft(toDo.length)
                 : text.toDo.left(toDo.length)}
@@ -210,6 +220,7 @@ export function EveningCard({
           )}
         </div>
       </div>
+      {waiting > 0 && <p className="text-sm text-game-ink-soft">{text.toDo.waiting(waiting)}</p>}
       {free && <p className="text-sm text-game-ink-soft">{text.toDo.freeHint}</p>}
       {toDo.length > 0 && (
         <Link

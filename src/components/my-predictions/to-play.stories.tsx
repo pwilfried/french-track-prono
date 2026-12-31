@@ -38,12 +38,13 @@ const later = [
   final("oslo-marteau", "Lancer du marteau", 12 * day, "throws", "Oslo Démo"),
 ];
 
-const inLeagues = { free: false, leagueNames: ["Les Potes"], outside: 0 };
-const noLeague = { free: true, leagueNames: [], outside: 0 };
+const inLeagues = { free: false, leagueNames: ["Les Potes"], outside: 0, waiting: 0 };
+const noLeague = { free: true, leagueNames: [], outside: 0, waiting: 0 };
 const manyLeagues = {
   free: false,
   leagueNames: Array.from({ length: 30 }, (_, i) => `Ligue ${i + 1} `.padEnd(40, "x")),
   outside: 0,
+  waiting: 0,
 };
 const view = (toDo: MyFinal[], placed: MyFinal[] = [], scope = inLeagues) =>
   myToPlay(toDo, placed, now, scope);
@@ -124,6 +125,33 @@ export const AllPlaced: Story = {
     await expect(canvas.getByRole("heading", { name: "Tout est posé" })).toBeVisible();
     await expect(canvas.queryByRole("link", { name: /Faire mes/ })).not.toBeInTheDocument();
     await expect(canvas.getAllByText("Posé")).toHaveLength(6);
+  },
+};
+
+/** Everything open is placed, three finals wait for their rounds (#3145): not « Tout est posé ». */
+export const PlacedSoFar: Story = {
+  render: () => <ToPlayList now={now} view={view([], tonight, { ...inLeagues, waiting: 3 })} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: "Posé pour l'instant" })).toBeVisible();
+    await expect(
+      canvas.getByText("3 finales ouvrent quand les tours précédents sont terminés."),
+    ).toBeVisible();
+    await expect(canvas.queryByText("Tout est posé")).toBeNull();
+  },
+};
+
+/** Only a final still closed (#3145): nothing to play for now, and why. */
+export const OnlyWaiting: Story = {
+  render: () => <ToPlayList now={now} view={view([], [], { ...inLeagues, waiting: 1 })} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText(
+        "Rien à jouer pour l'instant. 1 finale ouvre quand les tours précédents sont terminés.",
+      ),
+    ).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Voir les épreuves" })).toBeVisible();
   },
 };
 

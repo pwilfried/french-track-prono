@@ -7,8 +7,8 @@ import type { EveningRecap } from "./ranking";
 export type OpenFinal = EventSummary & { predicted: boolean };
 
 /**
- * The finals still open to predictions (lock in the future), in start order, each marked
- * predicted or not: the first is « la prochaine finale », the next three « à pronostiquer ».
+ * The finals open to predictions (lock in the future, every round before them run), in start
+ * order, each marked predicted or not.
  */
 export function openFinals(
   events: EventSummary[],
@@ -16,7 +16,7 @@ export function openFinals(
   now: Date,
 ): OpenFinal[] {
   return events
-    .filter((event) => event.round === "final" && isOpenEvent(event, now))
+    .filter((event) => event.round === "final" && isOpenEvent(event, now) && !event.awaitsRounds)
     .sort(compareEvents)
     .map((event) => ({ ...event, predicted: predictedEventIds.has(event.id) }));
 }
@@ -42,6 +42,8 @@ export type NextAction<C> =
       /** Other open finals left to predict, starting the same day (Paris time). */
       sameDay: number;
     }
+  /** Only finals still closed are left (#3145): the first to start, waiting for its rounds. */
+  | { kind: "waiting"; final: EventSummary }
   | { kind: "competition"; competition: C; daysLeft: number };
 
 /** The open finals the player has not predicted, the closest to their lock first. */
@@ -53,7 +55,8 @@ const finalsToPredict = (events: EventSummary[], predicted: Set<string>, now: Da
 /**
  * An open final the player has not predicted: first among `events` (the competitions of their
  * leagues), else among `otherEvents` (any other competition, it counts in the general ranking),
- * the closest to its lock each time; else the next competition to start; null when there is none.
+ * the closest to its lock each time; else what starts first, a final waiting for its rounds or the
+ * next competition; null when there is none.
  * `competitionOf` tells the competition of an event, so « autres finales » counts only its own.
  */
 export function nextAction<C extends { startsOn: string }>(input: {
@@ -90,6 +93,12 @@ export function nextAction<C extends { startsOn: string }>(input: {
   const [competition] = competitions
     .filter((c) => c.startsOn > today)
     .sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+  const [waiting] = [...events, ...otherEvents]
+    .filter((e) => e.awaitsRounds && isOpenEvent(e, now) && !predicted.has(e.id))
+    .sort(compareEvents);
+  if (waiting && (!competition || parisDay(waiting.startsAt) < competition.startsOn)) {
+    return { kind: "waiting", final: waiting };
+  }
   return competition
     ? { kind: "competition", competition, daysLeft: daysUntil(competition.startsOn, today) }
     : null;

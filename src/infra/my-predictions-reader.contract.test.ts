@@ -1,6 +1,8 @@
 import { describe, it } from "vitest";
 
-import { createTestCompetition, joinTestLeague, sql } from "./contract/database";
+import { addTestHeat, createTestCompetition, joinTestLeague, sql } from "./contract/database";
+import type { EventStatus } from "@/domain/event";
+
 import {
   myPredictionsReaderContract,
   type WorldEvent,
@@ -66,6 +68,18 @@ myPredictionsReaderContract("in-memory fake", async () => {
     placed: world("placed"),
     scored: world("scored"),
     myLeagueName: "Ligue de test",
+    async addHeat(id) {
+      const heat: { status: EventStatus } = { status: "upcoming" };
+      (events.find((e) => e.eventId === id)!.previousRounds ??= []).push(heat);
+      return {
+        async run() {
+          heat.status = "finished";
+        },
+      };
+    },
+    async emptyStartList(id) {
+      events.find((e) => e.eventId === id)!.athletes = [];
+    },
     async cancel(id) {
       events.find((e) => e.eventId === id)!.cancellation = { reason: "weather", note: null };
     },
@@ -116,6 +130,14 @@ if (url && key) {
       placed,
       scored,
       myLeagueName: "Ligue de test",
+      async addHeat(id) {
+        const heat = addTestHeat(id);
+        return { run: async () => heat.run() };
+      },
+      async emptyStartList(id) {
+        sql(`delete from predictions where event_id = '${id}'`);
+        sql(`delete from entries where event_id = '${id}'`);
+      },
       async cancel(id) {
         sql(`update events set status = 'finished', cancelled_at = now(), cancel_reason = 'weather'
              where id = '${id}'`);

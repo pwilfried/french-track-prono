@@ -23,6 +23,11 @@ export type EventSummary = {
   winner?: EventWinner | null;
   /** Set once the admin cancelled it (#2302): it is then « finished », without a result. */
   cancellation?: Cancellation | null;
+  /**
+   * A final closed as long as a round before it has no result (`awaitsRounds`, ./rounds). Told by
+   * the list of a competition; the page of one event reads its `previousRounds`.
+   */
+  awaitsRounds?: boolean;
 };
 
 /** Takes podiums at `now`: its lock is to come, and it is not cancelled. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  awaitsRounds,
   canPredictRound,
   compareRounds,
   nextRounds,
@@ -84,6 +85,23 @@ describe("roundsBefore", () => {
     ];
 
     expect(before(final, all)).toEqual([]);
+  });
+});
+
+describe("awaitsRounds", () => {
+  const run = (l: Lap, status: "upcoming" | "finished") => ({ ...l, status });
+  const final = run(lap("f", "final"), "upcoming");
+  const semi = lap("s", "semi", "f");
+  const heat = lap("h", "series");
+
+  it("holds a final until the last round before it is finished, linked or not", () => {
+    expect(awaitsRounds(final, [final, run(semi, "finished"), run(heat, "upcoming")])).toBe(true);
+    expect(awaitsRounds(final, [final, run(semi, "finished"), run(heat, "finished")])).toBe(false);
+  });
+
+  it("never holds a final without rounds, nor a round itself", () => {
+    expect(awaitsRounds(final, [final])).toBe(false);
+    expect(awaitsRounds(run(semi, "upcoming"), [final, run(semi, "upcoming")])).toBe(false);
   });
 });
 
