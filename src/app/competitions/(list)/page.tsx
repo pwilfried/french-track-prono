@@ -12,7 +12,7 @@ import { EventFilters } from "@/components/events/event-filters";
 import { ProgramPending } from "@/components/events/program-pending";
 import { GameRail } from "@/components/my-predictions/game-rail";
 import { buttonVariants } from "@/components/ui/button";
-import { daysUntil, nextCompetition } from "@/domain/competition";
+import { daysUntil, nextCompetition, parisDay } from "@/domain/competition";
 import type { EventSummary } from "@/domain/event";
 import { displayedSeason } from "@/domain/season";
 import { eventsProgress, filterCounts, filterEvents, type EventFilter } from "@/domain/event-list";
@@ -111,7 +111,7 @@ export default async function CompetitionsPage({
   ]);
   const events = loaded === "error" ? [] : loaded;
   const now = new Date();
-  const today = currentCompetitionDay();
+  const today = parisDay(now.toISOString());
   const all = [...lists.coming, ...lists.past];
 
   const link = (params: { jour?: string | null; filtre?: EventFilter }) => {

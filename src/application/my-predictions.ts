@@ -36,6 +36,8 @@ export type MyFinal = {
   lockAt: string;
   /** Set once the admin cancelled it (#2302). */
   cancellation?: Cancellation | null;
+  /** To do, but closed until every round before it has its result (`awaitsRounds`, #3145). */
+  awaitsRounds?: boolean;
 };
 
 /** An athlete of the start list: its name, and its official rank once the result is in. */
@@ -64,7 +66,10 @@ export const PLACED_SINCE_DAYS = 7;
  * only (row level security). Real adapter = Supabase (the player's session), fake = in memory.
  */
 export interface MyPredictionsReader {
-  /** The finals still open where the player has no podium, the first to lock first. */
+  /**
+   * The finals not locked where the player has no podium, the first to lock first: those with a
+   * start list, and those waiting for their rounds, marked `awaitsRounds`.
+   */
   toDo(userId: string): Promise<MyFinal[]>;
   /**
    * The leagues the player is in (#1738, #1842), each with its name and the slugs of its
@@ -115,6 +120,8 @@ export type MyToDoScope = {
   free: boolean;
   /** Open finals outside my leagues' competitions, for the general ranking; 0 without a league. */
   outside: number;
+  /** The finals of the same scope still closed, waiting for their rounds (#3145). */
+  waiting: number;
 };
 
 /**
@@ -130,14 +137,18 @@ export function getMyToDoScope(ports: { reader: MyPredictionsReader }) {
         ports.reader.toDo(input.userId),
         getMyLeagueScope(ports).execute({ userId: input.userId }),
       ]);
-      const open = finals.filter((f) => Date.parse(f.lockAt) > now.getTime());
+      const unlocked = finals.filter((f) => Date.parse(f.lockAt) > now.getTime());
+      const open = unlocked.filter((f) => !f.awaitsRounds);
+      const waiting = unlocked.filter((f) => f.awaitsRounds);
       if (!scope.free) {
-        const mine = open.filter((f) => scope.namesOf(f.competitionSlug).length > 0);
+        const inMyLeagues = (f: MyFinal) => scope.namesOf(f.competitionSlug).length > 0;
+        const mine = open.filter(inMyLeagues);
         return {
           finals: mine,
           leagueNames: scope.leagueNames,
           free: false,
           outside: open.length - mine.length,
+          waiting: waiting.filter(inMyLeagues).length,
         };
       }
       const tonight = nextEvening(open, now);
@@ -147,6 +158,7 @@ export function getMyToDoScope(ports: { reader: MyPredictionsReader }) {
         leagueNames: [],
         free: true,
         outside: 0,
+        waiting: waiting.length,
       };
     },
   };
@@ -168,8 +180,6 @@ export type EveningFinal = MyFinal & { placed: boolean };
 export type MyEvening = {
   competitionSlug: string;
   competitionName: string;
-  /** The competition day, YYYY-MM-DD. */
-  day: string;
   finals: EveningFinal[];
   /** When its first final locks. */
   firstLockAt: string;
@@ -185,7 +195,7 @@ export type LaterCompetition = {
 };
 
 /** The league context of « À jouer » (#1842): free predictions, or a duty for my leagues. */
-export type PlayScope = Pick<MyToDoScope, "free" | "leagueNames" | "outside">;
+export type PlayScope = Pick<MyToDoScope, "free" | "leagueNames" | "outside" | "waiting">;
 
 export type MyToPlay = PlayScope & {
   evening: MyEvening | null;
@@ -217,7 +227,6 @@ export function myToPlay(
     evening: found && {
       competitionSlug: found.competitionSlug,
       competitionName: found.finals[0]!.competitionName,
-      day: found.day,
       finals: found.finals,
       firstLockAt: found.finals.map((f) => f.lockAt).sort()[0]!,
     },
@@ -226,6 +235,7 @@ export function myToPlay(
     free: scope.free,
     leagueNames: scope.leagueNames,
     outside: scope.outside,
+    waiting: scope.waiting,
   };
 }
 

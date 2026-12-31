@@ -16,7 +16,9 @@ const event = (slug: string, startsAt: string, status: EventStatus = "upcoming")
 });
 
 describe("sessionOf", () => {
-  it("puts a start before noon, Paris time, in the morning", () => {
+  it("puts a start before noon, Paris time, in the morning, the night included", () => {
+    // 03:40 in Paris: a morning session in Asia (#3054).
+    expect(sessionOf("2027-01-21T02:40:00Z")).toBe("morning");
     // 09:30 UTC in June is 11:30 in Paris.
     expect(sessionOf("2027-06-25T09:30:00Z")).toBe("morning");
   });
@@ -26,10 +28,9 @@ describe("sessionOf", () => {
     expect(sessionOf("2027-06-25T15:59:00Z")).toBe("afternoon");
   });
 
-  it("puts a start from 6 pm, and the night after, in the evening", () => {
+  it("puts a start from 6 pm in the evening", () => {
     expect(sessionOf("2027-06-25T16:00:00Z")).toBe("evening");
-    // 01:00 in Paris: an overseas session that ends after midnight.
-    expect(sessionOf("2027-06-25T23:00:00Z")).toBe("evening");
+    expect(sessionOf("2027-06-25T21:59:00Z")).toBe("evening");
   });
 
   it("reads the hour in Paris time in winter too", () => {
@@ -57,14 +58,24 @@ describe("programDays", () => {
     ]);
   });
 
-  it("keeps an event after midnight on the evening before", () => {
+  it("puts a night event on its true date, never a day before the competition (#3054)", () => {
+    // 03:30 on 20 January and 03:40 on 21 January, in Paris.
+    const events = [
+      event("first", "2027-01-20T02:30:00Z"),
+      event("second", "2027-01-21T02:40:00Z"),
+    ];
     const days = programDays(
-      { startsOn: "2027-06-25", endsOn: "2027-06-25" },
-      [event("late", "2027-06-25T23:30:00Z")],
-      "2027-06-20",
+      { startsOn: "2027-01-20", endsOn: "2027-01-22" },
+      events,
+      "2027-01-10",
     );
 
-    expect(days.map((d) => [d.day, d.events])).toEqual([["2027-06-25", 1]]);
+    expect(days.map((d) => [d.day, d.events])).toEqual([
+      ["2027-01-20", 1],
+      ["2027-01-21", 1],
+      ["2027-01-22", 0],
+    ]);
+    expect(eventsOfDay(events, "2027-01-21").map((e) => e.slug)).toEqual(["second"]);
   });
 
   it("adds a day an event falls on outside the dates of the competition", () => {

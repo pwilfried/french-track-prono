@@ -60,7 +60,6 @@ const evening = (over: Partial<EveningCounts["finals"][number]> = {}): EveningCo
 
 const input = (counted = evening()) => ({
   story: eveningStory(counted),
-  day: "2027-03-20",
   site: "example.test",
 });
 

@@ -10,10 +10,13 @@ import {
 import type { DisciplineFamily } from "@/domain/discipline";
 import type { EventGender } from "@/domain/event";
 import type { LineJoker } from "@/domain/league-jokers";
+import { awaitsRounds } from "@/domain/rounds";
 import type { ScoreReason } from "@/domain/scoring";
 
 import { CANCELLATION_COLUMNS, toCancellation, type CancellationRow } from "./cancellation-row";
+import { toLap, type LapRow } from "./lap-row";
 import { slotFromRow } from "./podium-slot";
+import { readRounds } from "./read-rounds";
 
 type FinalRow = CancellationRow & {
   id: string;
@@ -25,6 +28,8 @@ type FinalRow = CancellationRow & {
   competitions: { slug: string; name: string };
   disciplines: { family: DisciplineFamily } | null;
 };
+
+type ToDoRow = FinalRow & LapRow & { predictions: unknown[]; entries: unknown[] };
 
 type PodiumRow = FinalRow & {
   predictions: { p1: string | null; p2: string | null; p3: string | null }[];
@@ -85,7 +90,9 @@ export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPre
     async toDo(userId) {
       const { data, error } = await client
         .from("events")
-        .select(`${FINAL}, predictions(user_id), entries(athlete_id)`)
+        .select(
+          `${FINAL}, status, round, parent_id, competition_id, predictions(user_id), entries(athlete_id)`,
+        )
         .eq("round", "final")
         .gt("lock_at", new Date().toISOString())
         .is("cancelled_at", null)
@@ -94,11 +101,19 @@ export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPre
         .order("slug")
         .limit(1, { referencedTable: "entries" })
         .limit(200)
-        .returns<(FinalRow & { predictions: unknown[]; entries: unknown[] })[]>();
+        .returns<ToDoRow[]>();
       if (error) fail();
-      return data!
-        .filter((row) => row.predictions.length === 0 && row.entries.length > 0)
-        .map(finalOf);
+      const finals = data!.filter((row) => row.predictions.length === 0);
+      const rounds = await readRounds(
+        client,
+        finals.map((row) => row.competition_id),
+      );
+      if (!rounds) return fail();
+      return finals.flatMap((row) => {
+        const waits = awaitsRounds(toLap(row), rounds);
+        // Its start list often comes with its rounds: none yet is no reason to forget it.
+        return waits || row.entries.length > 0 ? [{ ...finalOf(row), awaitsRounds: waits }] : [];
+      });
     },
 
     async myLeagues(userId) {

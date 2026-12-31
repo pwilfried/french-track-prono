@@ -157,6 +157,18 @@ describe("getMyEveningCard", () => {
     expect(card?.best?.discipline).toBe("Poids");
   });
 
+  it("writes the true date of a final run at 2 am, in the evening of the day before (#3054)", async () => {
+    // given a final at 02:00 in Paris on the 14th, read later that morning
+    const night = "2026-08-14T00:00:00.000Z";
+    const card = await world({
+      lines: [line("ana", "e1", 12, night)],
+      events: [event("e1", "100 m", night)],
+    }).execute(query);
+
+    // then it is dated the 14th, and its evening is the 13th: already over on the 14th
+    expect(card).toMatchObject({ day: "2026-08-14", evening: "2026-08-13" });
+  });
+
   it("shows the place in the league with the move over the evening and the joker played", async () => {
     // given Bob led Ana last week; tonight Ana doubles her 100 m with a perfect podium
     const card = await world({

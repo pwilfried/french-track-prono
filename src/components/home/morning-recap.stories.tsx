@@ -6,6 +6,7 @@ import type { EveningCard } from "@/domain/evening-card";
 import { MorningRecap } from "./morning-recap";
 
 const card: EveningCard = {
+  evening: "2026-08-13",
   day: "2026-08-13",
   competition: "Ligue de diamant de Rome",
   pseudo: "Démo Gazelle",

@@ -235,6 +235,23 @@ test("the programme of a competition leads to the stories of each day with a fin
     await expect(page.getByRole("heading", { level: 1 })).toContainText(draft);
     await expect(link).toHaveCount(0);
 
+    // The final after midnight has its true date, in the programme and on its page (#3054).
+    const nightDay = noon(9).toLocaleDateString("fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      timeZone: "Europe/Paris",
+    });
+    await page.goto(`/admin/competitions/${tag}`);
+    await expect(
+      page
+        .getByRole("region", { name: "épreuves" })
+        .getByRole("group")
+        .filter({ hasText: new RegExp(nightDay, "i") }),
+    ).toContainText(/200\sm femmes/);
+    await page.goto(`/admin/${tag}-200m`);
+    await expect(page.getByText(new RegExp(`^${nightDay} 0[23]:00`, "i"))).toBeVisible();
+
     // One link for three days: the evening of the two finals.
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto(`/admin/competitions/${tag}`);

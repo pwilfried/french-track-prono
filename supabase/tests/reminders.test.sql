@@ -1,6 +1,6 @@
 -- pgTAP: smart reminders (#681), settings and what the cron sends (private.reminder_due()).
 begin;
-select plan(19);
+select plan(21);
 
 -- No quiet hours any more (#1982): a reminder can go at any hour.
 select hasnt_function('private', 'is_quiet', array['timestamp with time zone', 'integer', 'integer'],
@@ -103,6 +103,23 @@ select is((select jsonb_path_query_array(payload, '$.events[*].slug') from due
 select is((select jsonb_path_query_array(payload, '$.events[*].slug') from due
            where user_id = 'abab0000-0000-0000-0000-00000000000e'),
   (select jsonb_agg(slug) from finals where n = 1), 'the lead chosen by the player');
+
+-- A final waiting for its rounds is not a forgotten one, until the last result (#3145).
+insert into events (id, competition_id, slug, discipline, gender, starts_at, lock_at, round)
+select '31450000-0000-0000-0000-000000000001', e.competition_id, 'remind-heat', e.discipline,
+  e.gender, e.lock_at, e.lock_at, 'series'
+from events e join finals f on f.id = e.id where f.n = 1;
+select is((select jsonb_path_query_array(payload, '$.events[*].slug') from due
+           where user_id = 'abab0000-0000-0000-0000-00000000000a' and kind = 'forgotten'),
+  (select jsonb_agg(slug) from finals where n = 2), 'a final waiting for a round is not counted');
+insert into entries (event_id, athlete_id)
+select '31450000-0000-0000-0000-000000000001', id from athletes order by id limit 1;
+insert into results (event_id, athlete_id, rank)
+select event_id, athlete_id, 1 from entries where event_id = '31450000-0000-0000-0000-000000000001';
+select is((select jsonb_path_query_array(payload, '$.events[*].slug') from due
+           where user_id = 'abab0000-0000-0000-0000-00000000000a' and kind = 'forgotten'),
+  (select jsonb_agg(slug order by n) from finals where n in (1, 2)),
+  'it is counted once the round has its result');
 
 -- Sent: never twice the same evening, even for a final reaching the window later.
 select private.reminder_mark_sent((select jsonb_agg(jsonb_build_object(

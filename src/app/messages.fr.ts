@@ -39,6 +39,9 @@ const pointsWord = (n: number) => (Math.abs(n) <= 1 ? "point" : "points");
 const points = (n: number) => `${n} ${pointsWord(n)}`;
 const eventsCount = (n: number) => `${n} ${n <= 1 ? "épreuve" : "épreuves"}`;
 /** « 1 204 »: a whole number, its thousands apart. */
+/** The finals still closed (#3145), in the words of the page of a closed final. */
+const finalsWaiting = (n: number) =>
+  `${n} ${n <= 1 ? "finale ouvre" : "finales ouvrent"} quand les tours précédents sont terminés.`;
 const bigNumber = (n: number) => n.toLocaleString("fr-FR");
 const leaguesCount = (n: number) => `${bigNumber(n)} ${n <= 1 ? "ligue" : "ligues"}`;
 /** « +11,2 », « −6,4 », « 0 »: one decimal at most, always signed. */
@@ -589,6 +592,9 @@ export const messages = {
       nextCompetition: "Prochaine compétition",
       finals: (count: number) => (count <= 1 ? `${count} finale` : `${count} finales`),
       programme: "Voir le programme",
+      /** Only finals waiting for their rounds are left (#3145). */
+      waiting: "Bientôt à pronostiquer",
+      waitingStart: (day: string, time: string) => `Départ ${day} à ${time} (heure de Paris).`,
     },
     league: {
       emptyTitle: "C'est entre amis que ça se joue",
@@ -8171,6 +8177,9 @@ export const messages = {
       createLeague: "Créer ma ligue",
       publicLeague: "Ligue publique",
       allPlaced: "Tout est posé",
+      /** Every open final is placed, others wait for their rounds (#3145). */
+      placedSoFar: "Posé pour l'instant",
+      waiting: finalsWaiting,
       firstLock: (duration: string) => `Première fermeture dans ${duration}`,
       /** The ring, for a screen reader: « 2 podiums posés sur 6 ». */
       progress: (placed: number, total: number) =>
@@ -8192,6 +8201,7 @@ export const messages = {
       allOpen: "Voir toutes les finales ouvertes",
       allOpenHint: "Toutes comptent au classement général.",
       empty: "Rien à jouer : tous tes podiums sont posés.",
+      emptyWaiting: (n: number) => `Rien à jouer pour l'instant. ${finalsWaiting(n)}`,
       seeEvents: "Voir les épreuves",
     },
     /** In the event page, while chaining the evening (#1445). */

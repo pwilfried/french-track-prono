@@ -165,11 +165,21 @@ describe("listAdminEvenings", () => {
     ]);
     // And « Saisir la soirée d'hier » starts with the oldest of the three across the meetings
     expect(evenings.enter).toEqual({
-      day: "2026-08-09",
+      date: "2026-08-09",
       when: "yesterday",
       slug: "a-100",
       count: 3,
     });
+  });
+
+  it("dates an evening by the true day of its first event (#3054)", async () => {
+    // Given a final on Thursday 13 at 5 am, seen on Monday 10
+    const evenings = await run({ events: [event("night", "2026-08-13T05:00", "a")] });
+
+    // Then its evening is that of Wednesday, but the date to write is Thursday
+    expect(Object.values(evenings.tabs).flat()).toMatchObject([
+      { day: "2026-08-12", date: "2026-08-13", when: "other" },
+    ]);
   });
 
   it("counts an open final without odds as to prepare, with its lock urgent under 3 hours", async () => {

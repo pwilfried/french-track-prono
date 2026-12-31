@@ -1,4 +1,4 @@
-import { competitionDay, daysBetween } from "./competition";
+import { eveningWhen } from "./evening-date";
 
 /** The dashboard looks this far ahead (#1292). */
 export const AGENDA_HOURS = 48;
@@ -10,10 +10,11 @@ const HOUR = 3_600_000;
 /** An evening of the agenda against now: tonight, tomorrow, or the day after. */
 export type AgendaWhen = "tonight" | "tomorrow" | "later";
 
-/** Where an evening (competition day, YYYY-MM-DD, Paris time) falls from now. */
-export function agendaWhen(day: string, now: Date): AgendaWhen {
-  const gap = daysBetween(competitionDay(now.toISOString()), day);
-  return gap <= 0 ? "tonight" : gap === 1 ? "tomorrow" : "later";
+/** Where an evening of the agenda, given by its events, falls from now. */
+export function agendaWhen(events: readonly { startsAt: string }[], now: Date): AgendaWhen {
+  const when = eveningWhen(events, now);
+  if (when === "other") return "later";
+  return when === "tomorrow" ? "tomorrow" : "tonight";
 }
 
 /** The lock falls in less than 3 hours (not yet passed). */
