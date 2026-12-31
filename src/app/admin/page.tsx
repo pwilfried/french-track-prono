@@ -9,8 +9,9 @@ import { getRestEffects, type RestEffects } from "@/application/cancel-event";
 import { UseCaseError } from "@/application/errors";
 import { CancelRest } from "@/components/admin/cancel-rest";
 import { ErrorNotice } from "@/components/error-notice";
-import type { EveningTab, EveningWhen, Step } from "@/domain/admin-evenings";
-import { TIME_ZONE } from "@/domain/competition";
+import { eveningHour } from "@/components/evening-hour";
+import type { EveningTab, Step } from "@/domain/admin-evenings";
+import type { EveningWhen } from "@/domain/evening-date";
 import { cn } from "@/lib/utils";
 import { createSupabaseEventCancellationRepository } from "@/infra";
 
@@ -38,11 +39,6 @@ const stepStyle: Record<Step, string> = {
 };
 const stepMark: Record<Step, string> = { done: "✓", missing: "!", later: "·", none: "·" };
 
-const hour = new Intl.DateTimeFormat("fr-FR", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: TIME_ZONE,
-});
 const date = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
   day: "numeric",
@@ -79,7 +75,7 @@ function Row({ row, now }: { row: EveningRow; now: Date }) {
     <li className="flex flex-col gap-2 border-t border-border p-3 first:border-t-0">
       <div className="flex items-start gap-3">
         <time dateTime={event.startsAt} className="pt-0.5 font-mono text-sm font-bold">
-          {hour.format(new Date(event.startsAt))}
+          {eveningHour(event.startsAt)}
         </time>
         <Link
           href={`/admin/${event.slug}`}
@@ -146,7 +142,7 @@ function Block({ block, now, rest }: { block: EveningBlock; now: Date; rest: Res
     <section aria-labelledby={id} className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={id} className="min-w-0 break-words font-display text-lg font-extrabold">
-          {text.block(eveningName(block.day, block.when), block.competitionName)}
+          {text.block(eveningName(block.date, block.when), block.competitionName)}
         </h2>
         <span className="flex flex-wrap gap-1.5">
           {block.toEnter > 0 && (
@@ -197,7 +193,7 @@ function Block({ block, now, rest }: { block: EveningBlock; now: Date; rest: Res
 /** « Saisir la soirée d'hier · n épreuves → »: the oldest evening first, then chained (#1208). */
 function EnterButton({ enter }: { enter: NonNullable<AdminEvenings["enter"]> }) {
   const which =
-    enter.when === "other" ? text.enterDay(dayName(enter.day)) : text.enterWhen[enter.when];
+    enter.when === "other" ? text.enterDay(dayName(enter.date)) : text.enterWhen[enter.when];
   return (
     <Link
       href={`/admin/${enter.slug}`}

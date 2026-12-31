@@ -13,6 +13,7 @@ import type { AdminAction } from "@/application/list-admin-actions";
 import type { TodoLevel } from "@/domain/admin-agenda";
 import type { GamePulse } from "@/domain/admin-dashboard";
 import { runMoment, type HealthState, type JobHealth } from "@/domain/app-health";
+import { eveningHour } from "@/components/evening-hour";
 import { TIME_ZONE } from "@/domain/competition";
 import { cn } from "@/lib/utils";
 
@@ -70,16 +71,11 @@ function Check({ label, ok }: { label: string; ok: boolean | null }) {
 function Entry({ entry, now }: { entry: AgendaEntry; now: Date }) {
   const { event } = entry;
   const minutes = Math.max(1, Math.floor((Date.parse(event.lockAt) - now.getTime()) / 60_000));
-  const hour = new Intl.DateTimeFormat("fr-FR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: TIME_ZONE,
-  });
   return (
     <li className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3">
       <div className="flex items-start gap-3">
         <time dateTime={event.startsAt} className="font-game tabular-nums text-sm font-bold">
-          {hour.format(new Date(event.startsAt))}
+          {eveningHour(event.startsAt)}
         </time>
         <span className="min-w-0 flex-1">
           <Link
@@ -141,7 +137,7 @@ function Next48h({ days, now }: { days: NonNullable<AdminAgenda["next48h"]>; now
           >
             <h3 id={`dash-48h-${day.day}`} className="text-sm font-bold text-muted-foreground">
               {day.when === "later"
-                ? weekday.format(new Date(`${day.day}T12:00:00Z`))
+                ? weekday.format(new Date(`${day.date}T12:00:00Z`))
                 : text.when[day.when]}
             </h3>
             <ul className="flex flex-col gap-2">

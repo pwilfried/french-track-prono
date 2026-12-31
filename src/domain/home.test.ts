@@ -69,6 +69,15 @@ describe("openFinals", () => {
     ]);
   });
 
+  it("leaves out a final still waiting for a round, until its last result (#3145)", () => {
+    const waiting = { ...event("waiting", "2026-11-23T18:00:00Z"), awaitsRounds: true };
+    const open = event("open", "2026-11-23T20:00:00Z");
+    expect(openFinals([waiting, open], new Set(), now).map((e) => e.id)).toEqual(["open"]);
+    expect(
+      openFinals([{ ...waiting, awaitsRounds: false }, open], new Set(), now).map((e) => e.id),
+    ).toEqual(["waiting", "open"]);
+  });
+
   it("is empty once every final is locked", () => {
     expect(openFinals([event("a", "2026-11-23T12:00:00Z")], new Set(), now)).toEqual([]);
   });
@@ -211,6 +220,53 @@ describe("nextAction", () => {
     });
   });
 
+  describe("with finals waiting for their rounds (#3145)", () => {
+    const waiting = (id: string, startsAt: string) => ({
+      ...event(id, startsAt),
+      awaitsRounds: true,
+    });
+    const ask = (over: Partial<Parameters<typeof nextAction>[0]>) =>
+      nextAction({ events: [], predicted: new Set(), competitions: [], now, ...over });
+
+    it("neither asks for one nor counts it the same day", () => {
+      const action = ask({
+        events: [waiting("closed", "2026-11-23T18:00:00Z"), event("open", "2026-11-23T20:00:00Z")],
+      });
+      expect(action).toMatchObject({ kind: "predict", final: { id: "open" }, sameDay: 0 });
+    });
+
+    it("prefers an open final outside the player's leagues to a closed one of theirs", () => {
+      const action = ask({
+        events: [waiting("mine", "2026-11-23T18:00:00Z")],
+        otherEvents: [event("other", "2026-11-25T18:00:00Z")],
+      });
+      expect(action).toMatchObject({ kind: "predict", final: { id: "other" } });
+    });
+
+    it("announces the first one to start when only closed finals are left", () => {
+      const action = ask({
+        events: [
+          event("done", "2026-11-23T17:00:00Z"),
+          waiting("second", "2026-11-24T19:00:00Z"),
+          waiting("first", "2026-11-24T18:00:00Z"),
+          waiting("locked", "2026-11-23T11:00:00Z"),
+          waiting("predicted", "2026-11-23T18:00:00Z"),
+        ],
+        predicted: new Set(["done", "predicted"]),
+        competitions: [competition("next", "2026-12-10")],
+      });
+      expect(action).toMatchObject({ kind: "waiting", final: { id: "first" } });
+    });
+
+    it("shows the next competition when it starts before the closed final", () => {
+      const action = ask({
+        otherEvents: [waiting("closed", "2026-12-12T18:00:00Z")],
+        competitions: [competition("next", "2026-12-10")],
+      });
+      expect(action).toMatchObject({ kind: "competition", competition: { slug: "next" } });
+    });
+  });
+
   it("is null without any competition to come and nothing to predict", () => {
     expect(
       nextAction({
@@ -316,6 +372,12 @@ describe("sameDayWhen", () => {
 
   it("says tomorrow for the next competition day", () => {
     expect(sameDayWhen("2026-11-24T14:00:00Z", now)).toEqual({ when: "tomorrow" });
+  });
+
+  it("dates a night final by its true Paris day (#3054)", () => {
+    // 05:00 on Wednesday 25 in Paris: tomorrow's night, but the day after tomorrow.
+    expect(sameDayWhen("2026-11-25T04:00:00Z", now)).toEqual({ when: "later", day: "2026-11-25" });
+    expect(sameDayWhen("2026-11-24T04:00:00Z", now)).toEqual({ when: "evening" });
   });
 
   it("gives the day for a later one", () => {

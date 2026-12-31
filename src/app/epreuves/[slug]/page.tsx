@@ -25,7 +25,7 @@ import { PodiumMedals } from "@/components/podium/podium-medals";
 import { PodiumPicker, type PickerAthlete } from "@/components/podium/podium-picker";
 import { eveningChainNext, type ChainNext } from "@/components/my-predictions/href";
 import { animalOrHare } from "@/domain/band";
-import { competitionDay, TIME_ZONE } from "@/domain/competition";
+import { parisDay, TIME_ZONE } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
 import { isOpenEvent, startingEntries, type EventDetail } from "@/domain/event";
 import { formatMark, tidyMark } from "@/domain/discipline";
@@ -250,7 +250,7 @@ const parisDateTime = new Intl.DateTimeFormat("fr-FR", {
   timeZone: TIME_ZONE,
 });
 /** « mardi 1 déc. », Paris time: the day of a final in its header once the result is in. */
-const parisDay = new Intl.DateTimeFormat("fr-FR", {
+const longDay = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
   day: "numeric",
   month: "short",
@@ -577,7 +577,7 @@ async function EventPage({
         <header className="px-4 pt-4 pb-5">
           <div className="mx-auto flex max-w-md flex-col gap-2">
             <Link
-              href={`/competitions?competition=${competition.slug}&jour=${competitionDay(event.startsAt)}`}
+              href={`/competitions?competition=${competition.slug}&jour=${parisDay(event.startsAt)}`}
               aria-label={messages.event.back}
               className="inline-flex size-11 items-center justify-center self-start rounded-full bg-game-tile"
             >
@@ -595,7 +595,7 @@ async function EventPage({
                 <p className="mt-1 text-sm text-game-ink-soft">
                   {messages.finalResult.subtitle(
                     competition.name,
-                    parisDay.format(new Date(event.startsAt)),
+                    longDay.format(new Date(event.startsAt)),
                   )}
                 </p>
               </div>
@@ -668,7 +668,7 @@ async function EventPage({
       <div className="border-b border-game-line px-3 py-2.5">
         <div className="mx-auto flex max-w-md items-center gap-2 lg:max-w-5xl">
           <Link
-            href={`/competitions?competition=${competition.slug}&jour=${competitionDay(event.startsAt)}`}
+            href={`/competitions?competition=${competition.slug}&jour=${parisDay(event.startsAt)}`}
             aria-label={messages.event.backLabel}
             className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-game-card ring-1 ring-game-edge focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-game-ink"
           >
@@ -689,7 +689,7 @@ async function EventPage({
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <p className="text-sm text-game-ink-soft">
                 {messages.event.openWhen(
-                  parisDay.format(new Date(event.startsAt)),
+                  longDay.format(new Date(event.startsAt)),
                   parisTime.format(new Date(event.startsAt)),
                 )}
               </p>

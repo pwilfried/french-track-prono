@@ -6,6 +6,7 @@ import { winnerOf } from "@/domain/event";
 /**
  * Contract of the EventReader port, run against the in-memory fake AND the real Supabase adapter.
  * `knownCompetition` is a competition slug that has at least one event in the given reader;
+ * `waiting` gives a final with a round before it not run yet, and `run` enters its result;
  * `combined` gives a combined event (decathlon...) known to the reader, with its disciplines.
  */
 export function eventReaderContract(
@@ -13,6 +14,7 @@ export function eventReaderContract(
   create: () => EventReader,
   knownCompetition: string,
   combined: () => { competitionSlug: string; eventSlug: string; subDisciplines: string[] },
+  waiting: () => { competitionSlug: string; eventSlug: string; run(): void },
 ) {
   describe(`EventReader contract: ${name}`, () => {
     it("returns an empty list for an unknown competition", async () => {
@@ -52,6 +54,17 @@ export function eventReaderContract(
         expect(event.winner ?? null).toEqual(winnerOf(detail?.results ?? []));
       }
       expect(events.some((e) => e.winner)).toBe(true);
+    });
+
+    it("lists a final as waiting until the round before it has its result (#3145)", async () => {
+      const reader = create();
+      const w = waiting();
+      const find = async () =>
+        (await reader.listByCompetition(w.competitionSlug)).find((e) => e.slug === w.eventSlug);
+
+      expect((await find())?.awaitsRounds).toBe(true);
+      w.run();
+      expect((await find())?.awaitsRounds).toBe(false);
     });
 
     it("returns each event once", async () => {

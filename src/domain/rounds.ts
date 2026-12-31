@@ -49,6 +49,11 @@ export function roundsBefore<T extends Lap>(event: Lap, all: T[]): (T & { direct
   return [...found.values()];
 }
 
+/** A final still closed to predictions: a round before it, among `all`, has no result yet. */
+export function awaitsRounds(event: Lap, all: (Lap & { status: EventStatus })[]): boolean {
+  return event.round === "final" && !canPredictRound(event.round, roundsBefore(event, all));
+}
+
 /** The rounds an event can lead to: those of the nearest later kind its race has. */
 export function nextRounds<T extends Lap>(event: Lap, all: T[]): T[] {
   const later = all.filter((r) => sameRace(r, event) && compareRounds(r.round, event.round) > 0);

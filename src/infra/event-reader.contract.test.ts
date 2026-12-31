@@ -1,9 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 
-import type { EventDetail } from "@/domain/event";
+import type { EventDetail, PreviousRound } from "@/domain/event";
 
-import { createTestCompetition, sql } from "./contract/database";
+import { addTestHeat, createTestCompetition, sql } from "./contract/database";
 import { eventReaderContract } from "./contract/event-reader.contract";
 import { createInMemoryEventReader, createSupabaseEventReader } from "./index";
 
@@ -46,6 +46,15 @@ const fixture: EventDetail[] = [
   },
 ];
 
+/** A heat before the final of « test-rounds » in the fake. */
+const heat: PreviousRound = {
+  slug: "heat",
+  direct: true,
+  round: "series",
+  status: "upcoming",
+  results: [],
+};
+
 const HEPTATHLON = ["100 m haies", "Hauteur", "Poids", "200 m", "Longueur", "Javelot", "800 m"];
 
 eventReaderContract(
@@ -56,12 +65,22 @@ eventReaderContract(
       "test-combined": [
         { ...fixture[1]!, id: "e3", slug: "f-heptathlon", subDisciplines: HEPTATHLON },
       ],
+      "test-rounds": [
+        { ...fixture[1]!, id: "e4", slug: "f-final", status: "upcoming", previousRounds: [heat] },
+      ],
     }),
   COMPETITION,
   () => ({
     competitionSlug: "test-combined",
     eventSlug: "f-heptathlon",
     subDisciplines: HEPTATHLON,
+  }),
+  () => ({
+    competitionSlug: "test-rounds",
+    eventSlug: "f-final",
+    run: () => {
+      heat.status = "finished";
+    },
   }),
 );
 
@@ -72,14 +91,25 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 if (url && key) {
   const supabaseReader = () => createSupabaseEventReader(createClient(url, key));
 
-  eventReaderContract("Supabase (local)", supabaseReader, COMPETITION, () => {
-    // A heptathlon in a competition of its own, so that the seed counts stay the same.
-    const { competitionSlug, events } = createTestCompetition({ open: 1 });
-    const array = HEPTATHLON.map((d) => `'${d}'`).join(",");
-    const eventSlug = sql(`update events set kind = 'combined', sub_disciplines = array[${array}]
+  eventReaderContract(
+    "Supabase (local)",
+    supabaseReader,
+    COMPETITION,
+    () => {
+      // A heptathlon in a competition of its own, so that the seed counts stay the same.
+      const { competitionSlug, events } = createTestCompetition({ open: 1 });
+      const array = HEPTATHLON.map((d) => `'${d}'`).join(",");
+      const eventSlug = sql(`update events set kind = 'combined', sub_disciplines = array[${array}]
       where id = '${events[0]!.eventId}' returning slug`);
-    return { competitionSlug, eventSlug, subDisciplines: HEPTATHLON };
-  });
+      return { competitionSlug, eventSlug, subDisciplines: HEPTATHLON };
+    },
+    () => {
+      const { competitionSlug, events } = createTestCompetition({ open: 1 });
+      const { eventId } = events[0]!;
+      const eventSlug = sql(`select slug from events where id = '${eventId}'`);
+      return { competitionSlug, eventSlug, run: addTestHeat(eventId).run };
+    },
+  );
 
   describe("Supabase event reader on the seed", () => {
     it("returns the official podium of the men's 100 m in rank order", async () => {

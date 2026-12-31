@@ -6,29 +6,19 @@ import type { EventReader } from "@/application/list-events";
 import {
   winnerOf,
   type Entry,
-  type EventGender,
-  type EventStatus,
   type EventSummary,
   type PreviousRound,
   type ResultLine,
 } from "@/domain/event";
-import { compareRounds, roundsBefore, type Round } from "@/domain/rounds";
+import { awaitsRounds, compareRounds, roundsBefore } from "@/domain/rounds";
 
 import { CANCELLATION_COLUMNS, toCancellation, type CancellationRow } from "./cancellation-row";
 import { LAP_COLUMNS, toLap, type LapRow } from "./lap-row";
 import { toMarkRange, type MarkRangeRow } from "./mark-range-row";
 
-type EventRow = CancellationRow & {
-  id: string;
-  competition_id: string;
-  slug: string;
-  discipline: string;
-  gender: EventGender;
-  starts_at: string;
+type EventRow = CancellationRow & LapRow & {
   lock_at: string;
   is_featured: boolean;
-  status: EventStatus;
-  round: Round;
 };
 
 /**
@@ -47,7 +37,7 @@ type EntryRow = {
 
 type ResultRow = { athlete_id: string; rank: number; mark: string | null };
 
-const EVENT_COLUMNS = `id, competition_id, slug, discipline, gender, starts_at, lock_at, is_featured, status, round, ${CANCELLATION_COLUMNS}` as const;
+const EVENT_COLUMNS = `${LAP_COLUMNS}, lock_at, is_featured, ${CANCELLATION_COLUMNS}` as const;
 
 function toSummary(row: EventRow): EventSummary {
   return {
@@ -139,7 +129,12 @@ export function createSupabaseEventReader(client: SupabaseClient): EventReader {
         lines.push(resultLine(row));
         firstsOf.set(row.event_id, lines);
       }
-      return data.map((row) => ({ ...toSummary(row), winner: winnerOf(firstsOf.get(row.id) ?? []) }));
+      const laps = data.map(toLap);
+      return data.map((row) => ({
+        ...toSummary(row),
+        winner: winnerOf(firstsOf.get(row.id) ?? []),
+        awaitsRounds: awaitsRounds(toLap(row), laps),
+      }));
     },
 
     async findBySlug(competitionSlug, eventSlug) {

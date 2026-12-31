@@ -1,16 +1,8 @@
-import { competitionDay } from "./competition";
+import { groupEventsByDay, type EventDay } from "./event-list";
 
-/** The events of one competition day (YYYY-MM-DD, Paris time, the night belongs to the evening before). */
-export type ProgramDay<T> = { day: string; events: T[] };
-
-/** Groups events by competition day (#1306): days and the events of each in time order. */
-export function groupByDay<T extends { startsAt: string }>(events: readonly T[]): ProgramDay<T>[] {
-  const days = new Map<string, T[]>();
-  for (const e of [...events].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
-    const day = competitionDay(e.startsAt);
-    days.set(day, [...(days.get(day) ?? []), e]);
-  }
-  return [...days].map(([day, list]) => ({ day, events: list }));
+/** Groups events by Paris date (#1306, #3054): days and the events of each in time order. */
+export function groupByDay<T extends { startsAt: string }>(events: readonly T[]): EventDay<T>[] {
+  return groupEventsByDay([...events].sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
 }
 
 /**

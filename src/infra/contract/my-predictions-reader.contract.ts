@@ -28,6 +28,10 @@ export type MyPredictionsWorld = {
   cancel(eventId: string): Promise<void>;
   /** Takes an athlete off the start list of a final players predicted (#3049). */
   withdraw(eventId: string, athleteId: string): void;
+  /** Adds a heat, not run yet, to the race of a final; `run` gives it its result. */
+  addHeat(eventId: string): Promise<{ run(): Promise<void> }>;
+  /** Empties the start list of a final. */
+  emptyStartList(eventId: string): Promise<void>;
   /** The name of my one league, which plays `competitionSlug`; the other player is not in it. */
   myLeagueName: string;
 };
@@ -49,6 +53,23 @@ export function myPredictionsReaderContract(
       expect(ids).toContain(w.toDo.eventId);
       expect(ids).not.toContain(w.placed.eventId);
       expect(ids).not.toContain(w.scored.eventId);
+    });
+
+    it("marks a final waiting for a round, even without a start list, until its result (#3145)", async () => {
+      const w = await world();
+      const find = async () =>
+        (await w.mine.toDo(w.myId)).find((f) => f.eventId === w.toDo.eventId);
+      expect((await find())?.awaitsRounds).toBe(false);
+
+      const heat = await w.addHeat(w.toDo.eventId);
+      expect((await find())?.awaitsRounds).toBe(true);
+      await heat.run();
+      expect((await find())?.awaitsRounds).toBe(false);
+
+      await w.emptyStartList(w.toDo.eventId);
+      expect(await find()).toBeUndefined();
+      await w.addHeat(w.toDo.eventId);
+      expect((await find())?.awaitsRounds).toBe(true);
     });
 
     it("tells the family of each final, for its animal", async () => {

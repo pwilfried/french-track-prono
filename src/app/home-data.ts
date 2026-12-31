@@ -322,7 +322,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     evening,
     shareEvening: eveningCard !== null,
     // « Hier soir » (#805): from the morning after an evening played; tonight, only the share button.
-    morningRecap: eveningCard !== null && eveningCard.day < day ? eveningCard : null,
+    morningRecap: eveningCard !== null && eveningCard.evening < day ? eveningCard : null,
     morningRecapAnimal: animalOrHare(
       eveningCard?.best ? families.get(eveningCard.best.discipline) : null,
     ),
@@ -330,7 +330,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     managerExpress: managerExpress ?? null,
     championship,
     competitionSlug:
-      (action?.kind === "predict" && slugOf.get(action.final.id)) || competition.slug,
+      (action && "final" in action && slugOf.get(action.final.id)) || competition.slug,
     friends: leagues.length > 0 ? { leagues: friends, initialId: mainLeague(friends) } : null,
     challenge: challenge && {
       slug: challenge.slug,

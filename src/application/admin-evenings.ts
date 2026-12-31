@@ -4,13 +4,12 @@ import {
   EVENINGS_AHEAD_DAYS,
   EVENINGS_PAST_DAYS,
   eveningTab,
-  eveningWhen,
   eventSteps,
   type EveningTab,
-  type EveningWhen,
   type Steps,
 } from "@/domain/admin-evenings";
 import { competitionDay } from "@/domain/competition";
+import { eveningDates, eveningWhen, type EveningWhen } from "@/domain/evening-date";
 import { eventPhase } from "@/domain/countdown";
 import { challengeSeasonOf } from "@/domain/frenchtrack";
 import type { Round } from "@/domain/rounds";
@@ -38,7 +37,10 @@ export type EveningRow = {
 
 /** One competition on one evening. */
 export type EveningBlock = {
+  /** Its competition day: the night until 6 am belongs to the evening before. */
   day: string;
+  /** The date to write: the true Paris date of its first event (#3054). */
+  date: string;
   when: EveningWhen;
   competitionSlug: string;
   competitionName: string;
@@ -56,7 +58,7 @@ export type EveningBlock = {
 export type AdminEvenings = {
   tabs: Record<EveningTab, EveningBlock[]>;
   /** The oldest evening with results to enter, every competition: its first event and count. */
-  enter: { day: string; when: EveningWhen; slug: string; count: number } | null;
+  enter: { date: string; when: EveningWhen; slug: string; count: number } | null;
 };
 
 const DAY = 86_400_000;
@@ -113,7 +115,7 @@ export function listAdminEvenings(ports: AdminEveningsPorts) {
       );
       const horizon = now.getTime() + AGENDA_HOURS * HOUR;
 
-      const blocks = new Map<string, EveningBlock>();
+      const blocks = new Map<string, Omit<EveningBlock, "date" | "when">>();
       const resultsLeft = new Map<string, number>();
       for (const { previousRounds, ...event } of all) {
         const locked = eventPhase(now, event.lockAt) === "locked";
@@ -132,7 +134,6 @@ export function listAdminEvenings(ports: AdminEveningsPorts) {
         const key = `${day} ${event.competitionSlug}`;
         const block = blocks.get(key) ?? {
           day,
-          when: eveningWhen(day, now),
           competitionSlug: event.competitionSlug,
           competitionName: event.competitionName,
           draft: event.competitionDraft ?? false,
@@ -170,7 +171,12 @@ export function listAdminEvenings(ports: AdminEveningsPorts) {
         // Once per competition.
         if (block.cancelRest) begun.delete(block.competitionSlug);
         block.rows.sort(byStart);
-        tabs[eveningTab({ ...block, resultsLeft: resultsLeft.get(key) ?? 0 })].push(block);
+        const events = block.rows.map((r) => r.event);
+        tabs[eveningTab({ ...block, resultsLeft: resultsLeft.get(key) ?? 0 })].push({
+          ...block,
+          date: eveningDates(events).first,
+          when: eveningWhen(events, now),
+        });
       }
       tabs.done.reverse();
 
@@ -178,18 +184,19 @@ export function listAdminEvenings(ports: AdminEveningsPorts) {
         .filter((e) => eventPhase(now, e.lockAt) === "locked" && e.status !== "finished")
         .sort(resultOrder);
       const first = toEnter[0];
-      const day = first ? competitionDay(first.startsAt) : null;
+      const evening = first
+        ? toEnter.filter((e) => competitionDay(e.startsAt) === competitionDay(first.startsAt))
+        : [];
       return {
         tabs,
-        enter:
-          first && day
-            ? {
-                day,
-                when: eveningWhen(day, now),
-                slug: first.slug,
-                count: toEnter.filter((e) => competitionDay(e.startsAt) === day).length,
-              }
-            : null,
+        enter: first
+          ? {
+              date: eveningDates(evening).first,
+              when: eveningWhen(evening, now),
+              slug: first.slug,
+              count: evening.length,
+            }
+          : null,
       };
     },
   };

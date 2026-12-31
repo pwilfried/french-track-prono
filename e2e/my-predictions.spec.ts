@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
-import { deleteCompetition } from "./competitions";
+import { deleteCompetition, enterResult } from "./competitions";
 import { newPlayer, signUp } from "./players";
 
 test("tonight's finals are chained from « À jouer », placed, then scored; another player never sees the podiums (#1347, #1445)", async ({
@@ -164,5 +164,62 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     if (league) sql(`delete from leagues where id = '${league}'`);
     deleteCompetition(competitionSlug);
     sql(`delete from athletes where slug like 'e2e-my-predictions-_-${tag}'`);
+  }
+});
+
+test("a final waiting for its heat is neither to play on the home nor in « Mes pronos », until the result of the heat (#3145)", async ({
+  page,
+}) => {
+  const tag = `${Date.now() % 1000000}`;
+  const slug = `waiting-final-${tag}`;
+  const name = `Tours Pronos ${tag}`;
+  const player = newPlayer("waiting-final");
+  try {
+    // A competition of its own, in a league of the player's own: « À jouer » holds nothing else.
+    sql(`with c as (
+        insert into competitions (slug, name, starts_on, ends_on)
+        values ('${slug}', '${name}', current_date, current_date + 1) returning id
+      )
+      insert into events (competition_id, slug, discipline, gender, round, starts_at, lock_at)
+      select c.id, '${slug}-' || r.round, '100 m', 'F', r.round,
+             now() + interval '30 minutes', now() + interval '20 minutes'
+      from c, (values ('series'), ('final')) r(round)`);
+    sql(`insert into entries (event_id, athlete_id)
+         select e.id, a.id from events e,
+           (select id from athletes where gender = 'F' order by id limit 3) a
+         where e.slug = '${slug}-final'`);
+    await page.goto("/connexion");
+    await signUp(page, player);
+    sql(`with l as (
+        insert into leagues (name, owner_id)
+        select 'Ligue Tours ${tag}', id from auth.users where email = '${player.email}'
+        returning id, owner_id
+      ), m as (
+        insert into league_members (league_id, user_id, role) select id, owner_id, 'owner' from l
+      )
+      insert into league_competitions (league_id, competition_id)
+      select l.id, c.id from l, competitions c where c.slug = '${slug}'`);
+
+    const evening = page.getByRole("region", { name: "La prochaine soirée" });
+    await page.goto("/mes-pronos?puce=a-jouer");
+    await expect(
+      page.getByText(
+        "Rien à jouer pour l'instant. 1 finale ouvre quand les tours précédents sont terminés.",
+      ),
+    ).toBeVisible();
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "Ta prochaine action" })).toBeVisible();
+    await expect(evening).toHaveCount(0);
+    await expect(page.locator(`main a[href="/epreuves/${slug}-final"]`)).toHaveCount(0);
+
+    enterResult(`${slug}-series`);
+    await page.goto("/");
+    await expect(evening).toContainText(name);
+    await expect(evening.locator(`a[href="/epreuves/${slug}-final"]`)).toHaveCount(1);
+    await page.goto("/mes-pronos?puce=a-jouer");
+    await expect(evening.locator(`a[href="/epreuves/${slug}-final"]`)).toHaveCount(1);
+  } finally {
+    sql(`delete from leagues where name = 'Ligue Tours ${tag}'`);
+    deleteCompetition(slug);
   }
 });

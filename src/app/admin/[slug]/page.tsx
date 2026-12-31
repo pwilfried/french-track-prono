@@ -17,8 +17,9 @@ import { ErrorNotice } from "@/components/error-notice";
 import { PodiumMedals } from "@/components/podium/podium-medals";
 import { buttonVariants } from "@/components/ui/button";
 import { ChipStatus } from "@/components/ui/chip-status";
-import { eventSteps, eveningWhen, type Step } from "@/domain/admin-evenings";
-import { competitionDay, TIME_ZONE } from "@/domain/competition";
+import { eventSteps, type Step } from "@/domain/admin-evenings";
+import { eveningWhen, isNight } from "@/domain/evening-date";
+import { TIME_ZONE } from "@/domain/competition";
 import { countdown, eventPhase, splitDuration } from "@/domain/countdown";
 import { startingEntries, type EventDetail } from "@/domain/event";
 import { CountryFlag } from "@/components/athletes/country-flag";
@@ -157,16 +158,18 @@ const date = new Intl.DateTimeFormat("fr-FR", {
   weekday: "long",
   day: "numeric",
   month: "long",
-  timeZone: "UTC",
+  timeZone: TIME_ZONE,
 });
 
-/** « Ce soir 19:05 · Meeting · verrou à 19:00 », or the date when it is not around tonight. */
+/**
+ * « Ce soir 19:05 · Meeting · verrou à 19:00 », or the date when it is not around tonight. A night
+ * event always has its true date, « Jeudi 7 janvier 05:00 » (#3054).
+ */
 function whenLine(event: EventDetail, competition: string, now: Date): string {
-  const day = competitionDay(event.startsAt);
-  const when = eveningWhen(day, now);
+  const when = isNight(event.startsAt) ? "other" : eveningWhen([event], now);
   const evening =
     when === "other"
-      ? date.format(new Date(`${day}T12:00:00Z`)).replace(/^./, (c) => c.toUpperCase())
+      ? date.format(new Date(event.startsAt)).replace(/^./, (c) => c.toUpperCase())
       : messages.admin.when[when];
   return text.when(
     evening,

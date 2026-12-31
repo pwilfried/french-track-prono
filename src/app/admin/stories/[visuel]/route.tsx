@@ -40,7 +40,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ visu
     }).execute({ competitionSlug, day });
     const image = await storyImage(visual, {
       story,
-      day,
       eventId: query.get("finale") ?? undefined,
       site: shareSite(),
     });
