@@ -5,10 +5,11 @@ import { useActionState, useState } from "react";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
+import { ConfirmWithdrawals } from "@/components/admin/confirm-withdrawals";
 import { CountryFlag } from "@/components/athletes/country-flag";
 import { MAX_START_LIST, startListSuggestions, type DisciplineFit } from "@/domain/start-list";
 
-import { saveStartListAction, type AdminActionState } from "../actions";
+import { saveStartListAction, type StartListActionState } from "../actions";
 
 type Athlete = { athleteId: string; name: string; countryCode: string };
 type Candidate = Athlete & { fit: DisciplineFit; entered: boolean };
@@ -36,7 +37,7 @@ export function StartListForm({
   candidates: Candidate[];
   initial: Chosen[];
 }) {
-  const [state, action] = useActionState<AdminActionState, FormData>(saveStartListAction, {});
+  const [state, action] = useActionState<StartListActionState, FormData>(saveStartListAction, {});
   const [chosen, setChosen] = useState<Chosen[]>(initial);
   const [query, setQuery] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
@@ -217,6 +218,7 @@ export function StartListForm({
       <SubmitButton pendingLabel={messages.startList.saving}>
         {messages.startList.save}
       </SubmitButton>
+      <ConfirmWithdrawals toConfirm={state.toConfirm} />
     </form>
   );
 }

@@ -148,3 +148,19 @@ describe("the odds suggested on the odds page", () => {
     expect(odds).toBeNull();
   });
 });
+
+describe("eventOddsSuggestion", () => {
+  it("never suggests an athlete who withdrew, even with an entry kept (#3049)", () => {
+    const { odds, withoutMark } = eventOddsSuggestion({
+      event: event("e1", {
+        entries: ["a", "b", "c", "d"].map((id, i) => entry(id, `10.0${i}`)),
+        withdrawn: [{ athleteId: "a", name: "a" }],
+      }),
+      marks: new Map(),
+      disciplines: [sprint],
+    });
+
+    expect(odds!.proposed.map((p) => p.athleteId).sort()).toEqual(["b", "c", "d"]);
+    expect(withoutMark).not.toContain("a");
+  });
+});

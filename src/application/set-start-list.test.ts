@@ -5,18 +5,22 @@ import {
   setStartList,
   type StartListEntry,
   type StartListOutcome,
+  type StartListPick,
   type StartListRepository,
 } from "./set-start-list";
 
-function repository(outcome: StartListOutcome = "saved") {
+function repository(outcome: StartListOutcome = "saved", picks: StartListPick[] = []) {
   const stored = new Map<string, StartListEntry[]>();
   const startLists: StartListRepository = {
     candidates: async () => [],
     find: async (eventId) => stored.get(eventId) ?? [],
-    replace: async (eventId, entries) => {
+    replace: async (eventId, entries, confirmed) => {
+      const listed = [...confirmed, ...entries.map((e) => e.athleteId)];
+      if (picks.some((p) => !listed.includes(p.athleteId))) return "to_confirm";
       if (outcome === "saved") stored.set(eventId, entries);
       return outcome;
     },
+    picks: async () => picks,
     promote: async () => "not_admin",
   };
   return { startLists, stored };
@@ -68,6 +72,26 @@ describe("setStartList", () => {
     expect(stored.size).toBe(0);
   });
 
+  it("names the athletes players picked who are off the list, and saves once confirmed", async () => {
+    const gone = { athleteId: "gone", name: "Forfait Inventée", players: 3 };
+    const { startLists, stored } = repository("saved", [
+      gone,
+      { athleteId: "a0", name: "Partante Inventée", players: 5 },
+    ]);
+    const useCase = setStartList({ startLists });
+
+    expect(await useCase.execute({ eventId: "e1", entries: eight })).toEqual({
+      saved: false,
+      toConfirm: [gone],
+    });
+    expect(stored.size).toBe(0);
+
+    expect(await useCase.execute({ eventId: "e1", entries: eight, confirmed: ["gone"] })).toEqual({
+      saved: true,
+    });
+    expect(stored.get("e1")).toHaveLength(8);
+  });
+
   it("refuses a player who is not admin with NOT_ADMIN", async () => {
     const { startLists } = repository("not_admin");
 
@@ -76,7 +100,7 @@ describe("setStartList", () => {
     ).toBe("NOT_ADMIN");
   });
 
-  it("refuses to remove an athlete already predicted or in the result with START_LIST_IN_USE", async () => {
+  it("refuses to remove an athlete ranked, or predicted in a locked event, with START_LIST_IN_USE", async () => {
     const { startLists } = repository("athlete_in_use");
 
     expect(

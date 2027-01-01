@@ -10,6 +10,7 @@ const repository = (outcome: Awaited<ReturnType<StartListRepository["promote"]>>
     candidates: async () => [],
     find: async () => [],
     replace: async () => "saved",
+    picks: async () => [],
     promote: async (eventId, top) => {
       calls.push([eventId, top]);
       return outcome;

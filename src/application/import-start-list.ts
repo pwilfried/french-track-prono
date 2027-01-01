@@ -2,7 +2,12 @@ import { MAX_START_LIST } from "@/domain/start-list";
 import { athleteSlug } from "@/domain/start-list-import";
 
 import { UseCaseError } from "./errors";
-import type { StartListOutcome } from "./set-start-list";
+import {
+  picksLeaving,
+  type StartListOutcome,
+  type StartListRepository,
+  type StartListResult,
+} from "./set-start-list";
 
 /** One line the admin confirmed: a known athlete, or one to add. */
 export type ImportEntry =
@@ -32,12 +37,13 @@ export type StartListImportOutcome = StartListOutcome | "invalid" | "duplicate";
 export interface StartListImportRepository {
   /**
    * Creates the new athletes and replaces the start list of the event in one go: any refusal
-   * leaves no new athlete and the start list unchanged.
+   * leaves no new athlete and the start list unchanged. `confirmed`: see `replace`.
    */
   importList(
     eventId: string,
     lines: StartListImportLine[],
     athletes: StartListNewAthlete[],
+    confirmed: string[],
   ): Promise<StartListImportOutcome>;
 }
 
@@ -57,9 +63,16 @@ const CODES = {
  * Applies a pasted start list: adds the athletes unknown so far and replaces the start list of
  * the event (same rules as entering it by hand), all or nothing.
  */
-export function importStartList(ports: { startLists: StartListImportRepository }) {
+export function importStartList(ports: {
+  startLists: StartListImportRepository & Pick<StartListRepository, "picks">;
+}) {
   return {
-    async execute(input: { eventId: string; entries: ImportEntry[] }) {
+    async execute(input: {
+      eventId: string;
+      entries: ImportEntry[];
+      /** The athletes already predicted the admin agreed to take off the list. */
+      confirmed?: string[];
+    }): Promise<StartListResult> {
       const known = input.entries.flatMap((e) => ("athleteId" in e ? [e.athleteId] : []));
       if (
         input.entries.length === 0 ||
@@ -84,8 +97,15 @@ export function importStartList(ports: { startLists: StartListImportRepository }
         athletes.push({ index: athletes.length, name, countryCode, slug });
         return { newIndex: athletes.length - 1, seasonBest };
       });
-      const outcome = await ports.startLists.importList(input.eventId, lines, athletes);
+      const outcome = await ports.startLists.importList(
+        input.eventId,
+        lines,
+        athletes,
+        input.confirmed ?? [],
+      );
+      if (outcome === "to_confirm") return picksLeaving(ports.startLists, input.eventId, known);
       if (outcome !== "saved") throw new UseCaseError(CODES[outcome]);
+      return { saved: true };
     },
   };
 }

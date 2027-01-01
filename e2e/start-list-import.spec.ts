@@ -2,7 +2,7 @@ import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
-import { newPlayer, signUp } from "./players";
+import { newPlayer, newSignedInPlayer, signUp } from "./players";
 
 test("an admin imports a pasted start list, with fuzzy names and a new athlete", async ({
   page,
@@ -56,4 +56,72 @@ test("an admin imports a pasted start list, with fuzzy names and a new athlete",
 
   sql(`delete from events where slug = '${slug}'`);
   sql(`delete from athletes where name = '${newcomer}'`);
+});
+
+test("an admin takes a finalist players picked off the start list, once confirmed", async ({
+  page,
+}) => {
+  // Four athletes of its own on the start list and in the odds; the first is on a podium.
+  const tag = `e2e-forfait-${Date.now().toString(36)}`;
+  const letters = Array.from({ length: 6 }, () =>
+    String.fromCharCode(97 + Math.floor(Math.random() * 26)),
+  ).join("");
+  const names = ["Alba", "Berthe", "Carla", "Dora", "Elsa"].map((n) => `Inventée ${n}${letters}`);
+  const [gone, , , , fresh] = names as [string, string, string, string, string];
+  const { email } = await newSignedInPlayer(page, "forfait");
+  sql(`with c as (
+      insert into competitions (slug, name, starts_on, ends_on, odds_enabled)
+      values ('${tag}', 'Test forfait ${tag}', current_date + 5, current_date + 6, true) returning id
+    ), e as (
+      insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+      select id, '${tag}', '100 m', 'F', now() + interval '5 days', now() + interval '5 days'
+      from c returning id
+    ), a as (
+      insert into athletes (slug, name, country_code, gender)
+      select '${tag}-' || n, name, 'FRA', 'F'
+      from unnest(array[${names.map((n) => `'${n}'`).join(", ")}]) with ordinality as x(name, n)
+      returning id, slug
+    ), en as (
+      insert into entries (event_id, athlete_id)
+      select e.id, a.id from e, a where a.slug <> '${tag}-5'
+    )
+    insert into event_odds (event_id, athlete_id, odds)
+    select e.id, a.id, 3 from e, a where a.slug <> '${tag}-5' union all select e.id, null, 9 from e`);
+  sql(`insert into predictions (user_id, event_id, p1, p2, p3)
+    select u.id, e.id, a1.id, a2.id, a3.id
+    from auth.users u, events e, athletes a1, athletes a2, athletes a3
+    where u.email = '${email}' and e.slug = '${tag}' and a1.slug = '${tag}-1'
+      and a2.slug = '${tag}-2' and a3.slug = '${tag}-3'`);
+  sql(`update profiles set is_admin = true
+    where id = (select id from auth.users where email = '${email}')`);
+  await passSecondFactor(page);
+
+  // The real finalists: the first is not one of them, a fifth is.
+  await page.goto(`/admin/${tag}/import`);
+  await page.getByLabel("Colle la liste de départ").fill(names.slice(1).join("\n"));
+  await page.getByRole("button", { name: "Analyser" }).click();
+  await page.getByRole("button", { name: "Appliquer (4 athlètes)" }).click();
+  const sheet = page.getByRole("dialog", { name: "Retirer du départ ?" });
+  await expect(sheet.getByRole("listitem")).toHaveCount(1);
+  await expect(sheet.getByRole("listitem")).toContainText(gone);
+  await expect(sheet.getByRole("listitem")).toContainText("Sur le podium d'un joueur");
+
+  // « Annuler » changes nothing; applying again asks again.
+  await sheet.getByRole("button", { name: "Annuler" }).click();
+  await expect(sheet).toBeHidden();
+  await page.getByRole("button", { name: "Appliquer (4 athlètes)" }).click();
+  await sheet.getByRole("button", { name: "Retirer et enregistrer" }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/${tag}/depart\\?enregistre=1$`));
+  const chosen = page.getByRole("region", { name: /Au départ/ });
+  await expect(chosen.getByRole("listitem")).toHaveCount(4);
+  await expect(chosen).toContainText(fresh);
+  await expect(chosen).not.toContainText(gone);
+
+  // The odds page no longer offers them.
+  await page.goto(`/admin/${tag}/cotes`);
+  await expect(page.locator("main")).toContainText(fresh);
+  await expect(page.locator("main")).not.toContainText(gone);
+
+  sql(`delete from competitions where slug = '${tag}'`);
+  sql(`delete from athletes where slug like '${tag}-%'`);
 });

@@ -1,5 +1,5 @@
 import type { Discipline } from "@/domain/discipline";
-import { isOpenEvent, type EventDetail } from "@/domain/event";
+import { isOpenEvent, startingEntries, type EventDetail } from "@/domain/event";
 import { suggestOdds, type OddsSuggestion } from "@/domain/odds-suggestion";
 
 import type { ReadinessReader } from "./competition-readiness";
@@ -12,12 +12,12 @@ import type { AthleteMarks, OddsRepository } from "./set-event-odds";
  * the SB of the entry when the athlete page has none, as the odds page shows it.
  */
 export function eventOddsSuggestion(input: {
-  event: Pick<EventDetail, "discipline" | "gender" | "entries">;
+  event: Pick<EventDetail, "discipline" | "gender" | "entries" | "withdrawn">;
   marks: Map<string, AthleteMarks>;
   disciplines: Discipline[];
 }): OddsSuggestion {
   const { event, marks } = input;
-  const entrants = event.entries.map((e) => ({
+  const entrants = startingEntries(event).map((e) => ({
     athleteId: e.athleteId,
     pr: marks.get(e.athleteId)?.pr ?? null,
     sb: marks.get(e.athleteId)?.sb ?? e.seasonBest,

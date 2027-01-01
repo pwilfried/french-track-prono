@@ -30,7 +30,9 @@ startListRepositoryContract("in-memory fake", async () => {
   await admin.replace(
     eventId,
     athleteIds.map((athleteId) => ({ athleteId, seasonBest: null })),
+    [],
   );
+  const named = new Map<string, number>();
   return {
     eventId,
     athleteIds,
@@ -41,6 +43,12 @@ startListRepositoryContract("in-memory fake", async () => {
     nonRunnerId: "jumper",
     enter: (ids) => store.enter(eventId, ids),
     markInUse: (athleteId) => store.markInUse(eventId, [athleteId]),
+    predict: (ids) => {
+      for (const id of ids) {
+        named.set(id, (named.get(id) ?? 0) + 1);
+        store.pick(eventId, id, named.get(id)!);
+      }
+    },
     makeRound: async () => {
       store.setRound(eventId, "next-round", [
         { athleteId: "a1", rank: 1 },
@@ -63,6 +71,7 @@ if (url && key) {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
     await promoteToAdmin(admin);
     const { eventId, athleteIds, outsiderId } = createTestEvent();
+    const players = [admin.userId, player.userId];
     return {
       eventId,
       athleteIds,
@@ -89,6 +98,10 @@ if (url && key) {
         void sql(
           `insert into results (event_id, athlete_id, rank) values ('${eventId}', '${athleteId}', 1)`,
         ),
+      // Each podium by another player.
+      predict: ([p1, p2, p3]) =>
+        void sql(`insert into predictions (user_id, event_id, p1, p2, p3)
+          values ('${players.pop()}', '${eventId}', '${p1}', '${p2}', '${p3}')`),
       makeRound: async () => {
         const next =
           sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)

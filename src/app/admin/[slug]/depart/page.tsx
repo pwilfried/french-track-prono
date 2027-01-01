@@ -5,6 +5,7 @@ import { UseCaseError } from "@/application/errors";
 import { getEvent } from "@/application/get-event";
 import { listStartListCandidates } from "@/application/list-start-list-candidates";
 import { ErrorNotice } from "@/components/error-notice";
+import { startingEntries } from "@/domain/event";
 import { createSupabaseEventReader, createSupabaseStartListRepository } from "@/infra";
 
 import { messages } from "../../../messages.fr";
@@ -73,7 +74,7 @@ export default async function StartListPage({
               role="status"
               className="mx-4 rounded-2xl bg-success/15 px-3.5 py-3 text-sm font-semibold text-success-text"
             >
-              {messages.startList.saved(loaded.event.entries.length)}
+              {messages.startList.saved(startingEntries(loaded.event).length)}
             </p>
           )}
           <StartListForm
@@ -81,7 +82,7 @@ export default async function StartListPage({
             slug={slug}
             candidates={loaded.candidates}
             discipline={loaded.event.discipline}
-            initial={loaded.event.entries.map((e) => ({
+            initial={startingEntries(loaded.event).map((e) => ({
               athleteId: e.athleteId,
               name: e.name,
               countryCode: e.countryCode,

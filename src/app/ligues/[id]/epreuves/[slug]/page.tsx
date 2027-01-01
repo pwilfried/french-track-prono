@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
+import { podiumNames } from "@/domain/event";
 import { getEvent } from "@/application/get-event";
 import { getLeagueEventResult } from "@/application/league-event-result";
 import { getLeague } from "@/application/leagues";
@@ -94,7 +95,7 @@ async function LeagueEventResultPage({
   }
   const { league, members, event, counts, result, scale } = loaded;
   const eventName = messages.events.name(event.discipline, event.gender);
-  const names = new Map(event.entries.map((entry) => [entry.athleteId, entry.name]));
+  const names = podiumNames(event);
   names.set(OTHER_ATHLETE, messages.picker.other);
   const nameOf = (athleteId: string) => names.get(athleteId) ?? "?";
   const hasResult = event.results.length > 0;

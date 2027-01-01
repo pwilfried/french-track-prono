@@ -163,7 +163,7 @@ select is((select count(*)::int from athletes where id = 'b2185000-0000-0000-000
 -- ---------------------------------------------------------------------------------------------
 
 -- A visitor, a player and an admin in aal1 reach nothing.
-select ok(not has_function_privilege('anon', 'admin_import_start_list(uuid, jsonb, jsonb)',
+select ok(not has_function_privilege('anon', 'admin_import_start_list(uuid, jsonb, jsonb, uuid[])',
   'execute'), 'anon cannot paste a start list');
 select set_config('request.jwt.claims',
   '{"sub":"b2185000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);

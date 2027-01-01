@@ -44,7 +44,7 @@ grant execute on function lines(int[]) to authenticated;
 
 set local role authenticated;
 
-select ok(not has_function_privilege('anon', 'admin_import_start_list(uuid, jsonb, jsonb)',
+select ok(not has_function_privilege('anon', 'admin_import_start_list(uuid, jsonb, jsonb, uuid[])',
   'execute'), 'a visitor cannot import a start list');
 
 select set_config('request.jwt.claims',

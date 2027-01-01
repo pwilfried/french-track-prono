@@ -57,6 +57,8 @@ export type ResultLine = AthleteRef & { rank: number; mark: string | null };
 
 export type EventDetail = EventSummary & {
   entries: Entry[];
+  /** Who left the start list once players had predicted (#3049). */
+  withdrawn?: { athleteId: string; name: string }[];
   results: ResultLine[];
   /** The disciplines of a combined event (decathlon...), in order; empty for a single event. */
   subDisciplines: string[];
@@ -92,4 +94,20 @@ export function compareResults(a: ResultLine, b: ResultLine): number {
 export function winnerOf(results: readonly ResultLine[]): EventWinner | null {
   const first = [...results].sort(compareResults)[0];
   return first ? { name: first.name, countryCode: first.countryCode } : null;
+}
+
+/**
+ * The start list without the athletes who withdrew: an athlete of a published Manager express
+ * evening keeps their entry when they leave (#2410).
+ */
+export function startingEntries(event: Pick<EventDetail, "entries" | "withdrawn">): Entry[] {
+  const gone = new Set(event.withdrawn?.map((a) => a.athleteId));
+  return event.entries.filter((e) => !gone.has(e.athleteId));
+}
+
+/** The names a podium of the event may show: its entries, and who withdrew since (#3049). */
+export function podiumNames(
+  event: Pick<EventDetail, "entries" | "withdrawn">,
+): Map<string, string> {
+  return new Map([...event.entries, ...(event.withdrawn ?? [])].map((a) => [a.athleteId, a.name]));
 }
