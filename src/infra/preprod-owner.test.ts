@@ -114,7 +114,7 @@ if (url && key) {
       const body = ownerSql();
       // Without the pseudo « admin » taken by someone else (local data may hold one).
       const free = `update profiles set pseudo = 'was-admin-' || left(id::text, 8)
-                    where lower(pseudo) = 'admin';`;
+                    where private.pseudo_key(pseudo) = 'admin';`;
       const output = sqlScript(
         `begin;\n${strip(demo)}\n${free}\n${body}\n${counts}\n${body}\n${counts}\nrollback;\n`,
       );

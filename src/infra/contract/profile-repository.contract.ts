@@ -73,6 +73,31 @@ export function profileRepositoryContract(name: string, newPlayer: () => Promise
       expect(await second.profiles.find(second.userId)).toBeNull();
     });
 
+    it("refuses a pseudo taken by another player, without its accent or with a separator", async () => {
+      const first = await newPlayer();
+      const second = await newPlayer();
+      const id = crypto.randomUUID().slice(0, 8);
+      await first.profiles.create(profileOf(first, `Méthodique ${id}`));
+
+      for (const variant of [`Methodique ${id}`, `Méthodique_${id}`]) {
+        expect(await second.profiles.create(profileOf(second, variant))).toBe("pseudo_taken");
+      }
+      await second.profiles.create(profileOf(second));
+      expect(await second.profiles.update(second.userId, { pseudo: `Methodique ${id}` })).toBe(
+        "pseudo_taken",
+      );
+    });
+
+    it("lets a player write their own pseudo with another accent", async () => {
+      const player = await newPlayer();
+      const id = crypto.randomUUID().slice(0, 8);
+      await player.profiles.create(profileOf(player, `Méthodique ${id}`));
+
+      expect(await player.profiles.update(player.userId, { pseudo: `Methodique ${id}` })).toBe(
+        "updated",
+      );
+    });
+
     it("refuses a second profile for the same player", async () => {
       const player = await newPlayer();
       await player.profiles.create(profileOf(player));

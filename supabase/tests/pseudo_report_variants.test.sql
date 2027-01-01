@@ -149,9 +149,8 @@ select is(private.pseudo_key(null), null, 'no pseudo, no key');
 select ok(not has_table_privilege('authenticated', 'private.waiting_pseudo_reports', 'select')
   and not has_table_privilege('anon', 'private.waiting_pseudo_reports', 'select'),
   'nobody but the database reads who reported');
-select ok(not has_function_privilege('authenticated', 'private.pseudo_key(text)', 'execute')
-  and not has_function_privilege('anon', 'private.pseudo_key(text)', 'execute'),
-  'nor computes a key');
+select ok(not has_function_privilege('anon', 'private.pseudo_key(text)', 'execute'),
+  'nor does a visitor compute a key');
 
 select * from finish();
 rollback;

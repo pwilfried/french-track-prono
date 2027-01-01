@@ -41,7 +41,8 @@ begin
   end if;
 
   -- « admin » unless another account already holds it: then the account keeps its pseudo.
-  v_pseudo := case when exists (select 1 from profiles where lower(pseudo) = 'admin' and id <> v_id)
+  v_pseudo := case when exists (select 1 from profiles
+                                 where private.pseudo_key(pseudo) = 'admin' and id <> v_id)
                    then null else 'admin' end;
   insert into profiles (id, pseudo, age_confirmed_at, is_admin)
   values (v_id, coalesce(v_pseudo, 'admin-' || left(v_id::text, 8)), now(), true)
