@@ -1,5 +1,5 @@
 import type { Discipline } from "@/domain/discipline";
-import { matchProgram, type MatchedFinal } from "@/domain/program-match";
+import { matchProgram, type KnownAthlete, type MatchedFinal } from "@/domain/program-match";
 import { parseProgramPdf, type PdfSkipped } from "@/domain/program-pdf";
 import type { CatalogueMarks, ExistingFinal } from "@/domain/program-plan";
 import { suggestDayCuts } from "@/domain/program-time";
@@ -27,6 +27,8 @@ export type ProgramPreview = {
   existing: ExistingFinal[];
   /** The PB and SB on file of the known athletes the PDF gives a mark for (#2921). */
   catalogue: CatalogueMarks[];
+  /** The relay teams of the catalogue: a country chosen on the preview may name one of them. */
+  teams: KnownAthlete[];
 };
 
 type Ports = {
@@ -54,7 +56,7 @@ async function readLines(
   if (source.bytes.length > MAX_FILE_BYTES) throw new UseCaseError("PROGRAM_PDF_TOO_LONG");
   const read = await reader.pdfCells(source.bytes, MAX_PDF_PAGES);
   if (read === "too_long") throw new UseCaseError("PROGRAM_PDF_TOO_LONG");
-  if (read === "unreadable") throw new UseCaseError("MEETING_FILE_UNREADABLE");
+  if (read === "unreadable") throw new UseCaseError("PROGRAM_PDF_UNREADABLE");
   return read;
 }
 
@@ -119,6 +121,9 @@ export function previewProgramPdf(ports: Ports) {
         existing,
         catalogue:
           marked.ids.length > 0 ? await ports.programs.marks(marked.ids, marked.disciplines) : [],
+        teams: athletes.flatMap(({ athleteId, name, countryCode, gender, team }) =>
+          team ? [{ athleteId, name, countryCode, gender, team }] : [],
+        ),
       };
     },
   };
