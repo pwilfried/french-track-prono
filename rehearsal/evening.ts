@@ -185,6 +185,9 @@ async function playStep(count: number): Promise<StepReport> {
     hand: [],
   }));
   const playerOf = new Map(players.map((p) => [playerId(p.n), p]));
+  // An evening lasts until 6 in the morning.
+  const [[today, season] = []] = await psql(`select to_char(d, 'YYYY-MM-DD'), season_of(d)
+    from (select ((now() at time zone 'Europe/Paris') - interval '6 hours')::date as d) t;`);
   const seasonSlugs = (
     await psql(`select slug from competitions where season_of(ends_on) = season_of(current_date)
       and slug not like '%-journee-%' and not is_draft order by slug;`)
@@ -493,6 +496,14 @@ async function playStep(count: number): Promise<StepReport> {
         .createSupabaseRankingPageRepository(client)
         .page({ competitionSlugs: seasonSlugs, previousSlugs: null, offset: 0, limit: 50 }),
     );
+    await meter.time(`Ce soir, tous les joueurs (${when})`, () =>
+      infra
+        .createSupabaseEveningRankingRepository(client)
+        .evening({ competitionSlugs: seasonSlugs, today: today!, finalsToday: true }),
+    );
+    await meter.time(`Tendance d'une finale (${when})`, () =>
+      infra.createSupabaseConsensusRepository(client).podiums(eventId(count, 0)),
+    );
     await meter.time(`Finale et tous ses pronos (${when})`, () =>
       infra.createSupabaseRevealRepository(client).listForEvent(eventId(count, 0)),
     );
@@ -532,6 +543,48 @@ async function playStep(count: number): Promise<StepReport> {
       }),
     );
   };
+  /** The lists of the back-office an admin opens that night, one after the other. */
+  const readBackOffice = async () => {
+    const league = leagues[0]!.id;
+    const lists: [string, string, Record<string, unknown>][] = [
+      ["joueurs", "admin_list_players", { p_limit: 50 }],
+      ["fiche d'un joueur", "admin_player_file", { p_user: playerId(1) }],
+      ["ligues", "admin_list_leagues", {}],
+      ["fiche d'une ligue pleine", "admin_league_file", { p_league: league }],
+      ["podiums à vérifier", "admin_podium_flags", { p_season: season }],
+      ["pouls du jeu", "admin_game_pulse", {}],
+      ["saison du jeu", "admin_game_season", { p_season: season }],
+      ["statistiques des jokers", "admin_joker_stats", {}],
+      ["effets d'une annulation", "admin_event_cancellation", { p_event: eventId(count, 1) }],
+      ["faits des trophées", "admin_trophy_facts", { p_season: season }],
+      ["stories de la soirée", "admin_evening_story", { p_competition: slug, p_day: today }],
+    ];
+    for (const [list, name, given] of lists) {
+      await meter.time(`Back-office : ${list}`, async () => {
+        const { error } = await admin.rpc(name, given);
+        if (error) throw new Error(`${error.code} ${error.message}`);
+      });
+    }
+  };
+
+  /** An answer of the API stops at 1,000 rows: whoever comes after would be missing. */
+  const checkWholeLists = async () => {
+    const lastPlayer = players.at(-1)!;
+    const predictions = Object.keys(keptPodiums).filter((at) => at.startsWith("0/")).length;
+    const trend = await infra
+      .createSupabaseConsensusRepository(lastPlayer.client)
+      .podiums(eventId(count, 0));
+    compareTotals("pronos dans la tendance", { total: predictions }, { total: trend.length });
+    const tonight = await infra
+      .createSupabaseEveningRankingRepository(lastPlayer.client)
+      .evening({ competitionSlugs: [slug], today: today!, finalsToday: true });
+    compareTotals(
+      "joueurs dans « Ce soir »",
+      { total: Object.keys(general).length },
+      { total: tonight.rows.length },
+    );
+  };
+
   const everybodyReads = (when: string) =>
     Promise.all(
       players.map(async (player) => {
@@ -559,6 +612,7 @@ async function playStep(count: number): Promise<StepReport> {
     })(),
   ]);
   await everybodyReads("après");
+  await readBackOffice();
   sql.push(await heaviest("résultats et classements"));
   if (tooLate > 0)
     facts.push(`${tooLate} pronos envoyés avant le verrou et refusés ou sans réponse`);
@@ -643,6 +697,8 @@ async function playStep(count: number): Promise<StepReport> {
       clubs.map(({ name, players, average, rank }) => [name, { players, average, rank }]),
     ),
   );
+
+  await checkWholeLists();
 
   await mercato();
   sql.push(await heaviest("mercato"));

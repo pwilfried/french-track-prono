@@ -14,6 +14,13 @@ export type Answer<T> =
 /** The codes that mean « try again », not « no ». */
 const NO_ANSWER = /UNAVAILABLE|OFFLINE|CONNECTION/;
 
+/**
+ * Requests in flight for everybody together. The door of the local Supabase (Kong) holds 512
+ * connections, two per request, and drops the others without an answer: a limit of this machine,
+ * not of the app. The rest waits here, and that wait counts in the time of the action.
+ */
+const AT_THE_DOOR = 200;
+
 type Times = { ms: number[]; refused: Map<string, number>; failed: Map<string, number> };
 const count = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1);
 
@@ -45,8 +52,8 @@ export class Meter {
     }
   }
 
-  /** `fetch`, its time and its server errors noted. */
-  readonly fetch: typeof fetch = async (input, init) => {
+  /** `fetch`, a limited number at once, each one's time and server errors noted. */
+  readonly fetch = limitedFetch(AT_THE_DOOR, async (input, init) => {
     const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
     const from = performance.now();
     try {
@@ -58,14 +65,15 @@ export class Meter {
       }
       return response;
     } catch (error) {
-      count(this.broken, `no answer ${path}`);
+      const cause = (error as { cause?: { code?: string } }).cause?.code ?? "";
+      count(this.broken, `no answer ${cause} ${path}`);
       throw error;
     } finally {
       const key = `${init?.method ?? "GET"} ${path}`;
       if (!this.requests.has(key)) this.requests.set(key, []);
       this.requests.get(key)!.push(performance.now() - from);
     }
-  };
+  });
 
   rows() {
     return [...this.actions].map(([action, { ms, refused, failed }]) => ({
