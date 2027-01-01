@@ -18,7 +18,9 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    toutes les issues attendent leur fusion ne bloque pas la suivante. Mais la chaîne ne travaille
    pas à plus d'une version d'avance sur la version à taguer (le plus petit milestone ouvert,
    #1062). Une seule issue `zone:db` à la fois : une autre attend tant que la première est chez
-   Claude ou dans une PR ouverte (deux migrations en parallèle se marchaient dessus, #1095). Un
+   Claude ou dans une PR ouverte (deux migrations en parallèle se marchaient dessus, #1095). Une PR
+   `agent:held` d'une version suivante ne compte pas ; celle de la version à taguer, pas encore
+   débloquée après le tag précédent, ou sans milestone, compte (#3137). Un
    commentaire `@claude` sur une issue `zone:db` ne contourne pas cette règle (#1654) : Claude ne
    démarre pas, et la chaîne reprend l'issue, commentaire compris, quand la base est libre. Pour
    transmettre une décision sans lancer Claude, écris-la dans le corps de l'issue, sans `@claude`.
@@ -28,7 +30,8 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    main, la branche restant poussée (#2261). Le jeton de Claude ne vaut qu'une
    heure : après chaque run, issue ou PR, `push-left.sh` pousse avec `AGENTS_PAT` les commits restés
    sur le runner (jamais sur `main`, jamais en force) ; si GitHub refuse, les propriétaires sont
-   prévenus (#2735). Le modèle suit les labels
+   prévenus (#2735). Le commentaire de Claude reste alors inachevé : `after-agent.sh` publie son
+   message final sur l'issue ou la PR, avec le lien du run (#3113). Le modèle suit les labels
    (`model_for`, `lib.sh`, #1012) : Opus pour `p1`, `p2`, `zone:db`, `c:scoring`,
    `milestone-plan`, `break-check` ou `model:opus`, Sonnet pour le reste. Pour forcer Opus sur une issue `p3`,
    mets-lui le label `model:opus`.

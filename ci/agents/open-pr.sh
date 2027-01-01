@@ -48,7 +48,7 @@ open_pr() {
     return
   fi
   # shellcheck disable=SC2016 # backticks are Markdown
-  body=$(printf 'Closes #%s\n\nOpened by the `agents` workflow for %s ([run](%s)). Its summary is on the issue.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n' \
+  body=$(printf 'Closes #%s\n\nOpened by the `agents` workflow for %s ([run](%s)).\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n' \
     "$NUMBER" "$agent" "$run_url")
   first=$(as_bot gh api "repos/$repo/compare/$BASE...$BRANCH" --jq '.commits[0].commit.message | split("\n")[0]' 2>/dev/null || true)
   labels=$(labels_of "$NUMBER") || return 1
