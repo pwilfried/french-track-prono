@@ -8,7 +8,7 @@ import type { ProgramPreview } from "@/application/preview-program-pdf";
 import { buttonVariants } from "@/components/ui/button";
 import { isOrderUnknown } from "@/domain/athlete-name";
 import { parisDay, TIME_ZONE } from "@/domain/competition";
-import { nationName, NATIONS } from "@/domain/nation";
+import { ALL_NATIONS, nationName, NATIONS } from "@/domain/nation";
 import { isNearName, withCountries, type MatchedFinal } from "@/domain/program-match";
 import {
   absentKey,
@@ -16,6 +16,7 @@ import {
   enteredCount,
   markUpdates,
   nameChoiceKey,
+  needsCountry,
   newFinals,
   openPoints,
   programUpdates,
@@ -211,7 +212,7 @@ export function ProgramPdfForm({
   const [allFinals, setAllFinals] = useState(false);
   // Near names: "eventIndex:lineIndex" to the athlete linked, or "new" to create one.
   const [names, setNames] = useState<Record<string, string>>({});
-  // Relay teams without a known country: "eventIndex:lineIndex" to a country code, or "skip".
+  // Teams and athletes without a known country: "eventIndex:lineIndex" to a country code, or "skip".
   const [countries, setCountries] = useState<Record<string, string>>({});
   // The marks of the PDF for athletes already known: one answer for all of them.
   const [marks, setMarks] = useState<ProgramChoices["marks"]>();
@@ -315,14 +316,6 @@ export function ProgramPdfForm({
   const nearOpen = kept.flatMap(({ e, i }) =>
     e.athletes.flatMap((line, j) => (isNearName(line) ? [{ e, i, j, line }] : [])),
   );
-  // As first read: a line keeps its question, and its answer, once the country is chosen.
-  const countryLines = preview.events.flatMap((e, i) =>
-    e.final.relay && !leftOut.includes(i)
-      ? e.athletes.flatMap((line, j) =>
-          line.status === "new" && !line.row.countryCode ? [{ e, i, j, line }] : [],
-        )
-      : [],
-  );
   const unknown = events.flatMap((e, i) => (e.discipline ? [] : [{ e, i }]));
   const noTime = kept.filter(({ e }) => e.discipline && !e.final.time);
   const choices: ProgramChoices = {
@@ -354,6 +347,24 @@ export function ProgramPdfForm({
     (p) => p.kind !== "zone",
   );
   const newMarks = markUpdates(events, existing, choices, preview.catalogue);
+  // Settled or still open; none for a locked final or a near name not answered yet. As first read: a
+  // relay line keeps its question, and its answer, once the country is chosen.
+  const countryLines = kept.flatMap(({ e, i }) =>
+    preview.events[i]!.athletes.flatMap((line, j) =>
+      needsCountry(e, line, names[key(i, j)]) &&
+      (countries[key(i, j)] ||
+        open.some((p) => p.kind === "country" && p.index === i && p.line === j))
+        ? [{ e, i, j, line }]
+        : [],
+    ),
+  );
+  /** The country of a line: the one the admin chose, else as the PDF writes it. */
+  const countryOf = (i: number, j: number, line: ImportLine) => {
+    const answer = countries[key(i, j)];
+    return answer && answer !== COUNTRY_SKIP && needsCountry(events[i]!, line, names[key(i, j)])
+      ? answer
+      : line.row.countryCode;
+  };
   const elsewhere = printedElsewhere(preview.heading, { startsOn, endsOn, city });
   const points =
     (elsewhere && !pdfConfirmed ? 1 : 0) +
@@ -809,9 +820,17 @@ export function ProgramPdfForm({
           return (
             <div key={key(i, j)} className={card}>
               <h5 className="text-base font-bold">{text.country.title}</h5>
-              <p>{text.country.text(line.row.name, eventName(e))}</p>
+              <p>
+                {e.final.relay
+                  ? text.country.text(line.row.name, eventName(e))
+                  : text.country.athleteText(
+                      line.row.name,
+                      line.row.countryCode ?? "",
+                      eventName(e),
+                    )}
+              </p>
               <label className="flex flex-col gap-1.5 font-semibold">
-                {text.country.label}
+                {e.final.relay ? text.country.label : text.country.athleteLabel}
                 <select
                   value=""
                   onChange={(ev) => {
@@ -821,7 +840,7 @@ export function ProgramPdfForm({
                   className={field}
                 >
                   <option value="">{text.country.choose}</option>
-                  {NATIONS.map((c) => (
+                  {(e.final.relay ? NATIONS : ALL_NATIONS).map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.name}
                     </option>
@@ -833,7 +852,7 @@ export function ProgramPdfForm({
                 onClick={() => setCountries({ ...countries, [key(i, j)]: COUNTRY_SKIP })}
                 className={outline}
               >
-                {text.country.skip}
+                {e.final.relay ? text.country.skip : text.country.athleteSkip}
               </button>
             </div>
           );
@@ -1091,7 +1110,7 @@ export function ProgramPdfForm({
                           {e.athletes.map((line, j) => (
                             <li key={j} className="flex justify-between gap-2">
                               <span className="min-w-0 break-words">
-                                {line.row.name} ({line.row.countryCode})
+                                {line.row.name} ({countryOf(i, j, line)})
                                 {marksOf(line) && (
                                   <span className="block text-muted-foreground">
                                     {marksOf(line)}

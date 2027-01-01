@@ -1,4 +1,5 @@
 import type { EventGender } from "./event";
+import { isNationCode } from "./nation";
 import { withoutPara } from "./para-event";
 import { printedCity, printedDays, type PrintedHeading } from "./program-heading";
 import { eventDiscipline } from "./race-history";
@@ -62,9 +63,9 @@ const ROUND_WORD = /\b(?:round|rd)\b/i;
 const FINAL = /\bfinals?\b/i;
 const TIME = /^(?:start\s*time:?\s*)?(\d{1,2})[:h](\d{2})$/i;
 const PACER = /\((?:PM|PACE|PACER|PACEMAKER)\)/i;
-// A lane or order number ("4", "8-1"), a name, then a three-letter country code, then whatever
+// A lane or order number ("4", "8-1"), then a name, a three-letter country code and whatever
 // follows (birth date, marks). The number keeps "printed at SAT 27 JUN" out.
-const ATHLETE = /^\d+(?:-\d+)?\s+(?:\d+-\d+\s+)?(.+?)\s+([A-Z]{3})(?:\s|$)/;
+const ATHLETE = /^\d+(?:-\d+)?\s+(?:\d+-\d+\s+)?(.+)$/;
 // A relay team: lane, country code, nation as written.
 const TEAM = /^\d+\s+([A-Z]{3})\s+(.+)$/;
 // The header of a table of athletes, and the name of its last column, cut over the lines around it.
@@ -75,6 +76,29 @@ const RELAYER = /^\d+\s+-\s/;
 
 /** A date older than the last one printed by more than this is a birth date cut from its line. */
 const BIRTH_YEARS = 5;
+
+/**
+ * The name and the country of an athlete line, and the rest of it (birth date, marks). A surname may hold three capitals (« VAN DER WEKEN
+ * Patrizia LUX », « Ali BEN AHMED TUN »): the country is the first code of a nation that no other
+ * word of a name follows, else the first code of a nation. With none, the three capitals that end
+ * the name are kept as written: the admin settles them. The month of a birth date never counts.
+ */
+function readAthlete(line: string): { athlete: PdfAthlete; rest: string } | null {
+  const words = line.match(ATHLETE)?.[1]!.split(/\s+/) ?? [];
+  const places = words.flatMap((word, i) =>
+    i > 0 && /^[A-Z]{3}$/.test(word) && !/^\d{1,2}$/.test(words[i - 1]!) ? [i] : [],
+  );
+  const known = places.filter((i) => isNationCode(words[i]!));
+  const endsName = (i: number) => !/^\p{L}/u.test(words[i + 1] ?? "") || known.includes(i + 1);
+  const place = known.find(endsName) ?? known[0] ?? places.find(endsName) ?? places[0];
+  if (place === undefined) return null;
+  const name = words.slice(0, place).join(" ").replace(PACER, "").replace(/\s+/g, " ").trim();
+  if (!name) return null;
+  return {
+    athlete: { name, countryCode: words[place]! },
+    rest: words.slice(place + 1).join(" "),
+  };
+}
 
 /** A title written twice on one line ("800m Men 800m Men") is read once. */
 function readOnce(line: string): string {
@@ -305,35 +329,27 @@ export function parseProgramPdf(source: string | PdfCell[][]): ProgramPdfParse {
       block.athletes.push({ name: team[2]!.trim(), countryCode: team[1]! });
       continue;
     }
-    const athlete = line.match(ATHLETE);
-    if (!athlete) {
+    const read = readAthlete(line);
+    if (!read) {
       if (MARK_COLUMNS.test(line)) {
         // Printed again on the next page: the last one counts.
         header = [...header.filter((h) => !MARK_COLUMNS.test(h.line)), { line, cells }];
       } else if (RANK_COLUMN.test(line)) header.push({ line, cells });
       continue;
     }
-    const entry: PdfAthlete = {
-      name: athlete[1]!.replace(PACER, "").replace(/\s+/g, " ").trim(),
-      countryCode: athlete[2]!,
-    };
-    if (!entry.name) continue;
+    const { athlete, rest } = read;
     if (PACER.test(line)) {
-      block.pacers.push(entry);
+      block.pacers.push(athlete);
       continue;
     }
-    const rest = line.slice(athlete[0].length);
-    Object.assign(
-      entry,
-      cells
-        ? marksInColumns(
-            header.flatMap((h) => h.cells ?? []),
-            cells,
-            rest,
-          )
-        : marksInOrder(header.map((h) => h.line).join(" "), rest),
-    );
-    block.athletes.push(entry);
+    const marks = cells
+      ? marksInColumns(
+          header.flatMap((h) => h.cells ?? []),
+          cells,
+          rest,
+        )
+      : marksInOrder(header.map((h) => h.line).join(" "), rest);
+    block.athletes.push({ ...athlete, ...marks });
   }
   if (pending) open(pending.discipline, pending.gender, null, null);
 

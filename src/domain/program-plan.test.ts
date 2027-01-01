@@ -649,3 +649,51 @@ describe("the marks of the PDF (#2921)", () => {
     ]);
   });
 });
+
+describe("an athlete whose country is unknown (#3082)", () => {
+  const unknown = (name: string) => {
+    const { events, schedule } = setUp([
+      { ...final("800m", []), athletes: [{ name, countryCode: "QQQ" }] },
+    ]);
+    const run = (over: Partial<ProgramChoices> = {}) => ({
+      points: openPoints(events, schedule("Europe/London"), [], settled(over)),
+      plan: programPlan("c", events, schedule("Europe/London"), [], settled(over)),
+    });
+    return run;
+  };
+  const point = { kind: "country", index: 0, line: 0 };
+
+  it("is a point to settle, never created in silence", () => {
+    const { points, plan } = unknown("Zed Nouveau")();
+    expect(points).toEqual([point]);
+    expect(plan).toEqual({ error: "PROGRAM_NOT_SETTLED" });
+  });
+
+  it("is created with the country the admin chose, any nation of athletics", () => {
+    const { points, plan } = unknown("Zed Nouveau")({ countries: { "0:0": "VAN" } });
+    expect(points).toEqual([]);
+    expect(plan).toMatchObject({ athletes: [{ name: "Zed Nouveau", countryCode: "VAN" }] });
+  });
+
+  it("is left out when the admin says so, and stays open on a made-up country", () => {
+    const run = unknown("Zed Nouveau");
+    expect(run({ countries: { "0:0": "skip" } }).plan).toMatchObject({
+      events: [{ entries: [] }],
+      athletes: [],
+    });
+    expect(run({ countries: { "0:0": "ZZZ" } }).points).toEqual([point]);
+  });
+
+  it("raises no point for an athlete of the catalogue, whatever was answered before", () => {
+    const { points, plan } = unknown("Jean Dupont")({ countries: { "0:0": "skip" } });
+    expect(points).toEqual([]);
+    expect(plan).toMatchObject({ events: [{ entries: [{ athleteId: "a1" }] }], athletes: [] });
+  });
+
+  it("asks the country of a near name once the admin creates it", () => {
+    const run = unknown("Jean Duponte");
+    expect(run().points).toEqual([{ kind: "name", index: 0, line: 0 }]);
+    expect(run({ names: { "0:0": "new" } }).points).toEqual([point]);
+    expect(run({ names: { "0:0": "a1" } }).points).toEqual([]);
+  });
+});
