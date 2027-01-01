@@ -8,7 +8,7 @@ import { getEventOdds } from "@/application/set-event-odds";
 import { getEventLeagueJokers, getSpyTrend } from "@/application/league-jokers";
 import { listMyLeagues, type League } from "@/application/leagues";
 import { listPredictionLeagues, type PredictionLeague } from "@/application/prediction-leagues";
-import { getMyPrediction, type Prediction } from "@/application/save-prediction";
+import { getMyPrediction, listMyPodiumGaps, type Prediction } from "@/application/save-prediction";
 import { Animal } from "@/components/band/animal";
 import { ChevronLeft } from "@/components/game/icons";
 import { buttonVariants } from "@/components/ui/button";
@@ -27,7 +27,7 @@ import { eveningChainNext, type ChainNext } from "@/components/my-predictions/hr
 import { animalOrHare } from "@/domain/band";
 import { parisDay, TIME_ZONE } from "@/domain/competition";
 import { eventPhase } from "@/domain/countdown";
-import { isOpenEvent, startingEntries, type EventDetail } from "@/domain/event";
+import { isOpenEvent, podiumNames, startingEntries, type EventDetail } from "@/domain/event";
 import { formatMark, tidyMark } from "@/domain/discipline";
 import { disciplineRulesOf } from "@/domain/discipline-rules";
 import { jokerValuesOf } from "@/domain/joker-values";
@@ -35,7 +35,14 @@ import { cocoricoAllowed, FRANCE } from "@/domain/league-jokers";
 import { pickChoices } from "@/domain/odds";
 import { sortStartList } from "@/domain/start-list";
 import { canPredictRound } from "@/domain/rounds";
-import { draftFromPodium, emptyDraft, OTHER_ATHLETE, type Podium } from "@/domain/podium-draft";
+import {
+  draftFromPodium,
+  emptyDraft,
+  isComplete,
+  OTHER_ATHLETE,
+  type Podium,
+} from "@/domain/podium-draft";
+import type { PodiumGap } from "@/domain/podium-gap";
 import { athleteHref } from "@/domain/redirect";
 import {
   createPublicSupabaseClient,
@@ -117,6 +124,18 @@ async function loadMyPrediction(
     return await getMyPrediction({ predictions }).execute({ userId, eventId });
   } catch (error) {
     if (error instanceof UseCaseError) return "error";
+    throw error;
+  }
+}
+
+/** The athletes of my podium to replace (#3050); empty when they cannot be read. */
+async function loadGaps(userId: string, eventId: string): Promise<PodiumGap[]> {
+  try {
+    const predictions = createSupabasePredictionRepository(await getSessionClient());
+    const gaps = await listMyPodiumGaps({ predictions }).execute({ userId });
+    return gaps.filter((g) => g.eventId === eventId);
+  } catch (error) {
+    if (error instanceof UseCaseError) return [];
     throw error;
   }
 }
@@ -409,13 +428,16 @@ async function PredictionSection({
     third: markText(mine?.marks?.third),
   };
 
+  // An athlete who left since keeps their name on a podium that can no longer change.
+  const names = Object.fromEntries(podiumNames(event));
   const saved = mine && (
     <>
-      <PodiumPicker athletes={choices} initialDraft={draft} disabled />
+      <PodiumPicker athletes={choices} initialDraft={draft} names={names} disabled />
       {mine.marks && (
         <dl className="mx-4 flex flex-col gap-1 rounded-2xl bg-muted px-3.5 py-3 text-sm">
           {(["first", "second", "third"] as const).map((slot) => {
-            const name = choices.find((c) => c.athleteId === mine.podium[slot])?.name;
+            const id = mine.podium[slot];
+            const name = choices.find((c) => c.athleteId === id)?.name ?? names[id];
             return marks[slot] && name ? (
               <div key={slot} className="flex justify-between gap-3">
                 <dt>{messages.picker.markLabel(name)}</dt>
@@ -448,12 +470,22 @@ async function PredictionSection({
     );
   }
   if (open) {
-    const [scale, jokersInPlay, jokers] = await Promise.all([
+    // An athlete who can no longer be picked leaves their step empty, to fill again (#3050).
+    const known = new Set(choices.map((c) => c.athleteId));
+    const kept = (id: string | null) => (id !== null && known.has(id) ? id : null);
+    const openDraft = {
+      first: kept(draft.first),
+      second: kept(draft.second),
+      third: kept(draft.third),
+    };
+    const incomplete = mine !== null && !isComplete(openDraft);
+    const [scale, jokersInPlay, jokers, gaps] = await Promise.all([
       loadScale(competitionSlug),
       loadJokersInPlay(),
       mine && predictionLeagues && predictionLeagues.length > 0
         ? loadEventJokers(user.userId, event.id, predictionLeagues, choices)
         : {},
+      incomplete ? loadGaps(user.userId, event.id) : undefined,
     ]);
     return (
       <div className="flex flex-col gap-5">
@@ -461,7 +493,9 @@ async function PredictionSection({
           eventId={event.id}
           slug={slug}
           athletes={choices}
-          initial={{ draft, marks }}
+          initial={{ draft: openDraft, marks }}
+          gaps={gaps}
+          gender={event.gender}
           markUnit={event.markUnit}
           markFamily={event.markFamily}
           markRange={event.markRange}

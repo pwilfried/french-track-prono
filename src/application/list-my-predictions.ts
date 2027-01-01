@@ -1,4 +1,5 @@
 import { OTHER_ATHLETE } from "@/domain/podium-draft";
+import type { PodiumGap } from "@/domain/podium-gap";
 
 import type { PointsRepository } from "./compute-event-points";
 import type { AthleteName, AthleteReader } from "./get-athlete";
@@ -25,6 +26,8 @@ export type MyEventMark = {
   points: number | null;
   hits: PodiumHits | null;
   podium: (AthleteName | null)[];
+  /** The athletes of it to replace (#3050): the podium is incomplete; empty most often. */
+  gaps: PodiumGap[];
 };
 
 /** My predictions in a competition with their points, null until computed (#488). */
@@ -35,9 +38,10 @@ export function listMyEventMarks(ports: {
 }) {
   return {
     async execute(input: { userId: string; competitionSlug: string }): Promise<MyEventMark[]> {
-      const [mine, scores] = await Promise.all([
+      const [mine, scores, gaps] = await Promise.all([
         ports.predictions.listForCompetition(input.userId, input.competitionSlug),
         ports.points.listMine(input.userId, input.competitionSlug),
+        ports.predictions.listGaps(input.userId),
       ]);
       const lineOf = new Map(scores.map((l) => [l.eventId, l]));
       // Every athlete of my podiums, read in one go.
@@ -64,6 +68,7 @@ export function listMyEventMarks(ports: {
           podium: [p.podium.first, p.podium.second, p.podium.third].map(
             (id) => nameOf.get(id) ?? null,
           ),
+          gaps: gaps.filter((g) => g.eventId === p.eventId),
         };
       });
     },

@@ -29,7 +29,7 @@ import {
 } from "@/infra";
 
 import { findCompetition } from "../../competition";
-import { loadFamilies, loadMyEventStates } from "../../event-cards";
+import { loadFamilies, loadMyEventStates, predictedIds } from "../../event-cards";
 import { messages } from "../../messages.fr";
 import { readOr } from "../../read-or";
 import { getCurrentUser, getSessionClient } from "../../session";
@@ -189,7 +189,7 @@ export default async function CompetitionPage({ params }: { params: Promise<{ sl
     : [null];
   const mine = player?.mine;
   const phase = competitionPhase(events, now);
-  const target = countdownTarget(events, new Set(mine?.keys()), now);
+  const target = countdownTarget(events, predictedIds(mine), now);
   const started = events.some((e) => Date.parse(e.startsAt) <= now.getTime());
   const status =
     phase === "over" ? text.status.over : started ? text.status.current : text.status.upcoming;

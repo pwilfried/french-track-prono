@@ -761,6 +761,24 @@ personne n'a le bonus du podium parfait. Aucun classé : l'épreuve s'annule. `s
   que le podium n'est pas plein (place oubliée). Une place sautée par des ex aequo n'est pas vide.
 - **Joueurs** : la marche vide dit « Personne », avec la phrase qui l'explique.
 
+### Podium à compléter (#3050)
+
+Un athlète choisi quitte une finale encore ouverte (liste de départ, #3049, ou « Cotes ») : sa marche
+est à remplir (décision de Prince du 29 déc. 2026). La vue `private.podium_gaps` trouve ces trous,
+`my_podium_gaps()` donne au joueur les siens seulement, et le port `listGaps` les lit. Tant qu'il en
+reste un, la finale n'est plus « posée » : épreuve (« Podium incomplet »), accueil, « Mes pronos »
+(« À jouer », même hors de ses ligues), carte de l'épreuve (« À compléter »). Chaque écran dit qui
+remplacer.
+
+- **Raison** : « forfait » ou « non qualifié », jamais une raison de santé. L'admin ne la saisit pas,
+  elle est déduite : sans tour précédent, forfait ; avec des tours, forfait si l'athlète a devancé au
+  dernier tour quelqu'un qui est encore en finale, sinon non qualifié. Le dernier qualifié qui
+  renonce est donc dit « non qualifié ».
+- **Notification** (`podium_gap`, `private.podium_gap_due()`) : une par joueur et par finale, même si un
+  autre athlète part ensuite ; seulement si la finale prend encore des pronos ; réglage « Pronos
+  oubliés » ; comptée dans la limite de 3 par jour, jamais garantie ; rien pour un joueur suspendu.
+- **Après le verrou** : le podium garde l'athlète et son nom.
+
 ### Premiers pas et soirées (v0.64)
 
 - **Course d'essai** (#2101) : sur l'accueil du visiteur, un 100 m de cinq couloirs joué sur le
@@ -1628,6 +1646,7 @@ les clés VAPID, des rappels groupés (#681, règles de référence dans `src/do
   verrou) qui verrouillent dans le délai choisi (30 min, 1 h ou 3 h ; 1 h par défaut) sans podium
   du joueur, seulement dans une compétition où il a déjà fait un prono ou qu'une de ses ligues
   compte (#1151) ; au plus un par soirée ;
+- un athlète du podium parti d'une finale ouverte (#3050, `podium_gap`) : voir « Podium à compléter » ;
 - « Résultats du soir » : un récap quand toutes les finales pronostiquées de la soirée ont leurs
   points (points de la soirée, place dans la compétition, lien vers l'accueil, où se trouve
   « Partager ma soirée », #2319). Avec une

@@ -1,6 +1,12 @@
 import { describe, it } from "vitest";
 
-import { addTestHeat, createTestCompetition, joinTestLeague, sql } from "./contract/database";
+import {
+  addTestHeat,
+  createTestCompetition,
+  joinTestLeague,
+  sql,
+  withdrawTestAthlete,
+} from "./contract/database";
 import type { EventStatus } from "@/domain/event";
 
 import {
@@ -69,7 +75,9 @@ myPredictionsReaderContract("in-memory fake", async () => {
     scored: world("scored"),
     myLeagueName: "Ligue de test",
     // The fake holds the names a card shows: whoever left keeps theirs.
-    withdraw: () => {},
+    withdraw: (eventId, athleteId) => {
+      (events.find((e) => e.eventId === eventId)!.left ??= []).push(athleteId);
+    },
     async addHeat(id) {
       const heat: { status: EventStatus } = { status: "upcoming" };
       (events.find((e) => e.eventId === id)!.previousRounds ??= []).push(heat);
@@ -132,11 +140,7 @@ if (url && key) {
       placed,
       scored,
       myLeagueName: "Ligue de test",
-      withdraw: (eventId, athleteId) => {
-        sql(`delete from entries where event_id = '${eventId}' and athlete_id = '${athleteId}'`);
-        sql(`insert into entry_withdrawals (event_id, athlete_id)
-          values ('${eventId}', '${athleteId}')`);
-      },
+      withdraw: withdrawTestAthlete,
       async addHeat(id) {
         const heat = addTestHeat(id);
         return { run: async () => heat.run() };

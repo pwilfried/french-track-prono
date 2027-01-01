@@ -7,6 +7,7 @@ import {
   type Podium,
   type PodiumMarks,
 } from "@/domain/podium-draft";
+import type { PodiumGap } from "@/domain/podium-gap";
 
 import { UseCaseError } from "./errors";
 
@@ -33,6 +34,8 @@ export interface PredictionRepository {
   find(userId: string, eventId: string): Promise<Prediction | null>;
   /** The player's own predictions for the events of one competition. */
   listForCompetition(userId: string, competitionSlug: string): Promise<Prediction[]>;
+  /** The holes in the podiums of the player whose session it is, on the finals still open (#3050). */
+  listGaps(userId: string): Promise<PodiumGap[]>;
   /** Creates the prediction or replaces the player's previous one for this event. */
   save(prediction: Prediction): Promise<SaveOutcome>;
 }
@@ -109,6 +112,15 @@ export function savePrediction(ports: { predictions: PredictionRepository }) {
       const outcome = await ports.predictions.save(prediction);
       if (outcome !== "saved") throw new UseCaseError(CODES[outcome]);
       return prediction;
+    },
+  };
+}
+
+/** The holes in my podiums of the open finals (#3050). */
+export function listMyPodiumGaps(ports: { predictions: Pick<PredictionRepository, "listGaps"> }) {
+  return {
+    async execute(input: { userId: string }): Promise<PodiumGap[]> {
+      return ports.predictions.listGaps(input.userId);
     },
   };
 }

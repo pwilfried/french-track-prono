@@ -28,7 +28,8 @@ export async function loadFamilies(): Promise<Map<string, DisciplineFamily>> {
 
 /**
  * The signed-in player's predictions in a competition by event id: points won, podium
- * (#800). Throws a UseCaseError when they cannot be read.
+ * (#800); not « predicted » while an athlete of it is to replace (#3050). Throws a UseCaseError
+ * when they cannot be read.
  */
 export async function loadMyEventStates(
   userId: string,
@@ -41,6 +42,10 @@ export async function loadMyEventStates(
     athletes: createSupabaseAthleteReader(client),
   }).execute({ userId, competitionSlug });
   return new Map<string, MyEventState>(
-    marks.map(({ eventId, ...mark }) => [eventId, { predicted: true, ...mark }]),
+    marks.map(({ eventId, ...mark }) => [eventId, { predicted: mark.gaps.length === 0, ...mark }]),
   );
 }
+
+/** The events of {@link loadMyEventStates} where my podium is complete. */
+export const predictedIds = (mine: ReadonlyMap<string, MyEventState> | null | undefined) =>
+  new Set([...(mine ?? [])].filter(([, m]) => m.predicted).map(([id]) => id));

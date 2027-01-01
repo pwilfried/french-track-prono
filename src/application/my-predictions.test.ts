@@ -161,6 +161,26 @@ describe("getMyToDoScope", () => {
     expect(free.waiting).toBe(2);
   });
 
+  it("always keeps a podium to complete, outside my leagues or another day (#3050)", async () => {
+    // Given tonight's final, and a podium of mine an athlete left, later and in no league of mine
+    const tonight = inSlug("e1", "2027-06-25T18:00:00Z", "paris");
+    const incomplete: MyFinal = {
+      ...inSlug("e2", "2027-06-28T18:00:00Z", "oslo"),
+      gaps: [{ eventId: "e2", athleteId: "a", name: "Ana", reason: "withdrawn" }],
+    };
+    const toDo = async () => [tonight, incomplete];
+    const myLeagues = async () => [{ name: "Les Potes", competitionSlugs: ["paris"] }];
+
+    for (const parts of [{ toDo }, { toDo, myLeagues }]) {
+      const scope = await getMyToDoScope({ reader: readerWith(parts) }).execute({
+        userId: "me",
+        now,
+      });
+      expect(scope.finals.map((f) => f.eventId)).toEqual(["e1", "e2"]);
+      expect(scope.outside).toBe(0);
+    }
+  });
+
   it("marks a competition outside my leagues as for the general ranking", async () => {
     const reader = readerWith({
       myLeagues: async () => [{ name: "Les Potes", competitionSlugs: ["paris"] }],

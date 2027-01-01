@@ -9,6 +9,7 @@ import {
 } from "@/domain/league-jokers";
 import { laterByCompetition, nextEvening } from "@/domain/my-evening";
 import type { Podium } from "@/domain/podium-draft";
+import type { PodiumGap } from "@/domain/podium-gap";
 import {
   byEvening,
   pickHits,
@@ -38,6 +39,8 @@ export type MyFinal = {
   cancellation?: Cancellation | null;
   /** To do, but closed until every round before it has its result (`awaitsRounds`, #3145). */
   awaitsRounds?: boolean;
+  /** To do again: the athletes of my podium who left the final, to replace (#3050). */
+  gaps?: PodiumGap[];
 };
 
 /** An athlete of the start list: its name, and its official rank once the result is in. */
@@ -67,8 +70,9 @@ export const PLACED_SINCE_DAYS = 7;
  */
 export interface MyPredictionsReader {
   /**
-   * The finals not locked where the player has no podium, the first to lock first: those with a
-   * start list, and those waiting for their rounds, marked `awaitsRounds`.
+   * The finals not locked where the player has no podium, or an incomplete one (`gaps`, #3050),
+   * the first to lock first: those with a start list, and those waiting for their rounds, marked
+   * `awaitsRounds`.
    */
   toDo(userId: string): Promise<MyFinal[]>;
   /**
@@ -77,7 +81,7 @@ export interface MyPredictionsReader {
    */
   myLeagues(userId: string): Promise<MyLeague[]>;
   /**
-   * The player's podiums whose points are not computed yet, the first to start first: those of
+   * The player's full podiums whose points are not computed yet, the first to start first: those of
    * the events started less than {@link PLACED_SINCE_DAYS} days ago.
    */
   placed(userId: string): Promise<PlacedRow[]>;
@@ -128,6 +132,7 @@ export type MyToDoScope = {
  * The finals to predict (« À faire », #1738): the open finals of the competitions of the player's
  * leagues, each once; without a league, the next evening only (free predictions, #1842). Every
  * other final stays playable from the « Compétitions » tab, and counts in the general ranking.
+ * A podium to complete (#3050) is always there: the player already plays that final.
  */
 export function getMyToDoScope(ports: { reader: MyPredictionsReader }) {
   return {
@@ -142,7 +147,7 @@ export function getMyToDoScope(ports: { reader: MyPredictionsReader }) {
       const waiting = unlocked.filter((f) => f.awaitsRounds);
       if (!scope.free) {
         const inMyLeagues = (f: MyFinal) => scope.namesOf(f.competitionSlug).length > 0;
-        const mine = open.filter(inMyLeagues);
+        const mine = open.filter((f) => inMyLeagues(f) || f.gaps);
         return {
           finals: mine,
           leagueNames: scope.leagueNames,
@@ -154,7 +159,7 @@ export function getMyToDoScope(ports: { reader: MyPredictionsReader }) {
       const tonight = nextEvening(open, now);
       const ids = new Set(tonight?.finals.map((f) => f.eventId));
       return {
-        finals: open.filter((f) => ids.has(f.eventId)),
+        finals: open.filter((f) => ids.has(f.eventId) || f.gaps),
         leagueNames: [],
         free: true,
         outside: 0,

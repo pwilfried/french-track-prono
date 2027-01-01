@@ -96,15 +96,36 @@ export function myPredictionsReaderContract(
       expect(placed[0]!.jokers).toEqual(["double"]);
     });
 
-    it("still names an athlete of my podium who left the start list (#3049)", async () => {
+    it("moves an open podium an athlete left back to what is to do, naming them (#3050)", async () => {
       const w = await world();
       const [a] = w.placed.athleteIds as [string];
       w.withdraw(w.placed.eventId, a);
 
-      const [placed] = await w.mine.placed(w.myId);
+      expect(await w.mine.placed(w.myId)).toEqual([]);
+      const final = (await w.mine.toDo(w.myId)).find((f) => f.eventId === w.placed.eventId);
+      expect(final?.gaps).toEqual([
+        {
+          eventId: w.placed.eventId,
+          athleteId: a,
+          name: expect.stringMatching(/./),
+          reason: "withdrawn",
+        },
+      ]);
+    });
 
-      expect(placed!.podium.first).toBe(a);
-      const names = placed!.athletes.filter((x) => x.athleteId === a).map((x) => x.name);
+    it("still names an athlete of my locked podium who left the start list (#3049)", async () => {
+      const w = await world();
+      const c = w.scored.athleteIds[2]!;
+      w.withdraw(w.scored.eventId, c);
+
+      const [scored] = await w.mine.scored(w.myId, {
+        competitionSlug: w.competitionSlug,
+        offset: 0,
+        limit: 10,
+      });
+
+      expect(scored!.podium.third).toBe(c);
+      const names = scored!.athletes.filter((x) => x.athleteId === c).map((x) => x.name);
       expect(names).toHaveLength(1);
       expect(names[0]).not.toBe("");
     });
