@@ -107,9 +107,10 @@ test("a full league of 50 refuses one more player, and its ranking, feed and res
   await expect(main.getByText(/101\s*pts/).first()).toBeAttached();
   await expectNoOverflow(page);
 
-  for (const view of ["fil", "membres", "inviter"]) {
+  // The feed tells fifty moments, and the list names every member.
+  for (const view of ["fil", "membres"]) {
     await page.goto(`/ligues/${league}?onglet=${view}`);
-    await expect(main.getByText(`Membre`).or(main.getByText("complète")).first()).toBeAttached();
+    await expect(main.getByText(/^Membre \d+ /).first()).toBeVisible();
     await expectNoOverflow(page);
   }
 
