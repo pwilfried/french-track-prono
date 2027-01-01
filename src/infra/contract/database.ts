@@ -409,3 +409,9 @@ export function createFictionalPlayers(count: number): string {
 export function deleteFictionalPlayers(players: string): void {
   sql(`delete from auth.users where id in (${players})`);
 }
+
+/** Takes an athlete off the start list of a final players predicted (#3049). */
+export function withdrawTestAthlete(eventId: string, athleteId: string): void {
+  sql(`delete from entries where event_id = '${eventId}' and athlete_id = '${athleteId}'`);
+  sql(`insert into entry_withdrawals (event_id, athlete_id) values ('${eventId}', '${athleteId}')`);
+}

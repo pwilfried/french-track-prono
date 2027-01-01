@@ -18,6 +18,8 @@ export type PredictionWorld = {
   openEvents: EventFixture[];
   /** From now on, the marks of an open event are plausible from 18.5 to 28 s only. */
   setNewBounds(eventId: string): void;
+  /** Takes an athlete off the start list of an event players predicted (#3049). */
+  withdraw(eventId: string, athleteId: string): void;
   /** An event already locked. */
   lockedEvent: EventFixture;
   /** A semi-final still open: rounds before the final are never predicted. */
@@ -138,6 +140,35 @@ export function predictionRepositoryContract(name: string, world: () => Promise<
       expect(await player.predictions.save(changed)).toBe("saved");
 
       expect(await player.predictions.find(player.userId, event.eventId)).toEqual(changed);
+    });
+
+    it("tells the athlete to replace in my podium, until it is completed (#3050)", async () => {
+      const w = await world();
+      const [player, other] = [await w.newPlayer(), await w.newPlayer()];
+      const event = w.openEvents[0]!;
+      const [a, b, c, d] = event.athleteIds as [string, string, string, string];
+      const podium = (first: string): Prediction => ({
+        userId: player.userId,
+        eventId: event.eventId,
+        podium: { first, second: b, third: c },
+      });
+      await player.predictions.save(podium(a));
+      await other.predictions.save({ ...podium(d), userId: other.userId });
+      expect(await player.predictions.listGaps(player.userId)).toEqual([]);
+
+      w.withdraw(event.eventId, a);
+
+      expect(await player.predictions.listGaps(player.userId)).toEqual([
+        {
+          eventId: event.eventId,
+          athleteId: a,
+          name: expect.stringMatching(/./),
+          reason: "withdrawn",
+        },
+      ]);
+      expect(await other.predictions.listGaps(other.userId)).toEqual([]);
+      expect(await player.predictions.save(podium(d))).toBe("saved");
+      expect(await player.predictions.listGaps(player.userId)).toEqual([]);
     });
 
     it("lists only the player's own predictions of the competition", async () => {

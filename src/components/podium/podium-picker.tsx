@@ -65,6 +65,7 @@ export function PodiumPicker({
   oddsPay = true,
   athleteHref,
   onOpenAthlete,
+  names,
 }: {
   athletes: PickerAthlete[];
   initialDraft?: PodiumDraft;
@@ -86,6 +87,8 @@ export function PodiumPicker({
   athleteHref?: (athlete: PickerAthlete) => string;
   /** Called when the player opens an athlete's page, before leaving (#699). */
   onOpenAthlete?: () => void;
+  /** The names by id for a podium shown read only, when an athlete of it is no longer listed (#3050). */
+  names?: Record<string, string>;
 }) {
   const [draft, setDraft] = useState(initialDraft);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -158,7 +161,10 @@ export function PodiumPicker({
       )}
       <div className="grid grid-cols-3 items-end gap-2 bg-game-tartan px-3 pt-[18px]">
         {DISPLAY.map((step) => {
-          const athlete = nameOf(draft[KEY[step]]);
+          const id = draft[KEY[step]];
+          const left = id === null ? undefined : names?.[id];
+          const athlete =
+            nameOf(id) ?? (id && left ? { athleteId: id, name: left, countryCode: null } : null);
           return (
             <button
               key={step}

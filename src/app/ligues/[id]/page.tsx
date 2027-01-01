@@ -75,7 +75,7 @@ import {
 import { createSupabaseRevealRepository } from "@/infra";
 
 import { currentCompetitionDay, loadCompetitions, loadSeasonCutover } from "../../competition";
-import { loadMyEventStates } from "../../event-cards";
+import { loadMyEventStates, predictedIds } from "../../event-cards";
 import { messages } from "../../messages.fr";
 import { publicEventReader } from "../../public-data";
 import { loadScale } from "../../scale";
@@ -360,7 +360,7 @@ async function LeaguePage({
   ].filter(Boolean);
   const podiums = await loadMyPodiums(ports.userId, pending);
   const finals = allEvents;
-  const predicted = new Set(podiums.keys());
+  const predicted = predictedIds(podiums);
   const toPlay = toPlayCount(finals, predicted, now, league.closedAt !== undefined);
   // The tab in the URL; a link back from the season, a closure or a join opens the ranking.
   const asked =

@@ -113,6 +113,12 @@ describe("filterEvents and filterCounts", () => {
 describe("eventsProgress", () => {
   const first = at("first", "2026-08-15T18:35:00Z");
 
+  it("does not count a podium to complete (#3050)", () => {
+    const mine = new Map([["first", { predicted: false, points: null }]]);
+
+    expect(eventsProgress([first], mine)).toEqual({ posed: 0, total: 1, points: 0 });
+  });
+
   it("counts my podiums and adds up my points", () => {
     const progress = eventsProgress(
       [

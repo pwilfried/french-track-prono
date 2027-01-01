@@ -11,6 +11,7 @@ import { TIME_ZONE } from "@/domain/competition";
 import { countdown } from "@/domain/countdown";
 import type { DisciplineFamily } from "@/domain/discipline";
 import { isOpenEvent, type EventSummary } from "@/domain/event";
+import type { PodiumGap } from "@/domain/podium-gap";
 import { shortAthleteName } from "@/domain/manager-team";
 import { messages } from "@/app/messages.fr";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,8 @@ export type MyEventState = {
   points?: number | null;
   hits?: PodiumHits | null;
   podium?: (AthleteName | null)[];
+  /** The athletes of it to replace (#3050); `predicted` is then false. */
+  gaps?: PodiumGap[];
 };
 
 /**
@@ -69,6 +72,7 @@ export function EventCard({
   const imminent = left.phase === "open" && left.level === "very-soon";
   const predicted = mine?.predicted ?? false;
   const finished = event.status === "finished";
+  const gaps = open && mine?.gaps?.length ? mine.gaps : null;
   const points = mine?.points ?? null;
   const id = useId();
 
@@ -107,7 +111,7 @@ export function EventCard({
   else if (open)
     status = (
       <span className="inline-flex min-h-11 items-center rounded-xl bg-game-action px-3.5 text-sm font-extrabold text-white shadow-[0_3px_0_var(--game-action-shadow)]">
-        {messages.events.play}
+        {gaps ? messages.events.toComplete : messages.events.play}
       </span>
     );
   else
@@ -151,6 +155,7 @@ export function EventCard({
       </span>
     );
   else if (predicted && open) line = messages.events.editable;
+  else if (gaps) line = <GapLine>{messages.podiumGap(gaps, event.gender)}</GapLine>;
   else if (open)
     line = <LockLine lockAt={event.lockAt} now={tick ? undefined : now} timeLeft game />;
   const winner = finished ? event.winner : null;
@@ -211,6 +216,11 @@ export function EventCard({
       {whatIsIt && <div className="absolute bottom-2 left-[76px]">{whatIsIt}</div>}
     </li>
   );
+}
+
+/** Who to replace on my podium (#3050), in the ink of the card. */
+function GapLine({ children }: { children: ReactNode }) {
+  return <span className="font-bold text-game-ink">{children}</span>;
 }
 
 /** The medals of the places 1, 2 and 3 on a podium posed. */

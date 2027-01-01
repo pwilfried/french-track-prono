@@ -15,6 +15,7 @@ import type { ScoreReason } from "@/domain/scoring";
 
 import { CANCELLATION_COLUMNS, toCancellation, type CancellationRow } from "./cancellation-row";
 import { toLap, type LapRow } from "./lap-row";
+import { readPodiumGaps } from "./podium-gaps";
 import { slotFromRow } from "./podium-slot";
 import { readRounds } from "./read-rounds";
 
@@ -96,7 +97,8 @@ const fail = (): never => {
 export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPredictionsReader {
   return {
     async toDo(userId) {
-      const { data, error } = await client
+      const [{ data, error }, allGaps] = await Promise.all([
+        client
         .from("events")
         .select(
           `${FINAL}, status, round, parent_id, competition_id, predictions(user_id), entries(athlete_id)`,
@@ -109,9 +111,12 @@ export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPre
         .order("slug")
         .limit(1, { referencedTable: "entries" })
         .limit(200)
-        .returns<ToDoRow[]>();
+        .returns<ToDoRow[]>(),
+        readPodiumGaps(client),
+      ]);
       if (error) fail();
-      const finals = data!.filter((row) => row.predictions.length === 0);
+      const gaps = Map.groupBy(allGaps, (g) => g.eventId);
+      const finals = data!.filter((row) => row.predictions.length === 0 || gaps.has(row.id));
       const rounds = await readRounds(
         client,
         finals.map((row) => row.competition_id),
@@ -120,7 +125,9 @@ export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPre
       return finals.flatMap((row) => {
         const waits = awaitsRounds(toLap(row), rounds);
         // Its start list often comes with its rounds: none yet is no reason to forget it.
-        return waits || row.entries.length > 0 ? [{ ...finalOf(row), awaitsRounds: waits }] : [];
+        if (!waits && row.entries.length === 0) return [];
+        const mine = gaps.get(row.id);
+        return [{ ...finalOf(row), awaitsRounds: waits, ...(mine ? { gaps: mine } : {}) }];
       });
     },
 
@@ -148,7 +155,8 @@ export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPre
 
     async placed(userId) {
       const since = new Date(Date.now() - PLACED_SINCE_DAYS * 86_400_000).toISOString();
-      const { data, error } = await client
+      const [{ data, error }, allGaps] = await Promise.all([
+        client
         .from("events")
         .select(`${PODIUM}, score_events(points)`)
         .eq("predictions.user_id", userId)
@@ -159,9 +167,14 @@ export function createSupabaseMyPredictionsReader(client: SupabaseClient): MyPre
         .gte("starts_at", since)
         .order("starts_at")
         .order("slug")
-        .returns<PodiumRow[]>();
+        .returns<PodiumRow[]>(),
+        readPodiumGaps(client),
+      ]);
       if (error) fail();
-      return data!.filter((row) => row.score_events.length === 0).map(podiumOf);
+      const incomplete = new Set(allGaps.map((g) => g.eventId));
+      return data!
+        .filter((row) => row.score_events.length === 0 && !incomplete.has(row.id))
+        .map(podiumOf);
     },
 
     async scored(userId, page) {

@@ -119,6 +119,34 @@ const myPodium = [
   null,
 ];
 
+/** An athlete left my podium (#3050): who, why, and « À compléter » instead of « Posé ». */
+export const ToComplete: Story = {
+  args: {
+    event: baseEvent,
+    mine: {
+      predicted: false,
+      podium: myPodium,
+      gaps: [
+        { eventId: "ev-100m-f", athleteId: "a1", name: "Léa Fictive", reason: "withdrawn" },
+        {
+          eventId: "ev-100m-f",
+          athleteId: "a2",
+          name: "Ana-Maria Exemple-Très-Longuement-Nommée",
+          reason: "not_qualified",
+        },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByText(/^Léa Fictive est forfait, .* est non qualifiée : remplace-les\.$/),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByText("Posé")).toBeNull();
+    await expect(canvas.getByRole("link")).toHaveAccessibleName(/À compléter$/);
+  },
+};
+
 /** Posed: my podium on 1-2-3 pills instead of the lock line, « Modifiable jusqu'à … » (#800). */
 export const AlreadyPredicted: Story = {
   args: { event: baseEvent, mine: { predicted: true, podium: myPodium } },
