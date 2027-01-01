@@ -44,6 +44,14 @@ describe("incomplete Manager team text", () => {
   });
 });
 
+describe("podium gap text", () => {
+  it("names an athlete who left without a known reason (#3170)", () => {
+    expect(messages.podiumGap([{ name: "Ana Test" }], "M")).toBe(
+      "Ana Test n'est plus dans la liste, remplace-le.",
+    );
+  });
+});
+
 describe("league period text", () => {
   const { period, competitionCount, nextCompetition, liveCompetition } = messages.leagues;
 

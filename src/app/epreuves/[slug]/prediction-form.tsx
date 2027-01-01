@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createPortal, useFormStatus } from "react-dom";
 
+import { isListRefusal } from "@/application/errors";
 import type { PredictionLeague } from "@/application/prediction-leagues";
 import {
   PredictionLeaguesBlock,
@@ -38,6 +39,7 @@ import {
   samePrediction,
   type PodiumDraft,
   type TypedPrediction,
+  unlisted,
 } from "@/domain/podium-draft";
 import type { EventGender } from "@/domain/event";
 import type { PodiumGap } from "@/domain/podium-gap";
@@ -117,6 +119,13 @@ export function PredictionForm({
   // Same rule as the picker: an athlete taken off the list since is no longer on the podium (#3064).
   const athleteIds = athletes.map((a) => a.athleteId);
   const draft = keepListed(composed, athleteIds);
+  // Every athlete listed since the page opened: a refusal names the one who left (#3170).
+  const [listed, setListed] = useState(athletes);
+  const [names, setNames] = useState(() => namesOf(athletes));
+  if (listed !== athletes) {
+    setListed(athletes);
+    setNames({ ...names, ...namesOf(athletes) });
+  }
   // A mark belongs to its athlete: moving him on the podium keeps it.
   const [markValues, setMarkValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -161,7 +170,21 @@ export function PredictionForm({
   // A mark refused is said next to the marks, not above the podium.
   const markError =
     state.error === "MARK_INVALID" || state.error === "MARK_OUT_OF_RANGE" ? state.error : undefined;
-  const error = state.error && !markError ? messages.errors[state.error] : undefined;
+  const left = isListRefusal(state.error) ? unlisted(state.draft, athleteIds) : [];
+  // Once their steps are filled again, the refusal is answered.
+  const refusal = left.length > 0 && complete ? undefined : state.error;
+  const refusalText =
+    refusal &&
+    (left.length > 0
+      ? messages.podiumGap(
+          left.map((id) => ({
+            name: names[id] ?? "",
+            reason: gaps?.find((g) => g.athleteId === id)?.reason,
+          })),
+          gender,
+        )
+      : messages.errors[refusal]);
+  const error = markError ? undefined : refusalText;
   // The notice at the top of the screen, for each answer of a save (#700).
   const [notice, setNotice] = useState<Notice | null>(null);
   const [answered, setAnswered] = useState(state);
@@ -189,13 +212,7 @@ export function PredictionForm({
       setSheetOffered(true);
       if (offer?.mode !== "none") setSheetOpen(true);
     }
-    setNotice(
-      state.saved
-        ? { kind: "saved", text: messages.prediction.savedShort }
-        : state.error
-          ? { kind: "error", text: messages.errors[state.error] }
-          : null,
-    );
+    setNotice(state.saved ? { kind: "saved" } : state.error ? { kind: "error" } : null);
   }
   // A new podium saved offers the install once (#2597), after the leagues sheet if there is one.
   const [newPodium] = useState(!isComplete(initial.draft) && !gaps);
@@ -235,7 +252,7 @@ export function PredictionForm({
         {!isComplete(initial.draft) && !gaps && <FirstPredictionTips />}
         {/* Stays for a player who comes back; the notice is what announces a save. */}
         {/* A refused save hides it: the podium shown is not the one saved (#981). */}
-        {!state.error && onFile && !unsaved && (
+        {!refusal && onFile && !unsaved && (
           <p className="mx-4 flex items-center gap-2 rounded-[14px] bg-game-win px-3.5 py-3 text-sm font-extrabold text-game-night">
             <Check className="size-[18px] shrink-0" strokeWidth={3} />
             {messages.prediction.saved}
@@ -251,7 +268,7 @@ export function PredictionForm({
             </p>
           </div>
         )}
-        {!state.error && unsaved && (
+        {!refusal && unsaved && (
           <p className="mx-4 rounded-[14px] bg-game-gold px-3.5 py-3 text-sm font-extrabold text-game-night">
             {complete ? messages.prediction.unsaved : messages.prediction.unsavedIncomplete}
           </p>
@@ -305,7 +322,11 @@ export function PredictionForm({
             />
           </div>
         )}
-        <SaveNotice notice={notice} dismiss={setNotice} />
+        <SaveNotice
+          notice={notice}
+          text={notice?.kind === "saved" ? messages.prediction.savedShort : refusalText}
+          dismiss={setNotice}
+        />
       </form>
       {installOpen && <PodiumInstallSheet onClose={() => setInstallOpen(false)} />}
       {leagues && leagues.list.length > 0 && (onFile || gaps) && !locked && (
@@ -337,7 +358,10 @@ export function PredictionForm({
   );
 }
 
-type Notice = { kind: "saved" | "error"; text: string };
+type Notice = { kind: "saved" | "error" };
+
+const namesOf = (athletes: PickerAthlete[]): Record<string, string> =>
+  Object.fromEntries(athletes.map((a) => [a.athleteId, a.name]));
 
 /** How long « Finale suivante… » stays before the next final opens: the save is seen first. */
 const CHAIN_PAUSE_MS = 700;
@@ -387,9 +411,12 @@ function SaveButton({
  */
 function SaveNotice({
   notice,
+  text,
   dismiss,
 }: {
   notice: Notice | null;
+  /** None once the refusal is answered: nothing left to say. */
+  text?: string;
   dismiss: (notice: null) => void;
 }) {
   useEffect(() => {
@@ -397,7 +424,7 @@ function SaveNotice({
     const timer = window.setTimeout(() => dismiss(null), 5000);
     return () => window.clearTimeout(timer);
   }, [notice, dismiss]);
-  if (!notice) return null;
+  if (!notice || !text) return null;
   const error = notice.kind === "error";
   return createPortal(
     <div
@@ -411,7 +438,7 @@ function SaveNotice({
           error ? "bg-game-action text-white" : "bg-game-win text-game-night",
         )}
       >
-        {notice.text}
+        {text}
       </p>
     </div>,
     document.body,

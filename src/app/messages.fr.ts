@@ -46,13 +46,18 @@ const finalsWaiting = (n: number) =>
 /**
  * Who left a podium of mine, and what to do (#3050): « Ana Test est forfait, remplace-la. »,
  * « Ana Test est forfait, Bea Test est non qualifiée : remplace-les. ». Never a health reason.
+ * Without a reason (a podium refused before its first save, #3170): « n'est plus dans la liste ».
  */
-const podiumGap = (gaps: Pick<PodiumGap, "name" | "reason">[], gender: EventGender) => {
-  const who = gaps.map(({ name, reason }) =>
-    reason === "withdrawn"
+const podiumGap = (
+  gaps: (Pick<PodiumGap, "name"> & Partial<Pick<PodiumGap, "reason">>)[],
+  gender: EventGender,
+) => {
+  const who = gaps.map(({ name, reason }) => {
+    if (!reason) return `${name} n'est plus dans la liste`;
+    return reason === "withdrawn"
       ? `${name} est forfait`
-      : `${name} est non ${gender === "F" ? "qualifiée" : "qualifié"}`,
-  );
+      : `${name} est non ${gender === "F" ? "qualifiée" : "qualifié"}`;
+  });
   if (who.length > 1) return `${who.join(", ")} : remplace-les.`;
   return `${who[0] ?? ""}, ${{ F: "remplace-la", M: "remplace-le", X: "à remplacer" }[gender]}.`;
 };

@@ -58,6 +58,14 @@ export function keepListed(draft: PodiumDraft, listedIds: string[]): PodiumDraft
   return { first: kept(draft.first), second: kept(draft.second), third: kept(draft.third) };
 }
 
+/** The athletes of the draft who can no longer be picked, in the order of the steps. */
+export function unlisted(draft: PodiumDraft, listedIds: string[]): string[] {
+  return SLOTS.flatMap((slot) => {
+    const id = draft[slot];
+    return id !== null && !listedIds.includes(id) ? [id] : [];
+  });
+}
+
 export function isComplete(draft: PodiumDraft): boolean {
   return toPodium(draft) !== null;
 }
