@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -32,7 +32,7 @@ test("a player reports a public league and the admin renames it", async ({ brows
   // Only the first 10 leagues show: search the new one by its name (#1877).
   await reporterPage.getByRole("searchbox", { name: "Chercher une ligue publique" }).fill(name);
   await reporterPage.getByRole("button", { name: `Signaler la ligue ${name} à l'admin` }).click();
-  await expect(reporterPage.locator("main").getByRole("status")).toContainText("Signalée");
+  await expect(mainOf(reporterPage).getByRole("status")).toContainText("Signalée");
   sql(`insert into league_members (league_id, user_id)
        select l.id, p.id from leagues l, profiles p
        where l.name = '${name}' and p.pseudo = '${reporter.pseudo}'`);

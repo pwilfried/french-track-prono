@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -36,7 +36,7 @@ test("the admin sees a suggested Manager price on the athlete page and takes it"
     // Injured: the suggestion changes, the typed price does not.
     await page.getByLabel("État").selectOption("doubtful");
     await page.getByRole("button", { name: "Enregistrer l'état" }).click();
-    await expect(page.locator("main").getByRole("status")).toHaveText("Enregistré.");
+    await expect(mainOf(page).getByRole("status")).toHaveText("Enregistré.");
     await expect(page.getByLabel("État")).toHaveValue("doubtful");
     const suggested = page.getByText(/^Prix proposé : \d+$/);
     await expect(suggested).not.toHaveText(fitPrice ?? "");

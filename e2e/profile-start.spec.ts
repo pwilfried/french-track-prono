@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { competitionEndingTheSeason } from "./competitions";
@@ -36,14 +36,14 @@ test("a new player sees one card on the profile, then the full profile after a f
   ])
     await expect(page.getByRole("region", { name, exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Vitrine", exact: true })).toHaveCount(0);
-  await expect(page.locator("main")).not.toContainText(/pas encore classé/i);
+  await expect(mainOf(page)).not.toContainText(/pas encore classé/i);
   // No tabs for a new player: the card, then the start card.
   await expect(page.getByRole("tablist")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Changer de tenue" })).toHaveAttribute(
     "href",
     "/profil/tenue",
   );
-  await expect(page.locator("main")).not.toContainText(/\b0\spt/);
+  await expect(mainOf(page)).not.toContainText(/\b0\spt/);
 
   // « C'est quoi ? » explains the animal and the badges in a sheet, over the profile (#940).
   await page.getByRole("button", { name: "C'est quoi, l'animal et les badges ?" }).click();

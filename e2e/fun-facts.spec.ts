@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { openAdminSection, passSecondFactor } from "./admin";
@@ -21,8 +21,8 @@ test("a player sees one fact, sees another, closes it and does not see it again 
   const card = page.getByRole("region", { name: "Le saviez-vous ?" });
   await expect(card).toBeVisible();
   // After what to play (« À jouer », #1495, or the next action) and the friends (#1451).
-  const blocks = await page
-    .locator("main section[aria-label], main section[aria-labelledby]")
+  const blocks = await mainOf(page)
+    .locator("section[aria-label], section[aria-labelledby]")
     .evaluateAll((sections) =>
       sections.map((s) => s.getAttribute("aria-labelledby") ?? s.getAttribute("aria-label")),
     );

@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
@@ -65,7 +65,7 @@ test("the season ends after the bonus matchday: the champion, the final standing
 
   // The bonus matchday is still to play: the season goes on.
   await page.goto(`/manager/${league}/fin-de-saison`);
-  await expect(page.getByRole("main").getByRole("status")).toContainText(
+  await expect(mainOf(page).getByRole("status")).toContainText(
     "La saison continue : elle se termine après la dernière journée du calendrier, journées bonus comprises.",
   );
 
@@ -105,7 +105,7 @@ test("the season ends after the bonus matchday: the champion, the final standing
   );
 
   await page.goto(`/manager/${league}/classement`);
-  const ended = page.getByRole("main").getByRole("status");
+  const ended = mainOf(page).getByRole("status");
   await expect(ended).toContainText("Saison terminée : le classement est figé.");
   await ended.getByRole("link", { name: "Voir la fin de saison" }).click();
 
