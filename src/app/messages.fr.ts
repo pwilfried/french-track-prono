@@ -7635,7 +7635,12 @@ export const messages = {
       eventLine: (entries: number, toCreate: number) =>
         `finale, ${entries} engagé${entries > 1 ? "s" : ""}${toCreate > 0 ? `, ${toCreate} à créer` : ""}`,
       noTimeShort: "sans heure",
-      status: { matched: "reconnu", near: "à confirmer", new: "à créer" },
+      status: {
+        matched: "reconnu",
+        near: "à confirmer",
+        new: "à créer",
+        leftOut: "laissée de côté",
+      },
       toCreateList: (n: number) => `${n} athlète${n > 1 ? "s" : ""} à créer`,
       toCreateHint: "Absents de la base : créés avec le programme.",
       pacers: (n: number) => `${n} meneur${n > 1 ? "s" : ""} d'allure écarté${n > 1 ? "s" : ""}`,

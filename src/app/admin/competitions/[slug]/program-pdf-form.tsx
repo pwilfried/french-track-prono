@@ -7,6 +7,7 @@ import type { ErrorCode } from "@/application/errors";
 import type { ProgramPreview } from "@/application/preview-program-pdf";
 import { buttonVariants } from "@/components/ui/button";
 import { TIME_ZONE } from "@/domain/competition";
+import { nationName, NATIONS } from "@/domain/nation";
 import { enteredCount, isNearName, type MatchedFinal } from "@/domain/program-match";
 import {
   absentKey,
@@ -27,7 +28,7 @@ import {
   zoneOfCity,
 } from "@/domain/program-time";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
-import { COUNTRY_SKIP, RELAY_COUNTRY_CHOICES } from "@/domain/relay-country";
+import { COUNTRY_SKIP } from "@/domain/relay-country";
 import type { ImportLine } from "@/domain/start-list-import";
 
 import { importProgramPdfAction, previewProgramPdfAction } from "./program-pdf-actions";
@@ -217,8 +218,12 @@ export function ProgramPdfForm({
     zone,
   );
   const key = nameChoiceKey;
+  const leftOut = (i: number, j: number) => countries[key(i, j)] === COUNTRY_SKIP;
   const willCreate = (i: number, j: number, line: ImportLine) =>
-    line.status === "new" || names[key(i, j)] === "new";
+    !leftOut(i, j) && (line.status === "new" || names[key(i, j)] === "new");
+  /** The entrants of an event, without the relay teams left out. */
+  const enteredIn = (e: MatchedFinal, i: number) =>
+    enteredCount(e.athletes.filter((_, j) => !leftOut(i, j)));
   const toCreate = kept.flatMap(({ e, i }) =>
     e.athletes.flatMap((line, j) => (willCreate(i, j, line) ? [{ line, e }] : [])),
   );
@@ -264,7 +269,7 @@ export function ProgramPdfForm({
       }
     });
   };
-  const entries = kept.reduce((n, { e }) => n + enteredCount(e.athletes), 0);
+  const entries = kept.reduce((n, { e, i }) => n + enteredIn(e, i), 0);
   const pacers = kept.flatMap(({ e }) => e.final.pacers.map((p) => ({ p, e })));
   const firstTimed = kept.find(({ e }) => e.final.time);
   const cityName = cityOf(zone);
@@ -532,7 +537,7 @@ export function ProgramPdfForm({
                     {text.repeated.keep(
                       events[i]!.final.discipline,
                       timeOf(i),
-                      enteredCount(events[i]!.athletes),
+                      enteredIn(events[i]!, i),
                     )}
                   </button>
                 ))}
@@ -608,10 +613,7 @@ export function ProgramPdfForm({
               >
                 {answer === COUNTRY_SKIP
                   ? text.country.skipped(line.row.name)
-                  : text.country.chosen(
-                      line.row.name,
-                      RELAY_COUNTRY_CHOICES.find((c) => c.code === answer)?.name ?? answer,
-                    )}
+                  : text.country.chosen(line.row.name, nationName(answer))}
                 <button
                   type="button"
                   onClick={() =>
@@ -643,7 +645,7 @@ export function ProgramPdfForm({
                   className={field}
                 >
                   <option value="">{text.country.choose}</option>
-                  {RELAY_COUNTRY_CHOICES.map((c) => (
+                  {NATIONS.map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.name}
                     </option>
@@ -811,7 +813,7 @@ export function ProgramPdfForm({
                 {text.dayTitle(
                   dayName(day),
                   list.length,
-                  list.reduce((n, { e }) => n + enteredCount(e.athletes), 0),
+                  list.reduce((n, { e, i }) => n + enteredIn(e, i), 0),
                 )}
               </summary>
               <ol className="mt-2 flex flex-col divide-y divide-border rounded-card bg-card">
@@ -825,7 +827,7 @@ export function ProgramPdfForm({
                           <span className="flex flex-col">
                             <span className="font-bold">{eventName(e)}</span>
                             <span className="text-sm text-muted-foreground">
-                              {text.eventLine(enteredCount(e.athletes), create)}
+                              {text.eventLine(enteredIn(e, i), create)}
                             </span>
                           </span>
                         </summary>
@@ -836,11 +838,13 @@ export function ProgramPdfForm({
                                 {line.row.name} ({line.row.countryCode})
                               </span>
                               <span className="text-muted-foreground">
-                                {willCreate(i, j, line)
-                                  ? text.status.new
-                                  : isNearName(line) && !names[key(i, j)]
-                                    ? text.status.near
-                                    : text.status.matched}
+                                {leftOut(i, j)
+                                  ? text.status.leftOut
+                                  : willCreate(i, j, line)
+                                    ? text.status.new
+                                    : isNearName(line) && !names[key(i, j)]
+                                      ? text.status.near
+                                      : text.status.matched}
                               </span>
                             </li>
                           ))}
