@@ -28,6 +28,7 @@ function next(
       labels: { name: string }[];
       body: string;
       files?: { path: string }[];
+      milestone?: { title: string } | null;
     }[];
     milestones?: { title: string; open_issues: number; closed_issues: number }[];
     /** Merged PRs, newest first. */
@@ -61,7 +62,8 @@ case "$*" in
   *"issue list"*--milestone*) cat "${dir}/issues.json" ;;
   *"issue list"*) cat "${dir}/state.json" ;;
   *"pr list"*"--state merged"*) cat "${dir}/merged.json" ;;
-  *"pr list"*) cat "${dir}/prs.json" ;;
+  *"pr list"*milestone*) cat "${dir}/prs.json" ;;
+  *"pr list"*) jq 'map(del(.milestone))' "${dir}/prs.json" ;;
   *milestones*) cat "${dir}/milestones.txt" ;;
 ${Object.entries(claimedAt)
   .map(([n, at]) => `  *"issues/${n}/events"*) echo "${at}" ;;`)
@@ -185,9 +187,41 @@ it("starts one zone:db issue at a time (#1095)", () => {
 
 it("ignores a zone:db PR held for a later tag (#1062)", () => {
   const out = next([{ number: 74, labels: label("feature", "p1", "zone:db") }], {
-    prs: [{ number: 81, labels: label("zone:db", "agent:held"), body: "Closes #68" }],
+    milestones: [
+      { title: "v0.13.1 Test", open_issues: 1, closed_issues: 0 },
+      { title: "v0.14 Later", open_issues: 1, closed_issues: 0 },
+    ],
+    prs: [
+      {
+        number: 81,
+        labels: label("zone:db", "agent:held"),
+        body: "Closes #68",
+        milestone: { title: "v0.14 Later" },
+      },
+    ],
   });
   expect(out).toContain("Next: #74");
+});
+
+it.each([
+  ["of the version to tag", milestone],
+  ["without a milestone", null],
+])("counts the migration of a PR %s that is still agent:held after the tag (#3137)", (_, of) => {
+  // v0.77.0 was tagged, #3110 (v0.77.1) was not released yet: #2953 (zone:db) started too early.
+  const out = next([{ number: 2953, labels: label("bug", "p1", "zone:db") }], {
+    milestones: [{ title: milestone.title, open_issues: 2, closed_issues: 0 }],
+    prs: [
+      {
+        number: 3110,
+        labels: label("bug", "agent:held"),
+        body: "Closes #3073",
+        files: [{ path: "supabase/migrations/20261229073032_names.sql" }],
+        milestone: of,
+      },
+    ],
+  });
+  expect(out).toContain("#2953: waits for the migration in progress");
+  expect(out).not.toContain("Next: #2953");
 });
 
 it("works one version ahead of the version waiting for its tag (#1062)", () => {

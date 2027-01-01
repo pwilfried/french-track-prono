@@ -248,18 +248,22 @@ claude_busy() {
 }
 
 # One migration at a time (#1095, #1124): the zone:db issues with Claude plus the open PRs that
-# add a migration (by the label or by their files, #1288), one held for a later tag aside.
-# Args: open issues JSON (number, labels), open PRs JSON (labels, body, files), and optionally an
-# issue number to leave out with the PRs that handle it (route.sh asks for that issue, #1654).
+# add a migration (by the label or by their files, #1288), one held for a later tag aside. Right
+# after a tag, a PR of the version now to tag keeps agent:held until its merge: it counts (#3137),
+# and so does one without a milestone, as merge-sweep.sh merges both.
+# Args: open issues JSON (number, labels), open PRs JSON (labels, body, files, milestone), the
+# version to tag (first of open_milestones; empty: no PR waits for a tag), and optionally an issue
+# number to leave out with the PRs that handle it (route.sh asks for that issue, #1654).
 migrations_in_progress() {
   local mine
-  mine=$( [ -n "${3:-}" ] && jq -r '.[] | select((.body // "") | test("(?i)(close[sd]?|fix(e[sd])?|resolve[sd]?|part of) #'"$3"'([^0-9]|$)")) | .number' <<< "$2" )
-  { jq --argjson me "${3:-0}" '[.[] | select(.number != $me) | select([.labels[].name] | index("zone:db"))
+  mine=$( [ -n "${4:-}" ] && jq -r '.[] | select((.body // "") | test("(?i)(close[sd]?|fix(e[sd])?|resolve[sd]?|part of) #'"$4"'([^0-9]|$)")) | .number' <<< "$2" )
+  { jq --argjson me "${4:-0}" '[.[] | select(.number != $me) | select([.labels[].name] | index("zone:db"))
       | select([.labels[].name] | any(. == "agent:claude" or . == "agent:working-claude"))] | length' <<< "$1"
-    jq --arg mine "$mine" '($mine | split("\n") | map(select(. != "") | tonumber)) as $skip
+    jq --arg mine "$mine" --arg release "$3" '($mine | split("\n") | map(select(. != "") | tonumber)) as $skip
       | [.[] | select(.number as $n | $skip | index($n) | not)
         | select(([.labels[].name] | index("zone:db")) or any((.files // [])[]; .path | startswith("supabase/migrations/")))
-        | select([.labels[].name] | index("agent:held") | not)] | length' <<< "$2"
+        | select(([.labels[].name] | index("agent:held") | not)
+            or $release == "" or .milestone == null or .milestone.title == $release)] | length' <<< "$2"
   } | awk '{ s += $1 } END { print s + 0 }'
 }
 
