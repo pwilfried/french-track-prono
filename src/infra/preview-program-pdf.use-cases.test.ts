@@ -47,7 +47,7 @@ describe("previewProgramPdf", () => {
         competition: "c",
         source: { kind: "pdf", bytes: new TextEncoder().encode("hello") },
       }),
-    ).rejects.toMatchObject({ code: "MEETING_FILE_UNREADABLE" });
+    ).rejects.toMatchObject({ code: "PROGRAM_PDF_UNREADABLE" });
   });
 
   it("refuses a scan with no text, and a PDF with too many pages", async () => {
@@ -236,6 +236,21 @@ describe("importProgramPdf", () => {
     await undoProgramImport({ programs }).execute({ competition: "meeting-2099" });
     const finals = await programs.finals("meeting-2099");
     expect(finals !== "not_admin" && finals[0]!.entrants).toHaveLength(2);
+  });
+
+  it("gives the preview the relay teams of the catalogue, and only them (#2995)", async () => {
+    const { ports } = setUp();
+    const team = { athleteId: "t1", name: "France", countryCode: "FRA", gender: "M" as const };
+    const preview = await previewProgramPdf({
+      ...ports,
+      athletes: {
+        list: async () => [
+          { athleteId: "a1", name: "Bruno Alpha", countryCode: "FRA" },
+          { ...team, team: true },
+        ],
+      },
+    }).execute({ competition: "meeting-2099", source: { kind: "text", text } });
+    expect(preview.teams).toEqual([{ ...team, team: true }]);
   });
 
   it("refuses the undo of a program someone predicted", async () => {

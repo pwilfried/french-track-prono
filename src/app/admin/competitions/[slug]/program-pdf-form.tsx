@@ -8,12 +8,16 @@ import type { ProgramPreview } from "@/application/preview-program-pdf";
 import { buttonVariants } from "@/components/ui/button";
 import { TIME_ZONE } from "@/domain/competition";
 import { nationName, NATIONS } from "@/domain/nation";
-import { enteredCount, isNearName, type MatchedFinal } from "@/domain/program-match";
+import { isNearName, withCountries, type MatchedFinal } from "@/domain/program-match";
 import {
   absentKey,
+  athletesToCreate,
+  enteredCount,
   nameChoiceKey,
+  newFinals,
   openPoints,
   programUpdates,
+  readEntries,
   repeatedFinals,
   type ProgramChoices,
   type ProgramDuplicate,
@@ -29,7 +33,6 @@ import {
 } from "@/domain/program-time";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
 import { COUNTRY_SKIP } from "@/domain/relay-country";
-import type { ImportLine } from "@/domain/start-list-import";
 
 import { importProgramPdfAction, previewProgramPdfAction } from "./program-pdf-actions";
 
@@ -96,6 +99,9 @@ const cityOf = (zone: string) => (zone ? (text.cities[zone] ?? zoneCity(zone)) :
 /** Zones shown at once in the list: the search narrows them. */
 const ZONES_SHOWN = 50;
 
+/** New finals shown before « Voir plus ». */
+const FINALS_SHOWN = 5;
+
 /** Cuts for `days` days: the suggested ones first, the missing ones at the end. */
 function initialCuts(suggested: number[], days: number, count: number): number[] {
   const cuts = suggested.slice(0, Math.max(0, days - 1));
@@ -139,6 +145,9 @@ export function ProgramPdfForm({
   const [daysDone, setDaysDone] = useState(false);
   const [editCuts, setEditCuts] = useState(false);
   const [ignored, setIgnored] = useState<number[]>([]);
+  // New finals of an update the admin does not want (#2983), apart: each has its own way back.
+  const [declined, setDeclined] = useState<number[]>([]);
+  const [allFinals, setAllFinals] = useState(false);
   // Near names: "eventIndex:lineIndex" to the athlete linked, or "new" to create one.
   const [names, setNames] = useState<Record<string, string>>({});
   // Relay teams without a known country: "eventIndex:lineIndex" to a country code, or "skip".
@@ -163,6 +172,8 @@ export function ProgramPdfForm({
       setDaysDone(days.length === 1);
       setEditCuts(false);
       setIgnored([]);
+      setDeclined([]);
+      setAllFinals(false);
       setNames({});
       setCountries({});
       setCuts(initialCuts(outcome.preview.dayCuts, days.length, outcome.preview.events.length));
@@ -221,8 +232,9 @@ export function ProgramPdfForm({
     );
   }
 
-  const events = preview.events;
-  const kept = events.flatMap((e, i) => (ignored.includes(i) ? [] : [{ e, i }]));
+  const events = withCountries(preview.events, preview.teams, countries);
+  const leftOut = [...ignored, ...declined];
+  const kept = events.flatMap((e, i) => (leftOut.includes(i) ? [] : [{ e, i }]));
   const schedule = scheduleProgram(
     events.map((e) => e.final.time),
     days,
@@ -230,20 +242,12 @@ export function ProgramPdfForm({
     zone,
   );
   const key = nameChoiceKey;
-  const teamLeftOut = (i: number, j: number) => countries[key(i, j)] === COUNTRY_SKIP;
-  const willCreate = (i: number, j: number, line: ImportLine) =>
-    !teamLeftOut(i, j) && (line.status === "new" || names[key(i, j)] === "new");
-  /** The entrants of an event, without the relay teams left out. */
-  const enteredIn = (e: MatchedFinal, i: number) =>
-    enteredCount(e.athletes.filter((_, j) => !teamLeftOut(i, j)));
-  const toCreate = kept.flatMap(({ e, i }) =>
-    e.athletes.flatMap((line, j) => (willCreate(i, j, line) ? [{ line, e }] : [])),
-  );
   const nearOpen = kept.flatMap(({ e, i }) =>
     e.athletes.flatMap((line, j) => (isNearName(line) ? [{ e, i, j, line }] : [])),
   );
-  const countryLines = kept.flatMap(({ e, i }) =>
-    e.final.relay
+  // As first read: a line keeps its question, and its answer, once the country is chosen.
+  const countryLines = preview.events.flatMap((e, i) =>
+    e.final.relay && !leftOut.includes(i)
       ? e.athletes.flatMap((line, j) =>
           line.status === "new" && !line.row.countryCode ? [{ e, i, j, line }] : [],
         )
@@ -251,11 +255,20 @@ export function ProgramPdfForm({
   );
   const unknown = events.flatMap((e, i) => (e.discipline ? [] : [{ e, i }]));
   const noTime = kept.filter(({ e }) => e.discipline && !e.final.time);
-  const choices: ProgramChoices = { zone, cuts, ignored, names, times, removed, countries };
+  const choices: ProgramChoices = {
+    zone,
+    cuts,
+    ignored: leftOut,
+    names,
+    times,
+    removed,
+    countries,
+  };
   const existing = preview.existing;
+  const reads = events.map((e, i) => readEntries(e, i, choices));
   const repeated = repeatedFinals(events);
   // Known events left out from the program list; the other ones left out are shown in their point.
-  const leftOut = ignored.filter(
+  const ignoredKnown = ignored.filter(
     (i) =>
       events[i]!.discipline &&
       !repeated.some((group) => group.includes(i) && group.some((k) => !ignored.includes(k))),
@@ -269,6 +282,14 @@ export function ProgramPdfForm({
   const open = openPoints(events, schedule, existing, choices).filter((p) => p.kind !== "zone");
   const points = (zoneDone && zone ? 0 : 1) + (daysDone ? 0 : 1) + open.length;
   const live = updates.filter((u) => !u.final.locked);
+  const locked = updates.filter((u) => u.final.locked).map((u) => u.index);
+  const toCreate = athletesToCreate(
+    events,
+    kept.map(({ i }) => i).filter((i) => !locked.includes(i)),
+    choices,
+  );
+  const added = newFinals(events, existing, { ignored });
+  const addedCount = added.filter((i) => !declined.includes(i)).length;
   const moved = live.filter((u) => u.newStart);
   const absents = live.flatMap((u) => u.absents.map((a) => ({ a, u })));
   const newcomers = live.reduce((n, u) => n + u.newcomers, 0);
@@ -288,7 +309,7 @@ export function ProgramPdfForm({
       }
     });
   };
-  const entries = kept.reduce((n, { e, i }) => n + enteredIn(e, i), 0);
+  const entries = kept.reduce((n, { i }) => n + enteredCount(reads[i]!), 0);
   const pacers = kept.flatMap(({ e }) => e.final.pacers.map((p) => ({ p, e })));
   const firstTimed = kept.find(({ e }) => e.final.time);
   const cityName = cityOf(zone);
@@ -516,7 +537,10 @@ export function ProgramPdfForm({
                 {text.repeated.kept(eventName(event), events[only]!.final.discipline, timeOf(only))}
                 <button
                   type="button"
-                  onClick={() => setIgnored(ignored.filter((i) => !group.includes(i)))}
+                  onClick={() => {
+                    setIgnored(ignored.filter((i) => !group.includes(i)));
+                    setDeclined(declined.filter((i) => !group.includes(i)));
+                  }}
                   className="min-h-11 font-semibold underline"
                 >
                   {text.repeated.change}
@@ -544,7 +568,7 @@ export function ProgramPdfForm({
                     {text.repeated.keep(
                       events[i]!.final.discipline,
                       timeOf(i),
-                      enteredIn(events[i]!, i),
+                      enteredCount(reads[i]!),
                     )}
                   </button>
                 ))}
@@ -739,9 +763,10 @@ export function ProgramPdfForm({
             </h4>
             <p className="text-sm text-muted-foreground">{text.update.intro}</p>
           </div>
-          <dl className="grid grid-cols-3 gap-2">
+          <dl className="grid grid-cols-2 gap-2">
             {(
               [
+                [addedCount, text.update.finals(addedCount)],
                 [newcomers, text.update.newcomers(newcomers)],
                 [absents.length, text.update.absents(absents.length)],
                 [moved.length, text.update.moved(moved.length)],
@@ -753,6 +778,49 @@ export function ProgramPdfForm({
               </div>
             ))}
           </dl>
+          {added.length > 0 && (
+            <div className="flex flex-col divide-y divide-border rounded-card bg-card">
+              <div className="p-3">
+                <h5 className="font-bold">{text.update.finalsTitle}</h5>
+                <p className="text-sm text-muted-foreground">{text.update.finalsHint}</p>
+              </div>
+              {added.slice(0, allFinals ? undefined : FINALS_SHOWN).map((i) => {
+                const name = eventName(events[i]!);
+                const out = declined.includes(i);
+                return (
+                  <div key={i} className="flex flex-col gap-2 p-3 text-sm">
+                    <p>
+                      <span className="font-bold">{name}</span>
+                      <br />
+                      {text.update.finalLine(timeOf(i), enteredCount(reads[i]!))}
+                    </p>
+                    <button
+                      type="button"
+                      aria-pressed={out}
+                      onClick={() =>
+                        setDeclined(out ? declined.filter((k) => k !== i) : [...declined, i])
+                      }
+                      className={buttonVariants({
+                        variant: out ? "default" : "outline",
+                        className: "h-auto min-h-11 border-2 py-2 font-bold whitespace-normal",
+                      })}
+                    >
+                      {out ? text.update.declined(name) : text.update.decline(name)}
+                    </button>
+                  </div>
+                );
+              })}
+              {!allFinals && added.length > FINALS_SHOWN && (
+                <button
+                  type="button"
+                  onClick={() => setAllFinals(true)}
+                  className="min-h-11 p-3 text-sm font-semibold underline"
+                >
+                  {text.update.moreFinals(added.length - FINALS_SHOWN)}
+                </button>
+              )}
+            </div>
+          )}
           {absents.length > 0 && (
             <div className="flex flex-col divide-y divide-border rounded-card bg-card">
               <div className="p-3">
@@ -820,12 +888,15 @@ export function ProgramPdfForm({
                 {text.dayTitle(
                   dayName(day),
                   list.length,
-                  list.reduce((n, { e, i }) => n + enteredIn(e, i), 0),
+                  list.reduce((n, { i }) => n + enteredCount(reads[i]!), 0),
                 )}
               </summary>
               <ol className="mt-2 flex flex-col divide-y divide-border rounded-card bg-card">
                 {list.map(({ e, i }) => {
-                  const create = e.athletes.filter((l, j) => willCreate(i, j, l)).length;
+                  // A locked final no longer changes: nobody is created for it.
+                  const create = locked.includes(i)
+                    ? 0
+                    : reads[i]!.filter((r) => r.status === "new").length;
                   return (
                     <li key={i}>
                       <details className="p-3">
@@ -834,7 +905,7 @@ export function ProgramPdfForm({
                           <span className="flex flex-col">
                             <span className="font-bold">{eventName(e)}</span>
                             <span className="text-sm text-muted-foreground">
-                              {text.eventLine(enteredIn(e, i), create)}
+                              {text.eventLine(enteredCount(reads[i]!), create)}
                             </span>
                           </span>
                         </summary>
@@ -845,13 +916,9 @@ export function ProgramPdfForm({
                                 {line.row.name} ({line.row.countryCode})
                               </span>
                               <span className="text-muted-foreground">
-                                {teamLeftOut(i, j)
-                                  ? text.status.leftOut
-                                  : willCreate(i, j, line)
-                                    ? text.status.new
-                                    : isNearName(line) && !names[key(i, j)]
-                                      ? text.status.near
-                                      : text.status.matched}
+                                {reads[i]![j]!.status === "new" && locked.includes(i)
+                                  ? null
+                                  : text.status[reads[i]![j]!.status]}
                               </span>
                             </li>
                           ))}
@@ -873,7 +940,7 @@ export function ProgramPdfForm({
               </ol>
             </details>
           ))}
-        {leftOut.map((i) => (
+        {ignoredKnown.map((i) => (
           <IgnoredEvent key={i} event={events[i]!} onUndo={() => takeBack(i)} />
         ))}
 
@@ -885,9 +952,9 @@ export function ProgramPdfForm({
                 <span className="text-sm text-muted-foreground">{text.toCreateHint}</span>
               </summary>
               <ul className="mt-2 flex flex-col gap-1 text-sm">
-                {toCreate.map(({ line, e }, k) => (
+                {toCreate.map(({ key: k, athlete, event }) => (
                   <li key={k}>
-                    {line.row.name} ({line.row.countryCode}), {eventName(e)}
+                    {athlete.name} ({athlete.countryCode}), {eventName(events[event]!)}
                   </li>
                 ))}
               </ul>

@@ -7636,10 +7636,11 @@ export const messages = {
         `finale, ${entries} engagé${entries > 1 ? "s" : ""}${toCreate > 0 ? `, ${toCreate} à créer` : ""}`,
       noTimeShort: "sans heure",
       status: {
-        matched: "reconnu",
-        near: "à confirmer",
+        known: "reconnu",
+        open: "à confirmer",
         new: "à créer",
-        leftOut: "laissée de côté",
+        repeated: "en double",
+        skipped: "laissée de côté",
       },
       toCreateList: (n: number) => `${n} athlète${n > 1 ? "s" : ""} à créer`,
       toCreateHint: "Absents de la base : créés avec le programme.",
@@ -7660,6 +7661,15 @@ export const messages = {
         newcomers: (n: number) => (n > 1 ? "nouveaux engagés" : "nouvel engagé"),
         absents: (n: number) => (n > 1 ? "absents du PDF" : "absent du PDF"),
         moved: (n: number) => (n > 1 ? "heures changées" : "heure changée"),
+        finals: (n: number) => (n > 1 ? "finales nouvelles" : "finale nouvelle"),
+        finalsTitle: "Finales à créer",
+        finalsHint:
+          "Dans le PDF, pas dans ton programme (une finale supprimée revient ainsi). Sans réponse, elles sont créées.",
+        finalLine: (time: string, entries: number) =>
+          `${time}, ${entries} engagé${entries > 1 ? "s" : ""}`,
+        decline: (event: string) => `Ne pas créer ${event}`,
+        declined: (event: string) => `${event} ne sera pas créée : la remettre`,
+        moreFinals: (n: number) => `Voir plus (${n})`,
         movedTitle: (event: string) => `${event} change d'heure`,
         movedText: (from: string, to: string) => `${from} devient ${to}. Le verrou suit.`,
         keep: (from: string) => `Garder ${from}`,
@@ -10461,6 +10471,8 @@ export const messages = {
     MEETING_FILE_TOO_BIG: "Fichier trop gros : 5 Mo et 50 pages au plus.",
     MEETING_FILE_UNREADABLE:
       "Fichier illisible : dépose le PDF du chronométreur ou la page de résultats enregistrée (.html).",
+    PROGRAM_PDF_UNREADABLE:
+      "Ce fichier n'est pas un PDF lisible. Donne le PDF des listes de départ, ou colle leur texte.",
     PROGRAM_PDF_NO_TEXT:
       "Ce PDF ne contient pas de texte (un scan ?) : rien n'est créé. Donne un autre PDF ou colle le texte.",
     PROGRAM_PDF_NO_EVENT:
