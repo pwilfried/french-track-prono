@@ -164,7 +164,9 @@ test("an admin takes a finalist players picked off the start list, once confirme
   await expect(secondStep).toHaveAccessibleName(`2e place : ${second}`);
   sql(`update event_odds set athlete_id = (select id from athletes where slug = '${tag}-5')
     where athlete_id = (select id from athletes where slug = '${tag}-2')`);
-  await page.getByRole("switch", { name: `Compter ce prono dans ${league}` }).click();
+  // The switch is an invisible input: tap its label, like the player.
+  const jokers = page.getByRole("region", { name: "Sors tes jokers" });
+  await jokers.getByText(league, { exact: true }).click();
   await expect(secondStep).toHaveAccessibleName("2e place : vide");
   await expect(secondStep).toHaveAttribute("aria-pressed", "true");
   await expect(save).toBeDisabled();
