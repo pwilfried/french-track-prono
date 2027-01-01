@@ -9,8 +9,9 @@ import type { EventGender } from "@/domain/event";
 import { athleteSlug } from "@/domain/start-list-import";
 
 /**
- * An event of its own with four athletes on its start list, an athlete on none, an athlete of a
- * gender, and ways to make an athlete of the list "in use" (in the result) or predicted.
+ * An event of its own with at least four athletes on its start list (`candidateId` may be a fifth),
+ * an athlete on none, an athlete of a gender, and ways to make an athlete of the list "in use" (in
+ * the result) or predicted.
  */
 export type StartListWorld = {
   eventId: string;
@@ -125,6 +126,7 @@ export function startListRepositoryContract(name: string, world: () => Promise<S
       await w.predict([a, b, c]);
       await w.predict([a, d, b]);
       const without = [b, c, d].map((athleteId) => ({ athleteId, seasonBest: null }));
+      const before = (await w.admin.find(w.eventId)).sort(byId);
 
       expect(await w.player.picks(w.eventId)).toEqual([]);
       const picks = await w.admin.picks(w.eventId);
@@ -140,7 +142,7 @@ export function startListRepositoryContract(name: string, world: () => Promise<S
 
       expect(await w.admin.replace(w.eventId, without, [])).toBe("to_confirm");
       expect(await w.admin.importList(w.eventId, without, [], [b])).toBe("to_confirm");
-      expect(await w.admin.find(w.eventId)).toHaveLength(4);
+      expect((await w.admin.find(w.eventId)).sort(byId)).toEqual(before);
 
       expect(await w.admin.replace(w.eventId, without, [a])).toBe("saved");
       expect((await w.admin.find(w.eventId)).map((e) => e.athleteId)).not.toContain(a);
