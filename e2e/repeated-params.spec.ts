@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { mainOf } from "./fixtures";
 import { passSecondFactor } from "./admin";
 import { comingCompetition, deleteCompetition } from "./competitions";
 import { skipFirstMercatoGuide } from "./first-mercato";
@@ -32,12 +33,12 @@ test("a page still shows when its address gives a parameter twice", async ({ pag
     await expect(page.getByLabel("Rechercher un athlète")).toBeVisible();
 
     await page.goto("/admin/athletes?q=a&q=b&pays=a&pays=b&pasdoublon=a&pasdoublon=b");
-    await expect(page.getByRole("main").getByRole("searchbox")).toHaveValue("");
+    await expect(mainOf(page).getByRole("searchbox")).toHaveValue("");
     await page.goto("/admin/athletes/a-traiter?passes=a&passes=b");
     await expect(page.getByRole("progressbar", { name: "À traiter" })).toBeVisible();
 
     await page.goto("/admin/competitions?q=a&q=b");
-    await expect(page.getByRole("main").getByRole("searchbox")).toHaveValue("");
+    await expect(mainOf(page).getByRole("searchbox")).toHaveValue("");
     const file = `/admin/competitions/${slug}`;
     await page.goto(`${file}?q=a&q=b&programme=1&programme=2`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Test ${slug}`);

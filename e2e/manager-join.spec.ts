@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { mainOf } from "./fixtures";
 import { chooseSeason, createLeague, test } from "./manager-season";
 import { newPlayer, signUp } from "./players";
 
@@ -124,7 +125,7 @@ test("joining a Manager league whose mercato is launched is refused", async ({
   await latePage.goto(`/manager/rejoindre?code=${code}`);
   await signUp(latePage, late);
   await latePage.waitForURL(/\/manager\/rejoindre/);
-  await expect(latePage.locator("main").getByRole("alert")).toContainText(
+  await expect(mainOf(latePage).getByRole("alert")).toContainText(
     "Le mercato de cette ligue a commencé : les inscriptions sont closes.",
   );
   await expect(latePage.getByRole("button", { name: "Rejoindre la ligue" })).toHaveCount(0);
@@ -134,9 +135,7 @@ test("joining a Manager league whose mercato is launched is refused", async ({
   await latePage.goto("/manager/rejoindre");
   await latePage.getByLabel("Code d'invitation").fill(code);
   await latePage.getByRole("button", { name: "Rejoindre la ligue" }).click();
-  await expect(
-    latePage.locator("main").getByText(/mercato de cette ligue a commencé/),
-  ).toBeVisible();
+  await expect(mainOf(latePage).getByText(/mercato de cette ligue a commencé/)).toBeVisible();
   expect(
     sql(`select count(*) from manager_members m join manager_leagues l on l.id = m.league_id
          where l.name = '${name}'`),
@@ -145,5 +144,5 @@ test("joining a Manager league whose mercato is launched is refused", async ({
   // Nor is the public league listed any more.
   await latePage.goto("/manager");
   // The loading skeleton (`aria-busy`) can still sit next to the streamed page for a moment (#871).
-  await expect(latePage.locator('main:not([aria-busy="true"])')).not.toContainText(name);
+  await expect(mainOf(latePage)).not.toContainText(name);
 });

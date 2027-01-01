@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { onPreprod } from "../src/infra/contract/database";
 import { messages } from "../src/app/messages.fr";
@@ -43,7 +43,7 @@ test("a player changes pseudo and club, then signs in with a new address", async
   await page.getByRole("link", { name: /^Pseudo/ }).click();
   await page.getByLabel("Pseudo", { exact: true }).fill("SuperConnard");
   await page.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText("pseudo n'est pas possible");
+  await expect(mainOf(page).getByRole("alert")).toContainText("pseudo n'est pas possible");
   await page.getByRole("link", { name: "Annuler" }).click();
 
   // New sign-in address: a code from the current address, then one from the new one (#1278)

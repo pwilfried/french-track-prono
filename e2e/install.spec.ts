@@ -1,7 +1,7 @@
 import { messages } from "../src/app/messages.fr";
 import { sql } from "../src/infra/contract/database";
 import { comingCompetition, deleteCompetition } from "./competitions";
-import { allowInstallOffers, expect, fillStorage, type Page, test } from "./fixtures";
+import { allowInstallOffers, expect, fillStorage, mainOf, type Page, test } from "./fixtures";
 import { newPlayer, signUp } from "./players";
 
 const text = messages.install.page;
@@ -16,7 +16,7 @@ test.describe("on an iPhone", () => {
     await page.goto("/installer");
 
     await expect(page.getByRole("heading", { level: 1, name: text.title })).toBeVisible();
-    await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
+    await expect(mainOf(page).getByRole("listitem")).toHaveCount(3);
     await page.getByRole("link", { name: text.back }).click();
     await expect(page).toHaveURL(/\/connexion$/);
   });

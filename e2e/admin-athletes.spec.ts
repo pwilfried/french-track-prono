@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
@@ -15,10 +15,7 @@ test("an admin creates an athlete, adds a discipline with a PB and an SB, shown 
   const slug = `e2e-inventee-${tag}`;
   const player = newPlayer("athletes");
   await page.goto("/epreuves/f-100m");
-  await page
-    .locator('main:not([aria-busy="true"])')
-    .getByRole("link", { name: "Se connecter", exact: true })
-    .click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(/\/epreuves\/f-100m$/);
   sql(
@@ -58,23 +55,17 @@ test("an admin creates an athlete, adds a discipline with a PB and an SB, shown 
 
   await page.getByLabel("Ajouter une discipline").selectOption("200 m");
   await page.getByRole("button", { name: "Ajouter", exact: true }).click();
-  await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toHaveText(
-    "Enregistré.",
-  );
+  await expect(mainOf(page).getByRole("status")).toHaveText("Enregistré.");
 
   // A mark that is not a time is refused with a clear message.
   await page.getByLabel("PB au 200 m").fill("2m10");
   await page.getByRole("button", { name: "Enregistrer PB et SB du 200 m" }).click();
-  await expect(page.locator('main:not([aria-busy="true"])').getByRole("alert")).toContainText(
-    "ne correspond pas à la discipline",
-  );
+  await expect(mainOf(page).getByRole("alert")).toContainText("ne correspond pas à la discipline");
 
   await page.getByLabel("PB au 200 m").fill("22.10");
   await page.getByLabel("SB au 200 m").fill("22.45");
   await page.getByRole("button", { name: "Enregistrer PB et SB du 200 m" }).click();
-  await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toHaveText(
-    "Enregistré.",
-  );
+  await expect(mainOf(page).getByRole("status")).toHaveText("Enregistré.");
 
   // Back to a player to look at the public pages as they see them.
   sql(
@@ -82,7 +73,7 @@ test("an admin creates an athlete, adds a discipline with a PB and an SB, shown 
   );
   await page.goto(`/athletes/${slug}`);
   // The loading skeleton (`aria-busy`) can still sit next to the streamed page for a moment (#871).
-  const records = page.locator('main:not([aria-busy="true"])');
+  const records = mainOf(page);
   await expect(records).toContainText("200 m");
   await expect(records).toContainText("22.10");
   await expect(records).toContainText("22.45");
@@ -122,10 +113,7 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
     }
     const player = newPlayer("wikidata");
     await page.goto("/epreuves/f-100m");
-    await page
-      .locator('main:not([aria-busy="true"])')
-      .getByRole("link", { name: "Se connecter", exact: true })
-      .click();
+    await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
     await signUp(page, player);
     await page.waitForURL(/\/epreuves\/f-100m$/);
     sql(
@@ -145,9 +133,7 @@ test("an admin links an athlete to link to Wikidata, undoes it, and one marked a
 
     // One is linked to her item…
     await toLink.getByRole("button", { name: new RegExp(`C'est lui.*${linked.name}`) }).click();
-    await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toHaveText(
-      "Enregistré.",
-    );
+    await expect(mainOf(page).getByRole("status")).toHaveText("Enregistré.");
     await expect(toLink.getByRole("article", { name: linked.name })).toHaveCount(0);
     await page.goto(`/admin/athletes/${linked.slug}`);
     await expect(page.getByRole("link", { name: new RegExp(item) })).toHaveAttribute(
@@ -203,10 +189,7 @@ test("an admin links an athlete to World Athletics, undoes it, pastes the addres
     }
     const player = newPlayer("worldathletics");
     await page.goto("/epreuves/f-100m");
-    await page
-      .locator('main:not([aria-busy="true"])')
-      .getByRole("link", { name: "Se connecter", exact: true })
-      .click();
+    await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
     await signUp(page, player);
     await page.waitForURL(/\/epreuves\/f-100m$/);
     sql(
@@ -227,9 +210,7 @@ test("an admin links an athlete to World Athletics, undoes it, pastes the addres
     await toLink
       .getByRole("button", { name: `Relier ${linked.name} à la fiche ${linked.id}` })
       .click();
-    await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toHaveText(
-      "Enregistré.",
-    );
+    await expect(mainOf(page).getByRole("status")).toHaveText("Enregistré.");
     await expect(toLink.getByRole("article", { name: linked.name })).toHaveCount(0);
     await page.goto(`/admin/athletes/${linked.slug}`);
     const box = page.getByRole("region", { name: "World Athletics", exact: true });
@@ -280,10 +261,7 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
     values ('${kept.slug}', '${kept.name}', 'FRA', 'F')`);
   const player = newPlayer("paste");
   await page.goto("/epreuves/f-100m");
-  await page
-    .locator('main:not([aria-busy="true"])')
-    .getByRole("link", { name: "Se connecter", exact: true })
-    .click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(/\/epreuves\/f-100m$/);
   sql(
@@ -326,9 +304,7 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
   ).toBeVisible();
   await page.getByRole("button", { name: "Fusionner", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/athletes/${kept.slug}\\?fusionne=1$`));
-  await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toHaveText(
-    "Athlètes fusionnés.",
-  );
+  await expect(mainOf(page).getByRole("status")).toHaveText("Athlètes fusionnés.");
   await expect(page.getByLabel("PB au 100 m")).toHaveValue("11.30");
   expect(sql(`select count(*) from athletes where slug = 'e2e-collee-doublon-${tag}'`).trim()).toBe(
     "0",
@@ -365,10 +341,7 @@ test("an admin settles the gap between a manual PB and Wikidata: takes it, undoe
   try {
     const player = newPlayer("gaps");
     await page.goto("/epreuves/f-100m");
-    await page
-      .locator('main:not([aria-busy="true"])')
-      .getByRole("link", { name: "Se connecter", exact: true })
-      .click();
+    await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
     await signUp(page, player);
     await page.waitForURL(/\/epreuves\/f-100m$/);
     sql(
@@ -385,7 +358,7 @@ test("an admin settles the gap between a manual PB and Wikidata: takes it, undoe
     ).toBeVisible();
 
     await page.goto(`/admin/athletes/${athlete.slug}`);
-    const main = page.locator('main:not([aria-busy="true"])');
+    const main = mainOf(page);
     await expect(main.getByText("1 écart à trancher sur cette fiche")).toBeVisible();
     await expect(main.getByText(/^Wikidata dit 55\.40 \(lu le /)).toBeVisible();
     await expect(main.getByText("Corrigé à la main, protégé")).toBeVisible();
@@ -415,10 +388,7 @@ test("an admin settles the gap between a manual PB and Wikidata: takes it, undoe
 async function signInAsAdmin(page: Page, prefix: string) {
   const player = newPlayer(prefix);
   await page.goto("/epreuves/f-100m");
-  await page
-    .locator('main:not([aria-busy="true"])')
-    .getByRole("link", { name: "Se connecter", exact: true })
-    .click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(/\/epreuves\/f-100m$/);
   const playerId = sql(`select id from auth.users where email = '${player.email}'`);
@@ -461,7 +431,7 @@ test("an admin sees the predictions of each duplicate, undoes « Pas un doublon 
       values ('${adminId}', '${event}', '${usedId}', '${others[0]}', '${others[1]}')`);
 
     await page.goto("/admin/athletes?qualite=duplicates");
-    const main = page.locator('main:not([aria-busy="true"])');
+    const main = mainOf(page);
     const card = main.getByRole("region", { name: /^Doublon possible, 1 sur \d+$/ });
     await expect(card).toContainText(name);
     // Each sheet tells how many predictions name it.
@@ -536,7 +506,7 @@ test("an admin takes the deduced disciplines, undoes it, and a player cannot (#2
     const adminId = await signInAsAdmin(page, "deduite");
 
     await page.goto("/admin/athletes?qualite=no_discipline");
-    const main = page.locator('main:not([aria-busy="true"])');
+    const main = mainOf(page);
     // The count depends on the other athletes of the base: no fixed number.
     const card = main.getByRole("region", {
       name: /^Prendre (la|les \d+) disciplines? déduites?$/,

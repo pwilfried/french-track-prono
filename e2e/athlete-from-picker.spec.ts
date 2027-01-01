@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { joinLeagueFor, newPlayer, signUp } from "./players";
@@ -42,7 +42,7 @@ test("a player opens an athlete's page from the podium picker and keeps the podi
     await page.getByRole("link", { name: `Fiche de ${third}` }).click();
     await expect(page).toHaveURL(/\/athletes\//);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(third);
-    const main = page.locator("main");
+    const main = mainOf(page);
     await expect(main.locator("svg[data-country]").first()).toBeVisible();
     await expect(main.getByText("Cote Manager : 17 crédits")).toBeAttached();
     await expect(main.getByText("PB", { exact: true })).toBeVisible();

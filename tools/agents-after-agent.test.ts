@@ -12,7 +12,10 @@ const finished = {
   body: "**Claude finished @claude[bot]'s task in 9m 2s** —— [View job](https://github.com/owner/repo/actions/runs/777)\n\n---\nRésumé.",
 };
 
-/** Runs ci/agents/after-agent.sh for a run on an issue that opened a PR; writes are only logged. */
+/**
+ * Runs ci/agents/after-agent.sh for a run on issue #1305 that opened PR #1638 or, with the kind "pr",
+ * for a run on PR #1305 itself; writes are only logged.
+ */
 function afterAgent({
   message,
   prBody,
@@ -49,7 +52,7 @@ case "$*" in
   *"pulls?state=open&head=owner:chore/agents-doorbell"*) echo "${doorbell}" ;;
   *"issues/1305/comments"*) cat "${dir}/comments.json" ;;
   *"pulls/1305/comments"*) cat "${dir}/review-comments.json" ;;
-  *"pulls/1638 "*) cat "${dir}/pr.txt" ;;
+  *"pulls/1638 "* | *"pulls/1305 "*) cat "${dir}/pr.txt" ;;
   *"issues/1305 "*) cat "${dir}/issue.txt" ;;
 ${open.map((n) => `  *"issues/${n} "*) echo open ;;`).join("\n")}
   *"issues/"*" --jq"*) echo closed ;;
@@ -139,6 +142,32 @@ it("quotes on the PR the lines counted as work left, once each, and only those (
     "> RESTE À FAIRE : la vue duel.",
     "> - Export : pas fait",
   ]);
+});
+
+// The end of the run that only fixed the CI of #3133, whose issue #3049 was finished.
+const notDoneElsewhere =
+  "**Pas fait** : je n'ai pas corrigé ce test ici, car AGENTS.md demande une issue à part. Les défauts hors sécurité listés par la relecture ne sont pas traités non plus.";
+
+it("keeps « Closes » when a run on a PR says what it did not do outside the issue (#3178)", () => {
+  for (const message of [notDoneElsewhere, "CI verte.\n- Test instable du voisin : pas fait."]) {
+    const writes = afterAgent({ message, prBody: "Closes #3049", kind: "pr" });
+    expect(writes, message).not.toContain("Part of");
+  }
+});
+
+it("still counts « RESTE À FAIRE » from a run on a PR, and quotes only that line (#3178)", () => {
+  const writes = afterAgent({
+    message: `${notDoneElsewhere}\n- **RESTE À FAIRE** : la vue duel.`,
+    prBody: "Closes #3049",
+    kind: "pr",
+  });
+  expect(writes).toContain("pulls/1305 -f body=Part of #3049");
+  expect(writes.match(/^>.*$/gm)).toEqual(["> - **RESTE À FAIRE** : la vue duel."]);
+});
+
+it("still counts « Pas fait » from the run that does the issue (#3178)", () => {
+  const writes = afterAgent({ message: notDoneElsewhere, prBody: "Closes #3049" });
+  expect(writes).toContain("pulls/1638 -f body=Part of #3049");
 });
 
 it("rings the doorbell PR with the question asked to the owner, mentions left out", () => {

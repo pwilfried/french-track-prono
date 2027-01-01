@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { mainOf } from "./fixtures";
 import { chooseSeason, createLeague, test } from "./manager-season";
 import { newPlayer, signUp } from "./players";
 
@@ -16,9 +17,7 @@ test("a player creates a private French Track Manager league that keeps its rule
 
   try {
     // The Manager has its own tab in the bottom bar, no longer a link of the leagues page (#471).
-    await expect(
-      page.locator("main").getByRole("link", { name: "French Track Manager" }),
-    ).toHaveCount(0);
+    await expect(mainOf(page).getByRole("link", { name: "French Track Manager" })).toHaveCount(0);
     const bar = page.getByRole("navigation", { name: "Navigation principale" });
     await bar.getByRole("link", { name: "Manager", exact: true }).click();
     await page.waitForURL(/\/manager$/);
@@ -41,7 +40,7 @@ test("a player creates a private French Track Manager league that keeps its rule
     await page.getByLabel("Nom de la ligue").fill("Ligue FFA");
     await chooseSeason(page, season);
     await page.getByRole("button", { name: "Créer la ligue" }).click();
-    await expect(page.locator("main").getByText(/pas possible pour une ligue/)).toBeVisible();
+    await expect(mainOf(page).getByText(/pas possible pour une ligue/)).toBeVisible();
 
     sql(`update manager_rules set rules = jsonb_set(rules, '{budget}', '130')`);
     await page.getByLabel("Nom de la ligue").fill("Les Lanceurs du dimanche");

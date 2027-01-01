@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { worldAthleticsPoints } from "../src/domain/world-athletics-points";
 import { sql } from "../src/infra/contract/database";
@@ -89,8 +89,8 @@ test("the admin recomputes the Manager points and the participant reads them, su
       timeout: 6_000,
     });
   }).toPass({ timeout: 60_000 });
-  await expect(page.getByRole("main").getByText(meeting, { exact: true })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("status")).toHaveText(
+  await expect(mainOf(page).getByText(meeting, { exact: true })).toBeVisible();
+  await expect(mainOf(page).getByRole("status")).toHaveText(
     "Les points de cette compétition ne sont pas encore calculés.",
   );
 

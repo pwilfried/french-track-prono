@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
@@ -38,7 +38,7 @@ test("a player picks their French team from the competition page, then reads it 
     await card.click();
     await expect(page).toHaveURL(new RegExp(`/competitions/${slug}/selection`));
 
-    const main = page.locator("main");
+    const main = mainOf(page);
     const team = main.getByRole("region", { name: "Tes athlètes" });
     const list = main.getByRole("region", { name: "Athlètes français" });
     const pick = (who: string) => list.getByRole("button", { name: `Choisir ${who} Choix${tag}` });

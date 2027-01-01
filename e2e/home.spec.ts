@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { defaultCompetitionSlug } from "./competitions";
@@ -179,7 +179,7 @@ test("a new player without a league is asked for a first podium, then for a leag
   const animal = evening.locator('a[href^="/epreuves/"][aria-label*="podium à faire"]').first();
   expect((await animal.boundingBox())!.width).toBeGreaterThanOrEqual(44);
   // The evening card is the first block (#932).
-  const first = page.locator("main section[aria-label], main section[aria-labelledby]").first();
+  const first = mainOf(page).locator("section[aria-label], section[aria-labelledby]").first();
   await expect(first).toHaveAttribute("aria-label", "La prochaine soirée");
 
   // Before a first prediction, the three steps on one line (#476), closed with ×.
@@ -206,7 +206,7 @@ test("a new player without a league is asked for a first podium, then for a leag
   await expect(footer.getByRole("link", { name: "Confidentialité" })).toBeVisible();
 
   // The old blocks are gone, and no block is left empty.
-  const main = page.locator("main");
+  const main = mainOf(page);
   await expect(main).not.toContainText("Aucune");
   await expect(main).not.toContainText("Choisis ta compétition");
   await expect(main).not.toContainText("Prochaines compétitions");
@@ -273,7 +273,7 @@ test("a player in a league sees their place among their friends and their next f
   } finally {
     sql(`delete from auth.users where email = '${friend}'`);
   }
-  await expect(page.locator("main")).not.toContainText("Aucune");
+  await expect(mainOf(page)).not.toContainText("Aucune");
 });
 
 test("the header's sign-in link brings a player back to the home page", async ({ page }) => {

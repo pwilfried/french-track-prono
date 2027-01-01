@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { joinLeagueFor, newPlayer, signUp, skipLeagueSheet } from "./players";
@@ -21,7 +21,7 @@ test("a player predicts a podium with a mark for each of his three athletes", as
   const player = newPlayer("marks");
 
   await page.goto(`/epreuves/${slug}`);
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(new RegExp(`/epreuves/${slug}$`));
   joinLeagueFor(player.email, "ultimate-championship-2026");
@@ -42,7 +42,7 @@ test("a player predicts a podium with a mark for each of his three athletes", as
   // A mark that is not a time is refused.
   await marks.nth(0).fill("vite");
   await page.getByRole("button", { name: "Enregistrer mon podium" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText("ne correspond pas");
+  await expect(mainOf(page).getByRole("alert")).toContainText("ne correspond pas");
 
   for (const [index, mark] of ["49.10", "49,35", "49.80"].entries()) {
     await marks.nth(index).fill(mark);
@@ -67,7 +67,7 @@ test("a 300-digit triple jump mark is refused next to its field, a plausible one
   const player = newPlayer("jump");
 
   await page.goto(`/epreuves/${slug}`);
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(new RegExp(`/epreuves/${slug}$`));
   joinLeagueFor(player.email, "ultimate-championship-2026");
@@ -84,7 +84,7 @@ test("a 300-digit triple jump mark is refused next to its field, a plausible one
   await first.fill(`8${"0".repeat(297)}989`);
   expect((await first.inputValue()).length).toBeLessThanOrEqual(12);
   await page.getByRole("button", { name: "Enregistrer mon podium" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText(
+  await expect(mainOf(page).getByRole("alert")).toContainText(
     "Entre 11,00 m et 19,00 m pour le triple saut",
   );
   await expect(page.getByText("Podium enregistré")).toHaveCount(0);
@@ -113,7 +113,7 @@ test("a 1500 m mark typed the French way saves in minutes, the format under the 
   const player = newPlayer("mile");
 
   await page.goto(`/epreuves/${slug}`);
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(new RegExp(`/epreuves/${slug}$`));
   joinLeagueFor(player.email, "ultimate-championship-2026");
@@ -127,9 +127,7 @@ test("a 1500 m mark typed the French way saves in minutes, the format under the 
   // #935: « 2:00 » is no 1500 m; « 4,02 » and « 3'58"50 » are.
   await marks.nth(0).fill("2:00");
   await page.getByRole("button", { name: "Enregistrer mon podium" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText(
-    "Entre 3:20 et 5:30 pour le 1500 m",
-  );
+  await expect(mainOf(page).getByRole("alert")).toContainText("Entre 3:20 et 5:30 pour le 1500 m");
   await marks.nth(0).fill("4,02");
   await marks.nth(1).fill(`3'58"50`);
   await page.getByRole("button", { name: "Enregistrer mon podium" }).click();
@@ -162,7 +160,7 @@ test("a mark saved before new bounds does not block a change of podium (#2552)",
          where e.slug = '${slug}' and a.slug like '${slug}-%'`);
   try {
     await page.goto(`/epreuves/${slug}`);
-    await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+    await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
     await signUp(page, player);
     await page.waitForURL(new RegExp(`/epreuves/${slug}$`));
     // The podium 1, 2, 3 with 14 s for the first; then the bounds change.
@@ -177,7 +175,7 @@ test("a mark saved before new bounds does not block a change of podium (#2552)",
     const marks = page.getByRole("group", { name: "Tes perfs" });
     const kept = marks.getByRole("textbox", { name: `Marque ${tag} 1` });
     const save = page.getByRole("button", { name: "Enregistrer mon podium" });
-    const refusal = page.locator("main").getByRole("alert").filter({ hasText: "Entre 9,00 s" });
+    const refusal = mainOf(page).getByRole("alert").filter({ hasText: "Entre 9,00 s" });
     await expect(kept).toHaveValue("14.00");
 
     // Another mark out of the bounds is refused.

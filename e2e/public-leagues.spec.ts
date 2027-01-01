@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { comingCompetition, deleteCompetition } from "./competitions";
@@ -23,9 +23,7 @@ test("a player creates a public league, another finds it in Découvrir and joins
   // A public league is seen by everyone: a banned name is refused.
   await creatorPage.getByLabel("Nom de la ligue").fill("Ligue officielle");
   await creatorPage.getByRole("button", { name: "Créer la ligue" }).click();
-  await expect(creatorPage.locator("main").getByRole("alert")).toContainText(
-    "pas possible pour une ligue",
-  );
+  await expect(mainOf(creatorPage).getByRole("alert")).toContainText("pas possible pour une ligue");
 
   await creatorPage.getByLabel("Nom de la ligue").fill(name);
   await creatorPage.getByRole("switch", { name: /Ligue publique/ }).check();

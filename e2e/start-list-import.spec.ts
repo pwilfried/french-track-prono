@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -13,7 +13,7 @@ test("an admin imports a pasted start list, with fuzzy names and a new athlete",
     from competitions where slug = 'ultimate-championship-2026'`);
   const player = newPlayer("import");
   await page.goto(`/epreuves/${slug}`);
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(new RegExp(`/epreuves/${slug}$`));
   sql(
@@ -28,7 +28,7 @@ test("an admin imports a pasted start list, with fuzzy names and a new athlete",
   // A paste without names is explained, not a crash.
   await paste.fill("10.71,10.75\n10.80,10.82");
   await page.getByRole("button", { name: "Analyser" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText("Aucune colonne de noms");
+  await expect(mainOf(page).getByRole("alert")).toContainText("Aucune colonne de noms");
 
   // A name of letters only: the matching ignores digits, so a name told apart by a number alone
   // would match the newcomer of an earlier run, still there in pre-production (#819, #830).
@@ -38,21 +38,21 @@ test("an admin imports a pasted start list, with fuzzy names and a new athlete",
   const newcomer = `Inventée ${letters.charAt(0).toUpperCase()}${letters.slice(1)}`;
   await paste.fill(`RICHARDSON Sha'carri;USA;10.71\nAlfred Julien;LCA\n${newcomer};FRA;11.20`);
   await page.getByRole("button", { name: "Analyser" }).click();
-  await expect(page.locator("main").getByRole("status")).toHaveText(
+  await expect(mainOf(page).getByRole("status")).toHaveText(
     "2 reconnus · 0 à confirmer · 1 nouveau",
   );
 
   await page.getByRole("button", { name: "Appliquer (3 athlètes)" }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/${slug}/depart\\?enregistre=1$`));
-  await expect(page.locator("main").getByRole("status")).toContainText("3 athlètes");
+  await expect(mainOf(page).getByRole("status")).toContainText("3 athlètes");
 
   // Back to a player to look at the public pages as they see them.
   sql(
     `update profiles set is_admin = false where id = (select id from auth.users where email = '${player.email}')`,
   );
   await page.goto(`/epreuves/${slug}`);
-  await expect(page.locator('main:not([aria-busy="true"])')).toContainText("Sha'Carri Richardson");
-  await expect(page.locator('main:not([aria-busy="true"])')).toContainText(newcomer);
+  await expect(mainOf(page)).toContainText("Sha'Carri Richardson");
+  await expect(mainOf(page)).toContainText(newcomer);
 
   sql(`delete from events where slug = '${slug}'`);
   sql(`delete from athletes where name = '${newcomer}'`);
@@ -101,7 +101,7 @@ test("an admin takes a finalist players picked off the start list, once confirme
   page,
 }) => {
   // Not the loading skeleton, which can still sit next to the streamed page for a moment (#871).
-  const main = page.locator('main:not([aria-busy="true"])');
+  const main = mainOf(page);
   // Four athletes of its own on the start list and in the odds; the first is on a podium.
   const tag = `e2e-forfait-${Date.now().toString(36)}`;
   const { letters, names } = inventedNames();
@@ -199,7 +199,7 @@ test("an admin takes a finalist players picked off the start list, once confirme
 test("a refused podium names the athlete who left and empties their step, without a reload", async ({
   page,
 }) => {
-  const main = page.locator('main:not([aria-busy="true"])');
+  const main = mainOf(page);
   const tag = `e2e-refus-${Date.now().toString(36)}`;
   const { names } = inventedNames();
   const [first, left, third, fourth] = names as [string, string, string, string];

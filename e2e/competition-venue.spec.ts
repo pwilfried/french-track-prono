@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { openAdminSection, passSecondFactor } from "./admin";
@@ -10,7 +10,7 @@ test("an admin creates an indoor competition and sees it marked « Salle »", as
   const slug = `test-salle-${tag}-2099`;
   const player = newPlayer("venue");
   await page.goto("/epreuves/f-100m");
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(/\/epreuves\/f-100m$/);
   sql(
@@ -30,7 +30,7 @@ test("an admin creates an indoor competition and sees it marked « Salle »", as
   await page.getByLabel("Fin").fill("2099-03-07");
   await page.getByRole("button", { name: "Créer la compétition" }).click();
   await expect(page).toHaveURL(new RegExp(`/admin/competitions/${slug}\\?enregistre=1$`));
-  await expect(page.locator("main")).toContainText("Salle");
+  await expect(mainOf(page)).toContainText("Salle");
   // A new competition is a draft: players see it once the admin publishes it (#1305).
   await expect(page.getByText("✎ Brouillon · les joueurs ne voient pas encore")).toBeVisible();
   await page.getByRole("button", { name: "Publier la compétition" }).click();
@@ -48,7 +48,7 @@ test("an admin creates an indoor competition and sees it marked « Salle »", as
   await page.goto(`/competitions/${slug}`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   await expect(
-    page.locator("main section").first().getByText("Salle", { exact: true }),
+    mainOf(page).locator("section").first().getByText("Salle", { exact: true }),
   ).toBeVisible();
 
   sql(`delete from competitions where slug = '${slug}'`);

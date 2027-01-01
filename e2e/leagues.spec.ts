@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { comingCompetition, deleteCompetition } from "./competitions";
@@ -171,7 +171,7 @@ test("joining a league with nothing left to predict is refused (#1202)", async (
   await latePage.goto(`/rejoindre/${code}`);
   await signUp(latePage, latecomer);
   await latePage.waitForURL(new RegExp(`/rejoindre/${code}$`));
-  await expect(latePage.locator("main").getByRole("alert")).toContainText(
+  await expect(mainOf(latePage).getByRole("alert")).toContainText(
     "Plus aucune épreuve à pronostiquer dans cette ligue",
   );
   await expect(latePage.getByRole("button", { name: "Rejoindre la ligue" })).toHaveCount(0);

@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { worldAthleticsPoints } from "../src/domain/world-athletics-points";
 import { sql } from "../src/infra/contract/database";
@@ -127,7 +127,7 @@ test("the admin saves one results sheet: prediction points and the Manager head-
   await card(charlie).getByLabel("Statut").selectOption({ label: "Arrivé" });
   // The check before sending (#1303) refuses it already.
   await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
-  await expect(page.locator("main").getByRole("alert")).toHaveText(
+  await expect(mainOf(page).getByRole("alert")).toHaveText(
     "Un athlète arrivé a besoin d'une place ou d'une marque.",
   );
 
@@ -170,7 +170,7 @@ test("the admin saves one results sheet: prediction points and the Manager head-
   // As a player: the prediction points on the event...
   sql(`update profiles set is_admin = false where id = '${adminId}'`);
   await page.goto(`/epreuves/${slug}`);
-  await expect(page.locator('main:not([aria-busy="true"])')).toContainText("+12 pts");
+  await expect(mainOf(page)).toContainText("+12 pts");
 
   // ...and the score of the head-to-head in the Manager league: the tables divided by 10 and the
   // bonuses, without the prediction points (#1031).
