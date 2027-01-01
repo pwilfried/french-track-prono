@@ -106,6 +106,12 @@ describe("the published examples, worked out apart from the app", () => {
     expect(scoreOf(f, "me")).toMatchObject({ general: 26, league: 52 }); // S18
   });
 
+  it("gives nothing for the right mark of an athlete off the podium (#2987)", () => {
+    const f = final(ODDS_RESULT, "A B C", withOdds);
+    f.predictions.me!.marks = [null, null, "10.95"];
+    expect(general(f)).toBe(21);
+  });
+
   it.each<[string, string, string, Joker, number]>([
     ["J1", ABCD, "A B C", "double", 24],
     ["J2", ABCD, "A B C", "tout ou rien", 36],
@@ -237,7 +243,10 @@ it("agrees with the app on 5 000 invented finals, joker by joker", () => {
     });
     const app = [
       toApp(predictions.me!),
-      result.map((l) => ({ athleteId: l.athlete, rank: l.place, markValue: Number(l.mark) })),
+      // What a results sheet keeps for the predictions: its podium.
+      result
+        .filter((l) => l.place <= 3)
+        .map((l) => ({ athleteId: l.athlete, rank: l.place, markValue: Number(l.mark) })),
       DEFAULT_RULES,
       flairContext(Object.values(predictions).map(toApp)),
       {

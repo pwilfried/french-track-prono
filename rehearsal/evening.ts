@@ -27,6 +27,7 @@ import {
   lostOrChanged,
   roundWinners,
   type Card,
+  type LockedFinal,
 } from "./evening-checks";
 import { Meter, phoneOf } from "./evening-players";
 import {
@@ -58,7 +59,7 @@ import {
   startList,
 } from "./evening-world";
 import { createDraw, type Draw } from "./draw";
-import { OTHER, scoreOf, type Final, type Joker } from "./points";
+import { OTHER, scoreOf, type Joker } from "./points";
 
 /** How long a rush lasts, whatever the number of players: that is what makes a step harder. */
 const RUSH_MS = 60_000;
@@ -563,10 +564,11 @@ async function playStep(count: number): Promise<StepReport> {
     facts.push(`${tooLate} pronos envoyés avant le verrou et refusés ou sans réponse`);
 
   // --- The points, worked out apart ----------------------------------------------------------------
-  const finals: Final[] = FINALS.map((_, f) => ({
+  const finals: LockedFinal[] = FINALS.map((_, f) => ({
     name: String(f),
-    // The app keeps the podium only: a guessed mark counts for an athlete on it (#2987).
-    result: sheets[f]!.filter(({ place }) => place <= 3),
+    // The first final is locked and run before the three others, locked together.
+    lock: f === 0 ? 1 : 2,
+    result: sheets[f]!,
     odds: {
       ...Object.fromEntries(ODDS.map((odds, i) => [startList(f)[i]!, odds])),
       [OTHER]: OTHER_ODDS,

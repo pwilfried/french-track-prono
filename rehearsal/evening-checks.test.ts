@@ -6,11 +6,12 @@ import {
   lostOrChanged,
   percentile,
   roundWinners,
+  type LockedFinal,
 } from "./evening-checks";
-import type { Final } from "./points";
 
-const final = (name: string, result: string, predictions: Record<string, string>): Final => ({
+const final = (name: string, result: string, predictions: Record<string, string>): LockedFinal => ({
   name,
+  lock: name === "100 m" ? 1 : 2,
   result: result.split(" ").map((athlete, i) => ({ athlete, place: i + 1 })),
   predictions: Object.fromEntries(
     Object.entries(predictions).map(([player, podium]) => [
@@ -55,6 +56,17 @@ describe("the totals of a league", () => {
   it("gives a mirror the points of whoever led on the finals locked before, plus five", () => {
     const cards = [{ final: "200 m", player: "ben", joker: "miroir" as const }];
     expect(leagueTotals([first, second], { ...league, cards })).toMatchObject({ ben: 3 + 6 + 5 });
+  });
+
+  it("does not count, for the leader a mirror copies, a final locked at the same moment", () => {
+    // Nobody has a point before: the first pseudo leads, ann, whatever cat won on the other final.
+    const cards = [{ final: "200 m", player: "ben", joker: "miroir" as const }];
+    const together = [
+      { ...first, lock: 1, predictions: { ...first.predictions, cat: first.predictions.ann! } },
+      { ...second, lock: 1 },
+    ];
+    together[0]!.predictions.ann = { podium: ["D", "E", "F"] };
+    expect(leagueTotals(together, { ...league, cards })).toMatchObject({ ben: 3 + 6 + 5 });
   });
 });
 

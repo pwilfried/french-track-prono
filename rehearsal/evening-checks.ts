@@ -12,22 +12,43 @@ export type PlayedLeague = {
   cards: Card[];
 };
 
+/** `lock`: its hour; finals locked at the same moment have the same one. */
+export type LockedFinal = Final & { lock: number };
+
 type Standing = { points: number; perfect: number; winners: number };
 
 /** Did the prediction find the winner? Read in the first line of the detail. */
 const foundWinner = (score: Score) =>
   score.detail[0]!.split(" : ")[1]!.startsWith(String(PUBLISHED.rightPlace));
 
+const ranked = (standings: Map<string, Standing>) =>
+  [...standings]
+    .sort(
+      ([a, x], [b, y]) =>
+        y.points - x.points ||
+        y.perfect - x.perfect ||
+        y.winners - x.winners ||
+        a.localeCompare(b, "fr"),
+    )
+    .map(([member]) => member);
+
 /**
  * The points of each member in the league, the finals given in the order of their locks. The
  * Miroir copies the member who led on the finals locked before (points, perfect podiums, winners
  * found, then pseudo), after that member's own card and the Sabotages.
  */
-export function leagueTotals(finals: Final[], league: PlayedLeague): Record<string, number> {
+export function leagueTotals(finals: LockedFinal[], league: PlayedLeague): Record<string, number> {
   const standings = new Map<string, Standing>(
     league.members.map((m) => [m, { points: 0, perfect: 0, winners: 0 }]),
   );
+  /** The members in the order of the league, before the finals of the lock being read. */
+  let order: string[] = [];
+  let lock: number | null = null;
   for (const final of finals) {
+    if (final.lock !== lock) {
+      lock = final.lock;
+      order = ranked(standings);
+    }
     const cards = new Map(
       league.cards.filter((c) => c.final === final.name).map((c) => [c.player, c]),
     );
@@ -48,17 +69,10 @@ export function leagueTotals(finals: Final[], league: PlayedLeague): Record<stri
     });
     const counts = (player: string) =>
       league.counted[final.name]?.has(player) === true && player in final.predictions;
-    const order = [...standings].sort(
-      ([a, x], [b, y]) =>
-        y.points - x.points ||
-        y.perfect - x.perfect ||
-        y.winners - x.winners ||
-        a.localeCompare(b, "fr"),
-    );
     const gained = league.members.filter(counts).map((player) => {
       const score = scores[player]!;
       if (cards.get(player)?.joker !== "miroir") return { player, score, points: score.league };
-      const leader = order.find(([member]) => member !== player)?.[0];
+      const leader = order.find((member) => member !== player);
       const copied = leader !== undefined && counts(leader) ? scores[leader]!.league : 0;
       return { player, score, points: copied + PUBLISHED.mirror, mirror: true };
     });
