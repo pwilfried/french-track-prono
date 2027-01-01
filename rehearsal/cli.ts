@@ -6,6 +6,7 @@ import { parseArgs } from "node:util";
 import { startApp, stopApp } from "./app";
 import { CLOSE, OUTPUT, folderOf, sendStep, serve, type Outcome } from "./browser";
 import { advance, advanceAll, loadDemoSet, type Moved } from "./database";
+import { playEvening } from "./evening";
 import { PUBLISHED, scoreFinal, totals, type Final, type Rules } from "./points";
 import { INCIDENTS, inventResults, resultsText, type Incident } from "./results";
 import { ROLES } from "./roles";
@@ -26,6 +27,8 @@ const USAGE = `npm run rehearsal -- <command>   (docs/repetition/README.md)
   advance --all [--days N] [--minutes N]
                             lets time pass for the whole game: predictions, leagues, accounts too
   points <file.json>        works the points out, apart from the app
+  evening [--players 100,500,1000]
+                            a full evening, that many players at once, step after step
   stop                      closes the browsers and the app`;
 
 const whole = (name: string, given: string | undefined, usual: number) => {
@@ -55,6 +58,7 @@ export async function main(argv: string[]): Promise<void> {
       minutes: { type: "string" },
       "late-members-ok": { type: "boolean" },
       all: { type: "boolean" },
+      players: { type: "string" },
     },
   });
   const [command, ...rest] = positionals;
@@ -95,6 +99,8 @@ export async function main(argv: string[]): Promise<void> {
     }
     case "points":
       return printPoints(rest[0]);
+    case "evening":
+      return evening(values.players ?? "100,500,1000");
     case "stop":
       for (const name of Object.keys(ROLES)) await sendStep(name, CLOSE);
       await stopApp();
@@ -143,6 +149,20 @@ function report({ ok, said, url, ms, problems, picture, text }: Outcome): void {
   if (said) console.log(said);
   for (const problem of problems) console.log(`!  ${problem}`);
   console.log(`${picture}\n${text}`);
+}
+
+/** Plays a full evening and keeps its figures; a step that breaks ends the command with an error. */
+async function evening(given: string): Promise<void> {
+  const steps = given.split(",").map((step) => whole("players", step, 0));
+  if (steps.some((step) => step < 100 || step % 50 !== 0)) {
+    throw new Error("--players takes steps of 100 players or more, by fifties: 100,500,1000");
+  }
+  const reports = await playEvening(steps, console.log);
+  mkdirSync(OUTPUT, { recursive: true });
+  const file = join(OUTPUT, "evening.json");
+  writeFileSync(file, JSON.stringify(reports, null, 2));
+  console.log(`\n${file}`);
+  if (reports.some((report) => report.problems.length > 0)) process.exitCode = 1;
 }
 
 /** The PDF, the results to paste, and what a careful admin should get, to compare with the app. */
