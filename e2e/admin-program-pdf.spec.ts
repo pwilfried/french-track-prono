@@ -135,6 +135,10 @@ test("the admin creates the program of a start list, then undoes it all (#2057)"
     "E2E ZORVEX Quillan",
     newName,
   );
+  // A surname with words of three capitals, and a country no one knows (#3082).
+  const longName = `E2E VAN DER MERWIN${tag} Aliska`;
+  const lostName = `E2E NORDEX${tag} Ivaro`;
+  const fullList = `${list}\n5 ${longName} LUX 1:59.05\n6 ${lostName} QQQ 1:59.10`;
   const admin = newPlayer("programnew");
   await page.goto("/profil");
   await signUp(page, admin);
@@ -147,15 +151,22 @@ test("the admin creates the program of a start list, then undoes it all (#2057)"
   await page.goto(`/admin/competitions/${slug}`);
   await page.getByText("Donner le PDF des listes de départ").click();
   await page.getByRole("button", { name: "Coller le texte des listes" }).click();
-  await page.getByLabel("Texte des listes de départ").fill(list);
+  await page.getByLabel("Texte des listes de départ").fill(fullList);
   await page.getByRole("button", { name: "Lire le texte" }).click();
+
+  // The unknown country is a point to settle.
+  const create = page.getByRole("button", { name: "Créer le programme" });
+  await expect(page.getByRole("heading", { name: "Pays inconnu" })).toBeVisible();
 
   // Every time zone, searched by city.
   await page.getByLabel("Chercher la ville du stade").fill("Lisb");
   await page.getByLabel("Heure du PDF").selectOption({ label: "Lisbonne" });
   await page.getByRole("button", { name: "Oui, heure de Lisbonne" }).click();
   await page.getByRole("button", { name: "C'est bon" }).click();
-  await page.getByRole("button", { name: "Créer le programme" }).click();
+  await expect(create).toBeDisabled();
+  await page.getByLabel("Pays de l'athlète").selectOption({ label: "Vanuatu" });
+  await expect(page.getByText(`« ${lostName} » : Vanuatu.`)).toBeVisible();
+  await create.click();
 
   await expect(page.getByRole("heading", { name: "Programme créé" })).toBeVisible();
   await expect(page.getByText(/2 épreuves créées/)).toBeVisible();
@@ -164,6 +175,10 @@ test("the admin creates the program of a start list, then undoes it all (#2057)"
     where c.slug = '${slug}'`);
   expect(events()).toBe("3");
   expect(sql(`select count(*) from athletes where name = '${newName}'`)).toBe("1");
+  const countryOf = (name: string) =>
+    sql(`select country_code from athletes where name = '${name}'`);
+  expect(countryOf(longName)).toBe("LUX");
+  expect(countryOf(lostName)).toBe("VAN");
 
   await page.getByRole("button", { name: "Tout annuler" }).click();
   await expect(page.getByRole("heading", { name: "Programme créé" })).toBeHidden();

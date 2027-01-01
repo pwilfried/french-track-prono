@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { nationCodesMatching, nationName, NATIONS } from "./nation";
+import { ALL_NATIONS, isNationCode, nationCodesMatching, nationName, NATIONS } from "./nation";
 
 describe("nations", () => {
   it("lists each code once, by French name", () => {
@@ -8,6 +8,15 @@ describe("nations", () => {
     const names = NATIONS.map((n) => n.name);
     // É sorts with E, not after Z.
     expect(names.indexOf("Éthiopie")).toBeLessThan(names.indexOf("France"));
+  });
+
+  it("knows every nation of athletics, each code and name once, and the codes of neutrals", () => {
+    expect(new Set(ALL_NATIONS.map((n) => n.code)).size).toBe(ALL_NATIONS.length);
+    expect(new Set(ALL_NATIONS.map((n) => n.name)).size).toBe(ALL_NATIONS.length);
+    for (const code of ["FRA", "LUX", "KOS", "HKG", "ART", "LIB"]) {
+      expect(isNationCode(code)).toBe(true);
+    }
+    for (const word of ["DER", "ALI", "DNS", ""]) expect(isNationCode(word)).toBe(false);
   });
 
   it("names a code in French, and keeps an unknown one", () => {
