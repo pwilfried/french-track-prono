@@ -1446,7 +1446,8 @@ sexe, tour) ; `parseTimetable` et `timetableReport` (`src/domain/timetable-impor
 vérifie toutes les lignes (200 au plus) puis ajoute les épreuves avec le même délai de verrouillage,
 et une ligne invalide n'ajoute rien (`EVENT_INVALID`). Équipes de relais (#2919) : un pays a une équipe hommes,
 une femmes et une mixte, du même nom ; `admin_create_athletes` refuse une deuxième équipe du même sexe
-pour ce pays ou ce nom, et compare tout le reste par nom. Lectures groupées (#1210) : la page lit les
+pour ce pays ou ce nom, et compare tout le reste par nom. Une seule liste de pays (`NATIONS`,
+`src/domain/nation.ts`) sert aux relais du PDF et au pentathlon (#3080). Lectures groupées (#1210) : la page lit les
 pseudos en une requête (`ProfileRepository`) et cherche les athlètes dans la base (`search_athletes()`,
 `searchAthletesPage`, une page à la fois) au lieu de tout charger ; `listAthletes` ne sert plus qu'aux
 traitements en lot. Athlètes en bloc (v0.36, #1214) : `parseAthletesCsv` et `athleteImportReport`
