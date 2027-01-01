@@ -8,6 +8,7 @@ import { Help, Info } from "@/components/game/icons";
 import type { Entry } from "@/domain/event";
 import {
   emptyDraft,
+  keepListed,
   nextEmptyStep,
   OTHER_ATHLETE,
   placeAthlete,
@@ -90,7 +91,15 @@ export function PodiumPicker({
   /** The names by id for a podium shown read only, when an athlete of it is no longer listed (#3050). */
   names?: Record<string, string>;
 }) {
-  const [draft, setDraft] = useState(initialDraft);
+  const [placed, setPlaced] = useState(initialDraft);
+  // The list may change while the page is open (odds, forfeit): a step whose athlete left is empty
+  // and to fill again (#3064). Read only, the podium stays as it was.
+  const draft = disabled
+    ? placed
+    : keepListed(
+        placed,
+        athletes.map((a) => a.athleteId),
+      );
   const [helpOpen, setHelpOpen] = useState(false);
   const helpButton = useRef<HTMLAnchorElement>(null);
   const closeHelp = () => {
@@ -102,7 +111,7 @@ export function PodiumPicker({
   const nameOf = (id: string | null) => athletes.find((a) => a.athleteId === id) ?? null;
 
   const update = (next: PodiumDraft) => {
-    setDraft(next);
+    setPlaced(next);
     setSelected(null);
     onChange?.(next);
   };

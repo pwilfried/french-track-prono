@@ -52,6 +52,12 @@ export function removeStep(draft: PodiumDraft, step: Step): PodiumDraft {
   return { ...draft, [KEY[step]]: null };
 }
 
+/** The draft without the athletes who can no longer be picked: their steps are empty again. */
+export function keepListed(draft: PodiumDraft, listedIds: string[]): PodiumDraft {
+  const kept = (id: string | null) => (id !== null && listedIds.includes(id) ? id : null);
+  return { first: kept(draft.first), second: kept(draft.second), third: kept(draft.third) };
+}
+
 export function isComplete(draft: PodiumDraft): boolean {
   return toPodium(draft) !== null;
 }

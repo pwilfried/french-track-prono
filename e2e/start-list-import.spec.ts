@@ -67,7 +67,7 @@ test("an admin takes a finalist players picked off the start list, once confirme
     String.fromCharCode(97 + Math.floor(Math.random() * 26)),
   ).join("");
   const names = ["Alba", "Berthe", "Carla", "Dora", "Elsa"].map((n) => `Inventée ${n}${letters}`);
-  const [gone, , , fourth, fresh] = names as [string, string, string, string, string];
+  const [gone, second, , fourth, fresh] = names as [string, string, string, string, string];
   const { email } = await newSignedInPlayer(page, "forfait");
   sql(`with c as (
       insert into competitions (slug, name, starts_on, ends_on, odds_enabled)
@@ -147,6 +147,35 @@ test("an admin takes a finalist players picked off the start list, once confirme
   await page.goto("/mes-pronos?puce=poses");
   await expect(page.locator("main")).toContainText(fourth);
 
+  // Another one leaves the odds while the event page is open (#3064): a change of league reads the
+  // list again, their step empties, nothing incomplete is sent, and the first tap fills it.
+  const league = `Ligue ${letters}`;
+  sql(`with l as (
+      insert into leagues (name, owner_id) select '${league}', id from auth.users
+      where email = '${email}' returning id, owner_id
+    ), m as (
+      insert into league_members (league_id, user_id, role) select id, owner_id, 'owner' from l
+    )
+    insert into league_competitions (league_id, competition_id)
+    select l.id, c.id from l, competitions c where c.slug = '${tag}'`);
+  await page.goto(`/epreuves/${tag}`);
+  const save = page.getByRole("button", { name: /Enregistrer mon podium/ });
+  const secondStep = page.getByRole("button", { name: /^2e place/ });
+  await expect(secondStep).toHaveAccessibleName(`2e place : ${second}`);
+  sql(`update event_odds set athlete_id = (select id from athletes where slug = '${tag}-5')
+    where athlete_id = (select id from athletes where slug = '${tag}-2')`);
+  // The switch is an invisible input: tap its label, like the player.
+  const jokers = page.getByRole("region", { name: "Sors tes jokers" });
+  await jokers.getByText(league, { exact: true }).click();
+  await expect(secondStep).toHaveAccessibleName("2e place : vide");
+  await expect(secondStep).toHaveAttribute("aria-pressed", "true");
+  await expect(save).toBeDisabled();
+  await page.getByRole("button", { name: new RegExp(`^${fresh}`) }).click();
+  await expect(secondStep).toHaveAccessibleName(`2e place : ${fresh}`);
+  await save.click();
+  await expect(page.locator("main")).toContainText("Podium enregistré");
+
+  sql(`delete from leagues where name = '${league}'`);
   sql(`delete from competitions where slug = '${tag}'`);
   sql(`delete from athletes where slug like '${tag}-%'`);
 });

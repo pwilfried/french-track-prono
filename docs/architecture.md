@@ -777,6 +777,8 @@ remplacer.
 - **Notification** (`podium_gap`, `private.podium_gap_due()`) : une par joueur et par finale, même si un
   autre athlète part ensuite ; seulement si la finale prend encore des pronos ; réglage « Pronos
   oubliés » ; comptée dans la limite de 3 par jour, jamais garantie ; rien pour un joueur suspendu.
+- **Marche vide** : `keepListed` (`src/domain/podium-draft.ts`) vide la marche au chargement et quand la
+  liste est relue page ouverte (#3064) ; le premier athlète touché la remplit.
 - **Après le verrou** : le podium garde l'athlète et son nom.
 
 ### Premiers pas et soirées (v0.64)
