@@ -4,7 +4,7 @@
 -- general ranking and the leagues do not move.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(74);
+select plan(79);
 
 create function pg_temp.u(n int) returns uuid language sql immutable as $$
   select ('7f440000-0000-0000-0000-00000000000' || n)::uuid
@@ -304,6 +304,32 @@ select is(pg_temp.lines(), array['Bob 1 20', 'Gus 2 18', 'Ana 3 7', 'Fay 4 3'],
   'the ranking follows the correction');
 select pg_temp.sign_in(1);
 select is(pg_temp.winners(), jsonb_build_array(pg_temp.u(3)), 'and so does the winner');
+
+-- The championship moves to the next season (#2364): its game follows it, once, the picks closed.
+create function pg_temp.seasons_won() returns int[] language sql stable as $$
+  select array_agg(s - season_of(current_date + 4) order by s)
+  from generate_series(season_of(current_date + 4) - 1, season_of(current_date + 4) + 2) s
+  where exists (select 1 from jsonb_array_elements(admin_trophy_facts(s) -> 'national_teams') t
+                where t ->> 'name' = 'Mondiaux locked')
+$$;
+grant execute on function pg_temp.seasons_won() to authenticated;
+select is(pg_temp.seasons_won(), '{0}'::int[], 'the trophy is won in one season only');
+reset role;
+update competitions set ends_on = ends_on + 365 where slug = 'rank-locked';
+set local role authenticated;
+select pg_temp.sign_in(1);
+select is(pg_temp.seasons_won(), '{1}'::int[],
+  'put off to the next season, it is won there, and no longer in the first one');
+select pg_temp.sign_in(2);
+select is(pg_temp.lines(), array['Bob 1 20', 'Gus 2 18', 'Ana 3 7', 'Fay 4 3'],
+  'the ranking keeps the same points');
+select throws_ok($$select set_national_team_pick('rank-locked', pg_temp.a('bea'), true)$$, 'FT119', null,
+  'the change of season does not open the picks again');
+reset role;
+update competitions set ends_on = ends_on - 365 where slug = 'rank-locked';
+set local role authenticated;
+select pg_temp.sign_in(1);
+select is(pg_temp.seasons_won(), '{0}'::int[], 'and it comes back with the championship');
 
 -- The trophy.
 create function pg_temp.trophy() returns jsonb language sql stable as $$

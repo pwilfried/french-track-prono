@@ -37,7 +37,7 @@ qui en ajoute une ajoute sa ligne.
 |---|---|---|---|
 | Pages | 121 | 71 | 9 |
 | Routes | 10 | 2 | 2 |
-| Actions serveur | 222 | 93 | 68 |
+| Actions serveur | 222 | 93 | 66 |
 | Fonctions SQL | 383 | 172 | 72 |
 | Tables et vues | 98 | 52 | 2 |
 
@@ -57,12 +57,12 @@ Ce que la carte montre :
 |---|---|
 | #2362, lire ce qui est caché | fait, attaque par attaque : voir « Lire ce qui est caché » ci-dessous ; suivies : #3252, #3255, #3257, #3258, #3259, #3260 |
 | #2363, compte et back-office | fait, attaque par attaque : voir « Prendre un compte ou entrer dans le back-office » ci-dessous ; repoussées, aucune faille ouverte. Reste `taille réelle` (#2369) et les replays « après coup » d'actions annulées |
-| #2364, pronos et points | les cartes de ligue à la correction d'un résultat et au changement de saison ; quitter puis revenir dans une ligue ; `savePredictionLeaguesAction` et `playLeagueJokerAction` après le verrou ; pentathlon et « Ma sélection » au changement de saison |
+| #2364, pronos et points | fait, attaque par attaque : voir « Gagner des points en trichant » ci-dessous ; suivies : #3265, #3266, #3267. Reste « après coup » du back-office, passé au contrôle final (#2372) |
 | #2365, Manager | un mercato encore ouvert au changement de saison ; enchères et fin de tour au même instant ; les cartes jamais jouées dans une journée comptée ; une saison entière recalculée ; les mêmes attaques en express |
 | #2366, plusieurs comptes | ce que rapporte une ligue de complices ; sondages, réactions, signalements ; ce que `admin_podium_flags` voit et ne voit pas ; trophées et badges d'une ligue de faux comptes |
 | #2369, soirée pleine | toutes les lignes « taille réelle » : ligue de 50 (page, fil, classement, résultat), club plein, 10 participants Manager, listes du back-office, saisie d'un résultat avec beaucoup de pronos |
 | #2370, préprod | ce que la base locale ne montre pas : pare-feu, en-têtes, cookies, e-mails ; `/api/public-cache`, `/auth/demo-return`, joueurs de démo |
-| #2372, contrôle final | les croisements ci-dessous, enchaînés ; les catalogues du back-office (athlètes, disciplines, courses du passé) après coup |
+| #2372, contrôle final | les croisements ci-dessous, enchaînés ; les catalogues du back-office (athlètes, disciplines, courses du passé) et ses actions sur les compétitions, finales, jokers et barème, après coup ; classements des clubs et des familles après une correction |
 
 ## Lire ce qui est caché
 
@@ -103,6 +103,28 @@ toutes repoussées.
 | Détourner la redirection après connexion vers un autre site | repoussée : `safeRedirectPath` (`redirect.test.ts`), `e2e/next-address-attacks`, `e2e/install-attacks`, `/auth/callback` |
 | Glisser du code dans un texte libre (pseudo, nom de ligue, suggestion), vu côté joueur, back-office, notification, image partagée | repoussée par construction : React échappe tout le JSX ; les cartes à partager tracent le pseudo en texte satori (des glyphes, jamais exécuté) ; les notifications sont du texte remis à l'OS ; aucun `dangerouslySetInnerHTML` ne porte un texte de joueur (code lu) ; déjà joué : `e2e/story-attacks`, caractères invisibles et sosies #1762, #2975 |
 
+## Gagner des points en trichant
+
+Résultat de chaque attaque de #2364 : base locale, appel direct à la base, jamais par l'écran.
+
+| Attaque | Résultat |
+|---|---|
+| Poser, changer ou retirer un podium à la seconde du verrou ou après le départ | repoussée, comme le choix des ligues et les cartes : `cheater_predictions`, `prediction_rules` |
+| Horloge de téléphone fausse | repoussée : seule l'heure de la base décide (`enforce_prediction_lock`) ; le compte à rebours affiché, lui, suit le téléphone (anomalie suivie #2973) |
+| Envoyer pendant que l'admin change l'heure | repoussée : l'admin attend le podium en cours d'écriture, puis plus rien n'entre (`cheater_lock_race`) |
+| Podium impossible : même athlète trois fois, podium vide, athlète d'une autre finale ou non engagé, brouillon | repoussée : `cheater_predictions`, `prediction_rules`, `other_athlete`, `draft_competitions` |
+| Déplacer un podium vers une autre finale, écrire ses points | repoussée : `prediction_columns`, `cheater_predictions` |
+| Même joker deux fois : deux onglets, envoi répété | repoussée pour Sabotage (`restored_sabotage_race`) ; Chrono et trois envois ensemble pas rejoués, #2785 |
+| Même joker deux fois : podium retiré puis reposé, ligue quittée puis rejointe | repoussée : `cheater_predictions` |
+| Même joker deux fois : deux ligues | permis : une main par ligue, et la carte ne compte que dans la sienne (`league_jokers`) |
+| Même joker deux fois : par le créateur de la ligue | faille suivie #3266 |
+| Même joker deux fois : carte rendue, puis résultat complété | anomalie suivie #3265 |
+| Joker et changement de saison | une carte jouée reste jouée ; nouvelle main prévue par #2327 ; Miroir et totaux sur deux saisons : anomalie suivie #3267 |
+| Quitter ou rejoindre une ligue au bon moment | repoussée : seules comptent les finales verrouillées en étant membre ; un joueur retiré n'y gagne rien par un appel direct (`cheater_predictions`, `league_joining`) |
+| Jokers, correction, disqualification, ex æquo et recalcul | le total reste le même, recalculé dans un autre ordre : `cheater-points.use-cases.test.ts`, `cheater_predictions` ; restent #2554, #3069 et #3265 |
+| Dépasser le maximum de points | repoussée : 300 soirées au hasard, 80 actions au plus par soirée, jamais au-dessus du maximum d'un podium, d'une carte ou d'une ligue (`src/infra/cheater-points.use-cases.test.ts`, sur le calcul de l'app et le faux dépôt de jokers) ; le vainqueur y a toujours une marque, à cause de #3265 |
+| Pentathlon et « Ma sélection » au changement de saison | repoussée : ni réponse ni choix rouverts, trophée dans une seule saison (`pentathlon_ranking`, `national_team_ranking`) |
+
 ## Croisements
 
 Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui joue les deux ensemble.
@@ -112,14 +134,14 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 | Croisement | Testé | Manque |
 |---|---|---|
 | Joker de ligue et finale annulée, puis rétablie | `cancel_event`, `restored_sabotage`, `restored_sabotage_race`, `break_check_v073` | en ligue pleine (#2369) |
-| Joker de ligue et correction d'un résultat | joué (journaux 2852 et 2932) ; aucun test trouvé qui pose une carte puis corrige | carte par carte, avec disqualification et ex æquo (#2364) ; anomalie suivie #3069 |
-| Joker de ligue et départ avant ou après le verrou, puis retour | `departed_player_cards`, `league_departures` | enchaîner départ, retour et correction (#2364) |
+| Joker de ligue et correction d'un résultat | `cheater-points.use-cases.test.ts` (les neuf cartes, avec disqualification et ex æquo), `cheater_predictions` | anomalies suivies #3069, #3265 |
+| Joker de ligue et départ avant ou après le verrou, puis retour | `departed_player_cards`, `league_departures`, `cheater_predictions` (départ, retour, correction) | rien de connu |
 | Sabotage et suppression du compte de la cible ou de l'auteur | `chaotic_player`, `departed_player_cards` | anomalie suivie #3140 |
-| Joker et changement de saison | aucun trouvé | tout (#2364) |
+| Joker et changement de saison | joué (journal 2932 et #2364) : une carte jouée reste jouée | nouvelle main prévue par #2327 ; anomalie suivie #3267 |
 | Joker coupé partout et finale rouverte | `joker_stop_reopened` | rien de connu |
-| Joker de ligue, double appui et deux onglets | joué (journal 2367) | faille suivie #2785 |
+| Joker de ligue, double appui et deux onglets | `restored_sabotage_race` (Sabotage), joué (journal 2367) | Chrono et trois envois ensemble ; faille suivie #2785 |
 | Résultat saisi avant le verrou et prono en cours | `result_locks_event`, `e2e/result-before-lock` | rien de connu |
-| Heure de la finale changée et prono en cours | `event_edit_keeps_lock`, `event_settings_locked`, `break_check_v0772` | envoi à la seconde du changement (#2364) ; anomalie suivie #3066 |
+| Heure de la finale changée et prono en cours | `cheater_lock_race` (au même instant), `event_edit_keeps_lock`, `event_settings_locked`, `break_check_v0772` | anomalie suivie #3066 |
 | Liste en cache public et verrou passé | `e2e/public-cache` | rien de connu |
 | Forfait et prono déjà posé | `withdrawn_athlete`, `break_check_v0775`, `podium_gaps` | anomalie suivie #3144 |
 | Forfait et nouvel import du programme | `import_withdrawn`, `break_check_v0775` | rien de connu |
@@ -128,7 +150,7 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 | Recalcul et compte supprimé | `scores_deleted_account_race` | anomalie suivie #2968 |
 | Fusion de deux athlètes et pronos, résultats, équipes | `athlete_merge`, `break_check_v0775`, `merged_duplicate_records` | anomalies suivies #2871, #2963, #3065 |
 | Résultat corrigé et records de l'athlète | `corrected_result_records`, `record_gap_reopened`, `record_read_unlink_race` | anomalie suivie #2777 |
-| Deux admins sur la même finale | `result_sheet` (corrections à la suite) | au même instant (#2364) ; anomalie suivie #3068 |
+| Deux admins sur la même finale | `result_sheet` (corrections à la suite) | au même instant (#2372) ; anomalie suivie #3068 |
 
 ### Ligues
 
@@ -136,7 +158,7 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 |---|---|---|
 | Ligue pleine et deux arrivées au même instant | `league_join_race` | l'écran d'une ligue de 50 (#2369) |
 | Ligue pleine, départ et retour | `league_departures`, `league_join_race` | rien de connu |
-| Arrivée en cours de saison et points déjà comptés | `league_joining`, `e2e/league-member-points` | arriver et partir au bon moment (#2364) |
+| Arrivée en cours de saison et points déjà comptés | `league_joining`, `cheater_predictions`, `e2e/league-member-points` | rien de connu |
 | Départ et classement, fil, réactions | `league_departures`, `intruder_hidden_reads` | anomalie suivie #3088 |
 | Clôture et finale en cours, arrivée, joker | `league_seasons` | anomalie suivie #2554 |
 | Créateur qui part, supprime son compte ou est suspendu | `delete_account`, `chaotic_player`, `league_admin` | anomalie suivie #2958 |
@@ -171,7 +193,7 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 |---|---|---|
 | « Ma sélection » et championnat avancé ou retardé | `national_team_lock_follows`, `national_team_publish_race` | rien de connu |
 | Pentathlon et première finale déplacée | `pentathlon_questions` | rien de connu |
-| Pentathlon, « Ma sélection » et changement de saison | aucun trouvé | tout (#2364) |
+| Pentathlon, « Ma sélection » et changement de saison | `pentathlon_ranking`, `national_team_ranking` : le jeu et son trophée suivent la compétition, une seule fois | rien de connu |
 | Début de saison déplacé et classements, trophées | `season`, `chaotic_player` | rien de connu |
 | Finale de brouillon et classements, records, FrenchTrack | `draft_competition_rankings`, `draft_competition_results`, `draft_frenchtrack_consensus` | rien de connu |
 | Limite de trois notifications par jour et envoi du back-office | `push_daily_cap`, `break_check_v061` | faille suivie #1974 |
@@ -305,7 +327,7 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 | `/admin/competitions` | admin | `admin-competitions`, `admin-competition-filters` | non | s. o. | taille réelle (#2369) |
 | `/admin/competitions/nouvelle` | admin | `admin-competitions`, `competition-venue` | s. o. | s. o. | rien de connu |
 | `/admin/competitions/[slug]` | admin | `admin-competitions`, `admin-cancel-event`, `admin-program-pdf` | non | oui : `admin-cancel-event` | taille réelle (#2369) |
-| `/admin/competitions/[slug]/modifier` | admin | `admin-competition-dates` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `/admin/competitions/[slug]/modifier` | admin | `admin-competition-dates` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `/admin/competitions/[slug]/resultats` | admin | `evening-results`, `result-chain` | non | oui : `evening-results` | taille réelle (#2369) |
 | `/admin/competitions/[slug]/pentathlon` | admin | `admin-pentathlon` | s. o. | oui : `admin-pentathlon` | rien de connu |
 | `/admin/competitions/[slug]/selection` | admin | `admin-national-team`, `national-selection` | non | oui : `national-selection` | taille réelle (#2369) |
@@ -456,7 +478,7 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
-| `toggleProgramAlertAction` | connecté | `competitions-tab` | s. o. | non | après coup (#2364) |
+| `toggleProgramAlertAction` | connecté | `competitions-tab` | s. o. | non | après coup (#2372) |
 
 ### `competitions/[slug]/pentathlon/actions.ts`
 
@@ -476,8 +498,8 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
 | `savePredictionAction` | connecté | `prediction`, `chaotic-player`, `prediction-marks`, `public-cache` | non | oui : `public-cache`, `result-before-lock`, joué (journal 2367) | taille réelle (#2369) |
-| `savePredictionLeaguesAction` | connecté | `prediction-leagues` | non | non | taille réelle (#2369) ; après coup (#2364) |
-| `playLeagueJokerAction` | membre | `league-jokers`, joué (journal 2367) | non | non | taille réelle (#2369) ; après coup (#2364) ; faille suivie #2785 |
+| `savePredictionLeaguesAction` | connecté | `prediction-leagues` | non | oui, en base : `cheater_predictions` | taille réelle (#2369) |
+| `playLeagueJokerAction` | membre | `league-jokers`, joué (journal 2367) | non | oui, en base : `cheater_predictions` | taille réelle (#2369) ; faille suivie #2785 |
 
 ### `epreuves/[slug]/discipline-sheet-action.ts`
 
@@ -712,19 +734,19 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
 | `createCompetitionAction` | admin | `admin-competitions`, `competition-venue` | s. o. | s. o. | rien de connu |
-| `duplicateCompetitionAction` | admin | `admin-competitions` | s. o. | non | après coup (#2364) |
-| `editCompetitionAction` | admin | `admin-competition-dates` | non | non | taille réelle (#2369) ; après coup (#2364) |
-| `publishCompetitionAction` | admin | `admin-competitions`, `competition-venue` | s. o. | non | après coup (#2364) |
-| `deleteCompetitionAction` | admin | aucun | non | non | pas de test à l'écran (#2364) ; taille réelle (#2369) ; après coup (#2364) ; anomalie suivie #2960 ; anomalie suivie #2979 |
+| `duplicateCompetitionAction` | admin | `admin-competitions` | s. o. | non | après coup (#2372) |
+| `editCompetitionAction` | admin | `admin-competition-dates` | non | non | taille réelle (#2369) ; après coup (#2372) |
+| `publishCompetitionAction` | admin | `admin-competitions`, `competition-venue` | s. o. | non | après coup (#2372) |
+| `deleteCompetitionAction` | admin | aucun | non | non | pas de test à l'écran (#2372) ; taille réelle (#2369) ; après coup (#2372) ; anomalie suivie #2960 ; anomalie suivie #2979 |
 | `setFeaturedCompetitionAction` | admin | `admin-competitions` | s. o. | s. o. | rien de connu |
 | `setAthleteAction` | admin | `admin-competitions` | non | s. o. | taille réelle (#2369) |
-| `addEventAction` | admin | `admin-competitions`, `disciplines`, `paris-time` | s. o. | non | après coup (#2364) ; anomalie suivie #3066 |
-| `addTimetableAction` | admin | `link-rounds` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `addEventAction` | admin | `admin-competitions`, `disciplines`, `paris-time` | s. o. | non | après coup (#2372) ; anomalie suivie #3066 |
+| `addTimetableAction` | admin | `link-rounds` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `editEventAction` | admin | `admin-competitions`, `public-cache` | s. o. | oui : `admin-competitions` | rien de connu |
-| `deleteEventAction` | admin | `admin-competitions` | non | non | taille réelle (#2369) ; après coup (#2364) ; anomalie suivie #2979 |
+| `deleteEventAction` | admin | `admin-competitions` | non | non | taille réelle (#2369) ; après coup (#2372) ; anomalie suivie #2979 |
 | `chooseNextRoundAction` | admin | `link-rounds` | s. o. | s. o. | déroulé des séries hors jeu |
 | `applySuggestedOddsAction` | admin | `odds` | non | oui : `odds` | taille réelle (#2369) |
-| `recomputeCompetitionAction` | admin | `manager-points`, `game-moments` | non | non | taille réelle (#2369) ; après coup (#2364) ; anomalie suivie #2968 |
+| `recomputeCompetitionAction` | admin | `manager-points`, `game-moments` | non | non | taille réelle (#2369) ; après coup (#2372) ; anomalie suivie #2968 |
 | `computeManagerScoresAction` | admin | `manager-points` | non | oui : `manager-points` | taille réelle (#2369) |
 
 ### `admin/competitions/[slug]/program-pdf-actions.ts`
@@ -732,8 +754,8 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
 | `previewProgramPdfAction` | admin | `admin-program-pdf` | non | s. o. | taille réelle (#2369) |
-| `importProgramPdfAction` | admin | `admin-program-pdf` | non | non | taille réelle (#2369) ; après coup (#2364) ; anomalie suivie #3081 |
-| `undoProgramImportAction` | admin | `admin-program-pdf` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `importProgramPdfAction` | admin | `admin-program-pdf` | non | non | taille réelle (#2369) ; après coup (#2372) ; anomalie suivie #3081 |
+| `undoProgramImportAction` | admin | `admin-program-pdf` | non | non | taille réelle (#2369) ; après coup (#2372) |
 
 ### `admin/competitions/[slug]/resultats/actions.ts`
 
@@ -746,7 +768,7 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
-| `pentathlonAction` | admin | `admin-pentathlon` | s. o. | non | après coup (#2364) |
+| `pentathlonAction` | admin | `admin-pentathlon` | s. o. | non | après coup (#2372) |
 | `validateAnswerAction` | admin | `admin-pentathlon` | s. o. | oui : `admin-pentathlon` | rien de connu |
 | `rankPentathlonAction` | admin | `admin-pentathlon` | non | oui : `admin-pentathlon` | taille réelle (#2369) |
 
@@ -754,7 +776,7 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
-| `nationalTeamAction` | admin | `admin-national-team` | s. o. | non | après coup (#2364) |
+| `nationalTeamAction` | admin | `admin-national-team` | s. o. | non | après coup (#2372) |
 | `createSelectedAthletesAction` | admin | `national-selection` | non | s. o. | taille réelle (#2369) |
 | `publishNationalSelectionAction` | admin | `national-selection` | non | oui : `national-selection` | taille réelle (#2369) |
 
@@ -763,14 +785,14 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
 | `saveStartListAction` | admin | `start-list`, `start-list-import` | non | oui : `start-list-import` | taille réelle (#2369) |
-| `importStartListAction` | admin | `start-list-import` | non | non | taille réelle (#2369) ; après coup (#2364) ; anomalie suivie #3062 |
+| `importStartListAction` | admin | `start-list-import` | non | non | taille réelle (#2369) ; après coup (#2372) ; anomalie suivie #3062 |
 | `promoteAction` | admin | `link-rounds`, `rounds` | s. o. | s. o. | déroulé des séries hors jeu |
-| `saveOddsAction` | admin | `odds` | non | non | taille réelle (#2369) ; après coup (#2364) |
-| `saveFrenchTrackPickAction` | admin | `frenchtrack-challenge` | s. o. | non | après coup (#2364) |
-| `computePointsAction` | admin | aucun | non | non | pas de test à l'écran (#2364) ; taille réelle (#2369) ; après coup (#2364) |
-| `cancelEventAction` | admin | `admin-cancel-event` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `saveOddsAction` | admin | `odds` | non | non | taille réelle (#2369) ; après coup (#2372) |
+| `saveFrenchTrackPickAction` | admin | `frenchtrack-challenge` | s. o. | non | après coup (#2372) |
+| `computePointsAction` | admin | aucun | non | non | pas de test à l'écran (#2372) ; taille réelle (#2369) ; après coup (#2372) |
+| `cancelEventAction` | admin | `admin-cancel-event` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `restoreEventAction` | admin | `admin-cancel-event` | non | oui : `admin-cancel-event` | taille réelle (#2369) |
-| `cancelRestAction` | admin | `admin-cancel-event` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `cancelRestAction` | admin | `admin-cancel-event` | non | non | taille réelle (#2369) ; après coup (#2372) |
 
 ### `admin/[slug]/performances/actions.ts`
 
@@ -789,10 +811,10 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
-| `setJokerActiveAction` | admin | `admin-jokers` | s. o. | non | après coup (#2364) |
-| `setJokerValueAction` | admin | `joker-values` | s. o. | non | après coup (#2364) |
+| `setJokerActiveAction` | admin | `admin-jokers` | s. o. | non | après coup (#2372) |
+| `setJokerValueAction` | admin | `joker-values` | s. o. | non | après coup (#2372) |
 | `cutJokerAction` | admin | `joker-emergency-stop` | non | oui : `joker-emergency-stop` | taille réelle (#2369) |
-| `cancelJokerCutAction` | admin | `joker-emergency-stop` | s. o. | non | après coup (#2364) |
+| `cancelJokerCutAction` | admin | `joker-emergency-stop` | s. o. | non | après coup (#2372) |
 | `finishJokerCutAction` | admin | `joker-emergency-stop` | non | oui : `joker-emergency-stop` | taille réelle (#2369) |
 | `restoreJokerAction` | admin | `joker-emergency-stop` | s. o. | oui : `joker-emergency-stop` | rien de connu |
 
@@ -871,8 +893,8 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 |---|---|---|---|---|---|
 | `createDisciplineAction` | admin | `disciplines` | s. o. | s. o. | rien de connu |
 | `deleteDisciplineAction` | admin | `disciplines` | s. o. | s. o. | rien de connu |
-| `saveRulesAction` | admin | `disciplines` | s. o. | non | après coup (#2364) ; anomalie suivie #3103 |
-| `undoRulesAction` | admin | `disciplines` | s. o. | non | après coup (#2364) |
+| `saveRulesAction` | admin | `disciplines` | s. o. | non | après coup (#2372) ; anomalie suivie #3103 |
+| `undoRulesAction` | admin | `disciplines` | s. o. | non | après coup (#2372) |
 | `saveSheetTextsAction` | admin | `discipline-sheet` | s. o. | s. o. | rien de connu |
 | `saveRecordAction` | admin | `discipline-sheet` | s. o. | s. o. | rien de connu |
 
@@ -1004,9 +1026,9 @@ passent par la table ou la fonction qui l'appelle.
 | `my_season(text[])` | connecté | soi | `break_check_v060`, `e2e/ranking-seasons`, `break_check_v0601` | oui : `break_check_v060` | oui : `e2e/ranking-seasons` | rien de connu |
 | `evening_ranking(text[],date,boolean)` | connecté | connecté | `evening_ranking`, `break_check_v060`, `ranking_exclusion_reads` | oui : `evening_ranking`, `break_check_v060` | oui : `evening_ranking` | rien de connu |
 | `ranking_page(text[],text[],text,integer,integer)` | visiteur, connecté | tous ; par famille : connecté | `ranking_page`, `player_sanctions`, `ranking_exclusions` | oui : `ranking_page` | oui : `player_sanctions`, `ranking_exclusions` | rien de connu |
-| `club_ranking(text[],integer)` | visiteur, connecté | tous | `ranking_page`, `draft_competition_rankings` | non | non | taille réelle (#2369) ; après coup (#2364) |
-| `family_ranking_counts()` | connecté | connecté | `family_ranking` | non | non | taille réelle (#2369) ; après coup (#2364) |
-| `family_ranking_members(text)` | connecté | connecté | `family_ranking` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `club_ranking(text[],integer)` | visiteur, connecté | tous | `ranking_page`, `draft_competition_rankings` | non | non | taille réelle (#2369) ; après coup (#2372) |
+| `family_ranking_counts()` | connecté | connecté | `family_ranking` | non | non | taille réelle (#2369) ; après coup (#2372) |
+| `family_ranking_members(text)` | connecté | connecté | `family_ranking` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `frenchtrack_challenge(uuid)` | connecté | connecté, podium après le verrou | `frenchtrack_challenge`, `draft_frenchtrack_consensus`, `break_check_v0601` | s. o. | oui : `frenchtrack_challenge` | rien de connu |
 | `frenchtrack_challenges(integer)` | connecté | connecté | `frenchtrack_challenge`, `draft_competition_results`, `cancel_event` | non | oui : `frenchtrack_challenge` | taille réelle (#2369) |
 | `frenchtrack_season(integer)` | connecté | connecté | `frenchtrack_challenge`, `draft_frenchtrack_consensus`, `break_check_v0601` | non | oui : `frenchtrack_challenge` | taille réelle (#2369) |
@@ -1170,10 +1192,10 @@ passent par la table ou la fonction qui l'appelle.
 |---|---|---|---|---|---|---|
 | `admin_create_competition(text,text,text,text,text,date,date,text)` | connecté | admin | `admin_competitions`, `break_check_v046`, `competition_venue` | s. o. | s. o. | rien de connu |
 | `admin_update_competition(text,text,text,text,text,date,date,text)` | connecté | admin | `chaotic_player`, `edit_competitions`, `national_team_publish_race` | non | oui : `chaotic_player` | taille réelle (#2369) |
-| `admin_delete_competition(text)` | connecté | admin | `edit_competitions`, `national_team_publish_race` | non | non | taille réelle (#2369) ; après coup (#2364) ; anomalie suivie #2960 |
-| `admin_publish_competition(text)` | connecté | admin | `break_check_v046`, `break_check_v0681`, `draft_competitions` | s. o. | non | après coup (#2364) |
-| `admin_set_featured_competition(text)` | connecté | admin | `featured_competition` | s. o. | non | après coup (#2364) |
-| `admin_set_competition_athlete(text,uuid,boolean)` | connecté | admin | `admin_competitions` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `admin_delete_competition(text)` | connecté | admin | `edit_competitions`, `national_team_publish_race` | non | non | taille réelle (#2369) ; après coup (#2372) ; anomalie suivie #2960 |
+| `admin_publish_competition(text)` | connecté | admin | `break_check_v046`, `break_check_v0681`, `draft_competitions` | s. o. | non | après coup (#2372) |
+| `admin_set_featured_competition(text)` | connecté | admin | `featured_competition` | s. o. | non | après coup (#2372) |
+| `admin_set_competition_athlete(text,uuid,boolean)` | connecté | admin | `admin_competitions` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `admin_add_event(text,text,text,text,text,timestamp with time zone,timestamp with time zone)` | connecté | admin | `scale_late_first_lock`, `admin_competitions`, `national_team_publish_race` | s. o. | oui : `scale_late_first_lock` | rien de connu |
 | `admin_update_event(text,text,timestamp with time zone,timestamp with time zone,boolean,text)` | connecté | admin | `event_edit_keeps_lock`, `joker_stop_reopened`, `event_settings_locked` | non | oui : `event_edit_keeps_lock`, `joker_stop_reopened` | taille réelle (#2369) |
 | `admin_delete_event(text)` | connecté | admin | `manager_express_keeps_rows`, `edit_competitions`, `scale_first_lock` | non | oui : `manager_express_keeps_rows` | taille réelle (#2369) |
@@ -1181,7 +1203,7 @@ passent par la table ou la fonction qui l'appelle.
 | `admin_set_next_round(text,text)` | connecté | admin | `break_check_v0772`, `link_rounds`, `break_check_v0775` | s. o. | s. o. | déroulé des séries hors jeu |
 | `promote_to_next_round(uuid,integer)` | connecté | admin | `break_check_v0775`, `break_check_v0772`, `import_withdrawn` | s. o. | oui : `break_check_v0775` | déroulé des séries hors jeu |
 | `admin_import_program(text,jsonb,jsonb)` | connecté | admin | `program_import_undo_locked`, `break_check_v0762`, `admin_import_program` | non | oui : `program_import_undo_locked` | taille réelle (#2369) |
-| `admin_program_finals(text)` | connecté | admin | `admin_import_program` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `admin_program_finals(text)` | connecté | admin | `admin_import_program` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `admin_undo_program_import(text)` | connecté | admin | `program_import_undo_race`, `program_import_undo_locked`, `admin_import_program` | non | oui : `program_import_undo_race`, `program_import_undo_locked` | taille réelle (#2369) |
 | `admin_import_start_list(uuid,jsonb,jsonb,uuid[])` | connecté | admin | `break_check_v0772`, `withdrawn_athlete`, `break_check_v061_1` | non | oui : `break_check_v0772`, `withdrawn_athlete` | taille réelle (#2369) |
 | `set_start_list(uuid,jsonb,uuid[])` | connecté | admin | `break_check_v0772`, `withdrawn_athlete`, `set_start_list` | non | oui : `break_check_v0772`, `withdrawn_athlete` | taille réelle (#2369) |
@@ -1201,8 +1223,8 @@ passent par la table ou la fonction qui l'appelle.
 | `admin_publish_game_moments(text,date[],jsonb)` | connecté | admin | `game_moments`, `season_game_moments`, `break_check_v065` | non | oui : `game_moments` | taille réelle (#2369) |
 | `admin_game_season(integer)` | connecté | admin | `season_game_moments`, `ranking_exclusion_reads` | non | oui : `season_game_moments` | taille réelle (#2369) |
 | `admin_publish_season_moments(integer,jsonb)` | connecté | admin | `season_game_moments` | non | oui : `season_game_moments` | taille réelle (#2369) |
-| `admin_moment_leagues(text)` | connecté | admin | `league_moments`, `league_jokers_feed_and_alert` | non | non | taille réelle (#2369) ; après coup (#2364) |
-| `admin_publish_league_moments(uuid,jsonb)` | connecté | admin | `league_moments`, `league_jokers_feed_and_alert` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `admin_moment_leagues(text)` | connecté | admin | `league_moments`, `league_jokers_feed_and_alert` | non | non | taille réelle (#2369) ; après coup (#2372) |
+| `admin_publish_league_moments(uuid,jsonb)` | connecté | admin | `league_moments`, `league_jokers_feed_and_alert` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `admin_set_frenchtrack_pick(uuid,uuid,uuid,uuid)` | connecté | admin, avant le verrou | `frenchtrack_challenge` | s. o. | oui : `frenchtrack_challenge` | rien de connu |
 | `admin_remove_frenchtrack_pick(uuid)` | connecté | admin, avant le verrou | `frenchtrack_challenge` | s. o. | oui : `frenchtrack_challenge` | rien de connu |
 | `admin_set_frenchtrack_points(uuid,integer)` | connecté | admin | `frenchtrack_challenge`, `cancel_event` | s. o. | oui : `frenchtrack_challenge` | rien de connu |
@@ -1212,22 +1234,22 @@ passent par la table ou la fonction qui l'appelle.
 | Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|---|
 | `admin_national_team(text)` | connecté | admin | `national_team_lock_follows`, `national_team_games` | s. o. | oui : `national_team_lock_follows` | rien de connu |
-| `admin_save_national_team(text,date,timestamp with time zone,integer,integer,integer,integer,integer,integer,integer[])` | connecté | admin | `break_check_v068`, `national_team_publish_race`, `national_team_games` | s. o. | non | après coup (#2364) |
+| `admin_save_national_team(text,date,timestamp with time zone,integer,integer,integer,integer,integer,integer,integer[])` | connecté | admin | `break_check_v068`, `national_team_publish_race`, `national_team_games` | s. o. | non | après coup (#2372) |
 | `admin_publish_national_team(text)` | connecté | admin | `national_team_lock_follows`, `national_team_publish_race`, `national_team_games` | s. o. | oui : `national_team_lock_follows`, `national_team_publish_race` | rien de connu |
 | `admin_national_selection(text)` | connecté | admin | `national_selection`, `national_team_lock_follows` | non | oui : `national_selection` | taille réelle (#2369) |
 | `admin_publish_national_selection(text,date,date,jsonb,uuid,integer)` | connecté | admin | `national_selection`, `national_team_lock_follows` | non | oui : `national_selection` | taille réelle (#2369) |
-| `admin_pentathlon(text)` | connecté | admin | `pentathlon_questions`, `break_check_v0681` | s. o. | non | après coup (#2364) |
+| `admin_pentathlon(text)` | connecté | admin | `pentathlon_questions`, `break_check_v0681` | s. o. | non | après coup (#2372) |
 | `admin_save_pentathlon(text,date,jsonb)` | connecté | admin | `pentathlon_questions`, `break_check_v068` | s. o. | oui : `pentathlon_questions` | rien de connu |
-| `admin_publish_pentathlon(text)` | connecté | admin | `pentathlon_questions` | s. o. | non | après coup (#2364) |
-| `admin_pentathlon_answers(text)` | connecté | admin | `pentathlon_right_answers` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `admin_publish_pentathlon(text)` | connecté | admin | `pentathlon_questions` | s. o. | non | après coup (#2372) |
+| `admin_pentathlon_answers(text)` | connecté | admin | `pentathlon_right_answers` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `admin_validate_pentathlon_answer(uuid,text[],jsonb)` | connecté | admin | `pentathlon_right_answers`, `pentathlon_ranking` | s. o. | oui : `pentathlon_right_answers` | rien de connu |
-| `admin_rank_pentathlon(text)` | connecté | admin | `pentathlon_right_answers`, `pentathlon_ranking` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `admin_rank_pentathlon(text)` | connecté | admin | `pentathlon_right_answers`, `pentathlon_ranking` | non | non | taille réelle (#2369) ; après coup (#2372) |
 
 ### Back-office : barème, saison, jokers
 
 | Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|---|
-| `admin_set_scale(jsonb,text,text)` | connecté | admin | `manager_joker_values`, `scoring_rules_admin`, `break_check_v069` | s. o. | non | après coup (#2364) |
+| `admin_set_scale(jsonb,text,text)` | connecté | admin | `manager_joker_values`, `scoring_rules_admin`, `break_check_v069` | s. o. | non | après coup (#2372) |
 | `admin_correct_scale(text,jsonb,text,text,text,boolean)` | connecté | admin | `competition_scale`, `break_check_v069`, `break_check_v0691` | non | oui : `competition_scale` | taille réelle (#2369) |
 | `admin_set_scoring_rule(text,numeric)` | connecté | admin | `competition_scale`, `scoring_rules_admin`, `scoring_rule_bounds` | s. o. | oui : `competition_scale` | rien de connu |
 | `admin_set_season_cutover(integer,integer)` | connecté | admin | `chaotic_player`, `season` | non | oui : `chaotic_player`, `season` | taille réelle (#2369) |
@@ -1237,7 +1259,7 @@ passent par la table ou la fonction qui l'appelle.
 | `admin_finish_joker_cut(uuid)` | connecté | admin | `joker_emergency_stop`, `break_check_v069`, `joker_stop_reopened` | non | oui : `joker_emergency_stop` | taille réelle (#2369) |
 | `admin_restore_joker(text,text)` | connecté | admin | `joker_emergency_stop`, `break_check_v069`, `break_check_v0691` | non | oui : `joker_emergency_stop` | taille réelle (#2369) |
 | `admin_joker_cuts()` | connecté | admin | `break_check_v0691`, `joker_emergency_stop`, `break_check_v069` | s. o. | oui : `break_check_v0691` | rien de connu |
-| `admin_joker_stats()` | connecté | admin | `admin_joker_stats` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `admin_joker_stats()` | connecté | admin | `admin_joker_stats` | non | non | taille réelle (#2369) ; après coup (#2372) |
 
 ### Back-office : trophées, badges, exclusions
 
