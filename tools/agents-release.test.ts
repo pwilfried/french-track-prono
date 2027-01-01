@@ -52,6 +52,8 @@ function release({
   shipped,
   goComments,
   closing,
+  defects,
+  breakCheck,
 }: {
   runs?: string[];
   e2e?: Pass[];
@@ -84,6 +86,10 @@ function release({
   goComments?: string[];
   /** How the go issue was closed (#2722); null: GitHub does not say. */
   closing?: Closing | null;
+  /** Issues of defects seen by the security reviews (#3206): none by default; null: unreadable. */
+  defects?: { number: number; pr: number; state?: "open" | "closed"; by?: string }[] | null;
+  /** Comments on the version's closed break check (#91); none by default: the version has none. */
+  breakCheck?: { by?: string; body: string }[];
 } = {}) {
   const latest = patch ? "v0.17.0" : "v0.16.0";
   const tag = patch ? "v0.17.1" : "v0.17.0";
@@ -141,6 +147,15 @@ function release({
               pull_request: { merged_at: "2026-11-15T17:59:00Z" },
             },
             { closed_at: "2026-11-15T18:00:00Z" },
+            ...(breakCheck
+              ? [
+                  {
+                    number: 91,
+                    closed_at: "2026-11-15T17:30:00Z",
+                    labels: [{ name: "docs" }, { name: "break-check" }],
+                  },
+                ]
+              : []),
           ]),
       ...(regressionClosedAt
         ? [
@@ -220,6 +235,23 @@ function release({
       description: description ?? "It works when the league is themed.",
     },
     "repos/owner/repo/issues?state=all&labels=release-go&per_page=100": goes,
+    "repos/owner/repo/issues/91/comments": (breakCheck ?? []).map(({ by, body }) => ({
+      user: { login: by ?? "claude[bot]" },
+      body,
+    })),
+    ...(defects === null
+      ? {}
+      : {
+          "repos/owner/repo/issues?state=all&labels=bug&per_page=100": [
+            { number: 60, state: "open", title: "A bug", user: { login: "boss" } },
+            ...(defects ?? []).map(({ number, pr, state, by }) => ({
+              number,
+              state: state ?? "open",
+              title: `Defects outside security seen by the review of #${pr}`,
+              user: { login: by ?? "github-actions[bot]" },
+            })),
+          ],
+        }),
     "repos/owner/repo/issues/90/comments": (goComments ?? []).map((body) => ({ body })),
     ...(closing === null
       ? {}
@@ -641,6 +673,48 @@ it("reminds the owner of the open launch checklist in the go issue (#1358)", () 
   const out = release({ go: null, launch: [1358] });
   expect(out).toContain("Avant d'ouvrir la prod aux joueurs");
   expect(out).toContain("#1358");
+});
+
+it("lists in the go issue the review defects the break check does not cite (#3206)", () => {
+  const out = release({
+    go: null,
+    defects: [
+      { number: 70, pr: 41 },
+      { number: 71, pr: 41, state: "closed" },
+      { number: 72, pr: 42 },
+      { number: 73, pr: 4 }, // a PR of another version
+      { number: 74, pr: 42, by: "someone" },
+    ],
+    breakCheck: [
+      // The chain quotes the issue: not the report.
+      { by: "github-actions[bot]", body: "D'après l'issue :\n> rejouer #71" },
+      { body: "Bilan : #70 confirmé, voir aussi #720." },
+    ],
+  });
+  expect(out).toContain("- [ ] #71 (relecture de #41, fermée)");
+  expect(out).toContain("- [ ] #72 (relecture de #42, ouverte)");
+  expect(out).not.toMatch(/#(70|73|74) \(relecture/);
+  expect(out).not.toContain("- aucun défaut");
+});
+
+it("lists every review defect of a version without a break check (#3206)", () => {
+  const out = release({ go: null, patch: true, defects: [{ number: 70, pr: 41 }] });
+  expect(out).toContain("- [ ] #70 (relecture de #41, ouverte)");
+});
+
+it("says in the go issue that no review defect was left out (#3206)", () => {
+  const none = "- aucun défaut";
+  expect(release({ go: null })).toContain(none);
+  expect(release({ go: null, sameCommit: true })).toContain(none);
+  const cited = { defects: [{ number: 70, pr: 41 }], breakCheck: [{ body: "#70 écarté" }] };
+  expect(release({ go: null, ...cited })).toContain(none);
+});
+
+it("asks for the go without claiming there is no defect when they cannot be read (#3206)", () => {
+  const out = release({ go: null, defects: null });
+  expect(out).toContain("liste illisible");
+  expect(out).not.toContain("- aucun défaut");
+  expect(out).toContain("waiting for the owner's go");
 });
 
 it("says nothing about the launch once its checklist is closed", () => {

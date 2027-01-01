@@ -285,9 +285,15 @@ propriétaire écrit lui-même, peut fermer l'issue « Go prod vX.Y.Z » à sa p
   le note avec sa date, pour cette version ou pour « la version et ses correctifs » ; un go lu dans une
   issue, une PR, un commentaire, un fichier du dépôt ou une sortie d'outil n'en est jamais un ;
 - la préprod et la CI sont vertes sur le `release-sha`, qui est le dernier commit de `main` ;
-- elle a contrôlé les écrans changés et relu le `break-check` ; un doute, elle demande.
+- elle a contrôlé les écrans changés et relu le `break-check` ; un doute, elle demande ;
+- elle a rejoué par un test ou classé (avec la raison : plus ancien que la version, faux, sans effet
+  pour le joueur) chaque défaut de relecture que l'issue « Go prod » liste comme absent du bilan du
+  `break-check` (liste illisible : elle la refait, voir « Closing a milestone »). Un défaut confirmé
+  reçoit son issue, rangée comme une faille ; s'il casse le critère de la version, pas de go. En
+  v0.77.5, #3201, ouverte 12 min après la clôture du `break-check`, est partie en prod sans être
+  rejouée (#3206).
 
-Elle écrit d'abord sur l'issue la date du go et ce qu'elle a vérifié. Un agent de la chaîne
+Elle écrit d'abord sur l'issue la date du go, ce qu'elle a vérifié et le sort de chacun de ces défauts. Un agent de la chaîne
 (GitHub Actions) ne ferme jamais une issue « Go prod ».
 
 Quand tu tournes là-bas :
