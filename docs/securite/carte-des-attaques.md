@@ -43,13 +43,15 @@ qui en ajoute une ajoute sa ligne.
 
 Ce que la carte montre :
 
-1. **Les droits sont la partie la mieux tenue.** `function_rights.test.sql` lit toute la base : aucune fonction ouverte
-   aux visiteurs hors d'une liste, et chaque fonction `admin_*` refuse un joueur. Chaque nouvelle fonction y est soumise.
+1. **Les droits sont la partie la mieux tenue.** `function_rights.test.sql` et `intruder_back_office_writes.test.sql` lisent
+   toute la base : aucune fonction ouverte aux visiteurs hors d'une liste, et chaque fonction réservée à l'admin refuse un
+   joueur. Une nouvelle fonction `admin_*` y est soumise d'office.
 2. **La taille réelle est le grand trou.** Les tests prouvent une ligue de 50, un classement de 900 joueurs, 1 600 athlètes et un
    mercato de 16 athlètes, et #2369 a joué une soirée de 500 joueurs. Presque tout le reste est testé avec deux à cinq joueurs.
 3. **Le temps passé est bien tenu autour du verrou**, beaucoup moins après : ligue rouverte, saison suivante, mercato encore
    ouvert au changement de saison.
-4. **Les actions du back-office ne sont jamais appelées sans l'écran**, alors qu'un intrus n'a pas besoin de l'écran.
+4. **Les actions serveur du back-office n'ont pas de test qui les appelle sans l'écran** : leur refus a été joué à la main
+   (#2363) ; seul celui de la base est gardé par un test.
 
 ## Manques par issue
 
@@ -61,7 +63,7 @@ Ce que la carte montre :
 | #2365, Manager | fait, attaque par attaque : voir « Tricher au Manager » ci-dessous ; suivies : #3270 à #3275. Reste « après coup » des actions à l'écran et du back-office, passé au contrôle final (#2372) |
 | #2366, plusieurs comptes | fait, attaque par attaque : voir « Jouer à plusieurs comptes » ci-dessous ; suivies : #3278 à #3283. Reste « après coup » des actions à l'écran, passé au contrôle final (#2372) |
 | #2369, soirée pleine | fait, palier par palier : voir « Une soirée pleine » ci-dessous ; suivies : #3286 à #3290. Le reste des « taille réelle » n'a pas été joué, passé au contrôle final (#2372) |
-| #2370, préprod | ce que la base locale ne montre pas : pare-feu, en-têtes, cookies, e-mails ; `/api/public-cache`, `/auth/demo-return`, joueurs de démo |
+| #2370, préprod | fait, en lecture seule : voir « Hors de la carte ». Aucun compte factice (décision du propriétaire du 1er janv. 2027) : pare-feu, cookies, e-mails, `/api/public-cache`, `/auth/demo-return` et joueurs de démo non joués |
 | #2372, contrôle final | les croisements ci-dessous, enchaînés ; les catalogues du back-office (athlètes, disciplines, courses du passé) et ses actions sur les compétitions, finales, jokers et barème, après coup ; classements des clubs et des familles après une correction |
 
 ## Lire ce qui est caché
@@ -270,11 +272,13 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 ## Hors de la carte
 
 - **Connexion** : l'inscription, les codes et les liens passent par Supabase Auth, pas par nos fonctions. Déjà joué :
-  `e2e/install-attacks`, `e2e/next-address-attacks`, `hostile-address.contract`. Reste à #2363 et #2370.
-- **Ce que seul l'hébergement montre** (pare-feu, en-têtes, cookies, e-mails réels) : #2370.
+  `e2e/install-attacks`, `e2e/next-address-attacks`, `hostile-address.contract`. Rien n'a été rejoué en préprod (#2370).
+- **Ce que seul l'hébergement montre** (#2370, préprod, en lecture seule, 1er janvier 2027) : les droits de la base sont ceux
+  de cette carte ; les en-têtes de sécurité de `/` sont posés ; le code envoyé au navigateur ne contient aucun secret.
+  Pare-feu, cookies et e-mails réels : non joués.
 - **Tâches planifiées et fonction `push-notifications`** : aucun joueur ne les appelle ; `cron_jobs`, `push_cron`.
-- **Stockage de fichiers et temps réel** : non utilisés, aucun espace de fichiers ni table publiée en local. À confirmer en
-  préprod (#2370).
+- **Stockage de fichiers et temps réel** : non utilisés, aucun espace de fichiers ni table publiée en local. Pas confirmé en
+  préprod.
 
 ## Pages
 

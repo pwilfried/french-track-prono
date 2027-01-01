@@ -5,15 +5,14 @@
 import { spawn } from "node:child_process";
 import { createHmac } from "node:crypto";
 
+import { DATABASE_CONTAINER } from "../src/infra/contract/database";
 import { assertLocal } from "./local-only";
-
-const CONTAINER = "supabase_db_french-track-prono";
 
 /** Runs SQL in the local database without holding up the players; the rows, « | » between columns. */
 export async function psql(script: string): Promise<string[][]> {
   assertLocal(process.env);
   return new Promise((resolve, reject) => {
-    const args = ["exec", "-i", CONTAINER, "psql", "-U", "postgres", "-tA", "-q"];
+    const args = ["exec", "-i", DATABASE_CONTAINER, "psql", "-U", "postgres", "-tA", "-q"];
     const child = spawn("docker", [...args, "-v", "ON_ERROR_STOP=1", "-f", "-"]);
     const out: Buffer[] = [];
     const err: Buffer[] = [];
