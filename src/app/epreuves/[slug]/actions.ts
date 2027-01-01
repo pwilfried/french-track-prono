@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import type { ErrorCode } from "@/application/errors";
+import { isListRefusal, type ErrorCode } from "@/application/errors";
 import { playLeagueJoker } from "@/application/league-jokers";
 import { savePredictionLeagues } from "@/application/prediction-leagues";
 import { savePrediction } from "@/application/save-prediction";
@@ -66,7 +66,10 @@ export async function savePredictionAction(
       markRange: discipline?.markRange,
     });
   } catch (error) {
-    return { ...state, error: refusalCode(error) };
+    const code = refusalCode(error);
+    // The list on screen is out of date: the page is read again with the refusal (#3170).
+    if (isListRefusal(code)) revalidatePath(`/epreuves/${slug}`);
+    return { ...state, error: code };
   }
   revalidatePath("/competitions");
   return { ...state, saved: true };
