@@ -1,14 +1,9 @@
 import type { PseudoReportRepository } from "@/application/pseudo-reports";
 
+import { pseudoKey } from "./pseudo-key";
+
 /** As in the database: reports a player may send in 24 hours. */
 const REPORTS = 20;
-
-/** As private.pseudo_key(): capitals, accents and separators do not make another pseudo. */
-const pseudoKey = (pseudo: string) =>
-  pseudo
-    .normalize("NFKD")
-    .replace(/[^\p{L}\p{N}]/gu, "")
-    .toLowerCase() || pseudo.replace(/\s/g, "");
 
 /** Test double of the PseudoReportRepository port: one store, a session per player. */
 export function createInMemoryPseudoReportStore() {
