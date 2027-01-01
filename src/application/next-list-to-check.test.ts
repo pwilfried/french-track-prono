@@ -42,6 +42,24 @@ describe("nextListToCheck", () => {
     expect(await nextListToCheck(ports(null)).execute(event)).toBe(false);
   });
 
+  it("asks nothing when two rounds could follow and none is chosen", async () => {
+    const undecided = ports({ entries: ["a1"] });
+    undecided.competitions.nextRounds = async () =>
+      ["final", "final-2"].map((slug) => ({
+        slug,
+        round: "final" as const,
+        startsAt: "",
+        chosen: false,
+      }));
+    expect(await nextListToCheck(undecided).execute(event)).toBe(false);
+  });
+
+  it("asks nothing when the next round was deleted meanwhile", async () => {
+    const deleted = ports({ entries: ["a1"] });
+    deleted.events.findBySlug = async () => null;
+    expect(await nextListToCheck(deleted).execute(event)).toBe(false);
+  });
+
   it("asks nothing when the next round cannot be read: the result itself is saved", async () => {
     const failing = ports({ entries: ["a1"] });
     failing.competitions.nextRounds = async () => {
