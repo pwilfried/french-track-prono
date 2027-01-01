@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useId, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
@@ -36,6 +37,7 @@ const columns = (compact: boolean) =>
  * another athlete's. Without saved odds, the suggested ones fill the form (#1212); saved odds are
  * never replaced by a suggestion unless the admin asks (« Appliquer les suggestions », #1302).
  * `from="event"`: the form sits in the event checklist, and saving goes back there.
+ * `locked`: the saved odds, to read only.
  */
 export function OddsForm({
   eventId,
@@ -45,6 +47,7 @@ export function OddsForm({
   suggestion,
   from,
   compact = false,
+  locked = false,
 }: {
   eventId: string;
   slug: string;
@@ -53,9 +56,10 @@ export function OddsForm({
   suggestion: EventOdds | null;
   from?: "event";
   compact?: boolean;
+  locked?: boolean;
 }) {
   const [state, action] = useActionState<AdminActionState, FormData>(saveOddsAction, {});
-  const start = initial ?? suggestion;
+  const start = initial ?? (locked ? null : suggestion);
   const rowsOf = (odds: EventOdds | null, suggested: boolean): Row[] =>
     (odds?.proposed ?? []).flatMap((p) => {
       const athlete = startList.find((a) => a.athleteId === p.athleteId);
@@ -85,6 +89,22 @@ export function OddsForm({
     </>
   );
   const grid = columns(compact);
+  const fieldId = useId();
+  const withoutMark = (a: Athlete) => !a.pr && !a.sb;
+  /** Adds the athlete, then brings the admin to the odds to fill: the list may be off the screen. */
+  const propose = (a: Athlete) => {
+    const odds = suggestedOf(a.athleteId);
+    const row = {
+      ...a,
+      odds: odds === undefined ? "" : String(odds),
+      suggested: odds !== undefined,
+    };
+    // At once: a phone opens its keyboard only for a focus given during the tap.
+    flushSync(() => setRows([...rows, row]));
+    const input = document.getElementById(`${fieldId}-${a.athleteId}`);
+    input?.focus({ preventScroll: true });
+    input?.scrollIntoView({ block: "center" });
+  };
 
   return (
     <form
@@ -135,7 +155,9 @@ export function OddsForm({
           <span />
         </div>
         {rows.length === 0 && (
-          <p className="rounded-card bg-muted p-4 text-sm">{messages.odds.none}</p>
+          <p className="rounded-card bg-muted p-4 text-sm">
+            {locked ? messages.odds.noneLocked : messages.odds.none}
+          </p>
         )}
         <ol className="flex flex-col gap-1.5">
           {rows.map((r) => (
@@ -146,9 +168,16 @@ export function OddsForm({
               <span className="min-w-0 break-words text-sm font-bold">
                 {r.name} <span className="font-medium text-muted-foreground">{r.countryCode}</span>
                 {r.suggested && suggestedMark}
+                {!locked && withoutMark(r) && (
+                  <span className="block text-[13px] font-semibold text-muted-foreground">
+                    {messages.odds.withoutMark}
+                  </span>
+                )}
               </span>
               {marks(r)}
               <input
+                id={`${fieldId}-${r.athleteId}`}
+                readOnly={locked}
                 aria-label={messages.odds.oddsOf(r.name)}
                 value={r.odds}
                 onChange={(e) =>
@@ -164,38 +193,43 @@ export function OddsForm({
                 aria-invalid={wrong === r.athleteId || undefined}
                 className={oddsField(wrong === r.athleteId)}
               />
-              <button
-                type="button"
-                aria-label={messages.odds.remove(r.name)}
-                onClick={() => setRows(rows.filter((o) => o.athleteId !== r.athleteId))}
-                className="grid size-11 place-items-center rounded-full text-muted-foreground"
-              >
-                ✕
-              </button>
+              {!locked && (
+                <button
+                  type="button"
+                  aria-label={messages.odds.remove(r.name)}
+                  onClick={() => setRows(rows.filter((o) => o.athleteId !== r.athleteId))}
+                  className="grid size-11 place-items-center rounded-full text-muted-foreground"
+                >
+                  ✕
+                </button>
+              )}
             </li>
           ))}
-          <li
-            className={`grid min-h-14 ${grid} items-center gap-1.5 rounded-2xl border border-brand-soft bg-brand-soft py-1.5 pl-2.5 text-brand-ink`}
-          >
-            <span className="text-sm font-bold">
-              {messages.odds.other}
-              {otherSuggested && suggestedMark}
-            </span>
-            {!compact && <span />}
-            <span />
-            <input
-              aria-label={messages.odds.otherOdds}
-              value={other}
-              onChange={(e) => {
-                setOther(e.target.value);
-                setOtherSuggested(false);
-              }}
-              inputMode="decimal"
-              aria-invalid={wrong === OTHER_ATHLETE || undefined}
-              className={oddsField(wrong === OTHER_ATHLETE)}
-            />
-            <span />
-          </li>
+          {(!locked || initial) && (
+            <li
+              className={`grid min-h-14 ${grid} items-center gap-1.5 rounded-2xl border border-brand-soft bg-brand-soft py-1.5 pl-2.5 text-brand-ink`}
+            >
+              <span className="text-sm font-bold">
+                {messages.odds.other}
+                {otherSuggested && suggestedMark}
+              </span>
+              {!compact && <span />}
+              <span />
+              <input
+                readOnly={locked}
+                aria-label={messages.odds.otherOdds}
+                value={other}
+                onChange={(e) => {
+                  setOther(e.target.value);
+                  setOtherSuggested(false);
+                }}
+                inputMode="decimal"
+                aria-invalid={wrong === OTHER_ATHLETE || undefined}
+                className={oddsField(wrong === OTHER_ATHLETE)}
+              />
+              <span />
+            </li>
+          )}
         </ol>
       </section>
 
@@ -224,32 +258,25 @@ export function OddsForm({
                     ]
                       .filter(Boolean)
                       .join(" · ")}
+                    {!locked && withoutMark(a) && messages.odds.withoutMark}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const odds = suggestedOf(a.athleteId);
-                    setRows([
-                      ...rows,
-                      {
-                        ...a,
-                        odds: odds === undefined ? "" : String(odds),
-                        suggested: odds !== undefined,
-                      },
-                    ]);
-                  }}
-                  className="min-h-11 rounded-full bg-brand-soft px-3.5 text-[13px] font-bold text-brand-ink"
-                >
-                  {messages.odds.propose}
-                </button>
+                {!locked && (
+                  <button
+                    type="button"
+                    onClick={() => propose(a)}
+                    className="min-h-11 rounded-full bg-brand-soft px-3.5 text-[13px] font-bold text-brand-ink"
+                  >
+                    {messages.odds.propose}
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <p className="text-sm text-muted-foreground">{messages.odds.rule}</p>
+      {!locked && <p className="text-sm text-muted-foreground">{messages.odds.rule}</p>}
       {wrongName ? (
         <p role="alert" className="text-sm font-semibold text-accent-text">
           {messages.odds.invalid(wrongName)}
@@ -260,7 +287,7 @@ export function OddsForm({
           {messages.errors[state.error]}
         </p>
       )}
-      {suggestion && (
+      {suggestion && !locked && (
         <button
           type="button"
           onClick={() => {
@@ -274,7 +301,9 @@ export function OddsForm({
           {messages.adminEvent.odds.apply}
         </button>
       )}
-      <SubmitButton pendingLabel={messages.startList.saving}>{messages.odds.save}</SubmitButton>
+      {!locked && (
+        <SubmitButton pendingLabel={messages.startList.saving}>{messages.odds.save}</SubmitButton>
+      )}
     </form>
   );
 }

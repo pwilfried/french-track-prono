@@ -7,13 +7,17 @@ import { importProgramPdf, undoProgramImport } from "@/application/import-progra
 import { previewProgramPdf } from "@/application/preview-program-pdf";
 import type { ProgramChoices } from "@/domain/program-plan";
 
-const disciplines = [{ name: "100 m" }, { name: "800 m" }] as never[];
+const time = { unit: "time", lowerIsBetter: true };
+const disciplines = [
+  { name: "100 m", ...time, markRange: { min: 9, max: 14 } },
+  { name: "800 m", ...time, markRange: { min: 95, max: 160 } },
+] as never[];
 const world = (athletes: { athleteId: string; name: string; countryCode: string }[] = []) =>
   previewProgramPdf({
     documents: createInMemoryDocumentReader(),
     disciplines: { list: async () => disciplines },
     athletes: { list: async () => athletes },
-    programs: { finals: async () => [] },
+    programs: { finals: async () => [], marks: async () => [] },
   });
 
 const page = [
@@ -124,7 +128,7 @@ describe("importProgramPdf", () => {
       "not_admin"
     >;
     expect(final!.startsAt).toBe("2099-06-28T17:45:00.000Z");
-    expect(final!.entrants.map((a) => a.name)).toEqual(["Bruno Alpha", "NOUVEAU Zed"]);
+    expect(final!.entrants.map((a) => a.name)).toEqual(["Bruno Alpha", "Zed Nouveau"]);
     expect(store.catalogue().some((a) => a.name.includes("SIGMA"))).toBe(false);
   });
 
@@ -178,7 +182,7 @@ describe("importProgramPdf", () => {
       }),
     ).rejects.toMatchObject({
       code: "PROGRAM_DUPLICATE",
-      duplicate: { kind: "athlete", name: "ALPHA Bruno", countryCode: "FRA" },
+      duplicate: { kind: "athlete", name: "Bruno Alpha", countryCode: "FRA" },
     });
   });
 
@@ -196,6 +200,38 @@ describe("importProgramPdf", () => {
     await undoProgramImport({ programs }).execute({ competition: "meeting-2099" });
     const finals = await programs.finals("meeting-2099");
     expect(finals !== "not_admin" && finals[0]!.entrants).toHaveLength(2);
+  });
+
+  it("keeps the PB and SB of the PDF: at once for a new athlete, once confirmed for a known one (#2921)", async () => {
+    const { store, programs, ports } = setUp();
+    const source = {
+      kind: "pdf" as const,
+      bytes: fakePdf([
+        [
+          ["Meeting Exemple League"],
+          ["800m Men"],
+          ["Start Time: 18:45"],
+          ["Lane", "Name", "Nat", "Date of Birth", "PB", "SB", "Ranking"],
+          ["1", "ALPHA Bruno", "FRA", "22 FEB 1999", "1:42.43", "", "11"],
+          ["2", "NOUVEAU Zed", "BEL", "1999", "", "1:45.10", "902"],
+        ],
+      ]),
+    };
+    const run = (choices: Partial<ProgramChoices>) =>
+      importProgramPdf(ports).execute({
+        competition: "meeting-2099",
+        source,
+        choices: settled(choices),
+      });
+    await expect(run({})).rejects.toMatchObject({ code: "PROGRAM_NOT_SETTLED" });
+    await run({ marks: "take" });
+    const created = store.catalogue().find((a) => a.name === "Zed Nouveau")!.athleteId;
+    expect(await programs.marks(["a1", created], ["800 m"])).toEqual([
+      { athleteId: "a1", discipline: "800 m", pr: "1:42.43", sb: null },
+      { athleteId: created, discipline: "800 m", pr: null, sb: "1:45.10" },
+    ]);
+    // The same PDF again: the files have these marks, nothing is left to ask.
+    await run({});
   });
 
   it("refuses the undo of a program someone predicted", async () => {

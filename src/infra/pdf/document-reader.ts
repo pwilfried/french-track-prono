@@ -1,6 +1,7 @@
 import { extractTextItems, getDocumentProxy } from "unpdf";
 
 import type { DocumentReader } from "@/application/race-history";
+import type { PdfCell } from "@/domain/start-list-marks";
 
 /** Two text items whose baselines are this close (in PDF points) sit on the same line. */
 const SAME_LINE = 2;
@@ -11,8 +12,14 @@ const SAME_LINE = 2;
  * the pages follow one another. Too many pages: "too_long" before any page is read.
  */
 export function createPdfDocumentReader(): DocumentReader {
-  return {
+  const reader: DocumentReader = {
     async pdfLines(bytes, maxPages) {
+      const lines = await reader.pdfCells(bytes, maxPages);
+      return typeof lines === "string"
+        ? lines
+        : lines.map((cells) => cells.map((cell) => cell.text));
+    },
+    async pdfCells(bytes, maxPages) {
       let pdf: Awaited<ReturnType<typeof getDocumentProxy>>;
       try {
         pdf = await getDocumentProxy(new Uint8Array(bytes), {
@@ -26,17 +33,17 @@ export function createPdfDocumentReader(): DocumentReader {
         if (pdf.numPages > maxPages) return "too_long";
         const { items } = await extractTextItems(pdf);
         return items.flatMap((page) => {
-          const lines: { y: number; cells: { x: number; text: string }[] }[] = [];
+          const lines: { y: number; cells: PdfCell[] }[] = [];
           for (const item of page) {
             const text = item.str.trim();
             if (!text) continue;
             let line = lines.find((l) => Math.abs(l.y - item.y) <= SAME_LINE);
             if (!line) lines.push((line = { y: item.y, cells: [] }));
-            line.cells.push({ x: item.x, text });
+            line.cells.push({ text, x: item.x, width: item.width });
           }
           return lines
             .sort((a, b) => b.y - a.y)
-            .map((line) => line.cells.sort((a, b) => a.x - b.x).map((cell) => cell.text));
+            .map((line) => line.cells.sort((a, b) => a.x - b.x));
         });
       } catch {
         return "unreadable";
@@ -45,4 +52,5 @@ export function createPdfDocumentReader(): DocumentReader {
       }
     },
   };
+  return reader;
 }

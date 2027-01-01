@@ -2,6 +2,7 @@ import { competitionDays, isTimeZone, scheduleProgram } from "@/domain/program-t
 import {
   planDuplicate,
   programPlan,
+  type CatalogueMarks,
   type ExistingFinal,
   type ProgramChoices,
   type ProgramDuplicate,
@@ -33,6 +34,8 @@ export type ProgramImportSummary = {
 export interface ProgramImportRepository {
   /** The finals already created, their entrants and the podiums naming each one. */
   finals(competition: string): Promise<ExistingFinal[] | "not_admin">;
+  /** The PB and SB on file (outdoor) of these athletes in these disciplines; no SB of a past year. */
+  marks(athleteIds: string[], disciplines: string[]): Promise<CatalogueMarks[]>;
   /** Writes the plan, all or nothing; the server checks it all again. */
   import(
     competition: string,
@@ -76,6 +79,7 @@ export function readChoices(raw: unknown): ProgramChoices {
     times: record(o.times, (s): s is "keep" | "take" => s === "keep" || s === "take"),
     removed: strings(o.removed),
     countries: record(o.countries, (s): s is string => typeof s === "string" && s.length <= 3),
+    ...((o.marks === "take" || o.marks === "keep") && { marks: o.marks }),
   };
 }
 
@@ -113,6 +117,7 @@ export function importProgramPdf(ports: Ports) {
         schedule,
         preview.existing,
         input.choices,
+        preview.catalogue,
       );
       if ("error" in plan) throw new UseCaseError(plan.error);
       if (plan.events.length === 0) throw new UseCaseError("PROGRAM_NOTHING_TO_DO");

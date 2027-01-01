@@ -1,6 +1,6 @@
 import type { ProgramImportRepository } from "@/application/import-program-pdf";
 import type { EventGender } from "@/domain/event";
-import { isSameAthlete, type ExistingFinal } from "@/domain/program-plan";
+import { isSameAthlete, type CatalogueMarks, type ExistingFinal } from "@/domain/program-plan";
 
 type Athlete = {
   athleteId: string;
@@ -23,6 +23,7 @@ type Line = {
   added: { slug: string; athleteId: string }[];
   before: Final[];
   athletes: string[];
+  marks: CatalogueMarks[];
   undone: boolean;
 };
 
@@ -32,6 +33,7 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
   const programs = new Map<string, Final[]>();
   const podiums = new Map<string, number>();
   const lines: Line[] = [];
+  let files: CatalogueMarks[] = [];
   let next = 0;
   const allSlugs = () => [...programs.values()].flat().map((f) => f.slug);
   return {
@@ -65,6 +67,13 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
               };
             }),
           }));
+        },
+        async marks(athleteIds, disciplines) {
+          return structuredClone(
+            files.filter(
+              (f) => athleteIds.includes(f.athleteId) && disciplines.includes(f.discipline),
+            ),
+          );
         },
         async import(competition, plan) {
           if (!options.isAdmin) return "not_admin";
@@ -104,6 +113,7 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
             added: [],
             before,
             athletes: made,
+            marks: structuredClone(files),
             undone: false,
           };
           let entries = 0;
@@ -133,6 +143,15 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
             for (const entry of e.entries) {
               const id = "new" in entry ? made[entry.new] : entry.athleteId;
               if (!id) return "invalid";
+              for (const { kind, mark } of entry.marks ?? []) {
+                let file = files.find((f) => f.athleteId === id && f.discipline === e.discipline);
+                if (!file) {
+                  files.push(
+                    (file = { athleteId: id, discipline: e.discipline, pr: null, sb: null }),
+                  );
+                }
+                file[kind] = mark;
+              }
               if (final.entrants.includes(id)) continue;
               final.entrants.push(id);
               entries++;
@@ -153,6 +172,7 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
           );
           if (predicted) return "changed";
           programs.set(competition, line.before);
+          files = line.marks;
           const used = new Set([...programs.values()].flat().flatMap((f) => f.entrants));
           for (const id of line.athletes) {
             const at = catalogue.findIndex((a) => a.athleteId === id);

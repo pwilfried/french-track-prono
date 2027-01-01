@@ -28,6 +28,7 @@ import {
 } from "@/domain/race-history";
 
 import { athleteSlug } from "@/domain/start-list-import";
+import type { PdfCell } from "@/domain/start-list-marks";
 
 import { setAthleteRecord } from "./set-athlete-record";
 import type { AthleteAdminRepository } from "./edit-athlete";
@@ -135,6 +136,8 @@ export interface RaceHistoryRepository {
 /** Port: the text of a PDF, line by line, each line as its text items. Real = unpdf, fake = map. */
 export interface DocumentReader {
   pdfLines(bytes: Uint8Array, maxPages: number): Promise<string[][] | "unreadable" | "too_long">;
+  /** The same lines, each cell with its place: a table with empty cells is read by its columns. */
+  pdfCells(bytes: Uint8Array, maxPages: number): Promise<PdfCell[][] | "unreadable" | "too_long">;
 }
 
 /** What the admin drops or pastes: a file is read on the server, never kept. */

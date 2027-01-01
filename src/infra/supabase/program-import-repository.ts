@@ -5,8 +5,9 @@ import type {
   ProgramImportRepository,
   ProgramImportSummary,
 } from "@/application/import-program-pdf";
+import { TIME_ZONE } from "@/domain/competition";
 import type { EventGender } from "@/domain/event";
-import type { ExistingFinal } from "@/domain/program-plan";
+import type { CatalogueMarks, ExistingFinal } from "@/domain/program-plan";
 
 type FinalRow = {
   slug: string;
@@ -19,6 +20,20 @@ type FinalRow = {
   country_code: string | null;
   podiums: number;
 };
+
+type MarkRow = {
+  athlete_id: string;
+  discipline: string;
+  kind: "pr" | "sb";
+  mark: string;
+  record_date: string | null;
+};
+
+/** Athletes asked at once: the address stays short, the answer under the 1,000 rows of the API. */
+const ATHLETES_AT_ONCE = 50;
+
+const thisYear = () =>
+  new Intl.DateTimeFormat("fr-FR", { timeZone: TIME_ZONE, year: "numeric" }).format(new Date());
 
 /** The program import through the admin's session: one transaction, checked again in SQL. */
 export function createSupabaseProgramImportRepository(
@@ -54,6 +69,40 @@ export function createSupabaseProgramImportRepository(
       return [...finals.values()];
     },
 
+    async marks(athleteIds, disciplines) {
+      const groups = Array.from({ length: Math.ceil(athleteIds.length / ATHLETES_AT_ONCE) }, (_, i) =>
+        athleteIds.slice(i * ATHLETES_AT_ONCE, (i + 1) * ATHLETES_AT_ONCE),
+      );
+      const answers = await Promise.all(
+        groups.map((ids) =>
+          client
+            .from("athlete_records")
+            .select("athlete_id, discipline, kind, mark, record_date")
+            .in("athlete_id", ids)
+            .in("discipline", disciplines)
+            .in("kind", ["pr", "sb"])
+            .eq("surface", "outdoor")
+            .returns<MarkRow[]>(),
+        ),
+      );
+      const files = new Map<string, CatalogueMarks>();
+      for (const { data, error } of answers) {
+        if (error) throw new UseCaseError("COMPETITIONS_UNAVAILABLE");
+        for (const row of data) {
+          // An SB of a past year is no longer one, as on the athlete page.
+          if (row.kind === "sb" && row.record_date && row.record_date.slice(0, 4) < thisYear()) {
+            continue;
+          }
+          const key = `${row.athlete_id}|${row.discipline}`;
+          const { athlete_id: athleteId, discipline } = row;
+          const file = files.get(key) ?? { athleteId, discipline, pr: null, sb: null };
+          file[row.kind] = row.mark;
+          files.set(key, file);
+        }
+      }
+      return [...files.values()];
+    },
+
     async import(competition, plan) {
       const { data, error } = await client.rpc("admin_import_program", {
         p_competition: competition,
@@ -66,7 +115,10 @@ export function createSupabaseProgramImportRepository(
           lock_at: e.lockAt,
           move: e.move,
           remove: e.remove,
-          entries: e.entries.map((x) => ("new" in x ? { new: x.new } : { athlete_id: x.athleteId })),
+          entries: e.entries.map((x) => ({
+            ...("new" in x ? { new: x.new } : { athlete_id: x.athleteId }),
+            ...(x.marks && { marks: x.marks }),
+          })),
         })),
         p_athletes: plan.athletes.map((a) => ({
           index: a.index,

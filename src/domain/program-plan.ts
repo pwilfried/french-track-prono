@@ -1,6 +1,7 @@
 import { eventSlug } from "./competition";
+import { parseMark } from "./discipline";
 import type { EventGender } from "./event";
-import { disciplineKey, isNearName, type MatchedFinal } from "./program-match";
+import { disciplineKey, isBetter, isNearName, type MatchedFinal } from "./program-match";
 import type { ScheduledEvent } from "./program-time";
 import { COUNTRY_SKIP, relayTeamName } from "./relay-country";
 import { athleteSlug, nameKey, type ImportLine } from "./start-list-import";
@@ -33,6 +34,26 @@ export type ProgramChoices = {
   removed: string[];
   /** A relay line without a known country, "event:line" → a country code, or "skip" to leave it out. */
   countries: Record<string, string>;
+  /** The marks of the PDF for the athletes already known (`markUpdates`), answered all at once. */
+  marks?: "take" | "keep";
+};
+
+/** The PB and SB on file (outdoor) of a known athlete in a discipline of the program. */
+export type CatalogueMarks = {
+  athleteId: string;
+  discipline: string;
+  pr: string | null;
+  sb: string | null;
+};
+
+/** A mark of the PDF to write on the file of a known athlete, once the admin said yes. */
+export type MarkUpdate = {
+  index: number;
+  athleteId: string;
+  name: string;
+  kind: "pr" | "sb";
+  from: string | null;
+  to: string;
 };
 
 export const nameChoiceKey = (event: number, line: number) => `${event}:${line}`;
@@ -117,6 +138,54 @@ export function repeatedFinals(events: MatchedFinal[]): number[][] {
   return [...groups.values()].filter((group) => group.length > 1);
 }
 
+/**
+ * The marks of the PDF the files of known athletes miss (#2921): an SB better than theirs or that
+ * they do not have, a PB they do not have. A PB on file changes only when the new SB beats it.
+ * Nothing for an event left out or locked.
+ */
+export function markUpdates(
+  events: MatchedFinal[],
+  existing: ExistingFinal[],
+  choices: Pick<ProgramChoices, "ignored" | "names">,
+  catalogue: CatalogueMarks[],
+): MarkUpdate[] {
+  return events.flatMap((event, index) => {
+    const rules = event.discipline?.marks;
+    if (!rules || choices.ignored.includes(index)) return [];
+    if (existingFinalOf(event, existing)?.locked) return [];
+    const beats = (mark: string, other: string) => {
+      const [a, b] = [parseMark(mark, rules.unit), parseMark(other, rules.unit)];
+      return a !== null && b !== null && isBetter(a, b, rules);
+    };
+    const seen = new Set<string>();
+    return event.athletes.flatMap((line, j): MarkUpdate[] => {
+      const athleteId = lineAthlete(line, choices.names[nameChoiceKey(index, j)]);
+      if (!athleteId || athleteId === "new" || seen.has(athleteId)) return [];
+      seen.add(athleteId);
+      const file = catalogue.find(
+        (m) => m.athleteId === athleteId && m.discipline === event.discipline!.name,
+      );
+      const [pr, sb] = [file?.pr ?? null, file?.sb ?? null];
+      const { personalBest, seasonBest } = line.row;
+      const newSb = seasonBest && (!sb || beats(seasonBest, sb)) ? seasonBest : null;
+      const newPr = pr
+        ? newSb && beats(newSb, pr)
+          ? (personalBest ?? newSb)
+          : null
+        : personalBest && !(sb && beats(sb, personalBest))
+          ? personalBest
+          : null;
+      const known =
+        line.status === "ambiguous" ? line.choices : "athlete" in line ? [line.athlete] : [];
+      const name = known.find((k) => k.athleteId === athleteId)?.name ?? line.row.name;
+      return [
+        ...(newPr ? [{ index, athleteId, name, kind: "pr" as const, from: pr, to: newPr }] : []),
+        ...(newSb ? [{ index, athleteId, name, kind: "sb" as const, from: sb, to: newSb }] : []),
+      ];
+    });
+  });
+}
+
 /** One point the admin settles before anything is created. */
 export type OpenPoint =
   | { kind: "zone" }
@@ -127,7 +196,9 @@ export type OpenPoint =
   | { kind: "name"; index: number; line: number }
   /** A relay team whose country is unknown: never created in silence. */
   | { kind: "country"; index: number; line: number }
-  | { kind: "moved"; index: number; slug: string };
+  | { kind: "moved"; index: number; slug: string }
+  /** Marks of the PDF for athletes already known: nothing on their file changes in silence. */
+  | { kind: "marks" };
 
 /**
  * The points still open (the days are asked on screen only). An event of a locked final changes
@@ -138,6 +209,7 @@ export function openPoints(
   schedule: ScheduledEvent[],
   existing: ExistingFinal[],
   choices: ProgramChoices,
+  catalogue: CatalogueMarks[] = [],
 ): OpenPoint[] {
   const points: OpenPoint[] = choices.zone ? [] : [{ kind: "zone" }];
   const updates = new Map(
@@ -172,10 +244,15 @@ export function openPoints(
       points.push({ kind: "moved", index, slug: update.final.slug });
     }
   });
+  if (!choices.marks && markUpdates(events, existing, choices, catalogue).length > 0) {
+    points.push({ kind: "marks" });
+  }
   return points;
 }
 
-export type PlannedEntry = { athleteId: string } | { new: number };
+/** A PB or SB written on the file of an entrant, in the discipline of the final. */
+export type PlannedMark = { kind: "pr" | "sb"; mark: string };
+export type PlannedEntry = ({ athleteId: string } | { new: number }) & { marks?: PlannedMark[] };
 
 /** One final to create, or to update when `slug` names one already created. */
 export type PlannedEvent = {
@@ -215,10 +292,12 @@ export function programPlan(
   schedule: ScheduledEvent[],
   existing: ExistingFinal[],
   choices: ProgramChoices,
+  catalogue: CatalogueMarks[] = [],
 ): ProgramPlan | { error: "PROGRAM_NOT_SETTLED" } {
-  if (openPoints(events, schedule, existing, choices).length > 0) {
+  if (openPoints(events, schedule, existing, choices, catalogue).length > 0) {
     return { error: "PROGRAM_NOT_SETTLED" };
   }
+  const taken = choices.marks === "take" ? markUpdates(events, existing, choices, catalogue) : [];
   const athletes: NewAthlete[] = [];
   const created = new Map<string, number>();
   const updates = new Map(
@@ -237,7 +316,10 @@ export function programPlan(
       const id = lineAthlete(line, choices.names[nameChoiceKey(index, j)]);
       if (id && id !== "new") {
         if (!entries.some((e) => "athleteId" in e && e.athleteId === id)) {
-          entries.push({ athleteId: id });
+          const marks = taken
+            .filter((m) => m.index === index && m.athleteId === id)
+            .map(({ kind, to }): PlannedMark => ({ kind, mark: to }));
+          entries.push({ athleteId: id, ...(marks.length > 0 && { marks }) });
         }
         return;
       }
@@ -256,7 +338,14 @@ export function programPlan(
           team: event.final.relay,
         });
       }
-      if (!entries.some((e) => "new" in e && e.new === n)) entries.push({ new: n });
+      if (!entries.some((e) => "new" in e && e.new === n)) {
+        const { personalBest, seasonBest } = line.row;
+        const marks: PlannedMark[] = [
+          ...(personalBest ? [{ kind: "pr" as const, mark: personalBest }] : []),
+          ...(seasonBest ? [{ kind: "sb" as const, mark: seasonBest }] : []),
+        ];
+        entries.push({ new: n, ...(marks.length > 0 && { marks }) });
+      }
     });
     return [
       {

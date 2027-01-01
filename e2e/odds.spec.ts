@@ -106,3 +106,53 @@ test("an admin applies the suggested odds to the open finals without odds, never
 
   sql(`delete from competitions where slug = '${slug}'`);
 });
+
+test("an athlete without a mark is said so, « Proposer » leads to their odds, and a locked final is read only", async ({
+  page,
+}) => {
+  const tag = `${Date.now() % 1000000}`;
+  const slug = `e2e-nomark-${tag}`;
+  const competition = `e2e-nomark-${tag}`;
+  // Ten athletes of its own without any mark, one of them with a season best.
+  sql(`with c as (
+      insert into competitions (slug, name, starts_on, ends_on, odds_enabled)
+      values ('${competition}', 'Sans marque ${tag}', current_date + 60, current_date + 61, true) returning id
+    ), e as (
+      insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+      select id, '${slug}-f-100m', '100 m', 'F', now() + interval '60 days', now() + interval '59 days' from c
+      returning id
+    ), a as (
+      insert into athletes (slug, name, country_code, gender)
+      select 'e2e-nomark-${tag}-' || n, 'Nomark ${tag} ' || chr(64 + n), 'FRA', 'F' from generate_series(1, 10) n
+      returning id, slug
+    )
+    insert into entries (event_id, athlete_id, season_best)
+    select e.id, a.id, case when a.slug like '%-1' then '11.00' end from e, a`);
+  const player = newPlayer("nomark");
+  await page.goto("/profil");
+  await signUp(page, player);
+  await page.waitForURL(/\/profil$/);
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
+  );
+  await passSecondFactor(page);
+
+  await page.goto(`/admin/${slug}-f-100m/cotes`);
+  const rest = page.getByRole("region", { name: "Reste de la liste de départ" });
+  await expect(rest.getByText("Sans marque : donne sa cote toi-même")).toHaveCount(9);
+  const last = rest.getByRole("listitem").filter({ hasText: `Nomark ${tag} J` });
+  await last.getByRole("button", { name: "Proposer" }).click();
+  const field = page.getByLabel(`Cote de Nomark ${tag} J`);
+  await expect(field).toBeFocused();
+  await expect(field).toBeInViewport();
+
+  sql(`update events set starts_at = now() - interval '1 hour', lock_at = now() - interval '2 hours'
+    where slug = '${slug}-f-100m'`);
+  await page.reload();
+  await expect(page.getByText("Épreuve verrouillée : les cotes ne changent plus.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Proposer" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Enregistrer les cotes" })).toHaveCount(0);
+
+  sql(`delete from competitions where slug = '${competition}'`);
+  sql(`delete from athletes where slug like 'e2e-nomark-${tag}-%'`);
+});

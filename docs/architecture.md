@@ -1139,6 +1139,15 @@ rien dire des pronos avant le verrou. Une seule règle décide qui y entre (`pri
 liste de départ comme pour le PDF du programme ; annuler un import rend les retraits qu'il avait effacés et
 lève ceux qu'il avait faits (#3191).
 
+Marques du PDF du programme (#2921, remplace le choix de #2057 de les laisser de côté) : le PB et le SB sont lus
+sous leur colonne (`src/domain/start-list-marks.ts` ; dans un texte collé, sans colonnes, une case vide ne se
+voit pas : la ligne reste alors sans marque). Une marque illisible, hors des bornes de la discipline, ou un SB
+meilleur que le PB, reste vide. L'import les écrit sur la fiche de l'athlète qu'il crée ; pour un athlète connu,
+l'aperçu montre l'ancienne et la nouvelle (`markUpdates`) et l'admin répond une fois pour toutes. La base ne
+remplace une marque que par une meilleure (ou un SB d'une année passée), source `start_list` ; « Tout annuler »
+rend les fiches, sauf une marque corrigée depuis. Les noms créés s'écrivent « Prénom Nom »
+(`src/domain/athlete-name.ts`) : seules les majuscules disent où est le nom, sinon l'aperçu prévient.
+
 Historique immuable (v0.40, #1299) : `admin_actions` est en ajout seul. Un déclencheur refuse
 UPDATE, DELETE et TRUNCATE (FT067), même au propriétaire de la base et aux fonctions
 `security definer` ; seule exception, un compte ou une épreuve supprimé vide son lien
@@ -1280,8 +1289,8 @@ médailles) : étudié en v0.20 (#895), décision et découpage dans
 `docs/decisions/athletes-wikidata.md`. Base posée (#1191) : `athletes.wikidata_id`,
 `birth_date` (non affichée), `wikipedia_url`, `wikidata_status` (`unknown`, `linked`,
 `to_review`, `absent`), table `athlete_wikidata_candidates` (lue par l'admin seul) et
-`athlete_records.source` (`admin`, `results`, `wikidata`, ou `null` pour une ligne d'origine
-inconnue, conservée). L'admin relie, défait ou marque absent (`admin_link_athlete_wikidata`,
+`athlete_records.source` (`admin`, `results`, `wikidata`, `start_list` pour le PDF d'un programme, ou
+`null` pour une ligne d'origine inconnue, conservée). L'admin relie, défait ou marque absent (`admin_link_athlete_wikidata`,
 `admin_unlink_athlete_wikidata`, `admin_mark_athlete_absent_from_wikidata`) ; le script
 hebdomadaire écrit par les fonctions `admin_wikidata_save_*` avec la clé `service_role`. Un PB de
 Wikidata remplace un PR non vérifié (sauf un PR de nos résultats meilleur que lui), jamais un PR
