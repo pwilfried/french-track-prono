@@ -101,8 +101,9 @@ test("an unknown relay country is a point to settle, never a silent team, and ca
   await expect(page.getByRole("button", { name: "Créer le programme" })).toBeDisabled();
   // Every nation of the app can be chosen, Hungary included (#3080); then the admin changes their mind.
   await page.getByLabel("Pays de l'équipe").selectOption({ label: "Hongrie" });
-  await expect(page.getByText("« Atlantis » : Hongrie.")).toBeVisible();
-  await page.getByRole("button", { name: "Changer" }).click();
+  const chosen = page.getByText("« Atlantis » : Hongrie.");
+  await expect(chosen).toBeVisible();
+  await chosen.getByRole("button", { name: "Changer" }).click();
   await page.getByRole("button", { name: "Laisser l'équipe de côté" }).click();
   await expect(page.getByRole("heading", { name: "Pays inconnu" })).toHaveCount(0);
   await expect(page.getByText("« Atlantis » laissée de côté.")).toBeVisible();
