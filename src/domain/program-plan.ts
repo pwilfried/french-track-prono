@@ -67,6 +67,50 @@ const countrySettled = (event: MatchedFinal, answer: string | undefined) =>
   (answer !== undefined &&
     (event.final.relay ? relayTeamName(answer) !== null : isNationCode(answer)));
 
+/** What one line of a final becomes in the program. */
+export type EntryRead =
+  | { status: "known"; athleteId: string }
+  /** To create, with its settled country; `key` is the same for the same athlete of another final. */
+  | { status: "new"; key: string; countryCode: string }
+  /** The same athlete or team as a line above: entered once. */
+  | { status: "repeated" }
+  /** A team or an athlete without a known country the admin left out. */
+  | { status: "skipped" }
+  /** Waits for the admin's answer (near name, unknown country). */
+  | { status: "open" };
+
+/** Each line of a final, as the preview shows it and as the import writes it. */
+export function readEntries(
+  event: MatchedFinal,
+  index: number,
+  choices: Pick<ProgramChoices, "names" | "countries">,
+): EntryRead[] {
+  const seen = new Set<string>();
+  return event.athletes.map((line, j): EntryRead => {
+    const choiceKey = nameChoiceKey(index, j);
+    const id = lineAthlete(line, choices.names[choiceKey]);
+    if (id === null) return { status: "open" };
+    let countryCode = line.row.countryCode ?? "";
+    if (needsCountry(event, line, choices.names[choiceKey])) {
+      const answer = choices.countries[choiceKey];
+      if (answer === COUNTRY_SKIP) return { status: "skipped" };
+      if (answer === undefined || !countrySettled(event, answer)) return { status: "open" };
+      countryCode = answer;
+    }
+    const key =
+      id === "new"
+        ? `new:${nameKey(line.row.name)}|${countryCode}|${event.final.gender}`
+        : `id:${id}`;
+    if (seen.has(key)) return { status: "repeated" };
+    seen.add(key);
+    return id === "new" ? { status: "new", key, countryCode } : { status: "known", athleteId: id };
+  });
+}
+
+/** How many entries these lines make: a line left out or repeated makes none. */
+export const enteredCount = (reads: EntryRead[]): number =>
+  reads.filter((r) => r.status !== "skipped" && r.status !== "repeated").length;
+
 /** The final of the competition an event of the PDF updates, if any. */
 export function existingFinalOf(
   event: MatchedFinal,
@@ -97,23 +141,24 @@ export function programUpdates(
   events: MatchedFinal[],
   schedule: ScheduledEvent[],
   existing: ExistingFinal[],
-  choices: Pick<ProgramChoices, "ignored" | "names">,
+  choices: Pick<ProgramChoices, "ignored" | "names" | "countries">,
 ): ProgramUpdate[] {
   return events.flatMap((event, index) => {
     if (choices.ignored.includes(index)) return [];
     const final = existingFinalOf(event, existing);
     if (!final) return [];
-    const ids = event.athletes.map((line, j) =>
-      lineAthlete(line, choices.names[nameChoiceKey(index, j)]),
-    );
+    const reads = readEntries(event, index, choices);
+    const ids = new Set(reads.flatMap((r) => (r.status === "known" ? [r.athleteId] : [])));
     const entered = new Set(final.entrants.map((a) => a.athleteId));
     const startsAt = schedule[index]?.startsAt ?? null;
     return [
       {
         index,
         final,
-        newcomers: ids.filter((id) => id === "new" || (id !== null && !entered.has(id))).length,
-        absents: final.entrants.filter((a) => !ids.includes(a.athleteId)),
+        newcomers: reads.filter(
+          (r) => r.status === "new" || (r.status === "known" && !entered.has(r.athleteId)),
+        ).length,
+        absents: final.entrants.filter((a) => !ids.has(a.athleteId)),
         newStart: startsAt && startsAt !== final.startsAt ? startsAt : null,
       },
     ];
@@ -132,6 +177,31 @@ export function repeatedFinals(events: MatchedFinal[]): number[][] {
     groups.set(key, [...(groups.get(key) ?? []), index]);
   });
   return [...groups.values()].filter((group) => group.length > 1);
+}
+
+/**
+ * The finals of the PDF the competition does not have (one the admin deleted comes back this way),
+ * as indexes. One printed twice counts once the admin chose which to keep.
+ */
+export function newFinals(
+  events: MatchedFinal[],
+  existing: ExistingFinal[],
+  choices: Pick<ProgramChoices, "ignored">,
+): number[] {
+  const left = (index: number) => !choices.ignored.includes(index);
+  const unsettled = repeatedFinals(events)
+    .map((group) => group.filter(left))
+    .filter((group) => group.length > 1)
+    .flat();
+  return events.flatMap((event, index) =>
+    left(index) &&
+    event.discipline &&
+    event.final.time &&
+    !unsettled.includes(index) &&
+    !existingFinalOf(event, existing)
+      ? [index]
+      : [],
+  );
 }
 
 /** One point the admin settles before anything is created. */
@@ -221,6 +291,35 @@ export type NewAthlete = {
 export type ProgramPlan = { events: PlannedEvent[]; athletes: NewAthlete[] };
 
 /**
+ * The athletes and teams the finals at `indexes` create, each once, with its key and the first
+ * final that names it. The preview counts them, the import writes them: the same number.
+ */
+export function athletesToCreate(
+  events: MatchedFinal[],
+  indexes: number[],
+  choices: Pick<ProgramChoices, "names" | "countries">,
+): { key: string; event: number; athlete: NewAthlete }[] {
+  const created = new Map<string, { key: string; event: number; athlete: NewAthlete }>();
+  for (const index of indexes) {
+    const event = events[index]!;
+    readEntries(event, index, choices).forEach((read, j) => {
+      if (read.status !== "new" || created.has(read.key)) return;
+      const { name } = event.athletes[j]!.row;
+      const athlete = {
+        index: created.size,
+        name,
+        countryCode: read.countryCode,
+        gender: event.final.gender,
+        slug: athleteSlug(name),
+        team: event.final.relay,
+      };
+      created.set(read.key, { key: read.key, event: index, athlete });
+    });
+  }
+  return [...created.values()];
+}
+
+/**
  * What the import writes, built from the preview and the admin's answers; refused while a point
  * is open. A locked final is left as it is; an athlete in several finals is created once.
  */
@@ -234,72 +333,44 @@ export function programPlan(
   if (openPoints(events, schedule, existing, choices).length > 0) {
     return { error: "PROGRAM_NOT_SETTLED" };
   }
-  const athletes: NewAthlete[] = [];
-  const created = new Map<string, number>();
   const updates = new Map(
     programUpdates(events, schedule, existing, choices).map((u) => [u.index, u]),
   );
-  const planned = events.flatMap((event, index): PlannedEvent[] => {
-    const scheduled = schedule[index];
-    if (choices.ignored.includes(index) || !event.discipline) return [];
-    if (!scheduled?.startsAt || !scheduled.locksAt) return [];
+  const planned = events.flatMap((event, index) => {
+    const { startsAt, locksAt } = schedule[index] ?? {};
+    if (choices.ignored.includes(index) || !event.discipline || !startsAt || !locksAt) return [];
     const update = updates.get(index);
     if (update?.final.locked) return [];
-    const { gender } = event.final;
-    const entries: PlannedEntry[] = [];
-    event.athletes.forEach((line, j) => {
-      const choiceKey = nameChoiceKey(index, j);
-      const id = lineAthlete(line, choices.names[choiceKey]);
-      if (id && id !== "new") {
-        if (!entries.some((e) => "athleteId" in e && e.athleteId === id)) {
-          entries.push({ athleteId: id });
-        }
-        return;
-      }
-      const answer = needsCountry(event, line, choices.names[choiceKey])
-        ? choices.countries[choiceKey]
-        : undefined;
-      if (answer === COUNTRY_SKIP) return;
-      const countryCode = answer ?? line.row.countryCode ?? "";
-      const key = `${nameKey(line.row.name)}|${countryCode}|${gender}`;
-      let n = created.get(key);
-      if (n === undefined) {
-        n = athletes.length;
-        created.set(key, n);
-        athletes.push({
-          index: n,
-          name: line.row.name,
-          countryCode,
-          gender,
-          slug: athleteSlug(line.row.name),
-          team: event.final.relay,
-        });
-      }
-      if (!entries.some((e) => "new" in e && e.new === n)) entries.push({ new: n });
-    });
-    return [
-      {
-        slug: update?.final.slug ?? null,
-        newSlug: eventSlug(competition, gender, event.discipline.name, "final"),
-        discipline: event.discipline.name,
-        gender,
-        startsAt: scheduled.startsAt,
-        lockAt: scheduled.locksAt,
-        move: update ? choices.times[update.final.slug] === "take" : false,
-        entries,
-        remove: update
-          ? update.absents
-              .filter(
-                (a) =>
-                  a.podiums === 0 &&
-                  choices.removed.includes(absentKey(update.final.slug, a.athleteId)),
-              )
-              .map((a) => a.athleteId)
-          : [],
-      },
-    ];
+    return [{ index, event, discipline: event.discipline.name, startsAt, locksAt, update }];
   });
-  return { events: planned, athletes };
+  const created = athletesToCreate(
+    events,
+    planned.map((p) => p.index),
+    choices,
+  );
+  const indexOf = new Map(created.map((c) => [c.key, c.athlete.index]));
+  return {
+    athletes: created.map((c) => c.athlete),
+    events: planned.map(({ index, event, discipline, startsAt, locksAt, update }) => ({
+      slug: update?.final.slug ?? null,
+      newSlug: eventSlug(competition, event.final.gender, discipline, "final"),
+      discipline,
+      gender: event.final.gender,
+      startsAt,
+      lockAt: locksAt,
+      move: update ? choices.times[update.final.slug] === "take" : false,
+      entries: readEntries(event, index, choices).flatMap((read): PlannedEntry[] => {
+        if (read.status === "known") return [{ athleteId: read.athleteId }];
+        return read.status === "new" ? [{ new: indexOf.get(read.key)! }] : [];
+      }),
+      remove: (update?.absents ?? [])
+        .filter(
+          (a) =>
+            a.podiums === 0 && choices.removed.includes(absentKey(update!.final.slug, a.athleteId)),
+        )
+        .map((a) => a.athleteId),
+    })),
+  };
 }
 
 /** What the database refused because it exists already: a final, or an athlete to create. */

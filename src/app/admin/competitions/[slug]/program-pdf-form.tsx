@@ -8,13 +8,17 @@ import type { ProgramPreview } from "@/application/preview-program-pdf";
 import { buttonVariants } from "@/components/ui/button";
 import { TIME_ZONE } from "@/domain/competition";
 import { ALL_NATIONS, nationName } from "@/domain/nation";
-import { enteredCount, isNearName, type MatchedFinal } from "@/domain/program-match";
+import { isNearName, withCountries, type MatchedFinal } from "@/domain/program-match";
 import {
   absentKey,
+  athletesToCreate,
+  enteredCount,
   nameChoiceKey,
   needsCountry,
+  newFinals,
   openPoints,
   programUpdates,
+  readEntries,
   repeatedFinals,
   type ProgramChoices,
   type ProgramDuplicate,
@@ -58,6 +62,18 @@ const dayName = (day: string) => {
 const eventName = (e: MatchedFinal) =>
   messages.events.name(e.discipline?.name ?? e.final.discipline, e.final.gender);
 
+/** An event the admin left out, which one tap brings back. */
+function IgnoredEvent({ event, onUndo }: { event: MatchedFinal; onUndo: () => void }) {
+  return (
+    <p className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm">
+      {text.unknown.ignored(eventName(event))}
+      <button type="button" onClick={onUndo} className="min-h-11 font-semibold underline">
+        {text.unknown.undo}
+      </button>
+    </p>
+  );
+}
+
 /** What the database refused, named when it is known. */
 const refusal = (error: ErrorCode, duplicate: ProgramDuplicate | null) => {
   if (!duplicate) return messages.errors[error];
@@ -84,6 +100,9 @@ const cityOf = (zone: string) => (zone ? (text.cities[zone] ?? zoneCity(zone)) :
 
 /** Zones shown at once in the list: the search narrows them. */
 const ZONES_SHOWN = 50;
+
+/** New finals shown before « Voir plus ». */
+const FINALS_SHOWN = 5;
 
 /** Cuts for `days` days: the suggested ones first, the missing ones at the end. */
 function initialCuts(suggested: number[], days: number, count: number): number[] {
@@ -128,6 +147,9 @@ export function ProgramPdfForm({
   const [daysDone, setDaysDone] = useState(false);
   const [editCuts, setEditCuts] = useState(false);
   const [ignored, setIgnored] = useState<number[]>([]);
+  // New finals of an update the admin does not want (#2983), apart: each has its own way back.
+  const [declined, setDeclined] = useState<number[]>([]);
+  const [allFinals, setAllFinals] = useState(false);
   // Near names: "eventIndex:lineIndex" to the athlete linked, or "new" to create one.
   const [names, setNames] = useState<Record<string, string>>({});
   // Teams and athletes without a known country: "eventIndex:lineIndex" to a country code, or "skip".
@@ -152,6 +174,8 @@ export function ProgramPdfForm({
       setDaysDone(days.length === 1);
       setEditCuts(false);
       setIgnored([]);
+      setDeclined([]);
+      setAllFinals(false);
       setNames({});
       setCountries({});
       setCuts(initialCuts(outcome.preview.dayCuts, days.length, outcome.preview.events.length));
@@ -210,8 +234,9 @@ export function ProgramPdfForm({
     );
   }
 
-  const events = preview.events;
-  const kept = events.flatMap((e, i) => (ignored.includes(i) ? [] : [{ e, i }]));
+  const events = withCountries(preview.events, preview.teams, countries);
+  const leftOut = [...ignored, ...declined];
+  const kept = events.flatMap((e, i) => (leftOut.includes(i) ? [] : [{ e, i }]));
   const schedule = scheduleProgram(
     events.map((e) => e.final.time),
     days,
@@ -219,19 +244,29 @@ export function ProgramPdfForm({
     zone,
   );
   const key = nameChoiceKey;
-  const willCreate = (i: number, j: number, line: ImportLine) =>
-    line.status === "new" || names[key(i, j)] === "new";
-  const toCreate = kept.flatMap(({ e, i }) =>
-    e.athletes.flatMap((line, j) => (willCreate(i, j, line) ? [{ line, e, i, j }] : [])),
-  );
   const nearOpen = kept.flatMap(({ e, i }) =>
     e.athletes.flatMap((line, j) => (isNearName(line) ? [{ e, i, j, line }] : [])),
   );
   const unknown = events.flatMap((e, i) => (e.discipline ? [] : [{ e, i }]));
   const noTime = kept.filter(({ e }) => e.discipline && !e.final.time);
-  const choices: ProgramChoices = { zone, cuts, ignored, names, times, removed, countries };
+  const choices: ProgramChoices = {
+    zone,
+    cuts,
+    ignored: leftOut,
+    names,
+    times,
+    removed,
+    countries,
+  };
   const existing = preview.existing;
+  const reads = events.map((e, i) => readEntries(e, i, choices));
   const repeated = repeatedFinals(events);
+  // Known events left out from the program list; the other ones left out are shown in their point.
+  const ignoredKnown = ignored.filter(
+    (i) =>
+      events[i]!.discipline &&
+      !repeated.some((group) => group.includes(i) && group.some((k) => !ignored.includes(k))),
+  );
   /** The start in Paris time once the city is chosen, else as the PDF writes it. */
   const timeOf = (i: number) => {
     const startsAt = schedule[i]!.startsAt;
@@ -239,9 +274,10 @@ export function ProgramPdfForm({
   };
   const updates = programUpdates(events, schedule, existing, choices);
   const open = openPoints(events, schedule, existing, choices).filter((p) => p.kind !== "zone");
-  // Settled or still open; none for a locked final or a near name not answered yet.
+  // Settled or still open; none for a locked final or a near name not answered yet. As first read: a
+  // relay line keeps its question, and its answer, once the country is chosen.
   const countryLines = kept.flatMap(({ e, i }) =>
-    e.athletes.flatMap((line, j) =>
+    preview.events[i]!.athletes.flatMap((line, j) =>
       needsCountry(e, line, names[key(i, j)]) &&
       (countries[key(i, j)] ||
         open.some((p) => p.kind === "country" && p.index === i && p.line === j))
@@ -258,9 +294,18 @@ export function ProgramPdfForm({
   };
   const points = (zoneDone && zone ? 0 : 1) + (daysDone ? 0 : 1) + open.length;
   const live = updates.filter((u) => !u.final.locked);
+  const locked = updates.filter((u) => u.final.locked).map((u) => u.index);
+  const toCreate = athletesToCreate(
+    events,
+    kept.map(({ i }) => i).filter((i) => !locked.includes(i)),
+    choices,
+  );
+  const added = newFinals(events, existing, { ignored });
+  const addedCount = added.filter((i) => !declined.includes(i)).length;
   const moved = live.filter((u) => u.newStart);
   const absents = live.flatMap((u) => u.absents.map((a) => ({ a, u })));
   const newcomers = live.reduce((n, u) => n + u.newcomers, 0);
+  const takeBack = (i: number) => setIgnored(ignored.filter((k) => k !== i));
   const create = () => {
     if (!given) return;
     const data = new FormData();
@@ -276,7 +321,7 @@ export function ProgramPdfForm({
       }
     });
   };
-  const entries = kept.reduce((n, { e }) => n + enteredCount(e.athletes), 0);
+  const entries = kept.reduce((n, { i }) => n + enteredCount(reads[i]!), 0);
   const pacers = kept.flatMap(({ e }) => e.final.pacers.map((p) => ({ p, e })));
   const firstTimed = kept.find(({ e }) => e.final.time);
   const cityName = cityOf(zone);
@@ -455,19 +500,7 @@ export function ProgramPdfForm({
 
         {unknown.map(({ e, i }) =>
           ignored.includes(i) ? (
-            <p
-              key={i}
-              className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm"
-            >
-              {text.unknown.ignored(eventName(e))}
-              <button
-                type="button"
-                onClick={() => setIgnored(ignored.filter((k) => k !== i))}
-                className="min-h-11 font-semibold underline"
-              >
-                {text.unknown.undo}
-              </button>
-            </p>
+            <IgnoredEvent key={i} event={e} onUndo={() => takeBack(i)} />
           ) : (
             <div key={i} className={card}>
               <h5 className="text-base font-bold">{text.unknown.title}</h5>
@@ -516,7 +549,10 @@ export function ProgramPdfForm({
                 {text.repeated.kept(eventName(event), events[only]!.final.discipline, timeOf(only))}
                 <button
                   type="button"
-                  onClick={() => setIgnored(ignored.filter((i) => !group.includes(i)))}
+                  onClick={() => {
+                    setIgnored(ignored.filter((i) => !group.includes(i)));
+                    setDeclined(declined.filter((i) => !group.includes(i)));
+                  }}
                   className="min-h-11 font-semibold underline"
                 >
                   {text.repeated.change}
@@ -544,7 +580,7 @@ export function ProgramPdfForm({
                     {text.repeated.keep(
                       events[i]!.final.discipline,
                       timeOf(i),
-                      enteredCount(events[i]!.athletes),
+                      enteredCount(reads[i]!),
                     )}
                   </button>
                 ))}
@@ -747,9 +783,10 @@ export function ProgramPdfForm({
             </h4>
             <p className="text-sm text-muted-foreground">{text.update.intro}</p>
           </div>
-          <dl className="grid grid-cols-3 gap-2">
+          <dl className="grid grid-cols-2 gap-2">
             {(
               [
+                [addedCount, text.update.finals(addedCount)],
                 [newcomers, text.update.newcomers(newcomers)],
                 [absents.length, text.update.absents(absents.length)],
                 [moved.length, text.update.moved(moved.length)],
@@ -761,6 +798,49 @@ export function ProgramPdfForm({
               </div>
             ))}
           </dl>
+          {added.length > 0 && (
+            <div className="flex flex-col divide-y divide-border rounded-card bg-card">
+              <div className="p-3">
+                <h5 className="font-bold">{text.update.finalsTitle}</h5>
+                <p className="text-sm text-muted-foreground">{text.update.finalsHint}</p>
+              </div>
+              {added.slice(0, allFinals ? undefined : FINALS_SHOWN).map((i) => {
+                const name = eventName(events[i]!);
+                const out = declined.includes(i);
+                return (
+                  <div key={i} className="flex flex-col gap-2 p-3 text-sm">
+                    <p>
+                      <span className="font-bold">{name}</span>
+                      <br />
+                      {text.update.finalLine(timeOf(i), enteredCount(reads[i]!))}
+                    </p>
+                    <button
+                      type="button"
+                      aria-pressed={out}
+                      onClick={() =>
+                        setDeclined(out ? declined.filter((k) => k !== i) : [...declined, i])
+                      }
+                      className={buttonVariants({
+                        variant: out ? "default" : "outline",
+                        className: "h-auto min-h-11 border-2 py-2 font-bold whitespace-normal",
+                      })}
+                    >
+                      {out ? text.update.declined(name) : text.update.decline(name)}
+                    </button>
+                  </div>
+                );
+              })}
+              {!allFinals && added.length > FINALS_SHOWN && (
+                <button
+                  type="button"
+                  onClick={() => setAllFinals(true)}
+                  className="min-h-11 p-3 text-sm font-semibold underline"
+                >
+                  {text.update.moreFinals(added.length - FINALS_SHOWN)}
+                </button>
+              )}
+            </div>
+          )}
           {absents.length > 0 && (
             <div className="flex flex-col divide-y divide-border rounded-card bg-card">
               <div className="p-3">
@@ -828,12 +908,15 @@ export function ProgramPdfForm({
                 {text.dayTitle(
                   dayName(day),
                   list.length,
-                  list.reduce((n, { e }) => n + enteredCount(e.athletes), 0),
+                  list.reduce((n, { i }) => n + enteredCount(reads[i]!), 0),
                 )}
               </summary>
               <ol className="mt-2 flex flex-col divide-y divide-border rounded-card bg-card">
                 {list.map(({ e, i }) => {
-                  const create = e.athletes.filter((l, j) => willCreate(i, j, l)).length;
+                  // A locked final no longer changes: nobody is created for it.
+                  const create = locked.includes(i)
+                    ? 0
+                    : reads[i]!.filter((r) => r.status === "new").length;
                   return (
                     <li key={i}>
                       <details className="p-3">
@@ -842,7 +925,7 @@ export function ProgramPdfForm({
                           <span className="flex flex-col">
                             <span className="font-bold">{eventName(e)}</span>
                             <span className="text-sm text-muted-foreground">
-                              {text.eventLine(enteredCount(e.athletes), create)}
+                              {text.eventLine(enteredCount(reads[i]!), create)}
                             </span>
                           </span>
                         </summary>
@@ -853,15 +936,23 @@ export function ProgramPdfForm({
                                 {line.row.name} ({countryOf(i, j, line)})
                               </span>
                               <span className="text-muted-foreground">
-                                {willCreate(i, j, line)
-                                  ? text.status.new
-                                  : isNearName(line) && !names[key(i, j)]
-                                    ? text.status.near
-                                    : text.status.matched}
+                                {reads[i]![j]!.status === "new" && locked.includes(i)
+                                  ? null
+                                  : text.status[reads[i]![j]!.status]}
                               </span>
                             </li>
                           ))}
                         </ul>
+                        <button
+                          type="button"
+                          onClick={() => setIgnored([...ignored, i])}
+                          className={buttonVariants({
+                            variant: "outline",
+                            className: "mt-3 w-full border-2 font-bold",
+                          })}
+                        >
+                          {text.unknown.ignore}
+                        </button>
                       </details>
                     </li>
                   );
@@ -869,6 +960,9 @@ export function ProgramPdfForm({
               </ol>
             </details>
           ))}
+        {ignoredKnown.map((i) => (
+          <IgnoredEvent key={i} event={events[i]!} onUndo={() => takeBack(i)} />
+        ))}
 
         <div className="flex flex-col divide-y divide-border rounded-card bg-card">
           {toCreate.length > 0 && (
@@ -878,9 +972,9 @@ export function ProgramPdfForm({
                 <span className="text-sm text-muted-foreground">{text.toCreateHint}</span>
               </summary>
               <ul className="mt-2 flex flex-col gap-1 text-sm">
-                {toCreate.map(({ line, e, i, j }, k) => (
+                {toCreate.map(({ key: k, athlete, event }) => (
                   <li key={k}>
-                    {line.row.name} ({countryOf(i, j, line)}), {eventName(e)}
+                    {athlete.name} ({athlete.countryCode}), {eventName(events[event]!)}
                   </li>
                 ))}
               </ul>
