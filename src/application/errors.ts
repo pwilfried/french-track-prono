@@ -412,3 +412,8 @@ export class UseCaseError extends Error {
     if (code.endsWith("_UNAVAILABLE")) reportUnavailable?.(code);
   }
 }
+
+/** The podium holds an athlete who can no longer be picked: the list the player saw has changed. */
+export function isListRefusal(code: ErrorCode | undefined): boolean {
+  return code === "ATHLETE_NOT_PROPOSED" || code === "ATHLETE_NOT_IN_EVENT";
+}

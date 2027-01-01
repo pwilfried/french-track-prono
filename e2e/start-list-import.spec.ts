@@ -58,19 +58,20 @@ test("an admin imports a pasted start list, with fuzzy names and a new athlete",
   sql(`delete from athletes where name = '${newcomer}'`);
 });
 
-test("an admin takes a finalist players picked off the start list, once confirmed", async ({
-  page,
-}) => {
-  // Not the loading skeleton, which can still sit next to the streamed page for a moment (#871).
-  const main = page.locator('main:not([aria-busy="true"])');
-  // Four athletes of its own on the start list and in the odds; the first is on a podium.
-  const tag = `e2e-forfait-${Date.now().toString(36)}`;
+/** Five names of letters only, new at each run: the matching of the import ignores digits. */
+function inventedNames() {
   const letters = Array.from({ length: 6 }, () =>
     String.fromCharCode(97 + Math.floor(Math.random() * 26)),
   ).join("");
   const names = ["Alba", "Berthe", "Carla", "Dora", "Elsa"].map((n) => `Inventée ${n}${letters}`);
-  const [gone, second, , fourth, fresh] = names as [string, string, string, string, string];
-  const { email } = await newSignedInPlayer(page, "forfait");
+  return { letters, names };
+}
+
+/**
+ * An open final with odds, its competition and its athletes `<tag>-1` to `<tag>-5`: the first four
+ * are on the start list and in the odds, the first three are the saved podium of the player.
+ */
+function openFinal(tag: string, names: string[], email: string) {
   sql(`with c as (
       insert into competitions (slug, name, starts_on, ends_on, odds_enabled)
       values ('${tag}', 'Test forfait ${tag}', current_date + 5, current_date + 6, true) returning id
@@ -94,6 +95,19 @@ test("an admin takes a finalist players picked off the start list, once confirme
     from auth.users u, events e, athletes a1, athletes a2, athletes a3
     where u.email = '${email}' and e.slug = '${tag}' and a1.slug = '${tag}-1'
       and a2.slug = '${tag}-2' and a3.slug = '${tag}-3'`);
+}
+
+test("an admin takes a finalist players picked off the start list, once confirmed", async ({
+  page,
+}) => {
+  // Not the loading skeleton, which can still sit next to the streamed page for a moment (#871).
+  const main = page.locator('main:not([aria-busy="true"])');
+  // Four athletes of its own on the start list and in the odds; the first is on a podium.
+  const tag = `e2e-forfait-${Date.now().toString(36)}`;
+  const { letters, names } = inventedNames();
+  const [gone, second, , fourth, fresh] = names as [string, string, string, string, string];
+  const { email } = await newSignedInPlayer(page, "forfait");
+  openFinal(tag, names, email);
   sql(`update profiles set is_admin = true
     where id = (select id from auth.users where email = '${email}')`);
   await passSecondFactor(page);
@@ -178,6 +192,60 @@ test("an admin takes a finalist players picked off the start list, once confirme
   await expect(main).toContainText("Podium enregistré");
 
   sql(`delete from leagues where name = '${league}'`);
+  sql(`delete from competitions where slug = '${tag}'`);
+  sql(`delete from athletes where slug like '${tag}-%'`);
+});
+
+test("a refused podium names the athlete who left and empties their step, without a reload", async ({
+  page,
+}) => {
+  const main = page.locator('main:not([aria-busy="true"])');
+  const tag = `e2e-refus-${Date.now().toString(36)}`;
+  const { names } = inventedNames();
+  const [first, left, third, fourth] = names as [string, string, string, string];
+  const { email } = await newSignedInPlayer(page, "refus");
+  openFinal(tag, names, email);
+  const leave = (n: number) => {
+    for (const table of ["event_odds", "entries"]) {
+      sql(
+        `delete from ${table} where athlete_id = (select id from athletes where slug = '${tag}-${n}')`,
+      );
+    }
+  };
+
+  await page.goto(`/epreuves/${tag}`);
+  const step = (place: string) => page.getByRole("button", { name: new RegExp(`^${place} place`) });
+  const offered = (name: string) =>
+    main.getByRole("listitem").getByRole("button", { name: new RegExp(`^${name}`) });
+  const save = page.getByRole("button", { name: "Enregistrer mon podium" });
+  await page.getByRole("textbox", { name: first }).fill("10.91");
+  await page.getByRole("textbox", { name: third }).fill("11.05");
+
+  // An athlete of the saved podium leaves while the page is open (#3170).
+  leave(2);
+  await save.click();
+  await expect(main.getByRole("alert")).toHaveText(`${left} est forfait, remplace-la.`);
+  await expect(offered(left)).toHaveCount(0);
+  await expect(step("2e")).toHaveAccessibleName("2e place : vide");
+  await expect(step("1re")).toHaveAccessibleName(`1re place : ${first}`);
+  await expect(step("3e")).toHaveAccessibleName(`3e place : ${third}`);
+  await expect(page.getByRole("textbox", { name: first })).toHaveValue("10.91");
+  await expect(page.getByRole("textbox", { name: third })).toHaveValue("11.05");
+
+  // The step filled again, the message is gone; the one picked, never saved, leaves too.
+  await offered(fourth).click();
+  await expect(main.getByRole("alert")).toHaveCount(0);
+  leave(4);
+  await save.click();
+  await expect(main.getByRole("alert")).toHaveText(
+    `${fourth} n'est plus dans la liste, remplace-la.`,
+  );
+  await expect(step("2e")).toHaveAccessibleName("2e place : vide");
+
+  await offered("Autre athlète").click();
+  await save.click();
+  await expect(main).toContainText("Podium enregistré");
+
   sql(`delete from competitions where slug = '${tag}'`);
   sql(`delete from athletes where slug like '${tag}-%'`);
 });

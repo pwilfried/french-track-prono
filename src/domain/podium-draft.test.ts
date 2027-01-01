@@ -16,6 +16,7 @@ import {
   toPodium,
   type PodiumDraft,
   type Step,
+  unlisted,
 } from "./podium-draft";
 
 const draft = (first: string | null, second: string | null, third: string | null): PodiumDraft => ({
@@ -124,6 +125,12 @@ describe("keepListed", () => {
 
   it("leaves a podium whose athletes can all be picked as it is", () => {
     expect(keepListed(draft("a", null, "c"), ["a", "b", "c"])).toEqual(draft("a", null, "c"));
+  });
+});
+
+describe("unlisted", () => {
+  it("gives the athletes who can no longer be picked, never an empty step", () => {
+    expect(unlisted(draft("gone", null, "c"), ["b", "c"])).toEqual(["gone"]);
   });
 });
 
