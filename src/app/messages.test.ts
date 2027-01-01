@@ -249,3 +249,11 @@ describe("texts about the guessed marks", () => {
     expect(facts.find((fact) => fact.id === "game-mark")?.body).toMatch(onPodium);
   });
 });
+
+// #3192: the first result of a semi-final was called a « correction ».
+describe("next start list warning", () => {
+  it("does not speak of a correction, as it also follows a first result", () => {
+    expect(messages.rounds.checkNextList).not.toMatch(/correction/i);
+    expect(messages.rounds.checkNextList).toContain("ce résultat ne la change pas");
+  });
+});

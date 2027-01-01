@@ -5054,9 +5054,9 @@ export const messages = {
     /** An athlete the admin took off that list stays off (#3169). */
     promoted:
       "✓ Qualifiés ajoutés à la liste de départ du tour suivant. Un athlète que tu en as retiré n'y revient pas : remets-le depuis cette liste.",
-    /** After the correction of a round already qualified (#3169). */
+    /** A round already qualified, on a first result or a correction (#3169, #3192). */
     checkNextList:
-      "Vérifie la liste de départ du tour suivant : des athlètes de ce tour y sont déjà, et la correction ne la change pas.",
+      "Vérifie la liste de départ du tour suivant : des athlètes de ce tour y sont déjà, et ce résultat ne la change pas.",
     openNextList: "Voir la liste de départ du tour suivant",
     previousLinks: "Tours précédents",
     /** « Demi-finale 2, sans résultat ». */
