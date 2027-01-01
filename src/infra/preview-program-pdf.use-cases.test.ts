@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createInMemoryDocumentReader, createInMemoryProgramImportStore, fakePdf } from "./index";
 
 import { UseCaseError } from "@/application/errors";
-import { importProgramPdf, undoProgramImport } from "@/application/import-program-pdf";
+import { importProgramPdf, readChoices, undoProgramImport } from "@/application/import-program-pdf";
 import { previewProgramPdf } from "@/application/preview-program-pdf";
 import type { ProgramChoices } from "@/domain/program-plan";
 
@@ -47,7 +47,7 @@ describe("previewProgramPdf", () => {
         competition: "c",
         source: { kind: "pdf", bytes: new TextEncoder().encode("hello") },
       }),
-    ).rejects.toMatchObject({ code: "MEETING_FILE_UNREADABLE" });
+    ).rejects.toMatchObject({ code: "PROGRAM_PDF_UNREADABLE" });
   });
 
   it("refuses a scan with no text, and a PDF with too many pages", async () => {
@@ -128,6 +128,46 @@ describe("importProgramPdf", () => {
     expect(store.catalogue().some((a) => a.name.includes("SIGMA"))).toBe(false);
   });
 
+  const relayText = [
+    "Meeting Exemple League",
+    "4x100m Relay Women",
+    "Start Time: 21:48",
+    "1 FRA France",
+    "2 ZZZ Atlantis",
+  ].join("\n");
+  const relayPorts = (ports: ReturnType<typeof setUp>["ports"]) => ({
+    ...ports,
+    disciplines: { list: async () => [{ name: "Relais 4x100 m" }] as never[] },
+  });
+  const teams = (store: ReturnType<typeof setUp>["store"]) =>
+    store
+      .catalogue()
+      .map((a) => a.name)
+      .slice(1);
+
+  it("creates the program without a relay team the admin left out (#3080)", async () => {
+    const { store, ports } = setUp();
+    const summary = await importProgramPdf(relayPorts(ports)).execute({
+      competition: "meeting-2099",
+      source: { kind: "text", text: relayText },
+      // As the browser sends them: the answers go through the reading of the server.
+      choices: readChoices(settled({ countries: { "0:1": "skip" } })),
+    });
+    expect(summary).toEqual({ created: 1, updated: 0, entries: 1, athletes: 1 });
+    expect(teams(store)).toEqual(["France"]);
+  });
+
+  it("still refuses a country answer that is neither a country nor « left out » (#3080)", async () => {
+    const { ports } = setUp();
+    await expect(
+      importProgramPdf(relayPorts(ports)).execute({
+        competition: "meeting-2099",
+        source: { kind: "text", text: relayText },
+        choices: readChoices(settled({ countries: { "0:1": "skipped" } })),
+      }),
+    ).rejects.toMatchObject({ code: "PROGRAM_NOT_SETTLED" });
+  });
+
   it("creates nothing while the stadium's time zone is not chosen", async () => {
     const { programs, ports } = setUp();
     await expect(
@@ -196,6 +236,21 @@ describe("importProgramPdf", () => {
     await undoProgramImport({ programs }).execute({ competition: "meeting-2099" });
     const finals = await programs.finals("meeting-2099");
     expect(finals !== "not_admin" && finals[0]!.entrants).toHaveLength(2);
+  });
+
+  it("gives the preview the relay teams of the catalogue, and only them (#2995)", async () => {
+    const { ports } = setUp();
+    const team = { athleteId: "t1", name: "France", countryCode: "FRA", gender: "M" as const };
+    const preview = await previewProgramPdf({
+      ...ports,
+      athletes: {
+        list: async () => [
+          { athleteId: "a1", name: "Bruno Alpha", countryCode: "FRA" },
+          { ...team, team: true },
+        ],
+      },
+    }).execute({ competition: "meeting-2099", source: { kind: "text", text } });
+    expect(preview.teams).toEqual([{ ...team, team: true }]);
   });
 
   it("refuses the undo of a program someone predicted", async () => {

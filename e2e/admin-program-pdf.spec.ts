@@ -78,7 +78,7 @@ Ranking
 1 ZZZ Atlantis
 1 - ALPHA A 2 - BETA B`;
 
-test("an unknown relay country is a point to settle, never a silent team (#2449)", async ({
+test("an unknown relay country is a point to settle, never a silent team, and can be left out (#2449, #3080)", async ({
   page,
 }) => {
   const slug = comingCompetition(`e2e-program-relay-${Date.now() % 1000000}`);
@@ -99,9 +99,27 @@ test("an unknown relay country is a point to settle, never a silent team (#2449)
 
   await expect(page.getByRole("heading", { name: "Pays inconnu" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Créer le programme" })).toBeDisabled();
+  // Every nation of the app can be chosen, Hungary included (#3080); then the admin changes their mind.
+  await page.getByLabel("Pays de l'équipe").selectOption({ label: "Hongrie" });
+  const chosen = page.getByText("« Atlantis » : Hongrie.");
+  await expect(chosen).toBeVisible();
+  await chosen.getByRole("button", { name: "Changer" }).click();
   await page.getByRole("button", { name: "Laisser l'équipe de côté" }).click();
   await expect(page.getByRole("heading", { name: "Pays inconnu" })).toHaveCount(0);
-  await expect(page.getByText(/laissée de côté\./)).toBeVisible();
+  await expect(page.getByText("« Atlantis » laissée de côté.")).toBeVisible();
+
+  // The server takes the answer too: the final is created without the team.
+  await page.getByLabel("Heure du PDF").selectOption({ label: "Paris" });
+  await page.getByRole("button", { name: "Oui, heure de Paris" }).click();
+  await page.getByRole("button", { name: "C'est bon" }).click();
+  await page.getByRole("button", { name: "Créer le programme" }).click();
+  await expect(page.getByRole("heading", { name: "Programme créé" })).toBeVisible();
+  await expect(page.getByText(/1 épreuve créée/)).toBeVisible();
+  expect(
+    sql(`select count(*) from events e join competitions c on c.id = e.competition_id
+    left join entries n on n.event_id = e.id
+    where c.slug = '${slug}' and e.discipline like 'Relais%' and n.event_id is null`),
+  ).toBe("1");
 
   deleteCompetition(slug);
 });
@@ -220,6 +238,67 @@ test("a wheelchair race is never the 1500 m, and a repeated final is a choice (#
   await page.getByRole("button", { name: "Tout annuler" }).click();
   await expect(page.getByRole("heading", { name: "Programme créé" })).toBeHidden();
   expect(created("MARNOX")).toBe("0");
+  deleteCompetition(slug);
+});
+
+test("a new version names the finals it would add back, and the admin leaves one out (#2983)", async ({
+  page,
+}) => {
+  const slug = comingCompetition(`e2e-program-again-${Date.now() % 1000000}`);
+  const tag = runTag();
+  // One athlete runs both finals: created once, counted once (#2995).
+  const list = `Meeting Exemple League
+Start lists
+800m Men
+Start Time: 18:45
+1 E2E WOLVRIC${tag} Brunel FRA
+1500m Men
+Start Time: 19:10
+1 E2E WOLVRIC${tag} Brunel FRA
+2 E2E MARNOX${tag} Eloi FRA`;
+  const admin = newPlayer("programagain");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${admin.email}')`,
+  );
+  await passSecondFactor(page);
+
+  const giveList = async () => {
+    await page.goto(`/admin/competitions/${slug}`);
+    await page.getByText("Donner le PDF des listes de départ").click();
+    await page.getByRole("button", { name: "Coller le texte des listes" }).click();
+    await page.getByLabel("Texte des listes de départ").fill(list);
+    await page.getByRole("button", { name: "Lire le texte" }).click();
+    await page.getByLabel("Heure du PDF").selectOption({ label: "Paris" });
+    await page.getByRole("button", { name: "Oui, heure de Paris" }).click();
+    await page.getByRole("button", { name: "C'est bon" }).click();
+  };
+
+  await giveList();
+  await expect(page.getByText("2 athlètes à créer", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Créer le programme" }).click();
+  await expect(
+    page.getByText(/2 épreuves créées, 3 engagés ajoutés, 2 athlètes créés/),
+  ).toBeVisible();
+
+  const finals = () =>
+    sql(`select count(*) from events e join competitions c on c.id = e.competition_id
+    where c.slug = '${slug}' and e.discipline = '1500 m'`);
+  sql(`delete from events e using competitions c
+    where c.id = e.competition_id and c.slug = '${slug}' and e.discipline = '1500 m'`);
+  expect(finals()).toBe("0");
+
+  await giveList();
+  const update = page.getByRole("region", { name: "Nouvelle version" });
+  await expect(update.getByText("finale nouvelle", { exact: true })).toBeVisible();
+  await update.getByRole("button", { name: /^Ne pas créer 1500 m/ }).click();
+  await expect(update.getByRole("button", { name: /^1500 m.*ne sera pas créée/ })).toBeVisible();
+  await page.getByRole("button", { name: "Mettre à jour le programme" }).click();
+  await expect(page.getByText(/0 épreuve créée, 1 mise à jour/)).toBeVisible();
+  expect(finals()).toBe("0");
+
   deleteCompetition(slug);
 });
 
