@@ -65,7 +65,7 @@ function placedWords(cells: PdfCell[]): { text: string; middle: number }[] {
 /** The marks of a PDF line, each read under the nearest column: an empty cell shifts nothing. */
 export function marksInColumns(header: PdfCell[], line: PdfCell[], rest: string): PdfMarks {
   const columns = placedWords(header);
-  if (!columns.some((c) => columnOf(c.text) !== "other")) return {};
+  if (columns.length === 0) return {};
   const after = placedWords(line).slice(-rest.trim().split(/\s+/).length);
   const kept = numbers(rest);
   return marksOf(

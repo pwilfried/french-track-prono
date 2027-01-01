@@ -478,6 +478,11 @@ describe("the marks of the PDF (#2921)", () => {
     expect(updates(onFile(null, "10.30"), "10.40")).toEqual([]);
   });
 
+  it("proposes the marks of an athlete printed twice once", () => {
+    const twice = line("DUPONT Jean", undefined, "10.72");
+    expect(markUpdates(world(twice, twice).events, [], settled(), [])).toHaveLength(1);
+  });
+
   it("moves the PB on file with an SB that beats it", () => {
     expect(updates(onFile("10.50", "10.80"), undefined, "10.45")).toEqual([
       ["pr", "10.50", "10.45"],

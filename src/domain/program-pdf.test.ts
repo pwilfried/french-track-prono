@@ -245,6 +245,7 @@ describe("the PB and SB of a start list (#2921)", () => {
     expect(text("1 DUPONT Victor FRA 2004 10.47 929")).toEqual([null, null]);
     expect(text("1 DUPONT Victor FRA 2004 8125 12")).toEqual([null, null]);
     expect(text("1 DUPONT Victor FRA 2004 929")).toEqual([null, null]);
+    expect(text("1 DUPONT Victor FRA 2004 10.47 10.72 929 12")).toEqual([null, null]);
     expect(text("1 DUPONT Victor FRA 2004 10.47 10.72 929", "Lane Name Nat")).toEqual([null, null]);
   });
 
@@ -256,6 +257,14 @@ describe("the PB and SB of a start list (#2921)", () => {
       ["10.47", "10.72"],
       ["10.50", "10.80"],
     ]);
+  });
+
+  it("never reads an event under the columns of the one before", () => {
+    const parsed = parseProgramPdf(
+      [...TITLE, HEADER, "1 A Bo FRA 10.47 10.72", "200m Men", "2 B Cy FRA 20.50 20.80"].join("\n"),
+    );
+    if ("error" in parsed) throw new Error(parsed.error);
+    expect(parsed.finals[1]!.athletes).toEqual([{ name: "B Cy", countryCode: "FRA" }]);
   });
 
   const cells = (...lines: PdfCell[][]) =>
