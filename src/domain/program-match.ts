@@ -1,11 +1,16 @@
+import { firstLast } from "./athlete-name";
+import { formatMark, parseMark, type Discipline } from "./discipline";
+import { isInRange } from "./mark-range";
 import { isParaEvent, titleKey } from "./para-event";
 import { eventDiscipline, isWalk } from "./race-history";
-import type { PdfFinal } from "./program-pdf";
+import type { PdfAthlete, PdfFinal } from "./program-pdf";
 import { relayCountryCode, relayTeamName } from "./relay-country";
 import { importReport, nameKey, plain, type ImportLine } from "./start-list-import";
 import { isYouthEvent } from "./youth-event";
 
-type KnownDiscipline = { id: string; name: string };
+/** How the marks of a discipline read; without it, no mark of the PDF is kept. */
+type MarkRules = Pick<Discipline, "unit" | "lowerIsBetter" | "markRange">;
+type KnownDiscipline = { id: string; name: string; marks?: MarkRules };
 export type KnownAthlete = {
   athleteId: string;
   name: string;
@@ -48,6 +53,33 @@ export type MatchedFinal = {
 };
 
 /**
+ * The PB and SB of a line, written like the marks of the catalogue (#2921). Null for a mark that
+ * cannot be read, out of the plausible marks of the discipline, or a whole number where the
+ * discipline has none (the world ranking); an SB better than the PB makes both doubtful.
+ */
+function readMarks(
+  line: PdfAthlete,
+  rules: MarkRules | undefined,
+): { personalBest: string | null; seasonBest: string | null } {
+  const value = (text: string | undefined) => {
+    if (!rules || text === undefined) return null;
+    if (rules.unit !== "points" && /^\d+$/.test(text)) return null;
+    const mark = parseMark(text, rules.unit);
+    return mark !== null && isInRange(mark, rules.markRange) ? mark : null;
+  };
+  const [pb, sb] = [value(line.personalBest), value(line.seasonBest)];
+  if (!rules || (pb !== null && sb !== null && isBetter(sb, pb, rules))) {
+    return { personalBest: null, seasonBest: null };
+  }
+  const written = (mark: number | null) => (mark === null ? null : formatMark(mark, rules.unit));
+  return { personalBest: written(pb), seasonBest: written(sb) };
+}
+
+/** True when the first mark beats the second one. */
+export const isBetter = (a: number, b: number, rules: Pick<MarkRules, "lowerIsBetter">) =>
+  rules.lowerIsBetter ? a < b : a > b;
+
+/**
  * Matches each final with a known discipline and its athletes with the known ones (same rules as
  * the CSV import: matched, to choose between, or new). An unknown discipline is flagged, not created.
  */
@@ -58,21 +90,23 @@ export function matchProgram(
   countries: Record<string, string> = {},
 ): MatchedFinal[] {
   const byKey = new Map(disciplines.map((d) => [disciplineKey(d.name), d]));
-  return finals.map((final, index) => ({
-    final,
-    discipline: byKey.get(disciplineKey(wantedName(final))) ?? null,
-    athletes: final.relay
-      ? matchRelayTeams(final, athletes, index, countries)
-      : importReport(
-          final.athletes.map((a) => ({
-            name: a.name,
-            countryCode: a.countryCode,
-            seasonBest: null,
-            personalBest: null,
-          })),
-          athletes,
-        ),
-  }));
+  return finals.map((final, index) => {
+    const discipline = byKey.get(disciplineKey(wantedName(final))) ?? null;
+    return {
+      final,
+      discipline,
+      athletes: final.relay
+        ? matchRelayTeams(final, athletes, index, countries)
+        : importReport(
+            final.athletes.map((a) => ({
+              name: firstLast(a.name),
+              countryCode: a.countryCode,
+              ...readMarks(a, discipline?.marks),
+            })),
+            athletes,
+          ),
+    };
+  });
 }
 
 /** The events once the admin chose countries: the relay lines matched again, as the server does. */

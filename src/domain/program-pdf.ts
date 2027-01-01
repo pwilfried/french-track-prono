@@ -2,10 +2,12 @@ import type { EventGender } from "./event";
 import { isNationCode } from "./nation";
 import { withoutPara } from "./para-event";
 import { printedCity, printedDays, type PrintedHeading } from "./program-heading";
+import { eventDiscipline } from "./race-history";
+import { marksInColumns, marksInOrder, type PdfCell, type PdfMarks } from "./start-list-marks";
 import { withoutYouth } from "./youth-event";
 
-/** One athlete line of a start list read from a PDF. */
-export type PdfAthlete = { name: string; countryCode: string };
+/** One athlete line of a start list read from a PDF, with the PB and SB as written. */
+export type PdfAthlete = { name: string; countryCode: string } & PdfMarks;
 
 /** One final read from the PDF, in the order it appears. */
 export type PdfFinal = {
@@ -29,8 +31,9 @@ export type PdfFinal = {
 export type PdfSkipped = {
   discipline: string;
   gender: EventGender;
-  reason: "NOT_A_FINAL" | "UNREADABLE_ROUND";
-  /** The round as written, to show in the list. */
+  /** UNKNOWN_TITLE: words the app does not know follow the sex ("4x100m Relay Mixed Club Connect"). */
+  reason: "NOT_A_FINAL" | "UNREADABLE_ROUND" | "UNKNOWN_TITLE";
+  /** The round as written (or the unknown words), to show in the list. */
   round: string;
 };
 
@@ -65,6 +68,9 @@ const PACER = /\((?:PM|PACE|PACER|PACEMAKER)\)/i;
 const ATHLETE = /^\d+(?:-\d+)?\s+(?:\d+-\d+\s+)?(.+)$/;
 // A relay team: lane, country code, nation as written.
 const TEAM = /^\d+\s+([A-Z]{3})\s+(.+)$/;
+// The header of a table of athletes, and the name of its last column, cut over the lines around it.
+const MARK_COLUMNS = /\b(?:PB|SB)\b/;
+const RANK_COLUMN = /^(?:world|ranking|world ranking)$/i;
 // A relayer of a team: "1 - DUPONT V (2004) 2 - EXEMPLE L".
 const RELAYER = /^\d+\s+-\s/;
 
@@ -72,12 +78,12 @@ const RELAYER = /^\d+\s+-\s/;
 const BIRTH_YEARS = 5;
 
 /**
- * The name and the country of an athlete line. A surname may hold three capitals (« VAN DER WEKEN
+ * The name and the country of an athlete line, and the rest of it (birth date, marks). A surname may hold three capitals (« VAN DER WEKEN
  * Patrizia LUX », « Ali BEN AHMED TUN »): the country is the first code of a nation that no other
  * word of a name follows, else the first code of a nation. With none, the three capitals that end
  * the name are kept as written: the admin settles them. The month of a birth date never counts.
  */
-function readAthlete(line: string): PdfAthlete | null {
+function readAthlete(line: string): { athlete: PdfAthlete; rest: string } | null {
   const words = line.match(ATHLETE)?.[1]!.split(/\s+/) ?? [];
   const places = words.flatMap((word, i) =>
     i > 0 && /^[A-Z]{3}$/.test(word) && !/^\d{1,2}$/.test(words[i - 1]!) ? [i] : [],
@@ -87,7 +93,11 @@ function readAthlete(line: string): PdfAthlete | null {
   const place = known.find(endsName) ?? known[0] ?? places.find(endsName) ?? places[0];
   if (place === undefined) return null;
   const name = words.slice(0, place).join(" ").replace(PACER, "").replace(/\s+/g, " ").trim();
-  return name ? { name, countryCode: words[place]! } : null;
+  if (!name) return null;
+  return {
+    athlete: { name, countryCode: words[place]! },
+    rest: words.slice(place + 1).join(" "),
+  };
 }
 
 /** A title written twice on one line ("800m Men 800m Men") is read once. */
@@ -119,6 +129,18 @@ function readTitle(line: string): Title | null {
     gender: GENDER_WORDS[title[2]!.toLowerCase()]!,
     round: after.round,
   };
+}
+
+const MAX_UNKNOWN_WORDS = 3;
+
+/** A title of a known event followed by words that are neither a category nor a round. */
+function readUnknownTitle(line: string): Omit<PdfSkipped, "reason"> | null {
+  const title = line.match(TITLE);
+  // More words are a sentence: it must not cut the event being read.
+  if (!title?.[3] || title[3].split(/\s+/).length > MAX_UNKNOWN_WORDS) return null;
+  const discipline = stripWeight(title[1]!);
+  if (!RELAY.test(discipline) && eventDiscipline(discipline) === null) return null;
+  return { discipline, gender: GENDER_WORDS[title[2]!.toLowerCase()]!, round: title[3] };
 }
 
 function readTime(line: string): string | null {
@@ -168,17 +190,24 @@ function classifyRound(round: string | null): "final" | "other" | "unreadable" {
  * Reads the text of a start list PDF: one block per event, a title line ("Men's 800m Final"),
  * the start time, then one line per athlete. Only finals are kept (a block with no round written
  * is a final); heats, semi-finals and qualifications are listed as left out with their athletes,
- * and a round that cannot be read is flagged, never guessed. Pace makers are kept apart.
+ * and a round that cannot be read is flagged, never guessed. Pace makers are kept apart. The PB and
+ * SB are read under their column when the cells of the PDF are given, in the order of the header in a
+ * plain text.
  */
-export function parseProgramPdf(text: string): ProgramPdfParse {
-  const lines = text
-    .split(/\r?\n/)
-    .map((line) => readOnce(line.trim()))
-    .filter(Boolean);
-  if (lines.join("").length < MIN_TEXT_LENGTH) return { error: "PDF_NO_TEXT" };
+export function parseProgramPdf(source: string | PdfCell[][]): ProgramPdfParse {
+  const rows = (
+    typeof source === "string"
+      ? source.split(/\r?\n/).map((text) => ({ text, cells: null }))
+      : source.map((cells) => ({ text: cells.map((c) => c.text).join(" "), cells }))
+  )
+    .map(({ text, cells }) => ({ line: readOnce(text.trim()), cells }))
+    .filter(({ line }) => line !== "");
+  if (rows.map(({ line }) => line).join("").length < MIN_TEXT_LENGTH) {
+    return { error: "PDF_NO_TEXT" };
+  }
 
   const yearOf = (line: string) => Number(printedDays(line)?.to.slice(0, 4) ?? 0);
-  const oldest = Math.max(...lines.map(yearOf)) - BIRTH_YEARS;
+  const oldest = Math.max(...rows.map(({ line }) => yearOf(line))) - BIRTH_YEARS;
   const heading: PrintedHeading = { days: [], city: null };
   let day: string | undefined; // the last single day printed
   const finals: PdfFinal[] = [];
@@ -186,6 +215,8 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
   let current: PdfFinal | null = null; // the block being read, when it is kept
   // A title of the new layout waits for the line after it, which carries the round.
   let pending: { discipline: string; gender: EventGender } | null = null;
+  // The lines naming the columns of the block being read.
+  let header: { line: string; cells: PdfCell[] | null }[] = [];
 
   const open = (
     discipline: string,
@@ -203,6 +234,7 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
     round: string,
     time: string | null,
   ) => {
+    header = [];
     if (kind === "final") {
       current = {
         discipline,
@@ -226,7 +258,7 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
     }
   };
 
-  for (const line of lines) {
+  for (const { line, cells } of rows) {
     if (!pending && finals.length === 0 && skipped.length === 0) heading.city ??= printedCity(line);
     const printed = HEADER.test(line) ? null : printedDays(line);
     if (printed && yearOf(line) >= oldest) {
@@ -260,11 +292,11 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
       if (open) open.time ??= formatTime(start[2]!, start[3]!);
       continue;
     }
-    const header = line.match(HEADER);
+    const named = line.match(HEADER);
     // A title has no country code; an athlete line starts with a number, never with "Men".
-    if (header && !/\s[A-Z]{3}(?:\s|$)/.test(header[2]!)) {
-      const gender = GENDER_WORDS[header[1]!.toLowerCase()]!;
-      const { discipline, round } = splitTitle(header[2]!.trim());
+    if (named && !/\s[A-Z]{3}(?:\s|$)/.test(named[2]!)) {
+      const gender = GENDER_WORDS[named[1]!.toLowerCase()]!;
+      const { discipline, round } = splitTitle(named[2]!.trim());
       open(discipline, gender, round, null);
       continue;
     }
@@ -272,6 +304,12 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
     if (title) {
       if (title.round) open(title.discipline, title.gender, title.round, null);
       else pending = title;
+      continue;
+    }
+    const unknown = readUnknownTitle(line);
+    if (unknown) {
+      current = null;
+      skipped.push({ ...unknown, reason: "UNKNOWN_TITLE" });
       continue;
     }
     const block = current as PdfFinal | null;
@@ -291,9 +329,27 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
       block.athletes.push({ name: team[2]!.trim(), countryCode: team[1]! });
       continue;
     }
-    const entry = readAthlete(line);
-    if (!entry) continue;
-    (PACER.test(line) ? block.pacers : block.athletes).push(entry);
+    const read = readAthlete(line);
+    if (!read) {
+      if (MARK_COLUMNS.test(line)) {
+        // Printed again on the next page: the last one counts.
+        header = [...header.filter((h) => !MARK_COLUMNS.test(h.line)), { line, cells }];
+      } else if (RANK_COLUMN.test(line)) header.push({ line, cells });
+      continue;
+    }
+    const { athlete, rest } = read;
+    if (PACER.test(line)) {
+      block.pacers.push(athlete);
+      continue;
+    }
+    const marks = cells
+      ? marksInColumns(
+          header.flatMap((h) => h.cells ?? []),
+          cells,
+          rest,
+        )
+      : marksInOrder(header.map((h) => h.line).join(" "), rest);
+    block.athletes.push({ ...athlete, ...marks });
   }
   if (pending) open(pending.discipline, pending.gender, null, null);
 

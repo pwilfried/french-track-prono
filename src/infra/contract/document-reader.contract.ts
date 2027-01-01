@@ -22,6 +22,24 @@ export function documentReaderContract(name: string, world: () => DocumentWorld)
       ]);
     });
 
+    it("gives each cell its place: an empty one shifts nothing (#2921)", async () => {
+      const w = world();
+      const read = await w.reader.pdfCells(
+        w.pdf([
+          [
+            ["Name", "PB", "SB"],
+            ["DUPONT", "", "10.72"],
+          ],
+        ]),
+        50,
+      );
+      if (typeof read === "string") throw new Error(read);
+      const [header, line] = read;
+      expect(line!.map((cell) => cell.text)).toEqual(["DUPONT", "10.72"]);
+      expect(line![1]!.x).toBeCloseTo(header![2]!.x, 0);
+      expect(line![1]!.width).toBeGreaterThan(0);
+    });
+
     it("refuses a PDF of too many pages", async () => {
       const w = world();
 

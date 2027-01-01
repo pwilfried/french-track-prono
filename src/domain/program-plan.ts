@@ -1,7 +1,8 @@
 import { eventSlug } from "./competition";
+import { parseMark } from "./discipline";
 import type { EventGender } from "./event";
 import { isNationCode } from "./nation";
-import { disciplineKey, isNearName, type MatchedFinal } from "./program-match";
+import { disciplineKey, isBetter, isNearName, type MatchedFinal } from "./program-match";
 import type { ScheduledEvent } from "./program-time";
 import { COUNTRY_SKIP, relayTeamName } from "./relay-country";
 import { athleteSlug, nameKey, type ImportLine } from "./start-list-import";
@@ -34,6 +35,26 @@ export type ProgramChoices = {
   removed: string[];
   /** A line without a known country, "event:line" → a country code, or "skip" to leave it out. */
   countries: Record<string, string>;
+  /** The marks of the PDF for the athletes already known (`markUpdates`), answered all at once. */
+  marks?: "take" | "keep";
+};
+
+/** The PB and SB on file (outdoor) of a known athlete in a discipline of the program. */
+export type CatalogueMarks = {
+  athleteId: string;
+  discipline: string;
+  pr: string | null;
+  sb: string | null;
+};
+
+/** A mark of the PDF to write on the file of a known athlete, once the admin said yes. */
+export type MarkUpdate = {
+  index: number;
+  athleteId: string;
+  name: string;
+  kind: "pr" | "sb";
+  from: string | null;
+  to: string;
 };
 
 export const nameChoiceKey = (event: number, line: number) => `${event}:${line}`;
@@ -180,6 +201,54 @@ export function repeatedFinals(events: MatchedFinal[]): number[][] {
 }
 
 /**
+ * The marks of the PDF the files of known athletes miss (#2921): an SB better than theirs or that
+ * they do not have, a PB they do not have. A PB on file changes only when the new SB beats it.
+ * Nothing for an event left out or locked.
+ */
+export function markUpdates(
+  events: MatchedFinal[],
+  existing: ExistingFinal[],
+  choices: Pick<ProgramChoices, "ignored" | "names">,
+  catalogue: CatalogueMarks[],
+): MarkUpdate[] {
+  return events.flatMap((event, index) => {
+    const rules = event.discipline?.marks;
+    if (!rules || choices.ignored.includes(index)) return [];
+    if (existingFinalOf(event, existing)?.locked) return [];
+    const beats = (mark: string, other: string) => {
+      const [a, b] = [parseMark(mark, rules.unit), parseMark(other, rules.unit)];
+      return a !== null && b !== null && isBetter(a, b, rules);
+    };
+    const seen = new Set<string>();
+    return event.athletes.flatMap((line, j): MarkUpdate[] => {
+      const athleteId = lineAthlete(line, choices.names[nameChoiceKey(index, j)]);
+      if (!athleteId || athleteId === "new" || seen.has(athleteId)) return [];
+      seen.add(athleteId);
+      const file = catalogue.find(
+        (m) => m.athleteId === athleteId && m.discipline === event.discipline!.name,
+      );
+      const [pr, sb] = [file?.pr ?? null, file?.sb ?? null];
+      const { personalBest, seasonBest } = line.row;
+      const newSb = seasonBest && (!sb || beats(seasonBest, sb)) ? seasonBest : null;
+      const newPr = pr
+        ? newSb && beats(newSb, pr)
+          ? (personalBest ?? newSb)
+          : null
+        : personalBest && !(sb && beats(sb, personalBest))
+          ? personalBest
+          : null;
+      const known =
+        line.status === "ambiguous" ? line.choices : "athlete" in line ? [line.athlete] : [];
+      const name = known.find((k) => k.athleteId === athleteId)?.name ?? line.row.name;
+      return [
+        ...(newPr ? [{ index, athleteId, name, kind: "pr" as const, from: pr, to: newPr }] : []),
+        ...(newSb ? [{ index, athleteId, name, kind: "sb" as const, from: sb, to: newSb }] : []),
+      ];
+    });
+  });
+}
+
+/**
  * The finals of the PDF the competition does not have (one the admin deleted comes back this way),
  * as indexes. One printed twice counts once the admin chose which to keep.
  */
@@ -214,7 +283,9 @@ export type OpenPoint =
   | { kind: "name"; index: number; line: number }
   /** A relay team or an athlete whose country is unknown: never created in silence. */
   | { kind: "country"; index: number; line: number }
-  | { kind: "moved"; index: number; slug: string };
+  | { kind: "moved"; index: number; slug: string }
+  /** Marks of the PDF for athletes already known: nothing on their file changes in silence. */
+  | { kind: "marks" };
 
 /**
  * The points still open (the days are asked on screen only). An event of a locked final changes
@@ -225,6 +296,7 @@ export function openPoints(
   schedule: ScheduledEvent[],
   existing: ExistingFinal[],
   choices: ProgramChoices,
+  catalogue: CatalogueMarks[] = [],
 ): OpenPoint[] {
   const points: OpenPoint[] = choices.zone ? [] : [{ kind: "zone" }];
   const updates = new Map(
@@ -257,10 +329,15 @@ export function openPoints(
       points.push({ kind: "moved", index, slug: update.final.slug });
     }
   });
+  if (!choices.marks && markUpdates(events, existing, choices, catalogue).length > 0) {
+    points.push({ kind: "marks" });
+  }
   return points;
 }
 
-export type PlannedEntry = { athleteId: string } | { new: number };
+/** A PB or SB written on the file of an entrant, in the discipline of the final. */
+export type PlannedMark = { kind: "pr" | "sb"; mark: string };
+export type PlannedEntry = ({ athleteId: string } | { new: number }) & { marks?: PlannedMark[] };
 
 /** One final to create, or to update when `slug` names one already created. */
 export type PlannedEvent = {
@@ -290,16 +367,19 @@ export type NewAthlete = {
 
 export type ProgramPlan = { events: PlannedEvent[]; athletes: NewAthlete[] };
 
+/** An athlete to create, with its key and the first final and line that name it. */
+type CreatedAthlete = { key: string; event: number; line: number; athlete: NewAthlete };
+
 /**
  * The athletes and teams the finals at `indexes` create, each once, with its key and the first
- * final that names it. The preview counts them, the import writes them: the same number.
+ * line that names it. The preview counts them, the import writes them: the same number.
  */
 export function athletesToCreate(
   events: MatchedFinal[],
   indexes: number[],
   choices: Pick<ProgramChoices, "names" | "countries">,
-): { key: string; event: number; athlete: NewAthlete }[] {
-  const created = new Map<string, { key: string; event: number; athlete: NewAthlete }>();
+): CreatedAthlete[] {
+  const created = new Map<string, CreatedAthlete>();
   for (const index of indexes) {
     const event = events[index]!;
     readEntries(event, index, choices).forEach((read, j) => {
@@ -313,7 +393,7 @@ export function athletesToCreate(
         slug: athleteSlug(name),
         team: event.final.relay,
       };
-      created.set(read.key, { key: read.key, event: index, athlete });
+      created.set(read.key, { key: read.key, event: index, line: j, athlete });
     });
   }
   return [...created.values()];
@@ -329,10 +409,12 @@ export function programPlan(
   schedule: ScheduledEvent[],
   existing: ExistingFinal[],
   choices: ProgramChoices,
+  catalogue: CatalogueMarks[] = [],
 ): ProgramPlan | { error: "PROGRAM_NOT_SETTLED" } {
-  if (openPoints(events, schedule, existing, choices).length > 0) {
+  if (openPoints(events, schedule, existing, choices, catalogue).length > 0) {
     return { error: "PROGRAM_NOT_SETTLED" };
   }
+  const taken = choices.marks === "take" ? markUpdates(events, existing, choices, catalogue) : [];
   const updates = new Map(
     programUpdates(events, schedule, existing, choices).map((u) => [u.index, u]),
   );
@@ -359,9 +441,20 @@ export function programPlan(
       startsAt,
       lockAt: locksAt,
       move: update ? choices.times[update.final.slug] === "take" : false,
-      entries: readEntries(event, index, choices).flatMap((read): PlannedEntry[] => {
-        if (read.status === "known") return [{ athleteId: read.athleteId }];
-        return read.status === "new" ? [{ new: indexOf.get(read.key)! }] : [];
+      entries: readEntries(event, index, choices).flatMap((read, j): PlannedEntry[] => {
+        if (read.status === "known") {
+          const marks = taken
+            .filter((m) => m.index === index && m.athleteId === read.athleteId)
+            .map(({ kind, to }): PlannedMark => ({ kind, mark: to }));
+          return [{ athleteId: read.athleteId, ...(marks.length > 0 && { marks }) }];
+        }
+        if (read.status !== "new") return [];
+        const { personalBest, seasonBest } = event.athletes[j]!.row;
+        const marks: PlannedMark[] = [
+          ...(personalBest ? [{ kind: "pr" as const, mark: personalBest }] : []),
+          ...(seasonBest ? [{ kind: "sb" as const, mark: seasonBest }] : []),
+        ];
+        return [{ new: indexOf.get(read.key)!, ...(marks.length > 0 && { marks }) }];
       }),
       remove: (update?.absents ?? [])
         .filter(

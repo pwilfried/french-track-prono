@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { UseCaseError } from "@/application/errors";
 import { getEvent } from "@/application/get-event";
 import { ErrorNotice } from "@/components/error-notice";
+import { eventPhase } from "@/domain/countdown";
 import { createSupabaseEventReader } from "@/infra";
 
 import { messages } from "../../../messages.fr";
@@ -50,18 +51,19 @@ export default async function OddsPage({
     );
   }
   const { event, odds, suggestion, startList } = loaded;
+  const locked = eventPhase(new Date(), event.lockAt) === "locked";
   return (
     <AdminShell
       title={messages.odds.titleOf(messages.events.name(event.discipline, event.gender))}
       back={back}
       section="results"
     >
-      <p className="-mt-2 text-sm text-muted-foreground">{messages.odds.intro}</p>
+      {!locked && <p className="-mt-2 text-sm text-muted-foreground">{messages.odds.intro}</p>}
       <p className="rounded-2xl bg-gold-soft px-3.5 py-3 text-sm font-semibold text-gold-ink">
-        {messages.odds.notice}
+        {locked ? messages.odds.locked : messages.odds.notice}
       </p>
       <ActionNotice saved={!!enregistre} error={null} />
-      {!odds && suggestion && (
+      {!odds && suggestion && !locked && (
         <p className="rounded-2xl bg-brand-soft px-3.5 py-3 text-sm font-semibold text-brand-ink">
           {messages.odds.suggestedNotice}
         </p>
@@ -73,6 +75,7 @@ export default async function OddsPage({
           initial={odds}
           suggestion={suggestion}
           startList={startList}
+          locked={locked}
         />
       </div>
     </AdminShell>

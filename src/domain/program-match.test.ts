@@ -203,6 +203,61 @@ describe("matchProgram", () => {
   });
 });
 
+describe("the lines of a final (#2921)", () => {
+  const time = { unit: "time", lowerIsBetter: true, markRange: { min: 9, max: 14 } } as const;
+  const points = {
+    unit: "points",
+    lowerIsBetter: false,
+    markRange: { min: 6000, max: 9400 },
+  } as const;
+  const marks = (
+    personalBest?: string,
+    seasonBest?: string,
+    rules: typeof time | typeof points = time,
+  ) => {
+    const printed = { name: "NOUVEAU Zed", countryCode: "FRA", personalBest, seasonBest };
+    const [m] = matchProgram(
+      [{ ...final("800m", []), athletes: [printed] }],
+      [{ id: "d1", name: "800 m", marks: rules }],
+      athletes,
+    );
+    const { row } = m!.athletes[0]!;
+    return [row.personalBest, row.seasonBest];
+  };
+
+  it("writes the names « First Last », as the catalogue", () => {
+    const [m] = matchProgram([final("800m", ["NOUVEAU Zed"])], disciplines, athletes);
+    expect(m!.athletes[0]!.row.name).toBe("Zed Nouveau");
+  });
+
+  it("keeps the PB and SB, written like the marks of the catalogue", () => {
+    expect(marks("10,4", "10.72")).toEqual(["10.40", "10.72"]);
+    expect(marks("8125", "8050", points)).toEqual(["8125", "8050"]);
+    expect(marks(undefined, "10.72")).toEqual([null, "10.72"]);
+  });
+
+  it("leaves a mark empty when it cannot be read or is not plausible", () => {
+    expect(marks("10.72w", "10.80")).toEqual([null, "10.80"]);
+    expect(marks("1:42.43", "10.80")).toEqual([null, "10.80"]);
+    expect(marks("12", "10.80")).toEqual([null, "10.80"]);
+  });
+
+  it("keeps neither when the SB beats the PB: the columns are doubtful", () => {
+    expect(marks("10.72", "10.40")).toEqual([null, null]);
+    expect(marks("8050", "8125", points)).toEqual([null, null]);
+  });
+
+  it("keeps no mark for a discipline of unknown rules", () => {
+    const printed = { name: "NOUVEAU Zed", countryCode: "FRA", personalBest: "10.40" };
+    const [m] = matchProgram(
+      [{ ...final("800m", []), athletes: [printed] }],
+      disciplines,
+      athletes,
+    );
+    expect(m!.athletes[0]!.row.personalBest).toBeNull();
+  });
+});
+
 describe("isNearName", () => {
   it("asks the admin about a name close to a known one, never about the same name", () => {
     const [m] = matchProgram(

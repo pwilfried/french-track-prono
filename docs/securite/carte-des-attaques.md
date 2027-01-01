@@ -1293,7 +1293,7 @@ passent par la table ou la fonction qui l'appelle.
 | `admin_shift_competition_events(text,integer)` | connecté | admin | `manager_express_lock_moves`, `break_check_v0694`, `shift_competition_events` | non | oui : `manager_express_lock_moves`, `break_check_v0694` | taille réelle : non joué |
 | `admin_set_next_round(text,text)` | connecté | admin | `break_check_v0772`, `link_rounds`, `break_check_v0775` | s. o. | s. o. | déroulé des séries hors jeu |
 | `promote_to_next_round(uuid,integer)` | connecté | admin | `break_check_v0775`, `break_check_v0772`, `import_withdrawn` | s. o. | oui : `break_check_v0775` | déroulé des séries hors jeu |
-| `admin_import_program(text,jsonb,jsonb)` | connecté | admin | `program_import_undo_locked`, `break_check_v0762`, `admin_import_program` | non | oui : `program_import_undo_locked` | taille réelle : non joué |
+| `admin_import_program(text,jsonb,jsonb)` | connecté | admin | `program_import_undo_locked`, `break_check_v0762`, `admin_import_program`, `program_pdf_marks` | non | oui : `program_import_undo_locked` | taille réelle : non joué |
 | `admin_program_finals(text)` | connecté | admin | `admin_import_program` | non | non | taille réelle : non joué ; après coup : non joué |
 | `admin_undo_program_import(text)` | connecté | admin | `program_import_undo_race`, `program_import_undo_locked`, `admin_import_program` | non | oui : `program_import_undo_race`, `program_import_undo_locked` | taille réelle : non joué |
 | `admin_import_start_list(uuid,jsonb,jsonb,uuid[])` | connecté | admin | `break_check_v0772`, `withdrawn_athlete`, `break_check_v061_1` | non | oui : `break_check_v0772`, `withdrawn_athlete` | taille réelle : non joué |

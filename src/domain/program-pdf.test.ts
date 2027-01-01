@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseProgramPdf, readEventTitle } from "./program-pdf";
+import type { PdfCell } from "./start-list-marks";
 
 // An invented start list that mixes heats, a semi-final and finals.
 const PDF = `Meeting Exemple 2027 - Start lists
@@ -174,7 +175,9 @@ describe("parseProgramPdf on the real layout", () => {
   it("ignores page footers and does not cut the event at a page header", () => {
     const { finals } = read();
     expect(finals).toHaveLength(5);
-    expect(finals[3]!.athletes).toEqual([{ name: "OMEGA Lea", countryCode: "BEL" }]);
+    expect(finals[3]!.athletes).toEqual([
+      { name: "OMEGA Lea", countryCode: "BEL", personalBest: "18.10", seasonBest: "18.02" },
+    ]);
   });
 
   it("reads a title written twice on the same line once", () => {
@@ -211,6 +214,162 @@ describe("a para event whose category follows the sex", () => {
       ]);
     },
   );
+});
+
+/** One line of cells, each at its place: « x:text ». */
+const at = (...cells: [number, string][]): PdfCell[] =>
+  cells.map(([x, text]) => ({ x, width: text.length * 5, text }));
+
+describe("the PB and SB of a start list (#2921)", () => {
+  const TITLE = ["Meeting Exemple League", "100m Men", "Start Time: 15:30"];
+  const read = (source: string | PdfCell[][]) => {
+    const parsed = parseProgramPdf(source);
+    if ("error" in parsed) throw new Error(parsed.error);
+    return parsed.finals[0]!.athletes.map((a) => [a.personalBest ?? null, a.seasonBest ?? null]);
+  };
+  const HEADER = "Lane Name Nat Date of Birth Sport Class PB SB";
+  const text = (line: string, header = HEADER) => read([...TITLE, header, line].join("\n"))[0];
+
+  it("reads them in the order of the header, after any date of birth", () => {
+    expect(text("1 DUPONT Victor FRA 2004 10.47 10.72 929")).toEqual(["10.47", "10.72"]);
+    expect(text("1 DUPONT Victor FRA 3 JUL 2003 10.47 10.72")).toEqual(["10.47", "10.72"]);
+    expect(text("1 DUPONT Victor FRA 10.72 10.47 9", "Lane Name Nat SB PB")).toEqual([
+      "10.47",
+      "10.72",
+    ]);
+    expect(text("1 DUPONT Victor FRA 2004 8125 8050 12")).toEqual(["8125", "8050"]);
+    expect(text("1 DUPONT Victor FRA 2004 - 10.72 12")).toEqual([null, "10.72"]);
+  });
+
+  it("reads them after the country, whatever three capitals the surname holds (#3082)", () => {
+    expect(text("1 VAN DER TESTEN Lise LUX 2004 10.47 10.72 929")).toEqual(["10.47", "10.72"]);
+    expect(text("1 EL MAR Zed ESP 12 MAR 1999 10.47 10.72")).toEqual(["10.47", "10.72"]);
+    expect(text("1 TESTER Lise QQQ 12 MAR 1999 10.47 10.72")).toEqual(["10.47", "10.72"]);
+  });
+
+  it("never guesses which column is empty in a text without columns", () => {
+    expect(text("1 DUPONT Victor FRA 2004 10.47 929")).toEqual([null, null]);
+    expect(text("1 DUPONT Victor FRA 2004 8125 12")).toEqual([null, null]);
+    expect(text("1 DUPONT Victor FRA 2004 929")).toEqual([null, null]);
+    expect(text("1 DUPONT Victor FRA 2004 10.47 10.72 929 12")).toEqual([null, null]);
+    expect(text("1 DUPONT Victor FRA 2004 10.47 10.72 929", "Lane Name Nat")).toEqual([null, null]);
+  });
+
+  it("reads on after the header printed again on the next page", () => {
+    const rows = read(
+      [...TITLE, HEADER, "1 A Bo FRA 10.47 10.72", HEADER, "2 B Cy FRA 10.50 10.80"].join("\n"),
+    );
+    expect(rows).toEqual([
+      ["10.47", "10.72"],
+      ["10.50", "10.80"],
+    ]);
+  });
+
+  it("never reads an event under the columns of the one before", () => {
+    const parsed = parseProgramPdf(
+      [...TITLE, HEADER, "1 A Bo FRA 10.47 10.72", "200m Men", "2 B Cy FRA 20.50 20.80"].join("\n"),
+    );
+    if ("error" in parsed) throw new Error(parsed.error);
+    expect(parsed.finals[1]!.athletes).toEqual([{ name: "B Cy", countryCode: "FRA" }]);
+  });
+
+  const cells = (...lines: PdfCell[][]) =>
+    read([
+      ...TITLE.map((line) => at([40, line])),
+      at([450, "World"]),
+      at(
+        [40, "Lane"],
+        [80, "Name"],
+        [200, "Nat"],
+        [240, "Date of Birth"],
+        [350, "PB"],
+        [400, "SB"],
+      ),
+      at([450, "Ranking"]),
+      ...lines,
+    ]);
+  const athlete = (...marks: [number, string][]) =>
+    at([40, "1"], [80, "DUPONT Victor"], [200, "FRA"], [240, "3 JUL 2003"], ...marks);
+
+  it("reads each mark under its own column of a PDF: an empty cell shifts nothing", () => {
+    expect(
+      cells(
+        athlete([345, "10.47"], [395, "10.72"], [455, "929"]),
+        athlete([345, "10.47"], [455, "929"]),
+        athlete([395, "10.72"], [455, "929"]),
+        athlete([455, "929"]),
+        athlete([395, "8050"], [455, "1234"]),
+      ),
+    ).toEqual([
+      ["10.47", "10.72"],
+      ["10.47", null],
+      [null, "10.72"],
+      [null, null],
+      [null, "8050"],
+    ]);
+  });
+
+  it("reads the columns of a PDF whose header is a single piece of text", () => {
+    const header: PdfCell = {
+      x: 40,
+      width: 300,
+      text: "Lane Name Nat                 PB        SB",
+    };
+    const rows = read([
+      ...TITLE.map((line) => at([40, line])),
+      [header],
+      at([40, "1"], [60, "DUPONT Victor"], [130, "FRA"], [325, "10.72"]),
+    ]);
+    expect(rows).toEqual([[null, "10.72"]]);
+  });
+
+  it("gives up on two marks under one column", () => {
+    expect(cells(athlete([385, "10.47"], [405, "10.72"]))).toEqual([[null, null]]);
+  });
+});
+
+describe("a title followed by words the app does not know (#2921)", () => {
+  it("is listed as left out, and its lines never join the event above", () => {
+    const parsed = parseProgramPdf(
+      [
+        "Meeting Exemple League",
+        "4x100m Relay Women",
+        "Start Time: 16:00",
+        "1 FRA France",
+        "4x100m Relay Mixed Club Connect",
+        "Start Time: 16:20",
+        "1 BEL Belgium",
+        "100m Men",
+        "Start Time: 17:00",
+        "1 ALPHA Bruno FRA",
+      ].join("\n"),
+    );
+    if ("error" in parsed) throw new Error(parsed.error);
+    expect(parsed.finals.map((f) => [f.discipline, f.time, f.athletes.length])).toEqual([
+      ["4x100m Relay", "16:00", 1],
+      ["100m", "17:00", 1],
+    ]);
+    expect(parsed.skipped).toEqual([
+      { discipline: "4x100m Relay", gender: "X", reason: "UNKNOWN_TITLE", round: "Club Connect" },
+    ]);
+  });
+
+  it("is not seen in a sentence, which does not cut the event being read", () => {
+    const parsed = parseProgramPdf(
+      "Meeting Exemple\n800m Men\n1 ALPHA Bruno FRA\nThe 1500m Men start is at seven\n2 BETA Zed BEL",
+    );
+    expect(parsed).toMatchObject({ skipped: [], finals: [{ athletes: [{}, {}] }] });
+  });
+
+  it("is not seen in a sentence that only holds « men »", () => {
+    const parsed = parseProgramPdf(
+      "Welcome to the best men of the world\n100m Men\nStart Time: 17:00\n1 ALPHA Bruno FRA",
+    );
+    expect(parsed).toMatchObject({
+      skipped: [],
+      finals: [{ athletes: [{ name: "ALPHA Bruno" }] }],
+    });
+  });
 });
 
 describe("the country of an athlete line (#3082)", () => {

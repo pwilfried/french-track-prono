@@ -5001,6 +5001,7 @@ export const messages = {
       world_athletics: "Source : World Athletics",
       admin: "Source : saisie de l'équipe",
       results: "Source : résultats du jeu",
+      start_list: "Source : liste de départ",
     },
     others: "Ses autres épreuves",
     participation: "Sa participation",
@@ -6795,6 +6796,7 @@ export const messages = {
       results: "D'après nos résultats",
       wikidata: "Wikidata",
       world_athletics: "World Athletics",
+      start_list: "PDF des listes de départ",
     },
     recordsLegend: "PB : record perso. SB : meilleure marque de la saison.",
     /** A value read by a source, different from a manual record (#1319). */
@@ -7640,8 +7642,29 @@ export const messages = {
         created: (name: string) => `« ${name} » sera créé.`,
         change: "Changer",
       },
+      marks: {
+        title: "Marques du PDF",
+        text: (n: number) =>
+          n > 1
+            ? `Le PDF donne ${n} marques meilleures que celles des fiches, ou absentes des fiches.`
+            : "Le PDF donne une marque meilleure que celle de la fiche, ou absente de la fiche.",
+        change: (kind: string, from: string | null, to: string) =>
+          from ? `${kind} ${from} → ${to}` : `${kind} ${to} (aucun sur la fiche)`,
+        more: (n: number) => (n > 1 ? `Voir les ${n} autres` : "Voir l'autre"),
+        keep: "Garder les fiches",
+        take: "Mettre à jour",
+        kept: "Les fiches gardent leurs marques.",
+        taken: (n: number) =>
+          n > 1
+            ? `${n} marques seront mises à jour avec le programme.`
+            : "1 marque sera mise à jour avec le programme.",
+      },
       warnings: {
         noEntry: (event: string) => `${event} : aucun engagé lu. Vérifie le PDF.`,
+        unread: (events: string[]) =>
+          `${events.length > 1 ? `${events.length} épreuves du PDF laissées` : "1 épreuve du PDF laissée"} de côté : ${events.join(", ")}. Si l'une compte pour le jeu, ajoute-la à la main.`,
+        capitals: (names: string[]) =>
+          `Tout en majuscules, prénom et nom impossibles à distinguer : ${names.join(", ")}. Corrige l'écriture sur la fiche après la création.`,
         unreadable: (event: string, round: string) =>
           `${event} : tour « ${round} » illisible, épreuve laissée de côté (jamais devinée).`,
         sameCountry: (event: string, countries: string) =>
@@ -7778,6 +7801,9 @@ export const messages = {
     rest: "Reste de la liste de départ",
     restEmpty: "Tous les athlètes de la liste de départ sont proposés.",
     propose: "Proposer",
+    withoutMark: "Sans marque : donne sa cote toi-même",
+    locked: "Épreuve verrouillée : les cotes ne changent plus.",
+    noneLocked: "Aucune cote n'a été enregistrée avant le verrou.",
     rule: "Au moins un athlète ; une cote est un nombre positif (ex. 1,80). « Autre athlète » compte si un athlète hors de cette liste finit à la place pronostiquée.",
     count: (n: number) => (n <= 1 ? `${n} proposé` : `${n} proposés`),
     invalid: (name: string) => `La cote de « ${name} » doit être un nombre positif (ex. 1,80).`,

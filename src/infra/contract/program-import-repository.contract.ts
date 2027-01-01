@@ -80,6 +80,29 @@ export function programImportRepositoryContract(
       expect(await w.admin.undo(w.competition)).toBe("unknown");
     });
 
+    it("writes the marks of the plan on the files (#2921)", async () => {
+      const w = await world();
+      const created = newName();
+      const first = plan(w, created);
+      const marks = [
+        { kind: "pr" as const, mark: "1:42.43" },
+        { kind: "sb" as const, mark: "1:43.83" },
+      ];
+      first.events[0]!.entries = [{ athleteId: w.athleteId }, { new: 0, marks }];
+      await w.admin.import(w.competition, first);
+
+      const finals = await w.admin.finals(w.competition);
+      if (finals === "not_admin") throw new Error("not admin");
+      const { athleteId } = finals[0]!.entrants.find((a) => a.name === created)!;
+      expect(await w.admin.marks([athleteId], ["800 m"])).toEqual([
+        { athleteId, discipline: "800 m", pr: "1:42.43", sb: "1:43.83" },
+      ]);
+      expect(await w.admin.marks([athleteId], ["100 m"])).toEqual([]);
+
+      expect(await w.admin.undo(w.competition)).toBe("undone");
+      expect(await w.admin.marks([athleteId], ["800 m"])).toEqual([]);
+    });
+
     it("creates a country's relay teams one sex at a time, and never the same one twice", async () => {
       const w = await world();
       const name = newName();

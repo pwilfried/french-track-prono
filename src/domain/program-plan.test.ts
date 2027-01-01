@@ -6,12 +6,14 @@ import {
   absentKey,
   athletesToCreate,
   enteredCount,
+  markUpdates,
   newFinals,
   openPoints,
   planDuplicate,
   programPlan,
   programUpdates,
   readEntries,
+  type CatalogueMarks,
   type ExistingFinal,
   type ProgramChoices,
 } from "./program-plan";
@@ -94,10 +96,10 @@ describe("programPlan", () => {
       athletes: [
         {
           index: 0,
-          name: "NOUVEAU Zed",
+          name: "Zed Nouveau",
           countryCode: "FRA",
           gender: "M",
-          slug: "nouveau-zed",
+          slug: "zed-nouveau",
           team: false,
         },
       ],
@@ -528,10 +530,10 @@ describe("athletesToCreate", () => {
     const named = (indexes: number[]) =>
       athletesToCreate(events, indexes, settled()).map((n) => [n.athlete.name, n.event]);
     expect(named([0, 1])).toEqual([
-      ["NOUVEAU Zed", 0],
-      ["AUTRE Max", 1],
+      ["Zed Nouveau", 0],
+      ["Max Autre", 1],
     ]);
-    expect(named([0])).toEqual([["NOUVEAU Zed", 0]]);
+    expect(named([0])).toEqual([["Zed Nouveau", 0]]);
   });
 
   it("waits for the answer on a near name, then creates or links it", () => {
@@ -540,6 +542,111 @@ describe("athletesToCreate", () => {
     expect(read({})).toEqual([{ status: "open" }]);
     expect(read({ "0:0": "a1" })).toEqual([{ status: "known", athleteId: "a1" }]);
     expect(read({ "0:0": "new" })).toMatchObject([{ status: "new" }]);
+  });
+});
+
+describe("the marks of the PDF (#2921)", () => {
+  const rules = {
+    unit: "time",
+    lowerIsBetter: true,
+    markRange: { min: 9, max: 14 },
+  } as const;
+  const line = (name: string, personalBest?: string, seasonBest?: string) => ({
+    name,
+    countryCode: "FRA",
+    personalBest,
+    seasonBest,
+  });
+  const world = (...athletes: ReturnType<typeof line>[]) => {
+    const finals = [{ ...final("100m", []), athletes }];
+    const events = matchProgram(finals, [{ id: "100 m", name: "100 m", marks: rules }], known);
+    const schedule = scheduleProgram(["19:00"], ["2099-06-28"], [], "Europe/London");
+    return { events, schedule };
+  };
+  const onFile = (pr: string | null, sb: string | null): CatalogueMarks[] => [
+    { athleteId: "a1", discipline: "100 m", pr, sb },
+  ];
+  const updates = (catalogue: CatalogueMarks[], ...marks: [string?, string?]) =>
+    markUpdates(world(line("DUPONT Jean", ...marks)).events, [], settled(), catalogue).map((u) => [
+      u.kind,
+      u.from,
+      u.to,
+    ]);
+
+  it("writes the PB and SB of an athlete the import creates, without a question", () => {
+    const { events, schedule } = world(line("NOUVEAU Zed", "10.40", "10.72"));
+    const plan = programPlan("c", events, schedule, [], settled());
+    if ("error" in plan) throw new Error(plan.error);
+    expect(plan.events[0]!.entries).toEqual([
+      {
+        new: 0,
+        marks: [
+          { kind: "pr", mark: "10.40" },
+          { kind: "sb", mark: "10.72" },
+        ],
+      },
+    ]);
+  });
+
+  it("proposes the marks a known athlete does not have, and a better SB", () => {
+    expect(updates([], "10.40", "10.72")).toEqual([
+      ["pr", null, "10.40"],
+      ["sb", null, "10.72"],
+    ]);
+    expect(updates(onFile("10.40", "10.80"), "10.40", "10.72")).toEqual([["sb", "10.80", "10.72"]]);
+  });
+
+  it("never proposes a mark that is not better than the one on file", () => {
+    expect(updates(onFile("10.45", "10.60"), "10.40", "10.72")).toEqual([]);
+    expect(updates(onFile("10.45", "10.72"), "10.40", "10.72")).toEqual([]);
+    // No PB on file, but an SB that beats the PB of the PDF.
+    expect(updates(onFile(null, "10.30"), "10.40")).toEqual([]);
+  });
+
+  it("proposes the marks of an athlete printed twice once", () => {
+    const twice = line("DUPONT Jean", undefined, "10.72");
+    expect(markUpdates(world(twice, twice).events, [], settled(), [])).toHaveLength(1);
+  });
+
+  it("moves the PB on file with an SB that beats it", () => {
+    expect(updates(onFile("10.50", "10.80"), undefined, "10.45")).toEqual([
+      ["pr", "10.50", "10.45"],
+      ["sb", "10.80", "10.45"],
+    ]);
+  });
+
+  it("asks nothing for a locked final, nor for an event left out", () => {
+    const { events } = world(line("DUPONT Jean", "10.40", "10.72"));
+    const locked: ExistingFinal = {
+      slug: "f",
+      discipline: "100 m",
+      gender: "M",
+      startsAt: "2026-01-01T00:00:00.000Z",
+      locked: true,
+      entrants: [],
+    };
+    expect(markUpdates(events, [locked], settled(), [])).toEqual([]);
+    expect(markUpdates(events, [], settled({ ignored: [0] }), [])).toEqual([]);
+  });
+
+  it("waits for one answer, then writes them all or none", () => {
+    const { events, schedule } = world(line("DUPONT Jean", "10.40", "10.72"));
+    expect(openPoints(events, schedule, [], settled())).toEqual([{ kind: "marks" }]);
+    const entries = (marks: "take" | "keep") => {
+      const plan = programPlan("c", events, schedule, [], settled({ marks }));
+      if ("error" in plan) throw new Error(plan.error);
+      return plan.events[0]!.entries;
+    };
+    expect(entries("keep")).toEqual([{ athleteId: "a1" }]);
+    expect(entries("take")).toEqual([
+      {
+        athleteId: "a1",
+        marks: [
+          { kind: "pr", mark: "10.40" },
+          { kind: "sb", mark: "10.72" },
+        ],
+      },
+    ]);
   });
 });
 

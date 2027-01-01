@@ -52,7 +52,13 @@ const WIKIDATA_ITEM = /^Q[1-9][0-9]*$/;
 export type WorldAthleticsReview = AthleteSummary & { candidates: WorldAthleticsCandidate[] };
 
 /** Where a record comes from; null for an old row we cannot trace. */
-export type RecordSource = "admin" | "results" | "wikidata" | "world_athletics";
+export type RecordSource =
+  | "admin"
+  | "results"
+  | "wikidata"
+  | "world_athletics"
+  /** The PB or SB printed in the start list PDF of a program (#2921). */
+  | "start_list";
 
 /** A record of the back-office: `verified` when typed by the admin, protected from the sources. */
 export type FileRecord = AthleteRecord & { source?: RecordSource | null; verified?: boolean };

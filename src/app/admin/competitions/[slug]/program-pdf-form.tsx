@@ -6,6 +6,7 @@ import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
 import type { ProgramPreview } from "@/application/preview-program-pdf";
 import { buttonVariants } from "@/components/ui/button";
+import { isOrderUnknown } from "@/domain/athlete-name";
 import { parisDay, TIME_ZONE } from "@/domain/competition";
 import { ALL_NATIONS, nationName, NATIONS } from "@/domain/nation";
 import { isNearName, withCountries, type MatchedFinal } from "@/domain/program-match";
@@ -13,6 +14,7 @@ import {
   absentKey,
   athletesToCreate,
   enteredCount,
+  markUpdates,
   nameChoiceKey,
   needsCountry,
   newFinals,
@@ -20,6 +22,7 @@ import {
   programUpdates,
   readEntries,
   repeatedFinals,
+  type MarkUpdate,
   type ProgramChoices,
   type ProgramDuplicate,
 } from "@/domain/program-plan";
@@ -76,6 +79,15 @@ const datesName = ({ from, to }: PrintedDays) => {
 const eventName = (e: MatchedFinal) =>
   messages.events.name(e.discipline?.name ?? e.final.discipline, e.final.gender);
 
+/** « PB 10.47 · SB 10.72 », what the PDF gives of both. */
+const marksOf = ({ row }: ImportLine) =>
+  [
+    row.personalBest && messages.picker.personalBest(row.personalBest),
+    row.seasonBest && messages.picker.seasonBest(row.seasonBest),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
 /** An event the admin left out, which one tap brings back. */
 function IgnoredEvent({ event, onUndo }: { event: MatchedFinal; onUndo: () => void }) {
   return (
@@ -120,6 +132,42 @@ const DATES_SHOWN = 3;
 
 /** New finals shown before « Voir plus ». */
 const FINALS_SHOWN = 5;
+
+/** Lines shown at once in the list of marks; the rest opens under it. */
+const MARKS_SHOWN = 5;
+
+/** The marks the files would take: the old one, then the new one. */
+function MarkList({ updates, events }: { updates: MarkUpdate[]; events: MatchedFinal[] }) {
+  const lines = (list: MarkUpdate[]) => (
+    <ul className="flex flex-col gap-1">
+      {list.map((u) => (
+        <li key={`${u.index}:${u.athleteId}:${u.kind}`}>
+          <span className="font-bold">{u.name}</span>, {eventName(events[u.index]!)}
+          {"\u00a0: "}
+          {text.marks.change(
+            u.kind === "pr" ? messages.athlete.pr : messages.athlete.sb,
+            u.from,
+            u.to,
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+  const more = updates.slice(MARKS_SHOWN);
+  return (
+    <>
+      {lines(updates.slice(0, MARKS_SHOWN))}
+      {more.length > 0 && (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold underline">
+            {text.marks.more(more.length)}
+          </summary>
+          {lines(more)}
+        </details>
+      )}
+    </>
+  );
+}
 
 /**
  * Gives the start list PDF (or its text) of a competition, then shows the program it holds
@@ -166,6 +214,8 @@ export function ProgramPdfForm({
   const [names, setNames] = useState<Record<string, string>>({});
   // Teams and athletes without a known country: "eventIndex:lineIndex" to a country code, or "skip".
   const [countries, setCountries] = useState<Record<string, string>>({});
+  // The marks of the PDF for athletes already known: one answer for all of them.
+  const [marks, setMarks] = useState<ProgramChoices["marks"]>();
   const days = competitionDays(startsOn, endsOn);
 
   const read = (data: FormData) => {
@@ -191,6 +241,7 @@ export function ProgramPdfForm({
       setAllFinals(false);
       setNames({});
       setCountries({});
+      setMarks(undefined);
       setCuts(
         startingCuts(
           outcome.preview.events.map((e) => e.final),
@@ -275,6 +326,7 @@ export function ProgramPdfForm({
     times,
     removed,
     countries,
+    marks,
   };
   const existing = preview.existing;
   const reads = events.map((e, i) => readEntries(e, i, choices));
@@ -291,7 +343,10 @@ export function ProgramPdfForm({
     return startsAt ? parisTime(startsAt) : (events[i]!.final.time ?? text.noTimeShort);
   };
   const updates = programUpdates(events, schedule, existing, choices);
-  const open = openPoints(events, schedule, existing, choices).filter((p) => p.kind !== "zone");
+  const open = openPoints(events, schedule, existing, choices, preview.catalogue).filter(
+    (p) => p.kind !== "zone",
+  );
+  const newMarks = markUpdates(events, existing, choices, preview.catalogue);
   // Settled or still open; none for a locked final or a near name not answered yet. As first read: a
   // relay line keeps its question, and its answer, once the country is chosen.
   const countryLines = kept.flatMap(({ e, i }) =>
@@ -360,7 +415,20 @@ export function ProgramPdfForm({
     day,
     list: kept.filter(({ i }) => schedule[i]!.day === day),
   }));
+  const skipped = preview.skipped.filter((s) => s.reason !== "UNKNOWN_TITLE");
+  const unread = preview.skipped.filter((s) => s.reason === "UNKNOWN_TITLE");
+  const capitals = toCreate.filter(({ athlete }) => !athlete.team && isOrderUnknown(athlete.name));
   const warnings = [
+    ...(unread.length > 0
+      ? [
+          text.warnings.unread(
+            unread.map((s) => `${messages.events.name(s.discipline, s.gender)} « ${s.round} »`),
+          ),
+        ]
+      : []),
+    ...(capitals.length > 0
+      ? [text.warnings.capitals([...new Set(capitals.map(({ athlete }) => athlete.name))])]
+      : []),
     ...kept
       .filter(({ e }) => e.athletes.length === 0)
       .map(({ e }) => text.warnings.noEntry(eventName(e))),
@@ -845,6 +913,34 @@ export function ProgramPdfForm({
           );
         })}
 
+        {newMarks.length > 0 &&
+          (marks ? (
+            <p className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm">
+              {marks === "take" ? text.marks.taken(newMarks.length) : text.marks.kept}
+              <button
+                type="button"
+                onClick={() => setMarks(undefined)}
+                className="min-h-11 font-semibold underline"
+              >
+                {text.near.change}
+              </button>
+            </p>
+          ) : (
+            <div className={card}>
+              <h5 className="text-base font-bold">{text.marks.title}</h5>
+              <p>{text.marks.text(newMarks.length)}</p>
+              <MarkList updates={newMarks} events={events} />
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setMarks("keep")} className={outline}>
+                  {text.marks.keep}
+                </button>
+                <button type="button" onClick={() => setMarks("take")} className={primary}>
+                  {text.marks.take}
+                </button>
+              </div>
+            </div>
+          ))}
+
         {warnings.length > 0 && (
           <ul className="flex flex-col gap-1.5" aria-label={text.toSettle}>
             {warnings.map((w) => (
@@ -1013,10 +1109,15 @@ export function ProgramPdfForm({
                         <ul className="mt-2 flex flex-col gap-1 text-sm">
                           {e.athletes.map((line, j) => (
                             <li key={j} className="flex justify-between gap-2">
-                              <span>
+                              <span className="min-w-0 break-words">
                                 {line.row.name} ({countryOf(i, j, line)})
+                                {marksOf(line) && (
+                                  <span className="block text-muted-foreground">
+                                    {marksOf(line)}
+                                  </span>
+                                )}
                               </span>
-                              <span className="text-muted-foreground">
+                              <span className="shrink-0 text-muted-foreground">
                                 {reads[i]![j]!.status === "new" && locked.includes(i)
                                   ? null
                                   : text.status[reads[i]![j]!.status]}
@@ -1053,9 +1154,11 @@ export function ProgramPdfForm({
                 <span className="text-sm text-muted-foreground">{text.toCreateHint}</span>
               </summary>
               <ul className="mt-2 flex flex-col gap-1 text-sm">
-                {toCreate.map(({ key: k, athlete, event }) => (
+                {toCreate.map(({ key: k, athlete, event, line }) => (
                   <li key={k}>
                     {athlete.name} ({athlete.countryCode}), {eventName(events[event]!)}
+                    {marksOf(events[event]!.athletes[line]!) &&
+                      ` : ${marksOf(events[event]!.athletes[line]!)}`}
                   </li>
                 ))}
               </ul>
@@ -1076,14 +1179,14 @@ export function ProgramPdfForm({
               </ul>
             </details>
           )}
-          {preview.skipped.length > 0 && (
+          {skipped.length > 0 && (
             <details className="p-3">
               <summary className="flex min-h-11 cursor-pointer flex-col justify-center">
-                <span className="font-bold">{text.skipped(preview.skipped.length)}</span>
+                <span className="font-bold">{text.skipped(skipped.length)}</span>
                 <span className="text-sm text-muted-foreground">{text.skippedHint}</span>
               </summary>
               <ul className="mt-2 flex flex-col gap-1 text-sm">
-                {preview.skipped.map((s, k) => (
+                {skipped.map((s, k) => (
                   <li key={k}>
                     {messages.events.name(s.discipline, s.gender)}, {text.round(s.round)}
                   </li>

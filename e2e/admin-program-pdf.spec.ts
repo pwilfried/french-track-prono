@@ -129,16 +129,15 @@ test("the admin creates the program of a start list, then undoes it all (#2057)"
 }) => {
   const slug = comingCompetition(`e2e-program-new-${Date.now() % 1000000}`);
   const tag = runTag();
-  // Every athlete of the list is created: « E2E » gives them a slug the clean-up knows.
-  const newName = `E2E ZORVEX${tag} Quillan`;
-  const list = START_LIST.replace(/^(\d+(?:-\d+)?) /gm, "$1 E2E ").replace(
-    "E2E ZORVEX Quillan",
-    newName,
-  );
+  // Every athlete of the list is created: « E2e- » gives them a slug the clean-up knows.
+  const newName = `E2e-Quillan Zorvex${tag}`;
+  const list = START_LIST.replace(/^(\d+(?:-\d+)? \w+) /gm, `$1${tag.toUpperCase()} E2e-`);
   // A surname with words of three capitals, and a country no one knows (#3082).
-  const longName = `E2E VAN DER MERWIN${tag} Aliska`;
-  const lostName = `E2E NORDEX${tag} Ivaro`;
-  const fullList = `${list}\n5 ${longName} LUX 1:59.05\n6 ${lostName} QQQ 1:59.10`;
+  const longName = `E2e-Aliska Van Der Merwin${tag}`;
+  const lostName = `E2e-Ivaro Nordex${tag}`;
+  const fullList = `${list}
+5 VAN DER MERWIN${tag.toUpperCase()} E2e-Aliska LUX 1:59.05
+6 NORDEX${tag.toUpperCase()} E2e-Ivaro QQQ 1:59.10`;
   const admin = newPlayer("programnew");
   await page.goto("/profil");
   await signUp(page, admin);
@@ -174,7 +173,11 @@ test("the admin creates the program of a start list, then undoes it all (#2057)"
     sql(`select count(*) from events e join competitions c on c.id = e.competition_id
     where c.slug = '${slug}'`);
   expect(events()).toBe("3");
-  expect(sql(`select count(*) from athletes where name = '${newName}'`)).toBe("1");
+  // « First Last », with the PB and SB of the PDF on their file (#2921).
+  expect(
+    sql(`select string_agg(r.kind || ' ' || r.mark, ', ' order by r.kind) from athlete_records r
+      join athletes a on a.id = r.athlete_id where a.name = '${newName}' and r.discipline = '100 m'`),
+  ).toBe("pr 10.47, sb 10.72");
   const countryOf = (name: string) =>
     sql(`select country_code from athletes where name = '${name}'`);
   expect(countryOf(longName)).toBe("LUX");
@@ -209,7 +212,7 @@ test("a wheelchair race is never the 1500 m, and a repeated final is a choice (#
 }) => {
   const slug = comingCompetition(`e2e-program-para-${Date.now() % 1000000}`);
   const tag = runTag();
-  const list = WHEELCHAIR_LIST.replace(/E2E (\w+)/g, `E2E $1${tag}`);
+  const list = WHEELCHAIR_LIST.replace(/E2E (\w+) /g, `$1${tag.toUpperCase()} E2e-`);
   const admin = newPlayer("programpara");
   await page.goto("/profil");
   await signUp(page, admin);
@@ -245,7 +248,7 @@ test("a wheelchair race is never the 1500 m, and a repeated final is a choice (#
   await expect(page.getByRole("heading", { name: "Programme créé" })).toBeVisible();
   await expect(page.getByText(/2 épreuves créées, 2 engagés ajoutés/)).toBeVisible();
   const created = (name: string) =>
-    sql(`select count(*) from athletes where name like 'E2E ${name}${tag}%'`);
+    sql(`select count(*) from athletes where name ilike 'E2e-% ${name}${tag}'`);
   expect(created("MARNOX")).toBe("1");
   expect(created("ROLVANE")).toBe("0");
   expect(created("DRAVEN")).toBe("0");
@@ -314,17 +317,17 @@ test("a new version names the finals it would add back, and the admin leaves one
   page,
 }) => {
   const slug = comingCompetition(`e2e-program-again-${Date.now() % 1000000}`);
-  const tag = runTag();
+  const tag = runTag().toUpperCase();
   // One athlete runs both finals: created once, counted once (#2995).
   const list = `Meeting Exemple League
 Start lists
 800m Men
 Start Time: 18:45
-1 E2E WOLVRIC${tag} Brunel FRA
+1 WOLVRIC${tag} E2e-Brunel FRA
 1500m Men
 Start Time: 19:10
-1 E2E WOLVRIC${tag} Brunel FRA
-2 E2E MARNOX${tag} Eloi FRA`;
+1 WOLVRIC${tag} E2e-Brunel FRA
+2 MARNOX${tag} E2e-Eloi FRA`;
   const admin = newPlayer("programagain");
   await page.goto("/profil");
   await signUp(page, admin);
@@ -422,4 +425,66 @@ test("a youth relay is a point to settle, and any event can be left out (#2982)"
   await expect(race).toHaveCount(1);
 
   deleteCompetition(slug);
+});
+
+const MARKS_LIST = (surname: string) => `Meeting Exemple League
+Start lists
+4x100m Relay Mixed Club Connect
+Start Time: 15:00
+1 FRA France
+100m Men
+Start Time: 15:30
+Lane Name Nat Date of Birth Sport Class PB SB
+1 ${surname} E2e-Connu FRA 2004 10.47 10.72 929`;
+
+test("the marks of a known athlete change only once the admin said yes (#2921)", async ({
+  page,
+}) => {
+  const tag = runTag();
+  const slug = comingCompetition(`e2e-program-marks-${Date.now() % 1000000}`);
+  const athlete = `e2e-connu-zorvex${tag}`;
+  sql(`with a as (insert into athletes (slug, name, country_code, gender)
+        values ('${athlete}', 'E2e-Connu Zorvex${tag}', 'FRA', 'M') returning id)
+      insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, source)
+      select id, '100 m', 'sb', '10.95', 10.95, 'admin' from a`);
+  const marks = () =>
+    sql(`select string_agg(r.kind || ' ' || r.mark, ', ' order by r.kind) from athlete_records r
+      join athletes a on a.id = r.athlete_id where a.slug = '${athlete}'`);
+  const admin = newPlayer("programmarks");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${admin.email}')`,
+  );
+  await passSecondFactor(page);
+
+  await page.goto(`/admin/competitions/${slug}`);
+  await page.getByText("Donner le PDF des listes de départ").click();
+  await page.getByRole("button", { name: "Coller le texte des listes" }).click();
+  await page
+    .getByLabel("Texte des listes de départ")
+    .fill(MARKS_LIST(`ZORVEX${tag.toUpperCase()}`));
+  await page.getByRole("button", { name: "Lire le texte" }).click();
+  await page.getByLabel("Heure du PDF").selectOption({ label: "Paris" });
+  await page.getByRole("button", { name: "Oui, heure de Paris" }).click();
+  await page.getByRole("button", { name: "C'est bon" }).click();
+
+  // An event the app does not read is named, never left out in silence.
+  await expect(page.getByText(/1 épreuve du PDF laissée de côté.*Club Connect/)).toBeVisible();
+  const create = page.getByRole("button", { name: "Créer le programme" });
+  await expect(create).toBeDisabled();
+  await expect(page.getByText(/SB 10\.95 → 10\.72/)).toBeVisible();
+  await expect(page.getByText(/PB 10\.47 \(aucun sur la fiche\)/)).toBeVisible();
+  await page.getByRole("button", { name: "Mettre à jour", exact: true }).click();
+  await create.click();
+  await expect(page.getByRole("heading", { name: "Programme créé" })).toBeVisible();
+  expect(marks()).toBe("pr 10.47, sb 10.72");
+
+  await page.getByRole("button", { name: "Tout annuler" }).click();
+  await expect(page.getByRole("heading", { name: "Programme créé" })).toBeHidden();
+  expect(marks()).toBe("sb 10.95");
+
+  deleteCompetition(slug);
+  sql(`delete from athletes where slug = '${athlete}'`);
 });
