@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseProgramPdf } from "./program-pdf";
+import { parseProgramPdf, readEventTitle } from "./program-pdf";
 
 // An invented start list that mixes heats, a semi-final and finals.
 const PDF = `Meeting Exemple 2027 - Start lists
@@ -254,6 +254,14 @@ describe("a title with words after the sex (#2927, #2982)", () => {
       finals: [above],
       skipped: [["1500m U18", "Heat 2"]],
     });
+  });
+
+  it("waits for a round on the next line only when the title gives none", () => {
+    expect(readEventTitle("1500m Men U18 Final")).toMatchObject({
+      round: "Final",
+      roundPending: false,
+    });
+    expect(readEventTitle("1500m Men U18")).toMatchObject({ round: null, roundPending: true });
   });
 
   it("does not take a sentence for a title", () => {

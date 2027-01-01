@@ -198,7 +198,10 @@ test("a wheelchair race is never the 1500 m, and a repeated final is a choice (#
   const create = page.getByRole("button", { name: "Créer le programme" });
   await expect(page.getByRole("heading", { name: "Discipline inconnue" })).toBeVisible();
   await expect(page.getByText(/1500m Wheelchair.*absente du catalogue/)).toBeVisible();
-  await page.getByRole("button", { name: "Ignorer l'épreuve" }).click();
+  await page
+    .getByRole("region", { name: "À régler" })
+    .getByRole("button", { name: "Ignorer l'épreuve" })
+    .click();
 
   await expect(page.getByRole("heading", { name: "Même épreuve plusieurs fois" })).toBeVisible();
   await expect(create).toBeDisabled();

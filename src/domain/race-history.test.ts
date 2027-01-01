@@ -235,6 +235,11 @@ describe("a wheelchair race in a results page", () => {
     },
   );
 
+  it.each(["Final", "Women", "–"])("keeps the event above a line that only says « %s »", (line) => {
+    const rows = readMeetingLines([["100m Women"], [line], ["1", "ALPHA Lea", "FRA"]]);
+    expect(rows.map((r) => r.event)).toEqual(["100m Women"]);
+  });
+
   it("keeps an athlete whose name or line holds a para word in the race they ran", () => {
     const rows = readMeetingLines([
       ["100m Women"],
