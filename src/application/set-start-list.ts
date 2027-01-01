@@ -51,7 +51,8 @@ export interface StartListRepository {
   picks(eventId: string): Promise<StartListPick[]>;
   /**
    * Puts the athletes ranked `top` or better in a round on the start list of the round it leads
-   * to; returns how many joined.
+   * to; returns how many joined. An athlete taken off that list stays off (#3169): only `replace`
+   * puts them back.
    */
   promote(eventId: string, top: number): Promise<number | "not_admin" | "no_next_round">;
 }

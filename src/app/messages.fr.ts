@@ -5046,7 +5046,13 @@ export const messages = {
     noResult: "Pas encore de résultat.",
     promote: "Qualifier pour le tour suivant",
     promoteTop: "Nombre de qualifiés",
-    promoted: "✓ Qualifiés ajoutés à la liste de départ du tour suivant.",
+    /** An athlete the admin took off that list stays off (#3169). */
+    promoted:
+      "✓ Qualifiés ajoutés à la liste de départ du tour suivant. Un athlète que tu en as retiré n'y revient pas : remets-le depuis cette liste.",
+    /** After the correction of a round already qualified (#3169). */
+    checkNextList:
+      "Vérifie la liste de départ du tour suivant : des athlètes de ce tour y sont déjà, et la correction ne la change pas.",
+    openNextList: "Voir la liste de départ du tour suivant",
     previousLinks: "Tours précédents",
     /** « Demi-finale 2, sans résultat ». */
     withoutResult: (label: string) => `${label}, sans résultat`,
