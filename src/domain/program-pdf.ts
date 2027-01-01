@@ -1,5 +1,6 @@
 import type { EventGender } from "./event";
-import { isParaLabel } from "./para-event";
+import { withoutPara } from "./para-event";
+import { withoutYouth } from "./youth-event";
 
 /** One athlete line of a start list read from a PDF. */
 export type PdfAthlete = { name: string; countryCode: string };
@@ -71,13 +72,25 @@ function readOnce(line: string): string {
   return first === words.slice(half).join(" ") ? first : line;
 }
 
-/** A title whose sex comes after the discipline; only a para category may follow the sex. */
-function readTitle(line: string): { discipline: string; gender: EventGender } | null {
+const ROUND_WORDS =
+  /\b(?:heats?|semi-?finals?|semis?|quarter-?finals?|qualifications?|qualifying|finals?|round|rd)(?: (?:\d+|[a-z]))?\b/g;
+
+/** Whether these words say nothing but a category (para, age) or a round (« Wheelchair Final »). */
+const isCategoryOrRound = (words: string): boolean =>
+  !/[\p{L}\d]/u.test(withoutYouth(withoutPara(words)).replace(ROUND_WORDS, " "));
+
+type Title = { discipline: string; gender: EventGender; round: string | null };
+
+/** A title whose sex comes after the discipline; only a category and a round may follow the sex. */
+function readTitle(line: string): Title | null {
   const title = line.match(TITLE);
-  if (!title || (title[3] && !isParaLabel(title[3]))) return null;
+  if (!title || (title[3] && !isCategoryOrRound(title[3]))) return null;
+  // The space before lets a round that stands alone (« 800m Men Final ») be cut too.
+  const after = splitTitle(` ${title[3] ?? ""}`);
   return {
-    discipline: stripWeight(title[1]!) + (title[3] ? ` ${title[3]}` : ""),
+    discipline: `${stripWeight(title[1]!)} ${after.discipline}`.trim(),
     gender: GENDER_WORDS[title[2]!.toLowerCase()]!,
+    round: after.round,
   };
 }
 
@@ -215,7 +228,8 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
     }
     const title = readTitle(line);
     if (title) {
-      pending = title;
+      if (title.round) open(title.discipline, title.gender, title.round, null);
+      else pending = title;
       continue;
     }
     const block = current as PdfFinal | null;
@@ -274,7 +288,7 @@ export function readEventTitle(raw: string): EventTitle | null {
     };
   }
   const title = readTitle(line);
-  return title && { ...title, round: null, roundPending: true };
+  return title && { ...title, roundPending: title.round === null };
 }
 
 /** What a round written for a block means: only finals are played; a block without one is a final. */

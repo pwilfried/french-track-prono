@@ -27,6 +27,52 @@ describe("wantedName", () => {
     expect(wantedName(final(title, []))).toBe("Mile");
   });
 
+  it.each(["1  Mile", "1\u00a0Mile", "One  Mile", "1 \u2009Mile Men"])(
+    "reads « %s » as the mile whatever the spaces (#2944)",
+    (title) => {
+      expect(wantedName(final(title, []))).toBe("Mile");
+    },
+  );
+
+  it.each([
+    "1 Mile Walk",
+    "Mile Walk",
+    "1 Mile Race Walk",
+    "Mile marche",
+    "5000m Race Walk",
+    "10,000m Walk",
+    "3000 m marche",
+  ])("never reads the walk « %s » as the run (#2944)", (title) => {
+    expect(wantedName(final(title, []))).toBe(title);
+    expect(eventDiscipline(title)).toBeNull();
+  });
+
+  it.each([
+    "4x100m Relay U18",
+    "100m U20",
+    "U23 100m",
+    "100m U-18",
+    "100m U 16",
+    "100m U18W",
+    "Shot Put U20 F",
+    "100m Under 20",
+    "100m Under-18",
+    "1 Mile Junior",
+    "800m Juniors",
+    "800m Cadets",
+    "800m Cadettes",
+    "Javelin Espoirs",
+    "100m Minimes",
+    "100m Benjamines",
+    "100m Youth",
+    "100m Boys",
+    "100m Girls",
+    "100 m jeunes",
+    "100 m moins de 20 ans",
+  ])("leaves the youth event « %s » unknown (#2982)", (title) => {
+    expect(wantedName({ ...final(title, []), relay: /relay/i.test(title) })).toBe(title);
+  });
+
   it.each(["2 Miles", "Two Mile", "11 Mile", "1.5 Mile", "1/2 Mile", "Half Mile", "1 Mile Relay"])(
     "never reads « %s » as the mile (#2936)",
     (title) => {
@@ -52,6 +98,32 @@ describe("wantedName", () => {
     "Shot Put F.41",
     "100m handi sport",
     "Universal 4x100m Relay",
+    // Found by the same check, fixed later (#2944).
+    "100m Handicapés",
+    "100m Handicapées",
+    "100m Handicaps",
+    "100m Handisports",
+    "100m Amputés",
+    "100m Amputées",
+    "100m Race-running",
+    "100m Frame-running",
+    "100m T. 54",
+    "100m T - 54",
+    "Shot Put F 41",
+    "Shot Put F. 41",
+    "Shot Put F 41 Women",
+    "Shot Put F 41 Final",
+    "Shot Put (F 41/42)",
+    "100m Wheel–chair",
+    "100m Wheel  chair",
+    "100m Wheel\u00a0chair",
+    "100m Visually Impaired",
+    "100m Blind",
+    "100m Malvoyants",
+    "100m Non-voyants",
+    "100m Déficients visuels",
+    "100m Déficientes visuelles",
+    "100m Sport adapté",
   ])("leaves the para event « %s » unknown", (title) => {
     expect(wantedName(final(title, []))).toBe(title);
     expect(eventDiscipline(title)).toBeNull();
@@ -60,7 +132,9 @@ describe("wantedName", () => {
   it.each([
     ["60m Hurdles", "60 m haies"],
     ["100m F 20:15", "100 m"],
-    ["Shot Put U20 F", "Lancer du poids"],
+    ["100m F 20 : 15", "100 m"],
+    ["100m F 20.15", "100 m"],
+    ["Shot Put F", "Lancer du poids"],
     ["100m Parade Women", "100 m"],
     ["4x100m Relay", "Relais 4x100 m"],
     ["100m F.20:15", "100 m"],
@@ -97,6 +171,15 @@ describe("matchProgram", () => {
   it("flags an unknown discipline instead of guessing", () => {
     const catalogue = [...disciplines, { id: "d6", name: "1500 m" }];
     const [m] = matchProgram([final("1500m Wheelchair", [])], catalogue, athletes);
+    expect(m!.discipline).toBeNull();
+  });
+
+  it("never links a youth relay to the ordinary one, nor to its teams (#2982)", () => {
+    const [m] = matchProgram(
+      [{ ...final("4x100m Relay U18", []), gender: "X" }],
+      disciplines,
+      athletes,
+    );
     expect(m!.discipline).toBeNull();
   });
 
