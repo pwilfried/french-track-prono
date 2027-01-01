@@ -7,7 +7,7 @@
 --   12 the admin. Athletes 2n-1 and 2n are in the team of player n, 21 to 24 are free.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(24);
+select plan(25);
 
 create function pg_temp.p(n int) returns uuid language sql immutable as $$
   select ('c2372100-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid
@@ -128,6 +128,9 @@ select is(array[pg_temp.captain(11, 3, 1), pg_temp.transfer(11, 21, 22)], array[
   'and plays neither card again');
 select is(array[pg_temp.captain(1, 3, 1), pg_temp.transfer(1, 21, 22), pg_temp.sheet(1, 2, 1, 21)],
   array['42501', '42501', '42501'], 'the account gone plays nothing any more');
+select is(array[pg_temp.sent(1, format(x, pg_temp.p(11))), pg_temp.sent(1, format(x, pg_temp.p(2)))],
+  array['42501', '42501'], 'nor looks for a player to take a place of the league')
+from (select format('search_manager_replacement(%L, %%L, ''Mercato'')', pg_temp.league()) as x) q;
 select is(pg_temp.hand_over(11, 1), 'ok ok', 'the team comes back to the first account');
 select is(array[pg_temp.captain(1, 3, 1), pg_temp.transfer(1, 21, 22)], array['FT045', 'FT045'],
   'which has no fresh hand either');

@@ -10,7 +10,7 @@
 -- is_admin() false, so both must be turned away with 42501 by the same early gate. admin_role
 -- checks is_admin() itself and one write; here we sweep every admin-gated write and read.
 --
--- The app layer (adminOnly) is proved from the browser in e2e; this is the database's own refusal,
+-- The app layer (adminOnly) was replayed by hand, no test keeps it (#2363); this is the database's own refusal,
 -- the last line when the API is called straight. Run with `supabase test db`; rolled back at the end.
 begin;
 select plan(4);
@@ -38,7 +38,7 @@ where n.nspname = 'public'
   and (p.proname like 'admin\_%'
        or p.proname in ('set_results', 'set_event_scores', 'set_start_list', 'promote_to_next_round',
                         'create_athlete', 'create_discipline', 'set_discipline_tolerance',
-                        'set_joker_active'))
+                        'set_joker_active', 'athlete_race_counts'))
   -- Not those of an extension.
   and not exists (select 1 from pg_depend d
                   where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e');

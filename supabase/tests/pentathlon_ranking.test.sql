@@ -280,7 +280,7 @@ $$;
 grant execute on function pg_temp.seasons_won() to authenticated;
 select is(pg_temp.seasons_won(), '{0}'::int[], 'the trophy is won in one season only');
 reset role;
-update competitions set ends_on = ends_on + 365 where slug = 'follow-1';
+update competitions set ends_on = ends_on + interval '1 year' where slug = 'follow-1';
 set local role authenticated;
 select pg_temp.sign_in(1);
 select is(pg_temp.seasons_won(), '{1}'::int[],
@@ -292,7 +292,7 @@ select pg_temp.sign_in(5);
 select throws_ok($$select answer_pentathlon(pg_temp.q(1, 5), 'no')$$, 'FT109', null,
   'the change of season does not open the answers again');
 reset role;
-update competitions set ends_on = ends_on - 365 where slug = 'follow-1';
+update competitions set ends_on = ends_on - interval '1 year' where slug = 'follow-1';
 set local role authenticated;
 select pg_temp.sign_in(1);
 select is(pg_temp.seasons_won(), '{0}'::int[], 'and it comes back with the championship');

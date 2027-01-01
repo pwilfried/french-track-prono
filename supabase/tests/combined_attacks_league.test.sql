@@ -7,7 +7,7 @@
 --   Three finals, 5, 10 and 15 hours ahead.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(31);
+select plan(34);
 
 create function pg_temp.id(p_kind text, p_n int) returns uuid language sql immutable as $$
   select ('c2372000-0000-0000-000' || p_kind || '-' || lpad(p_n::text, 12, '0'))::uuid
@@ -186,6 +186,21 @@ select is(pg_temp.sent(60, format('admin_set_competition_athlete(''combined'', %
     pg_temp.id('3', 4))), '23503', 'nor taken out of the competition while on a start list');
 select is(pg_temp.sent(60, 'admin_delete_discipline(''100 m'')'), 'FT128',
   'nor is the discipline deleted');
+create temp table t_scale as select * from competition_scale('combined');
+select is((select array_agg(pg_temp.sent(60, x) order by n) from unnest(array[
+    'admin_set_scoring_rule(''exact_slot'', 9)', 'admin_set_scoring_rule(''joker_double'', 3)',
+    'admin_set_discipline_rules(''100 m'', 0.3, 0.3)', 'set_discipline_tolerance(''100 m'', 0.4)',
+    'set_joker_active(''predictions'', ''double'', false)',
+    format('admin_remove_athlete_discipline(%L, ''100 m'')', pg_temp.id('3', 1)),
+    format('admin_set_athlete_record(%L, ''100 m'', ''pr'', ''10.50'', 10.5, null)', pg_temp.id('3', 1))
+  ]) with ordinality as t(x, n)), array['ok', 'ok', 'ok', 'ok', 'ok', 'ok', 'ok'],
+  'the scale, the discipline, a joker and an athlete of the final can still be changed');
+select is((select count(*)::int from (select * from t_scale
+                                      except select * from competition_scale('combined')) x), 0,
+  'but the evening played keeps its scale, its tolerance and its joker values');
+select is(array[pg_temp.general(), (select string_agg(rank || ':' || mark, ' ' order by rank) from results
+                                    where event_id = pg_temp.e(1))],
+  array['5:20 3:10 6:10 7:6 8:1', '1:11.01 2:11.02 3:11.03'], 'its points and its result');
 select is(pg_temp.sent(60, format('admin_merge_club(%L, %L)', pg_temp.id('5', 2), pg_temp.id('5', 1))),
   'ok', 'two clubs are merged after the evening');
 select is(array[pg_temp.club(1), pg_temp.club(2)], array['1: 9.4 (5)', 'none'],
