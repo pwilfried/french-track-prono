@@ -60,7 +60,7 @@ export const NightFinals: Story = {
   },
 };
 
-/** An athlete left a podium tonight, another one later (#3050): each line says who to replace. */
+/** An athlete left a podium tonight, another one later (#3050): both say who to replace, unfolded. */
 const incomplete = [tonight[0]!, later[2]!].map((f, i): MyFinal => ({
   ...f,
   gaps: [
@@ -80,7 +80,6 @@ export const PodiumsToComplete: Story = {
     await expect(canvas.getByText("À compléter")).toBeVisible();
     await expect(canvas.getByRole("img", { name: "5 podiums posés sur 6" })).toBeVisible();
     await expect(canvas.getByRole("link", { name: /, podium à compléter$/ })).toBeVisible();
-    await userEvent.click(canvas.getByText("Monaco Démo"));
     await expect(canvas.getByText(/est non qualifiée, remplace-la\.$/)).toBeVisible();
   },
 };

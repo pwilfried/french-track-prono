@@ -319,7 +319,8 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     isNew: predictionCount === 0,
     completeProfile: {
       ask: Boolean(askProfile),
-      firstPodium: predictionCount === 1,
+      // Not « posé » while an athlete of it is to replace (#3050).
+      firstPodium: predictionCount === 1 && !gaps?.length,
       bib: profile.bib,
       outfit: outfit ?? { ...DEFAULT_OUTFIT, ...profile.bib, patternColor: profile.bib.color },
       pseudo: profile.pseudo,

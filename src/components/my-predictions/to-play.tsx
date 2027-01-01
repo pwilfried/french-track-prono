@@ -63,6 +63,8 @@ export function ToPlayList({
   }
   return (
     <div className="flex flex-col gap-6">
+      {/* Those of tonight say it on their line; the others are folded in « Plus tard ». */}
+      <PodiumGaps finals={view.later.flatMap((c) => c.finals).filter((f) => f.gaps)} all />
       <EveningCard evening={view.evening} now={now} scope={view} />
       {view.free && <PlayWithFriends />}
       {view.later.length > 0 && <Later competitions={view.later} all={all} />}
@@ -131,10 +133,13 @@ function GapText({ final }: { final: MyFinal }) {
   );
 }
 
-/** The podiums to complete (#3050), on the home: each says who left and opens its final. */
-export function PodiumGaps({ finals }: { finals: MyFinal[] }) {
+/**
+ * The podiums to complete (#3050), over the rest: each says who left and opens its final. The home
+ * shows the first ones, « Mes pronos » shows them `all`.
+ */
+export function PodiumGaps({ finals, all = false }: { finals: MyFinal[]; all?: boolean }) {
   if (finals.length === 0) return null;
-  const shown = finals.slice(0, GAPS_SHOWN);
+  const shown = all ? finals : finals.slice(0, GAPS_SHOWN);
   return (
     <section
       aria-label={text.toDo.gapsLabel}
@@ -406,10 +411,7 @@ function Later({ competitions, all }: { competitions: LaterCompetition[]; all: b
                   className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-1 text-sm"
                 >
                   <FinalAnimal final={f} className="size-7" />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-semibold break-words">{eventName(f)}</span>
-                    <GapText final={f} />
-                  </span>
+                  <span className="min-w-0 flex-1 font-semibold break-words">{eventName(f)}</span>
                   <span className={cn(gameNumber, "shrink-0 text-sm text-game-ink-soft")}>
                     {dayAndHour(f.startsAt)}
                   </span>
