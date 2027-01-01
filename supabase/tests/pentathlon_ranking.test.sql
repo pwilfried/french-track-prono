@@ -4,7 +4,7 @@
 -- general ranking and the leagues do not move.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(54);
+select plan(59);
 
 create function pg_temp.u(n int) returns uuid language sql immutable as $$
   select ('7f350000-0000-0000-0000-00000000000' || n)::uuid
@@ -269,6 +269,33 @@ select results_eq($$select pseudo, rank from pentathlon_ranking('follow-1')$$,
 select is((select x -> 'winners' from jsonb_array_elements(pg_temp.facts()) x
            where x ->> 'id' = '7f35c000-0000-0000-0000-000000000001'),
   jsonb_build_array(pg_temp.u(7)), 'and so does the winner');
+
+-- The championship moves to the next season (#2364): its game follows it, once, answers closed.
+create function pg_temp.seasons_won() returns int[] language sql stable as $$
+  select array_agg(s - season_of(current_date + 9) order by s)
+  from generate_series(season_of(current_date + 9) - 1, season_of(current_date + 9) + 2) s
+  where admin_trophy_facts(s) -> 'pentathlons'
+        @> '[{"id": "7f35c000-0000-0000-0000-000000000001"}]'
+$$;
+grant execute on function pg_temp.seasons_won() to authenticated;
+select is(pg_temp.seasons_won(), '{0}'::int[], 'the trophy is won in one season only');
+reset role;
+update competitions set ends_on = ends_on + 365 where slug = 'follow-1';
+set local role authenticated;
+select pg_temp.sign_in(1);
+select is(pg_temp.seasons_won(), '{1}'::int[],
+  'put off to the next season, it is won there, and no longer in the first one');
+select results_eq($$select pseudo, rank, points from pentathlon_ranking('follow-1')$$,
+  $$values ('Fay Follow'::text, 1, 1000), ('Ana Follow', 2, 800), ('Bob Follow', 2, 800)$$,
+  'the ranking keeps the same points');
+select pg_temp.sign_in(5);
+select throws_ok($$select answer_pentathlon(pg_temp.q(1, 5), 'no')$$, 'FT109', null,
+  'the change of season does not open the answers again');
+reset role;
+update competitions set ends_on = ends_on - 365 where slug = 'follow-1';
+set local role authenticated;
+select pg_temp.sign_in(1);
+select is(pg_temp.seasons_won(), '{0}'::int[], 'and it comes back with the championship');
 
 -- Nobody wins with no points at all.
 select lives_ok($$select admin_validate_pentathlon_answer(pg_temp.q(1, 1), '{99}',
