@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # After Claude's run: pushes the commits left on the runner (push-left.sh), releases its claim, then
-# asks the owners when needed.
+# publishes its final message when its comment missed it, and asks the owners when needed.
 #   NEEDS-ANSWER: line in its message      -> mention the owners, label agent:needs-answer;
 #   RESTE À FAIRE line in its message      -> its PR no longer closes the issue (Part of);
 #   failed on its plan's quota             -> wait (agent:waiting-quota), retried every hour;
@@ -26,13 +26,30 @@ remove_label "$NUMBER" agent:working-claude
 # in the comment the agent keeps up to date. That comment is read too: the one written by the
 # Claude app (never another person, nor the chain's own github-actions) that links this very run,
 # so not a comment of an earlier run; its quoted lines (« > ») are left out.
+# On a PR, Claude may also have answered a review comment.
+final_message=${MESSAGE:-}
 if [[ ${GITHUB_RUN_ID:-} =~ ^[0-9]+$ ]]; then
-  agent_comment=$(as_bot gh api --paginate "repos/$repo/issues/$NUMBER/comments" 2>/dev/null |
+  agent_comment=$({
+    as_bot gh api --paginate "repos/$repo/issues/$NUMBER/comments"
+    [ "$KIND" != pr ] || as_bot gh api --paginate "repos/$repo/pulls/$NUMBER/comments"
+  } 2>/dev/null |
     jq -r --arg run "/actions/runs/$GITHUB_RUN_ID([^0-9]|$)" \
       '.[] | select(.user.login == "claude[bot]") | select((.body // "") | test($run)) | .body' 2>/dev/null |
     grep -vE '^[[:space:]]*>' || true)
   [ -n "$agent_comment" ] && MESSAGE="${MESSAGE:-}
 $agent_comment"
+
+  # Claude's token is valid for one hour: a longer run cannot finish its comment, and its final
+  # message is published here (#3113). Its action writes the first line matched below at the end of
+  # every run, failed or not. Without it, or without any comment: published, as github-actions,
+  # which starts no agent.
+  if [ -n "$final_message" ] &&
+    ! grep -qE '^\*\*Claude (finished|encountered an error)' <<< "$agent_comment"; then
+    retry comment as_bot "$NUMBER" "Résumé de **Claude** ([run]($run_url)), qui n'a pas pu finir son propre commentaire :
+
+$(without_tokens <<< "$final_message" | quoted)" ||
+      echo "::warning::#$NUMBER: the final message of Claude could not be published, see the run"
+  fi
 fi
 
 # Work left undone (#1577): its PR must not close the issue on merge. "Closes #n" becomes

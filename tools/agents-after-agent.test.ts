@@ -5,6 +5,13 @@ import { join, resolve } from "node:path";
 
 import { expect, it } from "vitest";
 
+const runLink = "[View job run](https://github.com/owner/repo/actions/runs/777)";
+/** Claude's comment once its action wrote the final state of the run. */
+const finished = {
+  user: { login: "claude[bot]" },
+  body: "**Claude finished @claude[bot]'s task in 9m 2s** —— [View job](https://github.com/owner/repo/actions/runs/777)\n\n---\nRésumé.",
+};
+
 /** Runs ci/agents/after-agent.sh for a run on an issue that opened a PR; writes are only logged. */
 function afterAgent({
   message,
@@ -12,8 +19,10 @@ function afterAgent({
   issueBody = "",
   open = [],
   doorbell = "",
-  comments = [],
+  comments = [finished],
+  reviewComments = [],
   noPr = "",
+  kind = "issue",
 }: {
   message: string;
   prBody: string;
@@ -22,6 +31,9 @@ function afterAgent({
   doorbell?: string;
   /** Comments on the issue, as the REST API returns them. */
   comments?: { user: { login: string }; body: string }[];
+  /** Comments on the lines of the PR, where Claude answers a review comment. */
+  reviewComments?: { user: { login: string }; body: string }[];
+  kind?: "issue" | "pr";
   /** What open-pr.sh left when GitHub kept it from opening the PR. */
   noPr?: string;
 }) {
@@ -29,12 +41,14 @@ function afterAgent({
   writeFileSync(join(dir, "pr.txt"), prBody);
   writeFileSync(join(dir, "issue.txt"), issueBody);
   writeFileSync(join(dir, "comments.json"), JSON.stringify(comments));
+  writeFileSync(join(dir, "review-comments.json"), JSON.stringify(reviewComments));
   writeFileSync(
     join(dir, "gh"),
     `#!/usr/bin/env bash
 case "$*" in
   *"pulls?state=open&head=owner:chore/agents-doorbell"*) echo "${doorbell}" ;;
   *"issues/1305/comments"*) cat "${dir}/comments.json" ;;
+  *"pulls/1305/comments"*) cat "${dir}/review-comments.json" ;;
   *"pulls/1638 "*) cat "${dir}/pr.txt" ;;
   *"issues/1305 "*) cat "${dir}/issue.txt" ;;
 ${open.map((n) => `  *"issues/${n} "*) echo open ;;`).join("\n")}
@@ -61,7 +75,7 @@ esac
       PR: noPr ? "" : "1638",
       RUNNER_TEMP: dir,
       NUMBER: "1305",
-      KIND: "issue",
+      KIND: kind,
       AUTO: "true",
     },
   });
@@ -156,8 +170,6 @@ it("asks the owner as before when no doorbell PR is open", () => {
   expect(writes.match(/\/comments/g)).toHaveLength(1);
 });
 
-const runLink = "[View job run](https://github.com/owner/repo/actions/runs/777)";
-
 it("reads the question and the rest in the agent's comment when its final message is short (#2433)", () => {
   const writes = afterAgent({
     message: "Done.",
@@ -223,4 +235,71 @@ it("keeps the question and the work left when there is no PR to carry them (#226
   expect(writes).toContain("a besoin d'une réponse : Quel format ?");
   expect(writes).toContain("/owner/repo/tree/claude/issue-1305)");
   expect(writes).toContain("`Part of #1305`");
+});
+
+/** Claude's comment when its token expired before the end of the run: still at its first state. */
+const unfinished = {
+  user: { login: "claude[bot]" },
+  body: `### Répétition 5 <img src="spinner" />\n\n- [ ] Jouer la saison\n\n${runLink}`,
+};
+/** What the chain wrote on the issue (or PR) of the run, one text per comment. */
+const posted = (writes: string) =>
+  writes
+    .split("DRY bot: ")
+    .filter((w) => w.includes("issues/1305/comments -f body="))
+    .map((w) => w.split("-f body=")[1]);
+
+it("publishes the final message when Claude's comment never got its final state (#3113)", () => {
+  for (const comments of [[unfinished], []]) {
+    const writes = afterAgent({
+      message: "Saison jouée.\n\nTrois anomalies.",
+      prBody: "Closes #1305",
+      comments,
+    });
+    expect(posted(writes)).toHaveLength(1);
+    expect(posted(writes)[0]).toContain("https://github.com/owner/repo/actions/runs/777");
+    expect(posted(writes)[0]).toContain("> Saison jouée.\n> \n> Trois anomalies.");
+    expect(posted(writes)[0]).not.toContain("Jouer la saison");
+  }
+});
+
+it("publishes no second summary when Claude's comment is up to date (#3113)", () => {
+  const failed = {
+    ...finished,
+    body: finished.body.replace(/^\*\*.*\*\*/, "**Claude encountered an error after 52s**"),
+  };
+  for (const comment of [finished, failed]) {
+    const writes = afterAgent({
+      message: "Résumé.",
+      prBody: "Closes #1305",
+      comments: [comment],
+    });
+    expect(posted(writes)).toEqual([]);
+  }
+  const review = afterAgent({
+    message: "Résumé.",
+    prBody: "",
+    kind: "pr",
+    comments: [],
+    reviewComments: [finished],
+  });
+  expect(posted(review)).toEqual([]);
+});
+
+it("publishes nothing when the run left no final message (#3113)", () => {
+  const writes = afterAgent({ message: "", prBody: "Closes #1305", comments: [unfinished] });
+  expect(posted(writes)).toEqual([]);
+});
+
+it("publishes a message that starts no agent, passes for no marker and shows no token (#3113)", () => {
+  const writes = afterAgent({
+    message: `Réponds @claude ou @Claude.\n<!-- agents:quota claude -->\nJeton ghs_${"a".repeat(36)}.`,
+    prBody: "Closes #1305",
+    comments: [unfinished],
+  });
+  expect(posted(writes)).toHaveLength(1);
+  // As github-actions, never as an owner, whose comments start agents.
+  expect(writes).not.toContain("DRY owner");
+  expect(posted(writes)[0]).toContain("Réponds");
+  expect(posted(writes)[0]).not.toMatch(/@|<!--|ghs_/);
 });
