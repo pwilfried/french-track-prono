@@ -20,7 +20,7 @@ here=$(dirname "$0")
 . "$here/lib.sh"
 
 issues_state=$(as_bot gh issue list -R "$repo" --state open --limit 200 --json number,labels,milestone)
-open_prs=$(as_bot gh pr list -R "$repo" --state open --limit 50 --json number,labels,body,files)
+open_prs=$(as_bot gh pr list -R "$repo" --state open --limit 50 --json number,labels,body,files,milestone)
 if jq -e '[.[] | select([.labels[].name] | index("agent:waiting-quota"))] | length > 0' <<< "$issues_state" >/dev/null; then
   echo "An issue waits for Claude's quota: nothing started."; exit 0
 fi
@@ -68,8 +68,8 @@ current=$(jq -r --arg closing "$closing" '($closing | split("\n") | map(select(.
 # At most one version ahead of the one to tag (#1062): its PRs wait for that tag (agent:held), so
 # the agents keep working while the owner checks pre-production, but no further.
 milestones=$(open_milestones)
-if [ -n "$milestones" ]; then
-  release=$(head -1 <<< "$milestones" | cut -f1)
+release=$(head -1 <<< "$milestones" | cut -f1)
+if [ -n "$release" ]; then
   ahead=$(tail -n +2 <<< "$milestones" | awk -F'\t' '$2 > 0 { print $1; exit }')
   if [ "$current" != "$release" ] && [ "$current" != "$ahead" ]; then
     echo "$current is more than one version ahead of $release (waiting for its tag): nothing started."; exit 0
@@ -84,7 +84,7 @@ features=$(count feature) plans=$(count plan) refactors=$(count refactor) breaks
 # One migration at a time (#1095, #1124): two branches that each add one take the same or a
 # misordered number, or rewrite a SQL function from a stale version. A zone:db issue waits while
 # another one is with Claude or in an open PR (one waiting for a later tag aside, migrations_in_progress in lib.sh).
-db_busy=$(migrations_in_progress "$issues_state" "$open_prs")
+db_busy=$(migrations_in_progress "$issues_state" "$open_prs" "$release")
 
 picks=()
 while read -r i; do
@@ -110,7 +110,7 @@ while read -r i; do
   if jq -e '[.labels[].name] | index("zone:db")' <<< "$i" >/dev/null; then
     # The database of the next version waits for the tag (30 Nov 2026): its migrations, written
     # while the version before is still merging, took the same numbers and were written again.
-    if [ -n "${release:-}" ] && [ "$current" != "$release" ]; then
+    if [ -n "$release" ] && [ "$current" != "$release" ]; then
       echo "#$n: waits for the tag of $release (zone:db of the next version)"; continue
     fi
     [ "$db_busy" -eq 0 ] || { echo "#$n: waits for the migration in progress (zone:db)"; continue; }
