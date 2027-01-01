@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { createTestEvent, onPreprod, sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -23,7 +23,7 @@ test("the event list comes from the cache, and the admin's new event time shows 
 
   const player = newPlayer("cache");
   await page.goto(`/epreuves/${event}`);
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(new RegExp(`/epreuves/${event}$`));
   sql(
@@ -69,7 +69,7 @@ test("a prediction is refused after the lock even when the event list came from 
   const player = newPlayer("cache-lock");
 
   await page.goto(`/epreuves/${event}`);
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(new RegExp(`/epreuves/${event}$`));
 
@@ -84,7 +84,7 @@ test("a prediction is refused after the lock even when the event list came from 
     keepCache: true,
   });
   await page.getByRole("button", { name: "Enregistrer mon podium" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText("Trop tard");
+  await expect(mainOf(page).getByRole("alert")).toContainText("Trop tard");
 
   sql(`delete from competitions where slug = '${competitionSlug}'`);
 });

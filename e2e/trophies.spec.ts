@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { openAdminSection, passSecondFactor } from "./admin";
@@ -41,7 +41,7 @@ test("an admin sets the FrenchTrack account and draws the trophies; a player see
     await page.getByRole("link", { name: /Témoin d'or/ }).click();
     await page.getByLabel("Compte de l'équipe").selectOption({ label: player.pseudo });
     await page.getByRole("button", { name: "Enregistrer" }).click();
-    await expect(page.locator("main").getByRole("status")).toHaveText(
+    await expect(mainOf(page).getByRole("status")).toHaveText(
       "Compte de référence enregistré, noté dans l'Historique.",
     );
     await page

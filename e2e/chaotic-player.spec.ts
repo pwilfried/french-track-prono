@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from "@playwright/test";
 
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { deleteCompetition } from "./competitions";
@@ -84,7 +84,7 @@ test("a podium sent offline is said not saved and stays, then a double tap saves
     const save = page.getByRole("button", { name: "Enregistrer mon podium" });
     await save.click();
     await expect(
-      page.locator("main").getByRole("alert").filter({ hasText: "rien n'est enregistré" }),
+      mainOf(page).getByRole("alert").filter({ hasText: "rien n'est enregistré" }),
     ).toBeVisible();
     await expect(mark).toHaveValue("10.95");
     expect(predictions(player.email, slug)).toBe("0");
@@ -110,7 +110,7 @@ test("a podium changed but not saved never reads as saved, even after a reload (
          join athletes a on a.id = p.p3 where u.email = '${player.email}'`);
   try {
     await pickPodium(page, slug, player);
-    const main = page.locator("main");
+    const main = mainOf(page);
     const saved = main.getByText("Podium enregistré. Tu peux le modifier");
     const unsaved = main.getByText("Changement pas encore enregistré. Touche");
     const save = page.getByRole("button", { name: "Enregistrer mon podium" });
@@ -200,7 +200,7 @@ test("a phone on the other side of the world reads the start in Paris time", asy
       const context = await browser.newContext({ timezoneId });
       const page = await context.newPage();
       await page.goto(`/epreuves/${slug}-100m`);
-      const main = page.locator("main:not([aria-busy='true'])");
+      const main = mainOf(page);
       await expect(main).toContainText("finale à 00:20");
       await expect(main).toContainText(new RegExp(`${day}(er)? [a-zéû.]+, finale à`));
       await context.close();

@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
@@ -76,7 +76,7 @@ test("a player follows the points of their French team and opens the team of a l
       values ('${leagueId}', ${idOf(ana)}, 'owner'), ('${leagueId}', ${idOf(bob)}, 'member')`);
 
     // No result yet, then Bea 2nd and Ada 5th.
-    const main = page.locator("main");
+    const main = mainOf(page);
     await page.goto(`/competitions/${slug}/selection`);
     await expect(main.getByText("Ta sélection est complète.")).toBeVisible();
     enterResult(slug, { bea: 2, ada: 5 });

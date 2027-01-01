@@ -618,6 +618,11 @@ sur 7 ont échoué ou ont été coupés à cause de tests qui ne tenaient qu'en 
   boutons « Filtrer » et chaque correction déplaçait l'échec au clic suivant (PR #1574, #1673).
   Le renvoi d'une PR rouge (`ci/agents/merge-sweep.sh`) le rappelle quand le log contient cette
   erreur ;
+- **cherche `<main>` par `mainOf(page)`** (`e2e/fixtures.ts`), jamais par `page.locator("main …")`,
+  `"#main"` ni `getByRole("main")` : après un clic, le squelette de chargement est un deuxième
+  `<main aria-busy>`, parfois encore à côté de la page arrivée (#871). `mainOf(page).locator("li")`
+  remplace `page.locator("main li")` ; seul un test du squelette lui-même écrit `main[aria-busy]`
+  (vérifié par `tools/e2e-fixtures.test.ts`). En v0.77.2, #3172 a échoué pour cela (#3180) ;
 - **filtre par texte chaque `getByRole("status")`, `"alert"` ou `"dialog"`** : une PR qui ajoute
   un élément de ce rôle à une page cherche ces sélecteurs dans `e2e/`
   (`grep -rn 'getByRole("status"\|getByRole("alert"\|getByRole("dialog"' e2e/`) et les filtre par

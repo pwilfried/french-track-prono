@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test";
 
-import { expect, test, type Page } from "./fixtures";
+import { expect, mainOf, type Page, test } from "./fixtures";
 
 import { competitionEndingTheSeason, deleteCompetition } from "./competitions";
 import { joinLeagueFor, newPlayer, signUp } from "./players";
@@ -154,7 +154,7 @@ async function tapShowsSkeleton(
         `#1971: no skeleton after the tap on ${path}`,
         `URL: ${page.url()}`,
         `main[aria-busy]: ${await page.locator("main[aria-busy]").count()}, link shown: ${await link.isVisible()}`,
-        `main: ${(await page.locator("main").allInnerTexts()).join(" | ").replace(/\s+/g, " ").slice(0, 200) || "(none)"}`,
+        `main: ${(await mainOf(page).allInnerTexts()).join(" | ").replace(/\s+/g, " ").slice(0, 200) || "(none)"}`,
         router.report(path),
       ].join("\n"),
     );
@@ -204,4 +204,16 @@ test("a tap on a league or a competition shows its skeleton at once, never the p
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Test ${competition}`);
 
   deleteCompetition(competition);
+});
+
+test("the helper of the specs finds the page that arrived, never the skeleton beside it", async ({
+  page,
+}) => {
+  await page.setContent(`<main id="main" aria-busy="true">Chargement</main>`);
+  await expect(mainOf(page)).toHaveCount(0);
+
+  await page.setContent(
+    `<main id="main" aria-busy="true">Chargement</main><main id="main">La page</main>`,
+  );
+  await expect(mainOf(page)).toHaveText("La page");
 });

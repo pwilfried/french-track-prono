@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { mainOf } from "./fixtures";
 import { chooseSeason, createLeague, test } from "./manager-season";
 import { newPlayer, signUp } from "./players";
 
@@ -77,7 +78,7 @@ test("a participant sees their team fixed for the season after the mercato, and 
   ).toContainText("15 cr.");
 
   // « Équipe non conforme » (#1165), with what it misses, and the team plays all the same.
-  const status = page.getByRole("main").getByRole("status");
+  const status = mainOf(page).getByRole("status");
   await expect(status.getByRole("heading", { name: "Équipe non conforme" })).toBeVisible();
   await expect(status.getByRole("paragraph")).toHaveText(
     "Ton équipe compte 2 athlètes au lieu de 3. Il te manque des lanceurs : il n'en restait plus de libre à la fin du mercato. Tu joues quand même.",
@@ -85,6 +86,6 @@ test("a participant sees their team fixed for the season after the mercato, and 
 
   // Nothing to buy, sell or swap in v1.
   await expect(
-    page.getByRole("main").getByRole("button", { name: /acheter|vendre|échanger|remplacer/i }),
+    mainOf(page).getByRole("button", { name: /acheter|vendre|échanger|remplacer/i }),
   ).toHaveCount(0);
 });

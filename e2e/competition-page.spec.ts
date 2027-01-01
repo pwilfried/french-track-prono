@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
@@ -51,9 +51,9 @@ test("an event of a French competition opens from its competition page", async (
 
     await expect(page).toHaveURL(new RegExp(`/epreuves/${tag}-f-100m-0$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("100 m femmes");
-    await expect(page.locator('main header [data-animal="guepard"]')).toBeVisible();
+    await expect(mainOf(page).locator('header [data-animal="guepard"]')).toBeVisible();
     await expect(
-      page.locator("main").getByRole("link", { name: "Retour aux compétitions" }),
+      mainOf(page).getByRole("link", { name: "Retour aux compétitions" }),
     ).toHaveAttribute(
       "href",
       new RegExp(`^/competitions\\?competition=${tag}&jour=\\d{4}-\\d{2}-\\d{2}$`),
@@ -72,7 +72,7 @@ test("a competition without a program says so, without a button", async ({ page 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Test France ${tag}`);
     await expect(page.getByText("Programme à venir")).toBeVisible();
     await expect(page.getByTestId("track-countdown")).toHaveCount(0);
-    await expect(page.locator("main").getByRole("link", { name: /^Voir les? / })).toHaveCount(0);
+    await expect(mainOf(page).getByRole("link", { name: /^Voir les? / })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Jouer gratuitement" })).toHaveCount(0);
   } finally {
     sql(`delete from competitions where slug = '${tag}'`);
@@ -92,7 +92,7 @@ test("the countdown aims at the first open event the player has not predicted", 
     // The first event posed: the countdown and « Composer mon podium » go to the second.
     predict(player.email, `${tag}-f-100m-0`);
     await page.goto(`/competitions/${tag}`);
-    const main = page.locator("main");
+    const main = mainOf(page);
     await expect(main.getByRole("link", { name: "Composer mon podium" })).toHaveAttribute(
       "href",
       `/epreuves/${tag}-f-100m-1`,

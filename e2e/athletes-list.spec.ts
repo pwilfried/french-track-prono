@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 
@@ -23,7 +23,9 @@ test("a visitor searches the athletes, filters them, opens one and comes back to
   page,
 }) => {
   await page.goto(`/athletes?q=${tag}`);
-  const rows = page.locator("main ul").getByRole("link", { name: new RegExp(tag) });
+  const rows = mainOf(page)
+    .locator("ul")
+    .getByRole("link", { name: new RegExp(tag) });
   await expect(rows).toHaveCount(2);
   // The most expensive first.
   await expect(rows.first()).toHaveAccessibleName(new RegExp(`Une ${tag}.*cote 31 crédits`));

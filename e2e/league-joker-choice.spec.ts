@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { comingCompetition, deleteCompetition } from "./competitions";
@@ -61,9 +61,7 @@ test("the creator picks the 5 jokers of a private league and changes them until 
     await friendPage.getByRole("button", { name: "Rejoindre la ligue" }).click();
     await friendPage.waitForURL((url) => url.href.startsWith(leagueUrl));
     await friendPage.goto(`${leagueUrl}?onglet=jokers`);
-    await expect(
-      friendPage.locator("main").getByRole("button", { name: /Sabotage/ }),
-    ).toBeVisible();
+    await expect(mainOf(friendPage).getByRole("button", { name: /Sabotage/ })).toBeVisible();
     await expect(friendPage.getByRole("link", { name: "Changer les jokers" })).toHaveCount(0);
 
     // The creator goes back to « Classique » before the first lock.
@@ -73,7 +71,7 @@ test("the creator picks the 5 jokers of a private league and changes them until 
     await page.getByRole("button", { name: /Classique/ }).click();
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await page.waitForURL(/onglet=jokers/);
-    const main = page.locator("main");
+    const main = mainOf(page);
     await expect(main.getByRole("button", { name: /Filet/ })).toBeVisible();
     await expect(main.getByRole("button", { name: /Sabotage/ })).toHaveCount(0);
 

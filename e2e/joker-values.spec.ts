@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "./fixtures";
+import { expect, mainOf, type Page, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -45,7 +45,7 @@ test("an admin sets the value of a joker, the rules show it, and one tap puts it
 
     // The rules tell the change before it starts.
     await page.goto("/regles");
-    await expect(page.locator("#main")).toContainText("joker Outsider ×2,5 au lieu de ×2");
+    await expect(mainOf(page)).toContainText("joker Outsider ×2,5 au lieu de ×2");
 
     await page.goto("/admin/jokers/pronos/outsider");
     await outsider.getByRole("button", { name: "Monter la valeur de Outsider" }).click();
@@ -71,7 +71,7 @@ test("an admin sets the value of a Manager joker, the Manager rules and the hist
   const locked = await adminAndLockedCompetition(page, "managervalue");
   try {
     await page.goto("/admin/jokers/manager/home_advantage");
-    await expect(page.locator("#main")).toContainText("+ 5 % du total de la journée.");
+    await expect(mainOf(page)).toContainText("+ 5 % du total de la journée.");
     const value = page.getByRole("group", { name: "Valeur du joker Avantage terrain" });
     await value.getByRole("button", { name: "Monter la valeur de Avantage terrain" }).click();
     await expect(value).toContainText("Une journée à 500 points : 530 pts au lieu de 525.");
@@ -81,12 +81,12 @@ test("an admin sets the value of a Manager joker, the Manager rules and the hist
     // The change is told on the page of the Manager, not on the one of the predictions.
     const change = "joker Avantage terrain + 6 % au lieu de + 5 %";
     await page.goto("/regles/manager");
-    await expect(page.locator("#main")).toContainText(change);
+    await expect(mainOf(page)).toContainText(change);
     await page.goto("/regles");
-    await expect(page.locator("#main")).not.toContainText("Avantage terrain");
+    await expect(mainOf(page)).not.toContainText("Avantage terrain");
 
     await page.goto("/admin/historique");
-    await expect(page.locator("#main")).toContainText("joker Avantage terrain");
+    await expect(mainOf(page)).toContainText("joker Avantage terrain");
 
     // A card without a value has no block to set one.
     await page.goto("/admin/jokers/manager/scout");

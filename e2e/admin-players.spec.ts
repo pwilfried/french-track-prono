@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { openPlayerFile, passSecondFactor } from "./admin";
@@ -61,7 +61,7 @@ test("the admin suspends a player, who leaves the general ranking, then lifts th
   await expect(panel).toContainText("Dans aucune ligue de pronos.");
   await page.getByRole("tab", { name: "Support" }).click();
   await expect(panel).toContainText("de démonstration");
-  await expect(page.locator("main")).not.toContainText("@example.test");
+  await expect(mainOf(page)).not.toContainText("@example.test");
   await page.getByRole("tab", { name: "Modération" }).click();
   await expect(panel).toContainText("Aucun signalement en attente, aucune sanction.");
 
@@ -198,7 +198,7 @@ test("the admin finds a player by their whole e-mail address, and the search is 
   await search.click();
   await expect(list.getByRole("listitem")).toHaveCount(1);
   await expect(list.getByRole("listitem")).toContainText(target);
-  await expect(page.locator("main")).not.toContainText(/@example\.test/i);
+  await expect(mainOf(page)).not.toContainText(/@example\.test/i);
   expect(page.url()).not.toContain("perdu");
 
   const logged = (condition: string) =>

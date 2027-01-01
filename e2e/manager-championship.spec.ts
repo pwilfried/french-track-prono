@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
@@ -47,7 +47,7 @@ test("a participant reads the matchday results and the Manager standings, bonus 
 
   // The standings: the bonus matchday gives no championship point.
   await page.goto(`/manager/${league}`);
-  await page.getByRole("main").getByRole("link", { name: "Classement", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Classement", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Classement");
   const rows = page.getByRole("table", { name: "Classement du championnat" }).getByRole("row");
   await expect(rows).toHaveCount(3);
@@ -75,7 +75,7 @@ test("a participant reads the matchday results and the Manager standings, bonus 
 
   // Matchday 3: a bonus one, without head-to-head.
   await page.getByRole("link", { name: /^J3\b/ }).click();
-  await expect(page.getByRole("main").getByRole("status")).toHaveText(
+  await expect(mainOf(page).getByRole("status")).toHaveText(
     "La journée 3 est une journée bonus : pas de duel, chacun marque ses points pour le classement.",
   );
   await expect(page.getByRole("listitem", { name: "Ma confrontation" })).toHaveCount(0);

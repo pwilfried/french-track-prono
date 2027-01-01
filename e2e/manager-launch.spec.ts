@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { mainOf } from "./fixtures";
 import { chooseSeason, createLeague, test } from "./manager-season";
 import { skipFirstMercatoGuide } from "./first-mercato";
 import { newPlayer, signUp } from "./players";
@@ -142,10 +143,10 @@ test("the creator is told when a custom mercato ends after the first competition
     await page.getByText("Personnalisé").click();
     await page.getByRole("combobox", { name: "1er tour" }).selectOption("72");
     await page.getByRole("combobox", { name: "Tours suivants" }).selectOption("72");
-    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    await expect(mainOf(page).getByRole("alert")).toContainText(
       `Ton mercato finira après le début de ${soon}`,
     );
-    await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    await expect(mainOf(page).getByRole("alert")).toContainText(
       `Elle ne comptera pas : la saison commencera à ${season.name} 1.`,
     );
     // Short rounds end in time: the warning goes.

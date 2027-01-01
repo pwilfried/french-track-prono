@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 import { sql } from "../src/infra/contract/database";
 import { comingCompetition, deleteCompetition } from "./competitions";
 
@@ -31,7 +31,7 @@ test("a visitor opens an athlete from an event, reads their records and comes ba
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
     // The page of the game direction (#1345): her singlet, never a photo; her personal best in the
     // 100 m, in the Record tile.
-    const main = page.locator("main");
+    const main = mainOf(page);
     await expect(main.locator("svg[data-country='USA']").first()).toBeVisible();
     await expect(main.getByText("PB", { exact: true })).toBeVisible();
     await expect(main).toContainText("10.76");
@@ -76,19 +76,17 @@ test("an athlete sheet shows the PB of each surface, and only the surfaces with 
     select id, '400 m', 'pr', 'outdoor', '53.40', 53.40, 'admin' from athletes where slug = '${outdoorOnly.slug}'`);
   try {
     await page.goto(`/athletes/${both.slug}`);
-    const main = page.locator("main");
+    const main = mainOf(page);
     await expect(main.getByRole("heading", { level: 1 })).toHaveText(both.name);
     await expect(main.locator('[aria-label="record perso plein air : 51.20"]')).toBeVisible();
     await expect(main.locator('[aria-label="record perso salle : 52.30"]')).toBeVisible();
 
     await page.goto(`/athletes/${outdoorOnly.slug}`);
-    await expect(page.locator("main").getByRole("heading", { level: 1 })).toHaveText(
-      outdoorOnly.name,
-    );
+    await expect(mainOf(page).getByRole("heading", { level: 1 })).toHaveText(outdoorOnly.name);
     await expect(
-      page.locator("main").locator('[aria-label="record perso plein air : 53.40"]'),
+      mainOf(page).locator('[aria-label="record perso plein air : 53.40"]'),
     ).toBeVisible();
-    await expect(page.locator("main").locator('[aria-label^="record perso salle"]')).toHaveCount(0);
+    await expect(mainOf(page).locator('[aria-label^="record perso salle"]')).toHaveCount(0);
   } finally {
     sql(`delete from athletes where slug in ('${both.slug}', '${outdoorOnly.slug}')`);
   }

@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { openAdminSection, passSecondFactor } from "./admin";
@@ -14,7 +14,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
   const slug = `test-elite-${tag}-2099`;
   const player = newPlayer("competition");
   await page.goto("/epreuves/f-100m");
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(/\/epreuves\/f-100m$/);
   sql(
@@ -105,9 +105,7 @@ test("an admin creates a French competition, an event and its entered athletes, 
     .selectOption("final");
   await page.getByLabel("Horaire (heure de Paris)").fill("2099-06-27T19:10");
   await page.getByRole("button", { name: "Enregistrer l'épreuve" }).click();
-  await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toContainText(
-    "Enregistré",
-  );
+  await expect(mainOf(page).getByRole("status")).toContainText("Enregistré");
   await expect(page.getByLabel("Tour")).toHaveValue("final");
   await expect(page.getByLabel("Horaire (heure de Paris)")).toHaveValue("2099-06-27T19:10");
   await page.getByRole("button", { name: "Réglages de l'épreuve" }).click();
@@ -183,14 +181,14 @@ test("correcting the time of a locked event keeps it locked unless the admin reo
       now() - interval '1 hour' from c`);
   const player = newPlayer("relock");
   await page.goto(`/epreuves/${event}`);
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(new RegExp(`/epreuves/${event}$`));
   sql(
     `update profiles set is_admin = true where id = (select id from auth.users where email = '${player.email}')`,
   );
   await passSecondFactor(page);
-  const saved = page.locator('main:not([aria-busy="true"])').getByRole("status");
+  const saved = mainOf(page).getByRole("status");
   const isLocked = () => sql(`select lock_at <= now() from events where slug = '${event}'`);
 
   // The time moves, the lock stays where it was (#1207).

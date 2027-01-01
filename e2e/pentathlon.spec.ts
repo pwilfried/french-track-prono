@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
@@ -53,7 +53,7 @@ test("a player answers the five questions from the competition page, changes one
     await card.click();
     await expect(page).toHaveURL(new RegExp(`/competitions/${slug}/pentathlon`));
 
-    const main = page.locator("main");
+    const main = mainOf(page);
     const next = main.getByRole("button", { name: "Suivant" });
     const saved = main.getByRole("status").filter({ hasText: "Réponse enregistrée" });
     await main.getByRole("button", { name: "Un de plus" }).click();

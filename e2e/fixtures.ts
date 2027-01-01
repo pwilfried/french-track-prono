@@ -75,6 +75,13 @@ export const fillStorage = (page: Page) =>
     };
   });
 
+/**
+ * The `<main>` of the page, never its loading skeleton: after a click, `loading.tsx` shows a second
+ * `<main aria-busy>` that can still be there beside the page that arrives, and a bare `main` then
+ * matches both (#871, #3180). Specs look for `<main>` through it only (tools/e2e-fixtures.test.ts).
+ */
+export const mainOf = (page: Page) => page.locator('main:not([aria-busy="true"])');
+
 /** The requests the page sends to evil.test from now on. */
 export function requestsOutside(page: Page): string[] {
   const outside: string[] = [];

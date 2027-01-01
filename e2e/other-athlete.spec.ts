@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { joinLeagueFor, newPlayer, signUp, skipLeagueSheet } from "./players";
@@ -27,7 +27,7 @@ test("a player predicts with the odds and puts « autre athlète » on the podiu
   const player = newPlayer("cotes");
 
   await page.goto(`/epreuves/${tag}-100m`);
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(new RegExp(`/epreuves/${tag}-100m$`));
   joinLeagueFor(player.email, tag);

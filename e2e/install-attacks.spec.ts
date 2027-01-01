@@ -5,6 +5,7 @@ import {
   allowInstallOffers,
   expect,
   fillStorage,
+  mainOf,
   type Page,
   requestsOutside,
   test,
@@ -152,13 +153,13 @@ test("what the device remembers, tampered with, neither loops nor blocks the hom
       sessionStorage.removeItem("ftp.install.visit");
     }, memory);
     await page.reload();
-    await expect(page.getByRole("main"), memory).toBeVisible();
+    await expect(mainOf(page), memory).toBeVisible();
     // Offered or not, one card at most, and « Plus tard » closes it for good.
     if (await card.isVisible()) {
       await card.getByRole("button", { name: messages.install.later }).click();
       await expect(card, memory).toHaveCount(0);
       await page.reload();
-      await expect(page.getByRole("main")).toBeVisible();
+      await expect(mainOf(page)).toBeVisible();
     }
     await expect(card, memory).toHaveCount(0);
   }
@@ -222,7 +223,7 @@ test("a visitor whose browser gives no storage still reads the install page", as
   await expect(
     page.getByRole("heading", { level: 1, name: messages.install.page.title }),
   ).toBeVisible();
-  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
+  await expect(mainOf(page).getByRole("listitem")).toHaveCount(3);
 });
 
 test("an install dialog that fails leaves the written steps, not a dead button", async ({
@@ -238,8 +239,8 @@ test("an install dialog that fails leaves the written steps, not a dead button",
   });
   await page.getByRole("button", { name: messages.install.page.prompt.install }).click();
 
-  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(3);
-  await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+  await expect(mainOf(page).getByRole("listitem")).toHaveCount(3);
+  await expect(mainOf(page).getByRole("button")).toHaveCount(0);
 });
 
 test.describe("in Instagram's browser", () => {
