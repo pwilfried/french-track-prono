@@ -61,6 +61,8 @@ test("an admin imports a pasted start list, with fuzzy names and a new athlete",
 test("an admin takes a finalist players picked off the start list, once confirmed", async ({
   page,
 }) => {
+  // Not the loading skeleton, which can still sit next to the streamed page for a moment (#871).
+  const main = page.locator('main:not([aria-busy="true"])');
   // Four athletes of its own on the start list and in the odds; the first is on a podium.
   const tag = `e2e-forfait-${Date.now().toString(36)}`;
   const letters = Array.from({ length: 6 }, () =>
@@ -119,8 +121,8 @@ test("an admin takes a finalist players picked off the start list, once confirme
 
   // The odds page no longer offers them.
   await page.goto(`/admin/${tag}/cotes`);
-  await expect(page.locator("main")).toContainText(fresh);
-  await expect(page.locator("main")).not.toContainText(gone);
+  await expect(main).toContainText(fresh);
+  await expect(main).not.toContainText(gone);
 
   // The player reads everywhere that their podium is incomplete, and why (#3050).
   sql(`update profiles set is_admin = false
@@ -133,19 +135,19 @@ test("an admin takes a finalist players picked off the start list, once confirme
   await page.goto(`/competitions?competition=${tag}`);
   await expect(page.locator(`a[href="/epreuves/${tag}"]`)).toContainText("À compléter");
   await page.goto("/mes-pronos");
-  await expect(page.locator("main")).toContainText(why);
+  await expect(main).toContainText(why);
   await page.goto(`/epreuves/${tag}`);
-  await expect(page.locator("main")).toContainText("Podium incomplet");
-  await expect(page.locator("main")).toContainText(why);
-  await expect(page.locator("main")).not.toContainText("Podium enregistré");
+  await expect(main).toContainText("Podium incomplet");
+  await expect(main).toContainText(why);
+  await expect(main).not.toContainText("Podium enregistré");
 
   // Replaced: nothing left to say.
   await page.getByRole("button", { name: new RegExp(`^${fourth}`) }).click();
   await page.getByRole("button", { name: "Enregistrer mon podium" }).click();
-  await expect(page.locator("main")).toContainText("Podium enregistré");
-  await expect(page.locator("main")).not.toContainText(why);
+  await expect(main).toContainText("Podium enregistré");
+  await expect(main).not.toContainText(why);
   await page.goto("/mes-pronos?puce=poses");
-  await expect(page.locator("main")).toContainText(fourth);
+  await expect(main).toContainText(fourth);
 
   // Another one leaves the odds while the event page is open (#3064): a change of league reads the
   // list again, their step empties, nothing incomplete is sent, and the first tap fills it.
@@ -173,7 +175,7 @@ test("an admin takes a finalist players picked off the start list, once confirme
   await page.getByRole("button", { name: new RegExp(`^${fresh}`) }).click();
   await expect(secondStep).toHaveAccessibleName(`2e place : ${fresh}`);
   await save.click();
-  await expect(page.locator("main")).toContainText("Podium enregistré");
+  await expect(main).toContainText("Podium enregistré");
 
   sql(`delete from leagues where name = '${league}'`);
   sql(`delete from competitions where slug = '${tag}'`);
