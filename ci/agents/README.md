@@ -28,7 +28,8 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    main, la branche restant poussée (#2261). Le jeton de Claude ne vaut qu'une
    heure : après chaque run, issue ou PR, `push-left.sh` pousse avec `AGENTS_PAT` les commits restés
    sur le runner (jamais sur `main`, jamais en force) ; si GitHub refuse, les propriétaires sont
-   prévenus (#2735). Le modèle suit les labels
+   prévenus (#2735). Le commentaire de Claude reste alors inachevé : `after-agent.sh` publie son
+   message final sur l'issue ou la PR, avec le lien du run (#3113). Le modèle suit les labels
    (`model_for`, `lib.sh`, #1012) : Opus pour `p1`, `p2`, `zone:db`, `c:scoring`,
    `milestone-plan`, `break-check` ou `model:opus`, Sonnet pour le reste. Pour forcer Opus sur une issue `p3`,
    mets-lui le label `model:opus`.
