@@ -7,7 +7,7 @@
 --   8 an account that comes too late.
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(32);
+select plan(34);
 
 create function pg_temp.u(n int) returns uuid language sql immutable as $$
   select ('c2366000-0000-0000-0000-00000000000' || n)::uuid
@@ -56,6 +56,7 @@ select pg_temp.act(1);
 select set_config('test.code', invite_code, true)
 from create_league('Ligue Complices', array['complices-1']);
 select create_league('Publique Complices', array['complices-1'], true);
+select create_league('Familles Complices', array['complices-1'], false, array['throws']);
 do $$ begin
   for n in 2..6 loop
     perform pg_temp.act(n);
@@ -135,6 +136,13 @@ select is((select count(*)::int from league_feed(pg_temp.league('Ligue Complices
         + (select count(*)::int from league_feed_reactions(pg_temp.league('Ligue Complices'))), 0,
   'nor reads the feed');
 select ok(not shares_a_league(pg_temp.u(5)), 'and shares no league with the members any more');
+
+select is(pg_temp.sent(1, format('add_league_family(%L, ''sprint'')',
+                                 pg_temp.league('Familles Complices'))), 'ok',
+  'the creator adds the family of the final already run');
+select ok((select f.added_at > e.lock_at from league_families f, events e
+           where f.league_id = pg_temp.league('Familles Complices') and f.family = 'sprint'
+             and e.slug = 'complices-1'), 'dated after its lock: that final is left out');
 
 -- 4. The league handed over to an accomplice after the evening ------------------------------------
 select is(pg_temp.sent(5, format('transfer_league(%L, %L)', pg_temp.league('Ligue Complices'),

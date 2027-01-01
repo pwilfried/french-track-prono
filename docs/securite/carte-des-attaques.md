@@ -38,7 +38,7 @@ qui en ajoute une ajoute sa ligne.
 | Pages | 121 | 71 | 9 |
 | Routes | 10 | 2 | 2 |
 | Actions serveur | 222 | 93 | 64 |
-| Fonctions SQL | 383 | 172 | 55 |
+| Fonctions SQL | 383 | 172 | 45 |
 | Tables et vues | 98 | 52 | 1 |
 
 Ce que la carte montre :
@@ -59,7 +59,7 @@ Ce que la carte montre :
 | #2363, compte et back-office | fait, attaque par attaque : voir « Prendre un compte ou entrer dans le back-office » ci-dessous ; repoussées, aucune faille ouverte. Reste `taille réelle` (#2369) et les replays « après coup » d'actions annulées |
 | #2364, pronos et points | fait, attaque par attaque : voir « Gagner des points en trichant » ci-dessous ; suivies : #3265, #3266, #3267. Reste « après coup » du back-office, passé au contrôle final (#2372) |
 | #2365, Manager | fait, attaque par attaque : voir « Tricher au Manager » ci-dessous ; suivies : #3270 à #3275. Reste « après coup » des actions à l'écran et du back-office, passé au contrôle final (#2372) |
-| #2366, plusieurs comptes | ce que rapporte une ligue de complices ; sondages, réactions, signalements ; ce que `admin_podium_flags` voit et ne voit pas ; trophées et badges d'une ligue de faux comptes |
+| #2366, plusieurs comptes | fait, attaque par attaque : voir « Jouer à plusieurs comptes » ci-dessous ; suivies : #3278 à #3283. Reste « après coup » des actions à l'écran, passé au contrôle final (#2372) |
 | #2369, soirée pleine | toutes les lignes « taille réelle » : ligue de 50 (page, fil, classement, résultat), club plein, 10 participants Manager, listes du back-office, saisie d'un résultat avec beaucoup de pronos |
 | #2370, préprod | ce que la base locale ne montre pas : pare-feu, en-têtes, cookies, e-mails ; `/api/public-cache`, `/auth/demo-return`, joueurs de démo |
 | #2372, contrôle final | les croisements ci-dessous, enchaînés ; les catalogues du back-office (athlètes, disciplines, courses du passé) et ses actions sur les compétitions, finales, jokers et barème, après coup ; classements des clubs et des familles après une correction |
@@ -150,6 +150,32 @@ athlètes de la ligue sont recomptés : personne au-dessus de son budget, chaque
 | Manager express : budget, athlète hors liste ou deux fois, équipe après le verrou, deux onglets | repoussée : `manager_express_teams`, `break_check_v066`, `manager_express_lock_moves`, `cheater_manager_race` |
 | Manager express : enchères, cartes, remplacement | sans objet : ce jeu n'en a pas |
 
+## Jouer à plusieurs comptes
+
+Résultat de chaque attaque de #2366 : base locale, appel direct à la base, ou calcul de l'app, jamais par l'écran. Un compte
+par personne est la règle (conditions d'utilisation) ; un compte de plus ne demande qu'une adresse e-mail. Ce que chaque triche
+rapporte et coûte, et la proposition à trancher par Prince, sont dans les issues suivies et le bilan de #2366. Le cas de l'Espion
+reste à #1647.
+
+| Attaque | Résultat |
+|---|---|
+| Faire monter ses points au général avec d'autres comptes | repoussée : un podium vaut ce qu'il vaut, quoi que posent les autres (`src/infra/cheater-accomplices.use-cases.test.ts`), sauf le coup de flair : anomalie suivie #3279 |
+| Couvrir plusieurs podiums dans la même ligue | possible : chaque compte a sa propre ligne, rien ne s'additionne, mais plusieurs comptes ont plusieurs chances ; à trancher par Prince, #3278 |
+| Gagner un trophée dans une ligue de faux comptes | anomalie suivie #3280 |
+| Gagner un badge | aucun lien avec les autres comptes, sauf Flair (#3279) ; faille suivie #2678 |
+| Faire classer un club avec des comptes sans point | repoussée : ils ne comptent ni dans le minimum ni dans la moyenne (`cheater_accomplices`) |
+| Faire baisser un club rival | anomalie suivie #3282 |
+| Peser sur un sondage | possible : un vote par compte (`community`), aucun point en jeu ; à trancher par Prince (#2366) |
+| Signaler à plusieurs un joueur ou une ligue | repoussée : rien ne change sans l'admin, chaque compte compte une fois (`cheater_accomplices`, `report_queue`) ; faille suivie #2693 |
+| Sabotages de plusieurs complices sur le même joueur | un seul compte par finale (`src/domain/league-jokers.test.ts`) ; sur des finales différentes, permis, et jamais dans une ligue publique |
+| Faire entrer ou revenir un compte après la dernière finale | repoussée, même avec un nouveau code (`cheater_accomplices`, `league_seasons`) |
+| Mercato : faire payer un rival plus que son offre, ou vider son budget | repoussée : il ne paie que sa propre offre gagnante (`cheater_manager_accomplices`) |
+| Mercato : donner au tricheur un athlète, des crédits ou une équipe | repoussée par appel direct (`cheater_manager_accomplices`) |
+| Mercato : faire passer un athlète par un complice | faille suivie #3283 |
+| Donner un duel | possible : au plus les duels contre le complice ; les points des rivaux dans leurs duels ne bougent pas (`src/infra/cheater-accomplices.use-cases.test.ts`) ; anomalie suivie #3281 |
+| Ce que le back-office voit | les mêmes podiums à la même minute, dans une ligue de pronos (`podium_flags`) ; le reste : anomalies suivies #3278, #3281 ; date de création du compte : faille suivie #1464 |
+| Exclure les comptes après le tirage des trophées | le podium est refait, sans doublon (`cheater_accomplices`) ; pas dans une ligue Manager : #3281 |
+
 ## Croisements
 
 Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui joue les deux ensemble.
@@ -188,7 +214,7 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 | Clôture et finale en cours, arrivée, joker | `league_seasons` | anomalie suivie #2554 |
 | Créateur qui part, supprime son compte ou est suspendu | `delete_account`, `chaotic_player`, `league_admin` | anomalie suivie #2958 |
 | Statut officiel et créateur de la ligue | `official_league_creator`, `league_official_switch` | faille suivie #2694 |
-| Exclusion d'un classement et saison figée, fil, trophées | `ranking_exclusions`, `ranking_exclusion_reads` | exclusion après le tirage des trophées (#2366) |
+| Exclusion d'un classement et saison figée, fil, trophées | `ranking_exclusions`, `ranking_exclusion_reads`, `cheater_accomplices` (après le tirage des trophées) | rien de connu |
 | Suspension et ligue, réaction, joker, enchère | `player_sanctions`, `break_check_v071`, `chaotic_player` | anomalie suivie #2656 |
 | Annulation dans l'historique et changement plus récent | `break_check_v0711`, `report_queue`, `league_official_switch` | rien de connu |
 
@@ -196,7 +222,7 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 
 | Croisement | Testé | Manque |
 |---|---|---|
-| Départ ou suppression de compte et mercato ouvert | `manager_mercato_departure`, `cheater_manager_league`, `cheater_manager_race` (crédits et athlètes recomptés) | anomalie suivie #3124 |
+| Départ ou suppression de compte et mercato ouvert | `manager_mercato_departure`, `cheater_manager_league`, `cheater_manager_race` (crédits et athlètes recomptés) | anomalie suivie #3124 ; faille suivie #3283 |
 | Départ et duels joués ou à jouer | `manager_player_left`, `manager_creator_deleted`, `break_check_v0771` | anomalie suivie #3124 |
 | Remplacement et alignement déjà validé | `manager_replacement`, `manager_replacement_refusal`, `break_check_v063` | rien de connu |
 | Enchère et fin du tour au même instant | `cheater_manager_race`, `manager_round_finish` | à dix participants (#2369) |
@@ -289,9 +315,9 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 | `/ligues/creer/competitions` | connecté | `league-competitions` | non | oui : `league-competitions` | taille réelle (#2369) |
 | `/ligues/rejoindre` | connecté | `leagues` | s. o. | oui : `leagues` | rien de connu |
 | `/ligues/[id]` | membre | `leagues`, `league-departures`, `league-feed`, `ranking-attacks` | non | oui : `league-departures`, `ranking-seasons` | taille réelle (#2369) |
-| `/ligues/[id]/confier` | créateur | `official-league`, joué (journal 2368) | non | non | taille réelle (#2369) ; après coup (#2366) ; faille suivie #2694 |
+| `/ligues/[id]/confier` | créateur | `official-league`, joué (journal 2368) | non | non | taille réelle (#2369) ; après coup (#2372) ; faille suivie #2694 |
 | `/ligues/[id]/epreuves/[slug]` | membre, après le verrou | `league-result`, `final-result` | non | oui : `league-result` | taille réelle (#2369) |
-| `/ligues/[id]/familles` | créateur | `league-families` | s. o. | non | après coup (#2366) |
+| `/ligues/[id]/familles` | créateur | `league-families` | s. o. | non | après coup (#2372) |
 | `/ligues/[id]/jokers` | créateur | `league-joker-choice` | s. o. | oui : `league-joker-choice` | rien de connu |
 
 ### Manager
@@ -472,8 +498,8 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
-| `votePollAction` | connecté | `community`, joué (journal 2367) | s. o. | non ; joué (journal 2367) | après coup (#2366) |
-| `recordAnnouncementUseAction` | connecté | `community` | s. o. | non | après coup (#2366) |
+| `votePollAction` | connecté | `community`, joué (journal 2367) | s. o. | non ; joué (journal 2367) | après coup (#2372) |
+| `recordAnnouncementUseAction` | connecté | `community` | s. o. | non | après coup (#2372) |
 
 ### `push-actions.ts`
 
@@ -551,8 +577,8 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
 | `reactToMomentAction` | membre | `league-reactions`, joué (journal 2367) | non | oui : `new-version` | taille réelle (#2369) |
-| `sendMomentMessageAction` | membre | `league-reactions`, joué (journal 2367) | non | non | taille réelle (#2369) ; après coup (#2366) |
-| `reportMomentReactionAction` | membre | `league-reactions` | s. o. | non | après coup (#2366) ; faille suivie #2693 |
+| `sendMomentMessageAction` | membre | `league-reactions`, joué (journal 2367) | non | non | taille réelle (#2369) ; après coup (#2372) |
+| `reportMomentReactionAction` | membre | `league-reactions` | s. o. | non | après coup (#2372) ; faille suivie #2693 |
 
 ### `ligues/actions.ts`
 
@@ -560,15 +586,15 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 |---|---|---|---|---|---|
 | `createLeagueAction` | connecté | `leagues`, `double-submit`, `network-cut` | s. o. | oui : `league-competitions` | faille suivie #1763 |
 | `joinLeagueAction` | connecté | `leagues`, joué (journal 2367) | non | oui : `leagues` | taille réelle (#2369) |
-| `joinPublicLeagueAction` | connecté | `public-leagues`, `official-league` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `joinPublicLeagueAction` | connecté | `public-leagues`, `official-league` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `showLeagueInviteAction` | connecté | `leagues` | s. o. | non | à l'écran après coup (#2372) ; en base : `league_joining` |
 | `changeLeagueJokersAction` | créateur | `league-joker-choice` | s. o. | oui : `league-joker-choice` | rien de connu |
 | `leaveLeagueAction` | membre | `league-departures`, joué (journal 2367) | non | oui : `league-departures` | taille réelle (#2369) ; faille suivie #2694 |
 | `removeLeagueMemberAction` | créateur | `league-departures` | non | oui : `league-departures` | taille réelle (#2369) ; faille suivie #2694 |
-| `rejoinLeagueAction` | ancien membre | `league-departures` | non | non | taille réelle (#2369) ; après coup (#2366) |
-| `changeLeagueCodeAction` | créateur | joué (journal 2367) | s. o. | non | après coup (#2366) |
-| `handOverLeagueAction` | créateur | joué (journal 2367) | non | non | taille réelle (#2369) ; après coup (#2366) ; faille suivie #2694 |
-| `addLeagueCompetitionAction` | créateur | `next-address-attacks` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `rejoinLeagueAction` | ancien membre | `league-departures` | non | non | taille réelle (#2369) ; après coup (#2372) |
+| `changeLeagueCodeAction` | créateur | joué (journal 2367) | s. o. | non | après coup (#2372) |
+| `handOverLeagueAction` | créateur | joué (journal 2367) | non | non | taille réelle (#2369) ; après coup (#2372) ; faille suivie #2694 |
+| `addLeagueCompetitionAction` | créateur | `next-address-attacks` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `addLeagueFamilyAction` | créateur | `league-families` | s. o. | oui : `league-families` | rien de connu |
 | `reportLeagueAction` | connecté | `league-reports` | s. o. | s. o. | faille suivie #2693 |
 | `closeLeagueAction` | créateur | `league-closure`, joué (journal 2367) | non | oui : `league-closure` | taille réelle (#2369) |
@@ -1003,7 +1029,7 @@ passent par la table ou la fonction qui l'appelle.
 |---|---|---|---|---|---|---|
 | `accept_legal_texts(text[],text[])` | connecté | soi | `e2e/consent`, `consents` | s. o. | oui : `e2e/consent` | faille suivie #2311 |
 | `read_profile(uuid)` | connecté | soi, admin | `profile_columns`, `player_sanctions` | s. o. | s. o. | rien de connu |
-| `delete_my_account()` | connecté | soi, session encore ouverte | `admin_sign_out_player`, `chaotic_player`, `break_check_v068` | non | oui : `admin_sign_out_player`, `chaotic_player` | taille réelle (#2369) |
+| `delete_my_account()` | connecté | soi, session encore ouverte | `admin_sign_out_player`, `chaotic_player`, `break_check_v068` | non | oui : `admin_sign_out_player`, `chaotic_player` | taille réelle (#2369) ; faille suivie #3283 |
 | `mark_my_animals_seen(text[])` | connecté | soi | `break_check_v074`, `new_animals`, `break_check_v0741` | s. o. | s. o. | rien de connu |
 | `mark_my_trophies_seen()` | connecté | soi | `trophy_seen` | s. o. | s. o. | rien de connu |
 | `mark_my_sanction_read(uuid)` | connecté | soi | `player_sanctions`, `break_check_v071` | s. o. | oui : `player_sanctions` | rien de connu |
@@ -1053,7 +1079,7 @@ passent par la table ou la fonction qui l'appelle.
 | `my_season(text[])` | connecté | soi | `break_check_v060`, `e2e/ranking-seasons`, `break_check_v0601` | oui : `break_check_v060` | oui : `e2e/ranking-seasons` | rien de connu |
 | `evening_ranking(text[],date,boolean)` | connecté | connecté | `evening_ranking`, `break_check_v060`, `ranking_exclusion_reads` | oui : `evening_ranking`, `break_check_v060` | oui : `evening_ranking` | rien de connu |
 | `ranking_page(text[],text[],text,integer,integer)` | visiteur, connecté | tous ; par famille : connecté | `ranking_page`, `player_sanctions`, `ranking_exclusions` | oui : `ranking_page` | oui : `player_sanctions`, `ranking_exclusions` | rien de connu |
-| `club_ranking(text[],integer)` | visiteur, connecté | tous | `ranking_page`, `draft_competition_rankings` | non | non | taille réelle (#2369) ; après coup (#2372) |
+| `club_ranking(text[],integer)` | visiteur, connecté | tous | `ranking_page`, `draft_competition_rankings` | non | non | taille réelle (#2369) ; après coup (#2372) ; anomalie suivie #3282 |
 | `family_ranking_counts()` | connecté | connecté | `family_ranking` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `family_ranking_members(text)` | connecté | connecté | `family_ranking` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `frenchtrack_challenge(uuid)` | connecté | connecté, podium après le verrou | `frenchtrack_challenge`, `draft_frenchtrack_consensus`, `break_check_v0601` | s. o. | oui : `frenchtrack_challenge` | rien de connu |
@@ -1091,7 +1117,7 @@ passent par la table ou la fonction qui l'appelle.
 | `leave_league(uuid)` | connecté | membre | `league_departures`, `break_check_v0711`, `official_league_creator` | oui : `league_departures` | oui : `league_departures` | faille suivie #2694 |
 | `my_left_leagues()` | connecté | soi | `league_departures` | non | oui : `league_departures` | taille réelle (#2369) |
 | `remove_league_member(uuid,uuid)` | connecté | créateur | `league_departures`, `break_check_v0711`, `official_league_creator` | non | oui : `league_departures` | taille réelle (#2369) ; faille suivie #2694 |
-| `transfer_league(uuid,uuid)` | connecté | créateur | `break_check_v0711`, `official_league_creator`, `break_check_v071` | non | non | taille réelle (#2369) ; après coup (#2366) ; faille suivie #2694 |
+| `transfer_league(uuid,uuid)` | connecté | créateur | `break_check_v0711`, `official_league_creator`, `cheater_accomplices` | non | oui : `cheater_accomplices` | taille réelle (#2369) ; faille suivie #2694 |
 | `regenerate_league_code(uuid)` | connecté | créateur, ligue non officielle | `league_admin`, `league_departures`, `league_official_switch` | s. o. | s. o. | rien de connu |
 | `new_invite_code()` | connecté | connecté (code au hasard, n'ouvre rien) | `league_departures` | s. o. | s. o. | rien de connu |
 | `league_invite_status(text)` | connecté | connecté, avec le code | `league_joining`, `break_check_v049`, `league_joker_choice` | non | oui : `league_joining` | taille réelle (#2369) |
@@ -1100,18 +1126,18 @@ passent par la table ou la fonction qui l'appelle.
 | `close_league(uuid)` | connecté | créateur, admin | `league_seasons`, `league_official_switch` | non | oui : `league_seasons` | taille réelle (#2369) |
 | `reopen_league(uuid)` | connecté | créateur, admin | `league_seasons`, `league_official_switch` | non | oui : `league_seasons` | taille réelle (#2369) |
 | `add_league_competition(uuid,text)` | connecté | créateur | `league_competitions`, `draft_competition_functions` | non | oui : `league_competitions` | taille réelle (#2369) |
-| `add_league_family(uuid,text)` | connecté | créateur | `league_families` | s. o. | non | après coup (#2366) |
+| `add_league_family(uuid,text)` | connecté | créateur | `league_families`, `cheater_accomplices` | s. o. | oui : `cheater_accomplices` | rien de connu |
 | `report_league(uuid)` | connecté | connecté, ligue publique | `limits`, `league_report_repeats`, `league_reports` | oui : `limits`, `league_report_repeats` | oui : `league_report_repeats` | faille suivie #2693 |
 | `is_league_member(uuid)` | connecté | connecté, pour soi | `e2e/league-departures` | s. o. | oui : `e2e/league-departures` | rien de connu |
-| `shares_a_league(uuid)` | connecté | connecté, pour soi | `trophies`, `intruder_hidden_reads` | s. o. | oui : `intruder_hidden_reads` | après coup (#2366) |
+| `shares_a_league(uuid)` | connecté | connecté, pour soi | `trophies`, `intruder_hidden_reads`, `cheater_accomplices` | s. o. | oui : `intruder_hidden_reads` | rien de connu |
 | `in_league_of_competition(uuid,uuid)` | connecté | connecté | `league_to_predict` | s. o. | non | faille suivie #3257 |
 | `league_ranking_exclusions(uuid)` | connecté | membre, admin | `ranking_exclusions` | s. o. | oui : `ranking_exclusions` | rien de connu |
 | `league_season_ranking(uuid,integer)` | connecté | membre, admin | `league_seasons`, `ranking_exclusions` | non | oui : `league_seasons` | taille réelle (#2369) ; anomalie suivie #2554 |
-| `league_feed(uuid,integer)` | connecté | membre | `break_check_v065`, `league_jokers_feed_and_alert`, `intruder_hidden_reads` | non | oui : `intruder_hidden_reads` | taille réelle (#2369) ; après coup (#2366) |
-| `league_feed_reactions(uuid)` | connecté | membre | `break_check_v074`, `moment_reactions`, `intruder_hidden_reads` | non | oui : `intruder_hidden_reads` | taille réelle (#2369) ; après coup (#2366) |
-| `add_moment_reaction(uuid,text,text)` | connecté | membre | `moment_reactions`, `stand_reactions_attacks`, `player_sanctions` | non | non | taille réelle (#2369) ; après coup (#2366) |
-| `remove_moment_reaction(uuid,text,text)` | connecté | membre | `moment_reactions`, `player_sanctions`, `stand_reactions_attacks` | s. o. | non | après coup (#2366) |
-| `send_moment_message(uuid,text,text)` | connecté | membre | `moment_reactions`, `player_sanctions`, `stand_reactions_attacks` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `league_feed(uuid,integer)` | connecté | membre | `break_check_v065`, `league_jokers_feed_and_alert`, `cheater_accomplices` | non | oui : `intruder_hidden_reads` | taille réelle (#2369) |
+| `league_feed_reactions(uuid)` | connecté | membre | `break_check_v074`, `moment_reactions`, `cheater_accomplices` | non | oui : `intruder_hidden_reads` | taille réelle (#2369) |
+| `add_moment_reaction(uuid,text,text)` | connecté | membre | `moment_reactions`, `stand_reactions_attacks`, `cheater_accomplices` | non | oui : `cheater_accomplices` | taille réelle (#2369) |
+| `remove_moment_reaction(uuid,text,text)` | connecté | membre | `moment_reactions`, `player_sanctions`, `cheater_accomplices` | s. o. | oui : `cheater_accomplices` | rien de connu |
+| `send_moment_message(uuid,text,text)` | connecté | membre | `moment_reactions`, `player_sanctions`, `cheater_accomplices` | non | oui : `cheater_accomplices` | taille réelle (#2369) |
 | `report_moment_reaction(uuid)` | connecté | membre | `limits`, `moment_reactions`, `stand_reactions_attacks` | oui : `limits` | oui : `limits` | faille suivie #2693 |
 
 ### Jokers de ligue
@@ -1293,20 +1319,20 @@ passent par la table ou la fonction qui l'appelle.
 | Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|---|
 | `admin_badge_levels()` | connecté | admin | `rewards_admin` | non | s. o. | taille réelle (#2369) |
-| `admin_season_trophies(integer)` | connecté | admin | `trophy_announcements` | non | non | taille réelle (#2369) ; après coup (#2366) |
-| `admin_replace_trophies(integer,jsonb,jsonb,jsonb)` | connecté | admin | `trophies`, `break_check_v0681`, `trophy_announcements` | non | non | taille réelle (#2369) ; après coup (#2366) |
-| `admin_trophy_counts(integer)` | connecté | admin | aucun | non | non | aucun test trouvé (#2366) ; taille réelle (#2369) ; après coup (#2366) |
+| `admin_season_trophies(integer)` | connecté | admin | `trophy_announcements`, `cheater_accomplices` | non | oui : `cheater_accomplices` | taille réelle (#2369) |
+| `admin_replace_trophies(integer,jsonb,jsonb,jsonb)` | connecté | admin | `trophies`, `break_check_v0681`, `cheater_accomplices` | non | oui : `cheater_accomplices` | taille réelle (#2369) |
+| `admin_trophy_counts(integer)` | connecté | admin | `cheater_accomplices` | non | oui : `cheater_accomplices` | taille réelle (#2369) |
 | `admin_trophy_facts(integer)` | connecté | admin | `season`, `rewards_admin`, `break_check_v0681` | non | oui : `season`, `rewards_admin` | taille réelle (#2369) |
-| `admin_trophy_leagues(integer)` | connecté | admin | `rewards_admin`, `national_team_ranking`, `pentathlon_ranking` | non | non | taille réelle (#2369) ; après coup (#2366) |
-| `admin_trophy_roll(integer,uuid)` | connecté | admin | `break_check_v0681`, `rewards_admin`, `national_team_ranking` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `admin_trophy_leagues(integer)` | connecté | admin | `rewards_admin`, `national_team_ranking`, `cheater_accomplices` | non | oui : `cheater_accomplices` | taille réelle (#2369) |
+| `admin_trophy_roll(integer,uuid)` | connecté | admin | `break_check_v0681`, `rewards_admin`, `cheater_accomplices` | non | oui : `cheater_accomplices` | taille réelle (#2369) |
 | `admin_trophy_witness()` | connecté | admin | `rewards_admin`, `trophies` | s. o. | oui : `rewards_admin` | rien de connu |
 | `admin_trophy_witness_candidates()` | connecté | admin | `rewards_admin` | non | s. o. | taille réelle (#2369) |
 | `admin_trophy_witness_pending()` | connecté | admin | `rewards_admin` | s. o. | oui : `rewards_admin` | rien de connu |
 | `admin_pick_trophy_witness(uuid,boolean)` | connecté | admin | `rewards_admin` | s. o. | oui : `rewards_admin` | rien de connu |
 | `admin_set_trophy_witness(text)` | connecté | admin | `trophies` | s. o. | s. o. | rien de connu |
-| `admin_podium_flags(integer)` | connecté | admin | `podium_flags`, `break_check_v067` | non | oui : `podium_flags` | taille réelle (#2369) |
+| `admin_podium_flags(integer)` | connecté | admin | `podium_flags`, `break_check_v067` | non | oui : `podium_flags` | taille réelle (#2369) ; anomalie suivie #3278 |
 | `admin_dismiss_podium_flag(uuid,integer,uuid[])` | connecté | admin | `podium_flags`, `break_check_v067` | s. o. | s. o. | rien de connu |
-| `admin_exclude_from_ranking(uuid[],uuid,integer,text)` | connecté | admin | `ranking_exclusions`, `break_check_v067`, `break_check_v0681` | non | oui : `ranking_exclusions` | taille réelle (#2369) |
+| `admin_exclude_from_ranking(uuid[],uuid,integer,text)` | connecté | admin | `ranking_exclusions`, `break_check_v067`, `break_check_v0681` | non | oui : `ranking_exclusions` | taille réelle (#2369) ; anomalie suivie #3281 |
 
 ### Back-office : ligues et signalements
 
