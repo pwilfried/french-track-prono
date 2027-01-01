@@ -166,7 +166,8 @@ Règles :
   démo `@example.test` (#637, `src/application/demo-login.ts`) : seul usage de la clé `service_role`
   dans l'application, côté serveur (`src/infra/supabase/demo-accounts.ts`).
 - L'adresse e-mail n'est jamais affichée ni copiée dans `profiles`. Pseudo : 2 à 24 caractères,
-  unique sans tenir compte de la casse. Un **dossard** (#537, `src/domain/bib.ts`) : numéro de 0 à
+  unique sans tenir compte des majuscules, des accents ni des séparateurs (index sur
+  `private.pseudo_key()`, #3031). Un **dossard** (#537, `src/domain/bib.ts`) : numéro de 0 à
   999 sans zéro devant et une couleur parmi six (bleu, rouge, or, vert, blanc, nuit), pas unique.
   Il est tiré au hasard à l'inscription (numéro 1 à 99), le joueur le change dans « Ma tenue ».
 - La **tenue** (#2579, `src/domain/outfit.ts`) ajoute au dossard, dont la couleur est celle du
@@ -296,7 +297,7 @@ Conséquences :
   Ces deux fonctions (`security definer`) ne rendent jamais d'identifiant de joueur ni de joueur
   suspendu sans fin, sauf dans une saison finie avant sa suspension (#1357, #2380) ; un visiteur (`anon`, #573) n'a qu'elles : il ne lit ni `score_events` ni
   `profiles`, qui portent les identifiants des comptes, et n'écrit rien. Dans les lignes rendues,
-  `userId` vaut le pseudo (unique, casse comprise), et l'identifiant du lecteur sur sa propre ligne.
+  `userId` vaut le pseudo (unique, casse et accents compris), et l'identifiant du lecteur sur sa propre ligne.
   Les ligues lisent encore les lignes de score avec la session du joueur
   (`playerRanking`, `src/app/player-ranking.ts`), gardées le temps du rendu seulement.
 - La page d'une compétition lit le rang du joueur par `ranking_page` ; « Ce soir » pour tous les
@@ -1115,7 +1116,7 @@ première, ou la prochaine compétition si elle commence avant.
 
 Ajouts nécessaires au schéma (à faire dans la version indiquée) :
 
-- `profiles.age_confirmed_at` : case « 15 ans ou plus » (v0.2, fait : obligatoire en base). Le pseudo est unique sans tenir compte de la casse.
+- `profiles.age_confirmed_at` : case « 15 ans ou plus » (v0.2, fait : obligatoire en base). Le pseudo est unique sans tenir compte de la casse, ni des accents et séparateurs (#3031).
 - `profiles.is_admin` : accès au back-office (v0.4) ; depuis la v0.40 il ne suffit plus, voir « Sécurité du back-office » ci-dessous. `profiles.is_owner` : le propriétaire, un seul compte.
 - Suppression de compte : fonction SQL `delete_my_account()` (v0.7). L'export des données (RGPD) n'existe pas
   encore : #1325, jalon « Sécurité avant lancement ».

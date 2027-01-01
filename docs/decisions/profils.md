@@ -166,6 +166,9 @@ dans le code (`src/domain`) et en base.
   file ; « Rien à reprocher », « Renommer et avertir » et « Annuler » valent pour toutes ces
   variantes, et un joueur qui en a signalé deux compte une fois. Un pseudo sans lettre ni chiffre
   n'est comparé qu'à lui-même, sans ses espaces.
+- **Un pseudo ne se porte pas à deux** (#3031) : l'index unique de `profiles` suit cette même clé.
+  « Methodique » est refusé (« déjà pris ») quand « Méthodique » existe, comme « Méthodique_ ». Un
+  joueur peut toujours récrire le sien autrement.
 - **Aucune sanction automatique**, quel que soit le nombre : des amis pourraient s'unir contre un
   joueur. L'admin les traite dans la file des signalements (ci-dessous).
 - « Renommer et avertir » (`admin_replace_pseudo()`) donne « Joueur_ » suivi de chiffres et un
