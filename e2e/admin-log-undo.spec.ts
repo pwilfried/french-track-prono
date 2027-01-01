@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -64,7 +64,7 @@ test("an admin undoes a change of the scale from the log, and the undo is a line
     .first()
     .getByRole("button", { name: /^Annuler : Barème modifié/ })
     .click();
-  await expect(page.locator("main").getByRole("status")).toContainText("Action annulée.");
+  await expect(mainOf(page).getByRole("status")).toContainText("Action annulée.");
   await expect(lines).toHaveCount(2);
   await expect(lines.first()).toContainText("Annulation · Barème modifié");
   await expect(lines.nth(1)).toContainText("Annulée");

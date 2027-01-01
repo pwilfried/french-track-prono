@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { onPreprod, sql } from "../src/infra/contract/database";
 import { enterResultToday } from "./competitions";
@@ -250,7 +250,7 @@ test("a visitor sees the general ranking alone, and signs in to play", async ({ 
   const html = await page.content();
   for (const id of ids) expect(html).not.toContain(id);
 
-  await page.locator("main").getByRole("link", { name: "Se connecter" }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter" }).click();
   await expect(page).toHaveURL(/\/connexion\?next=/);
 
   sql(`delete from competitions where slug = '${tag}'`);

@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { openAdminSection, passSecondFactor } from "./admin";
@@ -14,7 +14,7 @@ test("an event typed at 20:35 Paris time in the back-office reads 20:35 for play
   const slug = `test-birmingham-${tag}-2099`;
   const player = newPlayer("paris-time");
   await page.goto("/epreuves/f-100m");
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(/\/epreuves\/f-100m$/);
   sql(
@@ -59,7 +59,7 @@ test("an event typed at 20:35 Paris time in the back-office reads 20:35 for play
   await expect(page.getByRole("link", { name: /^100\sm femmes,/ })).toContainText("20:35");
   await page.goto(`/epreuves/${slug}-f-100-m`);
   // The loading skeleton (`aria-busy`) can still sit next to the streamed page for a moment.
-  await expect(page.locator("main:not([aria-busy='true'])")).toContainText("20:35");
+  await expect(mainOf(page)).toContainText("20:35");
 
   sql(`delete from competitions where slug = '${slug}'`);
 });

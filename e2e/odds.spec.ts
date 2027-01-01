@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -22,7 +22,7 @@ test("an admin proposes athletes with their odds and another athlete's, a wrong 
     select e.id, a.id from e, (select id from athletes where gender = 'F' order by name limit 6) a`);
   const player = newPlayer("odds");
   await page.goto("/epreuves/f-100m");
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(/\/epreuves\/f-100m$/);
   sql(
@@ -47,15 +47,13 @@ test("an admin proposes athletes with their odds and another athlete's, a wrong 
   await odds.nth(2).fill("0");
   await page.getByLabel("Cote d'un autre athlète").fill("8");
   await page.getByRole("button", { name: "Enregistrer les cotes" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText(
-    "doit être un nombre positif",
-  );
+  await expect(mainOf(page).getByRole("alert")).toContainText("doit être un nombre positif");
   await expect(odds.nth(2)).toHaveAttribute("aria-invalid", "true");
 
   // Odds of 1 are fine (#294).
   await odds.nth(2).fill("1");
   await page.getByRole("button", { name: "Enregistrer les cotes" }).click();
-  await expect(page.locator("main").getByRole("status")).toHaveText("Enregistré.");
+  await expect(mainOf(page).getByRole("status")).toHaveText("Enregistré.");
   await expect(page.getByLabel(/^Cote de /)).toHaveCount(5);
   await expect(page.getByLabel("Cote d'un autre athlète")).toHaveValue("8");
 
@@ -84,7 +82,7 @@ test("an admin applies the suggested odds to the open finals without odds, never
     select e.id, a.id, (9.8 + a.n * 0.1)::text from e, a`);
   const player = newPlayer("suggest");
   await page.goto("/epreuves/f-100m");
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(/\/epreuves\/f-100m$/);
   sql(
@@ -95,7 +93,7 @@ test("an admin applies the suggested odds to the open finals without odds, never
   await page.goto(`/admin/competitions/${slug}`);
   await page.getByText("Appliquer les cotes suggérées").click();
   await page.getByRole("button", { name: "Oui, appliquer les cotes" }).click();
-  await expect(page.locator("main").getByRole("status")).toHaveText("1 finale cotée.");
+  await expect(mainOf(page).getByRole("status")).toHaveText("1 finale cotée.");
 
   // The open final has its odds saved; the locked one has none.
   await page.goto(`/admin/${slug}-open/cotes`);

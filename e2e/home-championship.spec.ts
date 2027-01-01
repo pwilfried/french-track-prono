@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
@@ -30,7 +30,7 @@ test("the home reminds a player of the championship games until they are filled 
     await line.click();
     await expect(page).toHaveURL(new RegExp(`/competitions/${slug}/selection`));
 
-    const list = page.locator("main").getByRole("region", { name: "Athlètes français" });
+    const list = mainOf(page).getByRole("region", { name: "Athlètes français" });
     await list.getByRole("searchbox").fill(`accueil${tag}`);
     await list.getByRole("button", { name: `Choisir Ada Accueil${tag}` }).click();
     await expect(

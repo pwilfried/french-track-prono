@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { enterResultToday } from "./competitions";
@@ -75,7 +75,7 @@ test("a player who agrees appears in the ranking of their family, one who does n
   await expect(
     page.getByRole("region", { name: "Ta place chez les renards (épreuves combinées)" }),
   ).toBeVisible();
-  const main = page.locator("main");
+  const main = mainOf(page);
   await expect(main).toContainText(player.pseudo);
   await expect(main).toContainText(`Fam 1 ${tag}`);
   await expect(main).not.toContainText(`Fam 6 ${tag}`);

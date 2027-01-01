@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "./fixtures";
+import { expect, mainOf, type Page, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { comingCompetition, deleteCompetition } from "./competitions";
@@ -40,7 +40,7 @@ test("a podium cut by the network stays on screen with its marks, then saves", a
   await cutActions(page, "request");
   const save = page.getByRole("button", { name: "Enregistrer mon podium" });
   await save.click();
-  await expect(page.locator("main").getByRole("alert").filter({ hasText: LOST })).toBeVisible();
+  await expect(mainOf(page).getByRole("alert").filter({ hasText: LOST })).toBeVisible();
   await expect(page.getByText("Oups, la page est tombée")).toHaveCount(0);
   await expect(marks.nth(0)).toHaveValue("49.10");
 

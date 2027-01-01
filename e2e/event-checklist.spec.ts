@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -82,9 +82,7 @@ test("an admin prepares a final from its checklist, then its settings lock at th
     await sheet.getByLabel("Horaire (heure de Paris)").fill("2099-06-25T20:45");
     await sheet.getByLabel("Motif").fill("Horaire du programme officiel");
     await sheet.getByRole("button", { name: "Enregistrer l'épreuve" }).click();
-    await expect(
-      page.locator('main:not([aria-busy="true"])').getByRole("status").first(),
-    ).toContainText("Enregistré");
+    await expect(mainOf(page).getByRole("status").first()).toContainText("Enregistré");
     // The time moved, the lock stayed: the predictions did not reopen; the reason is logged.
     expect(sql(`select lock_at <= now() from events where slug = '${event}'`)).toBe("t");
     expect(
