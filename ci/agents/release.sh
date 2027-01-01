@@ -266,8 +266,10 @@ boxes=$(prs_touching "$sha" '^src/(app|components)/' '- [ ]')
 
 # The issues of defects seen by the security reviews of the version's PRs (security-review.sh) that
 # its break check's report does not cite, one Markdown box each: the PR that fixes a flaw of the
-# break check is reviewed after it closed, and nobody replayed those (#3206). The chain's own
-# comments on the break check quote its text: they are not the report. Fails when unreadable.
+# break check is reviewed after it closed, and nobody replayed those (#3206). Anyone can comment on a
+# public repository: the report is what the Claude app or an owner wrote, or the summary that
+# after-agent.sh publishes for Claude. The chain's other comments quote the issue: they are not the
+# report. Fails when unreadable.
 uncited_defects() { # $1 commit
   local prs filed check report="" issue pr state
   prs=$(version_prs "$1") || return 1
@@ -276,8 +278,10 @@ uncited_defects() { # $1 commit
       | capture("^Defects outside security seen by the review of #(?<pr>[0-9]+)")
       | "\($issue.number)|\(.pr)|\($issue.state)"') || return 1
   for check in $(awk -F'|' '$4 == "true" { print $2 }' <<< "$closed_list"); do
-    report+=$(as_bot gh api --paginate "repos/$repo/issues/$check/comments" \
-      --jq '.[] | select(.user.login != "github-actions[bot]") | .body')$'\n' || return 1
+    report+=$(as_bot gh api --paginate "repos/$repo/issues/$check/comments" | jq -r --arg owners "$OWNERS" '
+      .[] | .user.login as $who | (.body // "")
+      | select($who == "claude[bot]" or any($owners | splits(" +"); . != "" and . == $who)
+        or ($who == "github-actions[bot]" and startswith("Résumé de **Claude** (")))')$'\n' || return 1
   done
   while IFS='|' read -r issue pr state; do
     [ -n "$issue" ] && grep -qx "$pr" <<< "$prs" || continue

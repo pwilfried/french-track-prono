@@ -697,6 +697,45 @@ it("lists in the go issue the review defects the break check does not cite (#320
   expect(out).not.toContain("- aucun défaut");
 });
 
+it("keeps in the go issue a defect that only a stranger cites on the break check (#3206)", () => {
+  const out = release({
+    go: null,
+    defects: [
+      { number: 70, pr: 41 },
+      { number: 71, pr: 42 },
+    ],
+    breakCheck: [
+      { by: "someone", body: "#70 #71" },
+      { by: "other-app[bot]", body: "#70 #71" },
+      // A part of the owner's login, and the chain's words in someone else's comment.
+      { by: "bos", body: "#70 #71" },
+      { by: "someone", body: "Résumé de **Claude** (run) : #70 #71" },
+    ],
+  });
+  expect(out).toContain("- [ ] #70 (relecture de #41, ouverte)");
+  expect(out).toContain("- [ ] #71 (relecture de #42, ouverte)");
+  expect(out).not.toContain("- aucun défaut");
+});
+
+it("takes for the report what an owner wrote, or the summary the chain published for Claude (#3206)", () => {
+  const out = release({
+    go: null,
+    defects: [
+      { number: 70, pr: 41 },
+      { number: 71, pr: 42 },
+    ],
+    breakCheck: [
+      { by: "boss", body: "#70 : faux" },
+      // after-agent.sh, when the run outlived Claude's token.
+      {
+        by: "github-actions[bot]",
+        body: "Résumé de **Claude** ([run](https://github.com/owner/repo/actions/runs/1)), qui n'a pas pu finir son propre commentaire :\n\n> #71 rejoué",
+      },
+    ],
+  });
+  expect(out).toContain("- aucun défaut");
+});
+
 it("lists every review defect of a version without a break check (#3206)", () => {
   const out = release({ go: null, patch: true, defects: [{ number: 70, pr: 41 }] });
   expect(out).toContain("- [ ] #70 (relecture de #41, ouverte)");
