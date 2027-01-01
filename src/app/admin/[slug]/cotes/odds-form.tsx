@@ -258,7 +258,9 @@ export function OddsForm({
                     ]
                       .filter(Boolean)
                       .join(" · ")}
-                    {!locked && withoutMark(a) && messages.odds.withoutMark}
+                    {!locked && withoutMark(a) && (
+                      <span className="block">{messages.odds.withoutMark}</span>
+                    )}
                   </span>
                 </span>
                 {!locked && (

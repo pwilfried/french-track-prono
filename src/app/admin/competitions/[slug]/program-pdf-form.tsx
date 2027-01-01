@@ -111,7 +111,8 @@ function MarkList({ updates, events }: { updates: MarkUpdate[]; events: MatchedF
     <ul className="flex flex-col gap-1">
       {list.map((u) => (
         <li key={`${u.index}:${u.athleteId}:${u.kind}`}>
-          <span className="font-bold">{u.name}</span>, {eventName(events[u.index]!)} :{" "}
+          <span className="font-bold">{u.name}</span>, {eventName(events[u.index]!)}
+          {"\u00a0: "}
           {text.marks.change(
             u.kind === "pr" ? messages.athlete.pr : messages.athlete.sb,
             u.from,
