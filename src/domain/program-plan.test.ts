@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { matchProgram } from "./program-match";
+import { matchProgram, withCountries } from "./program-match";
 import type { PdfFinal } from "./program-pdf";
 import {
   absentKey,
+  athletesToCreate,
+  enteredCount,
+  newFinals,
   openPoints,
   planDuplicate,
   programPlan,
   programUpdates,
+  readEntries,
   type ExistingFinal,
   type ProgramChoices,
 } from "./program-plan";
@@ -242,6 +246,44 @@ describe("a new version of the PDF", () => {
     expect(plan.events[0]!.remove).toEqual(["a1"]);
   });
 
+  it("names the finals it would create, never one saved, unknown, without time or left out (#2983)", () => {
+    const { events } = setUp([
+      final("800m", []),
+      final("100m", []),
+      final("100m", [], "19:30", "F"),
+      final("1500m Wheelchair", []),
+      final("800m", [], null, "F"),
+    ]);
+    expect(newFinals(events, [saved()], settled())).toEqual([1, 2]);
+    expect(newFinals(events, [saved()], settled({ ignored: [1] }))).toEqual([2]);
+  });
+
+  it("names a new final printed twice only once the admin kept one (#2983)", () => {
+    const { events } = setUp([final("800m", []), final("100m", []), final("100m B", [])]);
+    expect(newFinals(events, [saved()], settled())).toEqual([]);
+    expect(newFinals(events, [saved()], settled({ ignored: [2] }))).toEqual([1]);
+  });
+
+  it("creates no new final the admin left out, and still updates the others (#2983)", () => {
+    const { events, schedule } = setUp([final("800m", ["DUPONT Jean"]), final("100m", ["X Yann"])]);
+    const plan = programPlan(
+      "c",
+      events,
+      schedule("Europe/Paris"),
+      [saved()],
+      settled({ ignored: [1] }),
+    );
+    expect(plan).toMatchObject({ events: [{ slug: "c-m-800-m" }], athletes: [] });
+  });
+
+  it("counts a newcomer printed twice once (#2995)", () => {
+    const { events, schedule } = setUp([
+      final("800m", ["DUPONT Jean", "NOUVEAU Zed", "Nouveau Zed", "MARTIN Paul", "MARTIN Paul"]),
+    ]);
+    const [update] = programUpdates(events, schedule("Europe/Paris"), [saved()], settled());
+    expect(update!.newcomers).toBe(2);
+  });
+
   it("leaves a locked final as it is", () => {
     const { events, schedule } = setUp([final("800m", ["NOUVEAU Zed"], "19:12")]);
     const at = schedule("Europe/Paris");
@@ -415,5 +457,73 @@ describe("relay teams written in English", () => {
     const schedule = scheduleProgram([final.time], ["2099-06-28"], [], "Europe/London");
     const p = programPlan("c", events, schedule, [], settled({ countries: { "0:0": "USA" } }));
     expect(p).toMatchObject({ events: [{ entries: [{ athleteId: "t1" }] }], athletes: [] });
+  });
+
+  it("announces as many teams to create as it creates, two teams of one country included (#2995)", () => {
+    const final = relay([
+      ["FRA", "France"],
+      ["FRA", "France U23"],
+      ["JAM", "Jamaica"],
+      ["USA", "United States"],
+    ]);
+    const { events, plan: p } = plan(final);
+    const reads = readEntries(events[0]!, 0, settled());
+    expect(reads.map((r) => r.status)).toEqual(["new", "repeated", "new", "known"]);
+    expect(enteredCount(reads)).toBe(3);
+    if ("error" in p) throw new Error(p.error);
+    expect(p.athletes.map((a) => a.name)).toEqual(["France", "Jamaïque"]);
+    expect(athletesToCreate(events, [0], settled())).toHaveLength(2);
+  });
+
+  it("leaves a team put aside out of the counts, and one without a country open (#2995)", () => {
+    const { events } = plan(
+      relay([
+        ["XXX", "Atlantis"],
+        ["YYY", "Lemuria"],
+      ]),
+    );
+    const choices = settled({ countries: { "0:0": "skip" } });
+    const reads = readEntries(events[0]!, 0, choices);
+    expect(reads.map((r) => r.status)).toEqual(["skipped", "open"]);
+    expect(enteredCount(reads)).toBe(1);
+    expect(athletesToCreate(events, [0], choices)).toEqual([]);
+  });
+
+  it("links a team on the preview once its country is chosen, as the server does (#2995)", () => {
+    const { events } = plan(
+      relay([
+        ["XXX", "Atlantis"],
+        ["YYY", "Lemuria"],
+      ]),
+    );
+    const countries = { "0:0": "USA", "0:1": "JAM" };
+    const chosen = withCountries(events, teams, countries);
+    expect(
+      athletesToCreate(chosen, [0], settled({ countries })).map((n) => n.athlete.name),
+    ).toEqual(["Jamaïque"]);
+  });
+});
+
+describe("athletesToCreate", () => {
+  it("names an athlete of two finals once, at the first, and none of a final not asked (#2995)", () => {
+    const { events } = setUp([
+      final("800m", ["NOUVEAU Zed", "DUPONT Jean"]),
+      final("100m", ["NOUVEAU Zed", "AUTRE Max"]),
+    ]);
+    const named = (indexes: number[]) =>
+      athletesToCreate(events, indexes, settled()).map((n) => [n.athlete.name, n.event]);
+    expect(named([0, 1])).toEqual([
+      ["NOUVEAU Zed", 0],
+      ["AUTRE Max", 1],
+    ]);
+    expect(named([0])).toEqual([["NOUVEAU Zed", 0]]);
+  });
+
+  it("waits for the answer on a near name, then creates or links it", () => {
+    const { events } = setUp([final("800m", ["DUPONT Jen"])]);
+    const read = (names: Record<string, string>) => readEntries(events[0]!, 0, settled({ names }));
+    expect(read({})).toEqual([{ status: "open" }]);
+    expect(read({ "0:0": "a1" })).toEqual([{ status: "known", athleteId: "a1" }]);
+    expect(read({ "0:0": "new" })).toMatchObject([{ status: "new" }]);
   });
 });
