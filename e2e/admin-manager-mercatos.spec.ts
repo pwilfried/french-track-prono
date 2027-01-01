@@ -19,7 +19,8 @@ test("the admin sees a stuck mercato round and reruns its closing, never an amou
   page,
 }) => {
   setRoundsJob(false);
-  const tag = Date.now().toString(36);
+  // Letters only: a digit of the tag in the league's name would pass for the amount (#3179).
+  const tag = String(Date.now()).replace(/\d/g, (digit) => "abcdefghij"[Number(digit)]);
   const name = `Bloquée E2E ${tag}`;
   const owner = `Patronne ${tag}`;
   const bidder = `Enchère ${tag}`;
@@ -69,7 +70,8 @@ test("the admin sees a stuck mercato round and reruns its closing, never an amou
       .filter({ hasText: name });
     await expect(stuck).toContainText("Bloqué");
     await expect(stuck).toContainText("1 sur 2 ont enchéri");
-    // The amount of the bid never reaches the page (#1606).
+    // The amount of the bid never reaches the page (#1606). 87 is no day, hour nor minute, so the
+    // end of the round shown on the row never holds it.
     await expect(stuck).not.toContainText("87");
 
     await stuck.getByRole("button", { name: `Relancer la clôture du tour de ${name}` }).click();
