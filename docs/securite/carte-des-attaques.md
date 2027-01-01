@@ -55,7 +55,7 @@ Ce que la carte montre :
 
 | Issue | À prendre en premier |
 |---|---|
-| #2362, lire ce qui est caché | lire par l'API, sans l'écran, chaque table de ligue et de Manager comme ancien membre, comme membre exclu et comme étranger ; les fils (`league_feed`, `manager_feed`) et réactions après un départ ; `shares_a_league` et `in_league_of_competition`, qui n'ont pas de test après un départ ; les images à partager |
+| #2362, lire ce qui est caché | fait : fils, réactions, moments, pronos de ligue, trophées et `shares_a_league` rejoués comme ancien membre, membre exclu et étranger, tous repoussés (`intruder_hidden_reads`) ; consensus et équipe express avant le verrou repoussés ; faille du compteur de codes Manager #3252. Reste : les tables Manager lues après un départ, `in_league_of_competition` après un départ, les images à partager |
 | #2363, compte et back-office | toutes les actions du back-office appelées directement, sans être admin puis sans second facteur ; les lignes « pas de test à l'écran » ; les annulations ; le texte libre affiché côté joueur, back-office, notification et image |
 | #2364, pronos et points | les cartes de ligue à la correction d'un résultat et au changement de saison ; quitter puis revenir dans une ligue ; `savePredictionLeaguesAction` et `playLeagueJokerAction` après le verrou ; pentathlon et « Ma sélection » au changement de saison |
 | #2365, Manager | un mercato encore ouvert au changement de saison ; enchères et fin de tour au même instant ; les cartes jamais jouées dans une journée comptée ; une saison entière recalculée ; les mêmes attaques en express |
@@ -98,7 +98,7 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 | Ligue pleine et deux arrivées au même instant | `league_join_race` | l'écran d'une ligue de 50 (#2369) |
 | Ligue pleine, départ et retour | `league_departures`, `league_join_race` | rien de connu |
 | Arrivée en cours de saison et points déjà comptés | `league_joining`, `e2e/league-member-points` | arriver et partir au bon moment (#2364) |
-| Départ et classement, fil, réactions | `league_departures` | fil et réactions lus après le départ (#2362) ; anomalie suivie #3088 |
+| Départ et classement, fil, réactions | `league_departures`, `intruder_hidden_reads` | anomalie suivie #3088 |
 | Clôture et finale en cours, arrivée, joker | `league_seasons` | anomalie suivie #2554 |
 | Créateur qui part, supprime son compte ou est suspendu | `delete_account`, `chaotic_player`, `league_admin` | anomalie suivie #2958 |
 | Statut officiel et créateur de la ligue | `official_league_creator`, `league_official_switch` | faille suivie #2694 |
@@ -143,6 +143,12 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 - **Connexion** : l'inscription, les codes et les liens passent par Supabase Auth, pas par nos fonctions. Déjà joué :
   `e2e/install-attacks`, `e2e/next-address-attacks`, `hostile-address.contract`. Reste à #2363 et #2370.
 - **Ce que seul l'hébergement montre** (pare-feu, en-têtes, cookies, e-mails réels) : #2370.
+- **Comptes approximatifs de PostgREST** (`Prefer: count=planned` / `count=estimated`) : rejoué sur
+  `predictions` (#2362). L'estimation du planificateur dépasse les lignes que la RLS rend (182 vues
+  pour 160 lisibles, sur un jeu de 336), donc elle laisse deviner le volume d'une table, mais pas le
+  prono d'un joueur : par épreuve et par athlète, l'estimation retombe à 1, sans révéler le favori
+  avant le verrou. Fuite de volume seulement, aucun secret identifiable : repoussée, pas d'issue. À
+  revérifier en préprod (réglages `db-aggregates`/`count`, #2370).
 - **Tâches planifiées et fonction `push-notifications`** : aucun joueur ne les appelle ; `cron_jobs`, `push_cron`.
 - **Stockage de fichiers et temps réel** : non utilisés, aucun espace de fichiers ni table publiée en local. À confirmer en
   préprod (#2370).
@@ -1011,12 +1017,12 @@ passent par la table ou la fonction qui l'appelle.
 | `add_league_family(uuid,text)` | connecté | créateur | `league_families` | s. o. | non | après coup (#2366) |
 | `report_league(uuid)` | connecté | connecté, ligue publique | `limits`, `league_report_repeats`, `league_reports` | oui : `limits`, `league_report_repeats` | oui : `league_report_repeats` | faille suivie #2693 |
 | `is_league_member(uuid)` | connecté | connecté, pour soi | `e2e/league-departures` | s. o. | oui : `e2e/league-departures` | rien de connu |
-| `shares_a_league(uuid)` | connecté | connecté, pour soi | `trophies` | s. o. | non | après coup (#2366) |
+| `shares_a_league(uuid)` | connecté | connecté, pour soi | `trophies`, `intruder_hidden_reads` | s. o. | oui : `intruder_hidden_reads` | après coup (#2366) |
 | `in_league_of_competition(uuid,uuid)` | connecté | connecté | `league_to_predict` | s. o. | non | après coup (#2366) |
 | `league_ranking_exclusions(uuid)` | connecté | membre, admin | `ranking_exclusions` | s. o. | oui : `ranking_exclusions` | rien de connu |
 | `league_season_ranking(uuid,integer)` | connecté | membre, admin | `league_seasons`, `ranking_exclusions` | non | oui : `league_seasons` | taille réelle (#2369) ; anomalie suivie #2554 |
-| `league_feed(uuid,integer)` | connecté | membre | `break_check_v065`, `break_check_v074`, `league_jokers_feed_and_alert` | non | non | taille réelle (#2369) ; après coup (#2366) |
-| `league_feed_reactions(uuid)` | connecté | membre | `break_check_v074`, `moment_reactions` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `league_feed(uuid,integer)` | connecté | membre | `break_check_v065`, `league_jokers_feed_and_alert`, `intruder_hidden_reads` | non | oui : `intruder_hidden_reads` | taille réelle (#2369) ; après coup (#2366) |
+| `league_feed_reactions(uuid)` | connecté | membre | `break_check_v074`, `moment_reactions`, `intruder_hidden_reads` | non | oui : `intruder_hidden_reads` | taille réelle (#2369) ; après coup (#2366) |
 | `add_moment_reaction(uuid,text,text)` | connecté | membre | `moment_reactions`, `stand_reactions_attacks`, `player_sanctions` | non | non | taille réelle (#2369) ; après coup (#2366) |
 | `remove_moment_reaction(uuid,text,text)` | connecté | membre | `moment_reactions`, `player_sanctions`, `stand_reactions_attacks` | s. o. | non | après coup (#2366) |
 | `send_moment_message(uuid,text,text)` | connecté | membre | `moment_reactions`, `player_sanctions`, `stand_reactions_attacks` | non | non | taille réelle (#2369) ; après coup (#2366) |
@@ -1042,7 +1048,7 @@ passent par la table ou la fonction qui l'appelle.
 | `join_manager_league(text)` | connecté | connecté, avec le code | `manager_join_closed`, `manager_join`, `manager_delete` | oui : `manager_join_closed` | oui : `manager_join`, `manager_join_closed` | rien de connu |
 | `join_public_manager_league(uuid)` | connecté | connecté | `manager_join_closed`, `manager_join`, `player_sanctions` | oui : `manager_join_closed` | oui : `manager_join` | rien de connu |
 | `list_public_manager_leagues()` | connecté | connecté | `manager_join`, `manager_join_closed`, `manager_season_format` | oui : `manager_join` | oui : `manager_join_closed` | rien de connu |
-| `manager_invite_status(text)` | connecté | connecté, avec le code | `manager_join_closed`, `joker_emergency_stop`, `manager_league_joker_choice` | oui : `manager_join_closed` | oui : `manager_join_closed` | rien de connu |
+| `manager_invite_status(text)` | connecté | connecté, avec le code | `manager_join_closed`, `joker_emergency_stop`, `manager_league_joker_choice` | oui : `manager_join_closed` | oui : `manager_join_closed` | faille suivie #3252 |
 | `is_manager_member(uuid)` | connecté | connecté, pour soi | `e2e/manager-leave` | s. o. | oui : `e2e/manager-leave` | rien de connu |
 | `leave_manager_league(uuid)` | connecté | participant, avant le mercato | `manager_leave`, `break_check_v071`, `manager_mercato_departure` | s. o. | oui : `manager_leave` | rien de connu |
 | `delete_manager_league(uuid)` | connecté | créateur, avant le mercato | `manager_delete`, `break_check_v063`, `break_check_v0771` | s. o. | oui : `manager_delete` | rien de connu |
@@ -1425,7 +1431,7 @@ passent par la table ou la fonction qui l'appelle.
 | `club_ranking_settings` | visiteur, connecté | tous | `club_ranking_settings`, `break_check_v058` | s. o. | s. o. | rien de connu |
 | `badges` | visiteur, connecté | connecté | `badge_levels` | s. o. | s. o. | rien de connu |
 | `user_badges` | visiteur, connecté | connecté | `badge_levels` | non | s. o. | taille réelle (#2369) ; faille suivie #2678 |
-| `trophies` | visiteur, connecté | soi, membres d'une même ligue | `trophies`, `trophy_seen` | non | oui : `trophies` | taille réelle (#2369) |
+| `trophies` | visiteur, connecté | soi, membres d'une même ligue | `trophies`, `trophy_seen`, `intruder_hidden_reads` | non | oui : `intruder_hidden_reads` | taille réelle (#2369) |
 | `suggestions` | visiteur, connecté | soi, admin | `suggestions` | non | s. o. | taille réelle (#2369) |
 | `announcements` | visiteur, connecté | connecté, une fois publiée ; admin | `announcement_schedule`, `community` | s. o. | oui : `announcement_schedule` | rien de connu |
 | `polls` | visiteur, connecté | connecté | `community` | s. o. | non | après coup (#2362) |
@@ -1465,13 +1471,13 @@ passent par la table ou la fonction qui l'appelle.
 | `league_memberships` | visiteur, connecté | membres de la ligue, partis compris | `league_departures` | oui : `league_departures` | oui : `league_departures` | anomalie suivie #2656 |
 | `league_competitions` | visiteur, connecté | membres | `league_competitions` | non | oui : `league_competitions` | taille réelle (#2369) |
 | `league_families` | visiteur, connecté | membres | `league_families` | s. o. | s. o. | rien de connu |
-| `league_predictions` | connecté | membres ; écriture : soi, avant le verrou | `league_predictions` | non | oui : `league_predictions` | taille réelle (#2369) |
+| `league_predictions` | connecté | membres ; écriture : soi, avant le verrou | `league_predictions`, `intruder_hidden_reads` | non | oui : `league_predictions`, `intruder_hidden_reads` | taille réelle (#2369) |
 | `league_jokers` | visiteur, connecté | membres, admin | `league_jokers`, `break_check_v065` | s. o. | oui : `joker_emergency_stop` | rien de connu |
 | `league_joker_plays` | visiteur, connecté | soi ; membres après le verrou | `league_jokers`, `spy_trend` | non | oui : `league_jokers` | taille réelle (#2369) |
 | `jokers` | visiteur, connecté | tous | `league_jokers`, `joker_emergency_stop` | s. o. | s. o. | rien de connu |
 | `league_member_absences` | visiteur, connecté | membres | `league_departures` | non | oui : `league_departures` | taille réelle (#2369) |
-| `league_moments` | visiteur, connecté | membres | `league_moments`, `break_check_v065` | non | non | taille réelle (#2369) ; après coup (#2362) |
-| `moment_reactions` | visiteur, connecté | membres | `moment_reactions`, `stand_reactions_attacks` | non | non | taille réelle (#2369) ; après coup (#2362) |
+| `league_moments` | visiteur, connecté | membres | `league_moments`, `break_check_v065`, `intruder_hidden_reads` | non | oui : `intruder_hidden_reads` | taille réelle (#2369) |
+| `moment_reactions` | visiteur, connecté | membres | `moment_reactions`, `stand_reactions_attacks`, `intruder_hidden_reads` | non | oui : `intruder_hidden_reads` | taille réelle (#2369) |
 | `moment_reaction_reports` | visiteur, connecté | soi | `moment_reactions` | s. o. | s. o. | rien de connu |
 | `league_reports` | visiteur, connecté | soi | `league_reports` | s. o. | s. o. | rien de connu |
 | `league_season_rankings` | visiteur, connecté | membres, admin | `league_seasons`, `ranking_exclusions` | non | oui : `league_seasons` | taille réelle (#2369) ; anomalie suivie #2554 |
