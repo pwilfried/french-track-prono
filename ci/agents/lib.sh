@@ -220,11 +220,12 @@ pr_title() {
 
 # The tests a CI log (on stdin) names as failed, one per line, sorted (#1515): Vitest
 # (« file > title »), Playwright (« e2e/file › title », without its line, retry nor duration) and
-# pgTAP (« pgTAP › description »). The same test reads the same on a PR and on main.
+# pgTAP (« pgTAP › description »). The same test reads the same on a PR and on main. Playwright's
+# list also prints the tests that passed: only its « ✘ 88 » and « 1) » lines are failures (#3157).
 failed_tests() {
   sed -E $'s/\x1b\\[[0-9;]*m//g' | sed -nE \
     -e 's/.*FAIL +([^ ]+\.(test|spec)\.[cm]?[jt]sx?)( > .*)?$/\1\3/; te' \
-    -e 's/.*(e2e\/[^ :]+\.spec\.ts)(:[0-9]+:[0-9]+)? › (.*)$/\1 › \3/; te' \
+    -e 's/.* (✘ +[0-9]+|[0-9]+\)) (\[[^]]+\] › )?(e2e\/[^ :]+\.spec\.ts)(:[0-9]+:[0-9]+)? › (.*)$/\3 › \5/; te' \
     -e 's/.*not ok [0-9]+ - (.*)$/pgTAP › \1/; te' \
     -e 'd' \
     -e ':e' -e 's/ ─+$//; s/ \([0-9.]+m?s\)$//; s/ \(retry #[0-9]+\)$//; s/ [0-9]+ms$//; s/[[:space:]]+$//; p' |
