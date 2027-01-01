@@ -678,6 +678,10 @@ Base de données : toute nouvelle fonction SQL commence par `revoke execute … 
 (et `authenticated` si elle est réservée au serveur), avec son test pgTAP de droits dans la même
 PR ; un `security definer` fixe `search_path`. Une tâche `pg_cron` sort tout de suite quand elle
 n'a rien à faire et ne se chevauche pas avec elle-même (#1410).
+Une fonction ouverte à `anon` ou `authenticated`, ou une table qu'ils peuvent lire, a sa ligne dans
+`docs/securite/carte-des-attaques.md` dans la même PR, sinon `src/infra/attack-map.test.ts` échoue
+(#2361) ; une page, une route ou une action serveur aussi, sans test qui le vérifie. Le dépôt est
+public : une faille ouverte n'y a que « faille suivie » et son numéro.
 Un déclencheur `security definer` qui lit des données d'après les valeurs de `new` contrôle d'abord
 l'appelant (`auth.uid()`, `auth.role()`) : un `before` passe avant le `with check` de la RLS, donc
 `new.id` peut être celui d'un autre joueur. Son test pgTAP, dans la même PR, rejoue l'appel avec
