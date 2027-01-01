@@ -7,7 +7,7 @@ import type { ErrorCode } from "@/application/errors";
 import type { ProgramPreview } from "@/application/preview-program-pdf";
 import { buttonVariants } from "@/components/ui/button";
 import { TIME_ZONE } from "@/domain/competition";
-import { ALL_NATIONS, nationName } from "@/domain/nation";
+import { ALL_NATIONS, nationName, NATIONS } from "@/domain/nation";
 import { isNearName, withCountries, type MatchedFinal } from "@/domain/program-match";
 import {
   absentKey,
@@ -33,7 +33,7 @@ import {
   zoneOfCity,
 } from "@/domain/program-time";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
-import { COUNTRY_SKIP, RELAY_COUNTRY_CHOICES } from "@/domain/relay-country";
+import { COUNTRY_SKIP } from "@/domain/relay-country";
 import type { ImportLine } from "@/domain/start-list-import";
 
 import { importProgramPdfAction, previewProgramPdfAction } from "./program-pdf-actions";
@@ -696,7 +696,7 @@ export function ProgramPdfForm({
                   className={field}
                 >
                   <option value="">{text.country.choose}</option>
-                  {(e.final.relay ? RELAY_COUNTRY_CHOICES : ALL_NATIONS).map((c) => (
+                  {(e.final.relay ? NATIONS : ALL_NATIONS).map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.name}
                     </option>
