@@ -1135,7 +1135,9 @@ tant que l'épreuve n'est pas verrouillée, après avoir vu son nom et le nombre
 (un vide voudrait dire « autre athlète ») : la clé étrangère des pronos va vers `athletes`, et le
 déclencheur `trg_prediction_picks_entered` refuse un nouveau choix hors de la liste. `entry_withdrawals`,
 lisible par tous, garde son nom pour les podiums ; elle contient tous les partis, choisis ou non, pour ne
-rien dire des pronos avant le verrou.
+rien dire des pronos avant le verrou. Une seule règle décide qui y entre (`private.keep_withdrawals()`), pour la
+liste de départ comme pour le PDF du programme ; annuler un import rend les retraits qu'il avait effacés et
+lève ceux qu'il avait faits (#3191).
 
 Historique immuable (v0.40, #1299) : `admin_actions` est en ajout seul. Un déclencheur refuse
 UPDATE, DELETE et TRUNCATE (FT067), même au propriétaire de la base et aux fonctions
@@ -1774,7 +1776,9 @@ alimente (`events.parent_id`). On ne pronostique que les finales, et une finale 
 tous ses tours précédents sont terminés (`is_predictable()`, vérifié par le trigger de
 verrouillage, code FT001). `promote_to_next_round()` qualifie les N premiers d'un tour (ex æquo
 compris), sauf un athlète retiré de la liste de départ du tour suivant (`entry_withdrawals`, même avant le
-premier prono, #3169) : l'admin le remet à la main depuis cette liste. Un tour pointe tout seul vers le suivant de sa course (même compétition, discipline et
+premier prono, #3169 ; par le PDF du programme aussi, #3191) : l'admin le remet à la main depuis cette
+liste, ou par un PDF du programme qui le nomme. Elle verrouille d'abord l'épreuve du tour suivant, pour voir
+un retrait fait au même moment. Un tour pointe tout seul vers le suivant de sa course (même compétition, discipline et
 catégorie) quand il n'y en a qu'un, quel que soit l'ordre de saisie (`private.link_rounds()`, par
 trigger, #3048) ; quand il y en a plusieurs (deux demies), l'admin choisit sur la page du tour
 (`admin_set_next_round()`). Une finale attend tous les tours qui la précèdent, de proche en proche,
