@@ -45,7 +45,8 @@ if ! { [ "$EVENT" = issues ] && [ "$ACTION" = labeled ]; } &&
   [ "$(as_bot gh api "repos/$repo/issues/$NUMBER" --jq '.pull_request != null')" = false ]; then
   busy=$(migrations_in_progress \
     "$(as_bot gh issue list -R "$repo" --state open --limit 200 --json number,labels)" \
-    "$(as_bot gh pr list -R "$repo" --state open --limit 50 --json number,labels,body,files)" "$NUMBER")
+    "$(as_bot gh pr list -R "$repo" --state open --limit 50 --json number,labels,body,files,milestone)" \
+    "$(open_milestones | head -1 | cut -f1)" "$NUMBER")
   if [ "$busy" -gt 0 ]; then
     comment as_bot "$NUMBER" "Une autre migration est en cours (\`zone:db\`, une à la fois) : Claude ne démarre pas maintenant. La chaîne prendra cette issue quand la base sera libre, avec ce commentaire. Pour transmettre une décision sans lancer Claude, écris-la dans le corps de l'issue, sans \`@claude\`. ([run]($run_url))"
     echo "#$NUMBER: waits for the migration in progress (zone:db)."; exit 0

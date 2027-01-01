@@ -12,13 +12,22 @@ function route({
   labels,
   issues = [],
   prs = [],
+  milestones = [],
   pullRequest = false,
   prFiles = [],
   body = "@claude Décision : garde la règle.",
 }: {
   labels: { name: string }[];
   issues?: { number: number; labels: { name: string }[] }[];
-  prs?: { number: number; labels: { name: string }[]; body: string; files?: { path: string }[] }[];
+  prs?: {
+    number: number;
+    labels: { name: string }[];
+    body: string;
+    files?: { path: string }[];
+    milestone?: { title: string };
+  }[];
+  /** Open milestones, the version to tag first. */
+  milestones?: string[];
   pullRequest?: boolean;
   prFiles?: string[];
   body?: string;
@@ -29,6 +38,7 @@ function route({
   chmodSync(join(dir, "probe.sh"), 0o755);
   writeFileSync(join(dir, "issues.json"), JSON.stringify([{ number: 90, labels }, ...issues]));
   writeFileSync(join(dir, "prs.json"), JSON.stringify(prs));
+  writeFileSync(join(dir, "milestones.txt"), milestones.map((m) => `${m}\t1\n`).join(""));
   writeFileSync(join(dir, "pr-files.txt"), prFiles.map((f) => `${f}\n`).join(""));
   writeFileSync(join(dir, "labels.txt"), labels.map((l) => l.name).join(","));
   writeFileSync(
@@ -36,7 +46,9 @@ function route({
     `#!/usr/bin/env bash
 case "$*" in
   *"issue list"*) cat "${dir}/issues.json" ;;
-  *"pr list"*) cat "${dir}/prs.json" ;;
+  *"pr list"*milestone*) cat "${dir}/prs.json" ;;
+  *"pr list"*) jq 'map(del(.milestone))' "${dir}/prs.json" ;;
+  *milestones*) cat "${dir}/milestones.txt" ;;
   *"pulls/90/files"*) cat "${dir}/pr-files.txt" ;;
   *"issues/comments?since"*) ;;
   *"issues/90 "*"pull_request"*) echo ${pullRequest} ;;
@@ -92,6 +104,25 @@ it("holds an @claude comment on a zone:db issue while a PR adds a migration (#16
     ],
   });
   expect(out).toContain("#90: waits for the migration in progress");
+});
+
+it("counts the migration of an agent:held PR only when it is of the version to tag (#3137)", () => {
+  const withHeldPrOf = (title: string) =>
+    route({
+      labels: label("bug", "zone:db"),
+      milestones: ["v0.77.1 Fixes", "v0.78.0 Next"],
+      prs: [
+        {
+          number: 94,
+          labels: label("bug", "agent:held"),
+          body: "Closes #89",
+          files: [{ path: "supabase/migrations/20261229073032_names.sql" }],
+          milestone: { title },
+        },
+      ],
+    });
+  expect(withHeldPrOf("v0.77.1 Fixes")).toContain("#90: waits for the migration in progress");
+  expect(withHeldPrOf("v0.78.0 Next")).toContain("agent:working-claude");
 });
 
 it("starts a zone:db issue whose own PR is the one adding the migration (#1654)", () => {
