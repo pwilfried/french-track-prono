@@ -12,6 +12,7 @@ import { seasonRounds } from "@/domain/manager-schedule";
 import type { ManagerFamily } from "@/domain/manager-rules";
 import type { PlayerFilter } from "@/domain/player-search";
 import type { ReportDecision, ReportKind } from "@/domain/report-queue";
+import type { PodiumGap } from "@/domain/podium-gap";
 import type { PseudoReportReason } from "@/domain/pseudo-report";
 import type { SuspensionLength } from "@/domain/player-suspension";
 
@@ -42,6 +43,19 @@ const eventsCount = (n: number) => `${n} ${n <= 1 ? "épreuve" : "épreuves"}`;
 /** The finals still closed (#3145), in the words of the page of a closed final. */
 const finalsWaiting = (n: number) =>
   `${n} ${n <= 1 ? "finale ouvre" : "finales ouvrent"} quand les tours précédents sont terminés.`;
+/**
+ * Who left a podium of mine, and what to do (#3050): « Ana Test est forfait, remplace-la. »,
+ * « Ana Test est forfait, Bea Test est non qualifiée : remplace-les. ». Never a health reason.
+ */
+const podiumGap = (gaps: Pick<PodiumGap, "name" | "reason">[], gender: EventGender) => {
+  const who = gaps.map(({ name, reason }) =>
+    reason === "withdrawn"
+      ? `${name} est forfait`
+      : `${name} est non ${gender === "F" ? "qualifiée" : "qualifié"}`,
+  );
+  if (who.length > 1) return `${who.join(", ")} : remplace-les.`;
+  return `${who[0] ?? ""}, ${{ F: "remplace-la", M: "remplace-le", X: "à remplacer" }[gender]}.`;
+};
 const bigNumber = (n: number) => n.toLocaleString("fr-FR");
 const leaguesCount = (n: number) => `${bigNumber(n)} ${n <= 1 ? "ligue" : "ligues"}`;
 /** « +11,2 », « −6,4 », « 0 »: one decimal at most, always signed. */
@@ -1105,6 +1119,8 @@ export const messages = {
     status: { upcoming: "À venir", live: "En cours", finished: "Terminé" },
     featured: "Phare",
     posed: "Posé",
+    /** A podium an athlete left (#3050). */
+    toComplete: "À compléter",
     /** The button of an event still to predict (#1614). */
     play: "Jouer",
     /** « Ferme dans 48 min »: the time left before the lock, on a card to play (#1614). */
@@ -8158,6 +8174,8 @@ export const messages = {
     bestShot: "Ton meilleur coup",
   },
   /** The « Mes pronos » space next to the game (#1347, #1445): to play, placed, scored. No emoji. */
+  /** Who to replace on a podium of mine (#3050). */
+  podiumGap,
   myPredictions: {
     title: "Mes pronos",
     railLabel: "Le jeu",
@@ -8203,6 +8221,13 @@ export const messages = {
       placed: "Posé",
       placedLabel: "podium posé",
       toDoLabel: "podium à faire",
+      /** A podium an athlete left (#3050). */
+      toComplete: "À compléter",
+      toCompleteLabel: "podium à compléter",
+      gapsLabel: "Podiums à compléter",
+      gapTitle: (event: string) => `${event} : podium incomplet`,
+      gapsMore: (n: number) =>
+        n <= 1 ? "1 autre podium à compléter" : `${n} autres podiums à compléter`,
       laterTitle: "Plus tard",
       finals: (n: number) => `${n} ${n <= 1 ? "finale" : "finales"}`,
       /** The days of a competition of « Plus tard »: « mar. 15 – mer. 16 déc. ». */
@@ -8567,7 +8592,7 @@ export const messages = {
     family: {
       forgotten: {
         label: "Pronos oubliés",
-        hint: "Un seul message pour les finales de la soirée encore sans podium.",
+        hint: "Un seul message pour les finales de la soirée encore sans podium, et un si un athlète de ton podium est forfait.",
       },
       eveningResults: {
         label: "Résultats du soir",
@@ -9351,6 +9376,9 @@ export const messages = {
     saved: "Podium enregistré. Tu peux le modifier jusqu'au verrouillage.",
     /** Over a podium that differs from the one on file (#2964); the second while a step is empty. */
     unsaved: "Changement pas encore enregistré. Touche «\u00a0Enregistrer mon podium\u00a0».",
+    /** Over a saved podium an athlete left (#3050). */
+    incomplete: "Podium incomplet",
+    incompleteUnknown: "Une marche est vide : choisis un athlète.",
     unsavedIncomplete:
       "Changement pas encore enregistré. Complète ton podium, puis touche «\u00a0Enregistrer mon podium\u00a0».",
     /** The save, on the button and in the notice at the top of the screen. */

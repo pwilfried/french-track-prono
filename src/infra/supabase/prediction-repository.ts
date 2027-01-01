@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { UseCaseError } from "@/application/errors";
 import type { Prediction, PredictionRepository } from "@/application/save-prediction";
 
+import { readPodiumGaps } from "./podium-gaps";
 import { slotFromRow, slotToRow } from "./podium-slot";
 import { throwIfSuspended } from "./suspended-player";
 
@@ -58,6 +59,10 @@ export function createSupabasePredictionRepository(client: SupabaseClient): Pred
         .returns<Row[]>();
       if (error) throw new UseCaseError("PREDICTION_UNAVAILABLE");
       return data.map(toPrediction);
+    },
+
+    async listGaps() {
+      return readPodiumGaps(client);
     },
 
     async save(prediction) {

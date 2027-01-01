@@ -1,6 +1,7 @@
 import { eventPhase } from "@/domain/countdown";
 import { isInRange, type MarkRange } from "@/domain/mark-range";
 import { keptMark, OTHER_ATHLETE } from "@/domain/podium-draft";
+import type { PodiumGap } from "@/domain/podium-gap";
 import type { Prediction, PredictionRepository } from "@/application/save-prediction";
 
 /** What the fake needs to know about an event to apply the same rules as the database. */
@@ -11,6 +12,8 @@ export type PredictionEventFixture = {
   athleteIds: string[];
   /** False for a heat, or a final whose earlier rounds are not finished. Default: true. */
   predictable?: boolean;
+  /** The athletes who left the final once picked (#3050). */
+  left?: Omit<PodiumGap, "eventId">[];
   /** With odds: the proposed athletes; the player may also put « autre athlète » on one place. */
   proposed?: string[];
   /** The plausible marks of its discipline: a predicted mark is one of them (#702). */
@@ -39,6 +42,16 @@ export function createInMemoryPredictionRepository(options: {
         options.events.filter((e) => e.competitionSlug === competitionSlug).map((e) => e.id),
       );
       return [...stored.values()].filter((p) => p.userId === userId && ids.has(p.eventId));
+    },
+    async listGaps(userId) {
+      return options.events.flatMap((e) => {
+        const podium = stored.get(key(userId, e.id))?.podium;
+        if (!podium || eventPhase(now(), e.lockAt) === "locked") return [];
+        const picks = Object.values(podium);
+        return (e.left ?? [])
+          .filter((a) => picks.includes(a.athleteId))
+          .map((a) => ({ eventId: e.id, ...a }));
+      });
     },
     async save(prediction) {
       const event = options.events.find((e) => e.id === prediction.eventId);

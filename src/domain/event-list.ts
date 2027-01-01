@@ -65,10 +65,10 @@ export type EventsProgress = { posed: number; total: number; points: number };
 /** My progress in the competition, from my marks by event id. */
 export function eventsProgress(
   events: EventSummary[],
-  mine: ReadonlyMap<string, { points?: number | null }>,
+  mine: ReadonlyMap<string, { predicted?: boolean; points?: number | null }>,
 ): EventsProgress {
   return {
-    posed: events.filter((e) => mine.has(e.id)).length,
+    posed: events.filter((e) => mine.has(e.id) && mine.get(e.id)!.predicted !== false).length,
     total: events.length,
     points: [...mine.values()].reduce((sum, m) => sum + (m.points ?? 0), 0),
   };

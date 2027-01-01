@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { OTHER_ATHLETE } from "@/domain/podium-draft";
+import type { PodiumGap } from "@/domain/podium-gap";
 
 import { countPredictions, listMyEventMarks, listMyPredictions } from "./list-my-predictions";
 import type { Prediction, PredictionRepository } from "./save-prediction";
@@ -11,10 +12,11 @@ const prediction = (userId: string, eventId: string): Prediction => ({
   podium: { first: "a", second: "b", third: "c" },
 });
 
-function repositoryWith(all: Prediction[]): PredictionRepository {
+function repositoryWith(all: Prediction[], gaps: PodiumGap[] = []): PredictionRepository {
   return {
     find: async () => null,
     save: async () => "saved",
+    listGaps: async () => gaps,
     listForCompetition: async (userId) => all.filter((p) => p.userId === userId),
   };
 }
@@ -61,9 +63,23 @@ describe("listMyEventMarks", () => {
         points: 12,
         hits: { exact: 0, onPodium: 0, perfect: false },
         podium: [null, null, null],
+        gaps: [],
       },
-      { eventId: "e2", points: null, hits: null, podium: [null, null, null] },
+      { eventId: "e2", points: null, hits: null, podium: [null, null, null], gaps: [] },
     ]);
+  });
+
+  it("tells which athletes of a podium are to replace, on their event only (#3050)", async () => {
+    const gap: PodiumGap = { eventId: "e1", athleteId: "a", name: "Ana", reason: "withdrawn" };
+    const useCase = listMyEventMarks({
+      predictions: repositoryWith([prediction("me", "e1"), prediction("me", "e2")], [gap]),
+      points: { listMine: async () => [] },
+      athletes: noNames,
+    });
+
+    const marks = await useCase.execute({ userId: "me", competitionSlug: "c" });
+
+    expect(marks.map((m) => m.gaps)).toEqual([[gap], []]);
   });
 
   it("sums up what my podium got right, for the card of a finished event (#546)", async () => {
@@ -136,6 +152,7 @@ describe("countPredictions", () => {
     return {
       find: async () => null,
       save: async () => "saved",
+      listGaps: async () => [],
       listForCompetition: async (userId, slug) =>
         (byCompetition[slug] ?? []).filter((p) => p.userId === userId),
     };

@@ -17,6 +17,9 @@ function repository(outcome: SaveOutcome = "saved") {
     async find(userId, eventId) {
       return saved.find((p) => p.userId === userId && p.eventId === eventId) ?? null;
     },
+    async listGaps() {
+      return [];
+    },
     async listForCompetition(userId) {
       return saved.filter((p) => p.userId === userId);
     },

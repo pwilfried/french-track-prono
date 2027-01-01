@@ -4,7 +4,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { myToPlay, type MyFinal } from "@/application/my-predictions";
 
 import { storyFinal as final, storyNow as now } from "./stories-data";
-import { ToPlayList } from "./to-play";
+import { PodiumGaps, ToPlayList } from "./to-play";
 
 const meta = {
   title: "MyPredictions/ToPlay",
@@ -57,6 +57,41 @@ export const NightFinals: Story = {
     await expect(canvas.getByText(/dim\. 27 juin/)).toBeVisible();
     await expect(canvas.getByText(/^Finale dim\. 27 05:00, ferme dans/)).toBeVisible();
     await expect(canvas.queryByText(/Demain/)).toBeNull();
+  },
+};
+
+/** An athlete left a podium tonight, another one later (#3050): each line says who to replace. */
+const incomplete = [tonight[0]!, later[2]!].map((f, i): MyFinal => ({
+  ...f,
+  gaps: [
+    {
+      eventId: f.eventId,
+      athleteId: `a${i}`,
+      name: ["Léa Fictive", "Ana-Maria Exemple-Très-Longuement-Nommée"][i]!,
+      reason: i === 0 ? "withdrawn" : "not_qualified",
+    },
+  ],
+}));
+export const PodiumsToComplete: Story = {
+  render: () => <ToPlayList now={now} view={view(incomplete, tonight.slice(1))} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Léa Fictive est forfait, remplace-la.")).toBeVisible();
+    await expect(canvas.getByText("À compléter")).toBeVisible();
+    await expect(canvas.getByRole("img", { name: "5 podiums posés sur 6" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: /, podium à compléter$/ })).toBeVisible();
+    await userEvent.click(canvas.getByText("Monaco Démo"));
+    await expect(canvas.getByText(/est non qualifiée, remplace-la\.$/)).toBeVisible();
+  },
+};
+
+/** The same on the home: two podiums at most, then a link to « Mes pronos ». */
+export const GapsOnHome: Story = {
+  render: () => <PodiumGaps finals={[...incomplete, { ...incomplete[0]!, eventId: "third" }]} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByText(/: podium incomplet$/)).toHaveLength(2);
+    await expect(canvas.getByRole("link", { name: "1 autre podium à compléter" })).toBeVisible();
   },
 };
 

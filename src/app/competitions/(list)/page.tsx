@@ -29,7 +29,7 @@ import {
   playerCompetitions,
   type ShownCompetition,
 } from "../../competition";
-import { loadFamilies, loadMyEventStates } from "../../event-cards";
+import { loadFamilies, loadMyEventStates, predictedIds } from "../../event-cards";
 import { messages } from "../../messages.fr";
 import { loadMyToDo, railDot } from "../../my-predictions-data";
 import { paramText } from "../../search-params";
@@ -178,7 +178,7 @@ export default async function CompetitionsPage({
   const days = programDays(competition, events, today);
   const day = defaultDay(days, today, paramText(search.jour));
   const dayEvents = day ? eventsOfDay(events, day) : [];
-  const predicted = new Set(mine?.keys());
+  const predicted = predictedIds(mine);
   const counts = filterCounts(dayEvents, predicted, now);
   // A visitor has nothing to do nor posed; « Terminées » shows once an event of the day has run.
   const filters = filterList.filter(

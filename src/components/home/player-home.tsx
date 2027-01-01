@@ -1,9 +1,9 @@
 import Link from "next/link";
 
-import type { MyEvening, PlayScope } from "@/application/my-predictions";
+import type { MyEvening, MyFinal, PlayScope } from "@/application/my-predictions";
 import { messages } from "@/app/messages.fr";
 import { myPredictionsHref } from "@/components/my-predictions/href";
-import { EveningCard, OutsideLeagues } from "@/components/my-predictions/to-play";
+import { EveningCard, OutsideLeagues, PodiumGaps } from "@/components/my-predictions/to-play";
 import type { Animal as AnimalName } from "@/domain/band";
 import type { ChampionshipHomeCard } from "@/domain/championship-home";
 import type { EveningCard as EveningCardData } from "@/domain/evening-card";
@@ -33,7 +33,13 @@ export type PlayerHomeProps = {
    * The next evening of « Mes pronos » (#1445), shown as « À jouer » in place of the next action
    * (#1495); `others` counts the open finals outside it. Null: the next action card.
    */
-  evening?: { evening: MyEvening; others: number; scope: PlayScope } | null;
+  evening?: {
+    evening: MyEvening;
+    others: number;
+    scope: PlayScope;
+    /** My podiums an athlete left, to complete (#3050). */
+    gaps?: MyFinal[];
+  } | null;
   /** « Partager ma soirée » (#1353): the results of the player's evening are in, tonight or last night. */
   shareEvening?: boolean;
   /** « Hier soir » (#805): the player's evening of yesterday, scored; shown above everything. */
@@ -114,6 +120,7 @@ export function PlayerHome(props: PlayerHomeProps) {
         {recap}
         {props.evening ? (
           <div className="flex flex-col gap-2">
+            <PodiumGaps finals={props.evening.gaps ?? []} />
             <EveningCard
               evening={props.evening.evening}
               now={now}

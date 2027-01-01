@@ -38,6 +38,8 @@ import {
   type PodiumDraft,
   type TypedPrediction,
 } from "@/domain/podium-draft";
+import type { EventGender } from "@/domain/event";
+import type { PodiumGap } from "@/domain/podium-gap";
 import { athleteHref } from "@/domain/redirect";
 import { cn } from "@/lib/utils";
 import { sendSafely } from "@/lib/safe-action";
@@ -78,6 +80,8 @@ export function PredictionForm({
   jokersInPlay,
   leagues,
   chainNext,
+  gaps,
+  gender = "X",
 }: {
   eventId: string;
   slug: string;
@@ -98,6 +102,13 @@ export function PredictionForm({
   leagues?: FormLeagues | null;
   /** Chaining the evening of « Mes pronos » (#1445): a save leads there. */
   chainNext?: ChainNext;
+  /**
+   * The podium on file lost an athlete (#3050), its step empty in `initial`: who and why, or an
+   * empty list when that is unknown. Absent otherwise.
+   */
+  gaps?: PodiumGap[];
+  /** The gender of the event, for the words of `gaps`. */
+  gender?: EventGender;
 }) {
   const [state, form] = useSafeActionState(savePredictionAction, initial, { saved: undefined });
   const router = useRouter();
@@ -156,7 +167,7 @@ export function PredictionForm({
   // After the first save of a podium, the sheet offers the leagues once (#1068); later changes
   // go through the block under the podium.
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [sheetOffered, setSheetOffered] = useState(isComplete(initial.draft));
+  const [sheetOffered, setSheetOffered] = useState(isComplete(initial.draft) || !!gaps);
   const offer = leagues && leagueOffer(leagues.list, leagues.requested);
   const origin = offer?.origin;
   const originCounted = !!leagues?.list.find((l) => l.id === origin)?.counted;
@@ -186,7 +197,7 @@ export function PredictionForm({
     );
   }
   // A new podium saved offers the install once (#2597), after the leagues sheet if there is one.
-  const [newPodium] = useState(!isComplete(initial.draft));
+  const [newPodium] = useState(!isComplete(initial.draft) && !gaps);
   const [installOpen, setInstallOpen] = useState(false);
   useEffect(() => {
     // Read from the device's storage, which only the browser has.
@@ -220,7 +231,7 @@ export function PredictionForm({
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="discipline" value={discipline} />
         {/* Once a podium is saved the tips only push it down (#493). */}
-        {!isComplete(initial.draft) && <FirstPredictionTips />}
+        {!isComplete(initial.draft) && !gaps && <FirstPredictionTips />}
         {/* Stays for a player who comes back; the notice is what announces a save. */}
         {/* A refused save hides it: the podium shown is not the one saved (#981). */}
         {!state.error && onFile && !unsaved && (
@@ -228,6 +239,16 @@ export function PredictionForm({
             <Check className="size-[18px] shrink-0" strokeWidth={3} />
             {messages.prediction.saved}
           </p>
+        )}
+        {gaps && !onFile && !locked && (
+          <div className="mx-4 rounded-[14px] bg-game-gold px-3.5 py-3 text-sm text-game-night">
+            <p className="font-extrabold">{messages.prediction.incomplete}</p>
+            <p className="break-words">
+              {gaps.length > 0
+                ? messages.podiumGap(gaps, gender)
+                : messages.prediction.incompleteUnknown}
+            </p>
+          </div>
         )}
         {!state.error && unsaved && (
           <p className="mx-4 rounded-[14px] bg-game-gold px-3.5 py-3 text-sm font-extrabold text-game-night">
@@ -286,7 +307,7 @@ export function PredictionForm({
         <SaveNotice notice={notice} dismiss={setNotice} />
       </form>
       {installOpen && <PodiumInstallSheet onClose={() => setInstallOpen(false)} />}
-      {leagues && leagues.list.length > 0 && onFile && !locked && (
+      {leagues && leagues.list.length > 0 && (onFile || gaps) && !locked && (
         <>
           <PredictionLeaguesBlock
             leagues={leagues.list}

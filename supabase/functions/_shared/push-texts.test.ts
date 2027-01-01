@@ -176,6 +176,20 @@ const WORST: Due[] = [
     ref: "l1:1",
     payload: { ...league, won, champion: PSEUDO, former: PSEUDO },
   })),
+  // #3050: a podium one, two or three athletes left, with the longest names and final.
+  ...[1, 2, 3].flatMap((n) =>
+    ["F", "M", "X"].map((gender) => ({
+      kind: "podium_gap",
+      evening: "e",
+      ref: "e1",
+      payload: {
+        event: { ...finalOf, gender, lock_at: "2026-12-30T22:30:00Z" },
+        athletes: ["withdrawn", "not_qualified", "withdrawn"]
+          .slice(0, n)
+          .map((reason) => ({ name: "Femke Bol-Van der Westhuizen", reason })),
+      },
+    })),
+  ),
   // #1284: the admin alert, in its three cases, with the longest event and competition.
   ...[
     { no_start_list: true, no_odds: true },
@@ -517,6 +531,25 @@ describe("what each notification says (#1093, #1982)", () => {
     expect(texts(recap({ points: 0 }))[0]).toBe("NM : aucune marque | 4e sur 120, 2 finales. 0 pt, aucun essai mesuré");
     for (const t of texts(recap({ finals: 1, rank: null }))) expect(t).toContain("| Ta finale est calculée.");
     for (const t of texts(recap({ finals: 1, rank: null }))) expect(t).not.toMatch(/undefined|null/);
+  });
+
+  it("names the athlete who left a podium, why and until when to replace them (#3050)", () => {
+    const due = (reason: string, gender = "F") => ({
+      kind: "podium_gap",
+      evening: "e",
+      ref: "e1",
+      payload: {
+        event: { slug: "100m-f", discipline: "100 m", gender, lock_at: "2026-11-13T19:00:00Z" },
+        athletes: [{ name: "Ana Test", reason }],
+      },
+    });
+    expect(notificationOf(due("withdrawn"), now)).toMatchObject({ url: "/epreuves/100m-f", tag: "podium_gap-e1" });
+    for (const t of texts(due("withdrawn"))) {
+      expect(t).toMatch(/Ana Test est forfait.*remplace-la avant vendredi 13 à 20 h/);
+      expect(t).toContain("100 m F");
+    }
+    for (const t of texts(due("not_qualified", "M")))
+      expect(t).toMatch(/Ana Test est non qualifié(?!e).*remplace-le avant/);
   });
 
   it("tells the end of a mercato round in hours and minutes, with its league", () => {

@@ -122,6 +122,31 @@ test("an admin takes a finalist players picked off the start list, once confirme
   await expect(page.locator("main")).toContainText(fresh);
   await expect(page.locator("main")).not.toContainText(gone);
 
+  // The player reads everywhere that their podium is incomplete, and why (#3050).
+  sql(`update profiles set is_admin = false
+    where id = (select id from auth.users where email = '${email}')`);
+  const why = `${gone} est forfait, remplace-la.`;
+  await page.goto("/");
+  await expect(
+    page.getByRole("region", { name: "Podiums à compléter" }).getByRole("link"),
+  ).toContainText(why);
+  await page.goto(`/competitions?competition=${tag}`);
+  await expect(page.locator(`a[href="/epreuves/${tag}"]`)).toContainText("À compléter");
+  await page.goto("/mes-pronos");
+  await expect(page.locator("main")).toContainText(why);
+  await page.goto(`/epreuves/${tag}`);
+  await expect(page.locator("main")).toContainText("Podium incomplet");
+  await expect(page.locator("main")).toContainText(why);
+  await expect(page.locator("main")).not.toContainText("Podium enregistré");
+
+  // Replaced: nothing left to say.
+  await page.getByRole("button", { name: new RegExp(`^${fresh}`) }).click();
+  await page.getByRole("button", { name: "Enregistrer mon podium" }).click();
+  await expect(page.locator("main")).toContainText("Podium enregistré");
+  await expect(page.locator("main")).not.toContainText(why);
+  await page.goto("/mes-pronos?puce=poses");
+  await expect(page.locator("main")).toContainText(fresh);
+
   sql(`delete from competitions where slug = '${tag}'`);
   sql(`delete from athletes where slug like '${tag}-%'`);
 });

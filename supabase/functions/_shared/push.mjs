@@ -8,7 +8,8 @@
 // supabase/migrations/20261123110000_trophy_announcements.sql, « Scout » (#1249):
 // supabase/migrations/20261129170000_manager_scout_express_transfer.sql, « Sabotage » (#1262):
 // supabase/migrations/20261129180000_league_jokers_feed_and_alert.sql, the new admin of a league
-// (#1326): supabase/migrations/20261226191326_league_admin.sql, the admin alert of a final
+// (#1326): supabase/migrations/20261226191326_league_admin.sql, a podium an athlete left (#3050):
+// supabase/migrations/20270101003050_podium_gaps.sql, the admin alert of a final
 // without start list or odds (#1284): supabase/migrations/20261130070000_admin_final_alert.sql,
 // and for the programme of a
 // competition (#659): supabase/migrations/20261113120000_program_alerts.sql.
@@ -1011,6 +1012,56 @@ function leagueAdminOf(p, tag) {
 }
 
 /**
+ * Athletes of a saved podium who left the final (#3050): withdrawn or not qualified, never a health
+ * reason. Who to replace and until when; opens the final.
+ * @param {{ event: { slug: string, discipline: string, gender: string, lock_at: string },
+ *           athletes: { name: string, reason: "withdrawn" | "not_qualified" }[] }} p
+ * @param {string} tag
+ * @returns {Variants}
+ */
+function podiumGapOf(p, tag) {
+  const url = `/epreuves/${p.event.slug}`;
+  const e = name(labelOf(p.event));
+  const d = dayClockOf(p.event.lock_at);
+  const women = p.event.gender === "F";
+  const whyOf = (/** @type {{ reason: string }} */ a) =>
+    a.reason === "withdrawn" ? "forfait" : `non ${women ? "qualifiée" : "qualifié"}`;
+  const [a, b] = p.athletes;
+  if (p.athletes.length > 2)
+    return {
+      url,
+      tag,
+      variants: [
+        text(title`Ton podium est à refaire`, body`${e} : 3 forfaits ou non qualifiés. Verrou ${d}`),
+        text(title`Trois marches vides`, body`${e} : 3 forfaits ou non qualifiés. Refais-le avant ${d}`),
+      ],
+    };
+  if (b) {
+    const who = [name(a.name), ` ${whyOf(a)}, `, name(b.name), ` ${whyOf(b)}`];
+    return {
+      url,
+      tag,
+      variants: [
+        text(title`Deux marches vides : ${e}`, body`${who}. Remplace-les`),
+        text(title`Podium incomplet : ${e}`, body`${who} : choisis-en deux autres`),
+      ],
+    };
+  }
+  const n = name(a.name);
+  const why = whyOf(a);
+  const replace = { F: "remplace-la", M: "remplace-le" }[/** @type {"F" | "M"} */ (p.event.gender)] ?? "à remplacer";
+  return {
+    url,
+    tag,
+    variants: [
+      text(title`${n} est ${why}`, body`${e} : ${replace} avant ${d}`),
+      text(title`Podium incomplet : ${e}`, body`${n} est ${why}, ${replace} avant ${d}`),
+      text(title`Une marche vide : ${e}`, body`${n} est ${why}, ${replace} avant ${d}`),
+    ],
+  };
+}
+
+/**
  * Every variant of a notification due, with its link and tag. `prediction_leagues` and
  * `manager_leagues` (#1982) count the player's leagues of each game: the league name is shown
  * only beyond one.
@@ -1049,6 +1100,8 @@ export function notificationVariants(due, now = Date.now()) {
       return leagueAdminOf(p, tag);
     case "title_change":
       return titleChangeOf(p, tag);
+    case "podium_gap":
+      return podiumGapOf(p, tag);
     case "community":
       return communityOf(p, tag);
     case "suggestion_done":
@@ -1345,6 +1398,12 @@ export function testNotifications(now = Date.now(), mine = null) {
   const samples = [
     notificationOf({ kind: "forgotten", evening: "a", payload: { events: events.slice(0, 1) } }, now),
     notificationOf({ kind: "forgotten", evening: "b", payload: { events } }, now),
+    notificationOf({
+      kind: "podium_gap",
+      evening: "demo",
+      ref: "demo",
+      payload: { event: events[0], athletes: [{ name: "Athlète Démo", reason: "withdrawn" }] },
+    }),
     notificationOf({ kind: "recap", evening: "c", payload: { ...recap, points: 12, rank: 1 } }),
     notificationOf({ kind: "recap", evening: "d", payload: { ...recap, points: 12, rank: 4 } }),
     notificationOf({ kind: "recap", evening: "e", payload: { ...recap, points: 0, rank: 12 } }),

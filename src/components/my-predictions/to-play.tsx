@@ -5,6 +5,7 @@ import type {
   EveningFinal,
   LaterCompetition,
   MyEvening,
+  MyFinal,
   MyToPlay,
   PlayScope,
 } from "@/application/my-predictions";
@@ -30,6 +31,9 @@ const text = messages.myPredictions;
 
 /** « Plus tard » shows this many competitions, then one card for the others. */
 export const LATER_SHOWN = 2;
+
+/** The home shows this many podiums to complete, then a link to « Mes pronos ». */
+const GAPS_SHOWN = 2;
 
 const durationUntil = (now: Date, instant: string) =>
   messages.countdown.duration(
@@ -106,6 +110,58 @@ export function OutsideLeagues({ outside }: { outside: number }) {
     >
       {text.toDo.outside(outside)}
     </Link>
+  );
+}
+
+/** What is to do on a final, for a screen reader: a podium to do, or one an athlete left (#3050). */
+const statusLabel = (final: EveningFinal) =>
+  final.placed
+    ? text.toDo.placedLabel
+    : final.gaps
+      ? text.toDo.toCompleteLabel
+      : text.toDo.toDoLabel;
+
+/** Who to replace on a podium to complete (#3050); nothing on any other final. */
+function GapText({ final }: { final: MyFinal }) {
+  if (!final.gaps) return null;
+  return (
+    <span className="text-xs font-bold break-words text-game-gold-text">
+      {messages.podiumGap(final.gaps, final.gender)}
+    </span>
+  );
+}
+
+/** The podiums to complete (#3050), on the home: each says who left and opens its final. */
+export function PodiumGaps({ finals }: { finals: MyFinal[] }) {
+  if (finals.length === 0) return null;
+  const shown = finals.slice(0, GAPS_SHOWN);
+  return (
+    <section
+      aria-label={text.toDo.gapsLabel}
+      className="flex flex-col gap-1 rounded-[18px] bg-game-gold p-2 text-game-night"
+    >
+      {shown.map((f) => (
+        <Link
+          key={f.eventId}
+          href={eventHref(f)}
+          className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5"
+        >
+          <span className="flex min-w-0 flex-1 flex-col text-sm">
+            <span className="font-extrabold break-words">{text.toDo.gapTitle(eventName(f))}</span>
+            <span className="break-words">{messages.podiumGap(f.gaps ?? [], f.gender)}</span>
+          </span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      ))}
+      {finals.length > shown.length && (
+        <Link
+          href={myPredictionsHref("todo", { all: true })}
+          className="flex min-h-11 items-center px-2 text-sm font-bold underline underline-offset-4"
+        >
+          {text.toDo.gapsMore(finals.length - shown.length)}
+        </Link>
+      )}
+    </section>
   );
 }
 
@@ -253,7 +309,7 @@ function EveningAnimal({ final }: { final: EveningFinal }) {
     <li>
       <Link
         href={eventHref(final)}
-        aria-label={`${eventName(final)}, ${final.placed ? text.toDo.placedLabel : text.toDo.toDoLabel}`}
+        aria-label={`${eventName(final)}, ${statusLabel(final)}`}
         className={cn(
           "relative grid size-11 place-items-center rounded-full bg-game-tile",
           final.placed && "opacity-50",
@@ -277,7 +333,7 @@ function EveningLine({ final, now, first }: { final: EveningFinal; now: Date; fi
     <li className={cn(!first && "border-t border-game-edge")}>
       <Link
         href={eventHref(final)}
-        aria-label={`${eventName(final)}, ${final.placed ? text.toDo.placedLabel : text.toDo.toDoLabel}`}
+        aria-label={`${eventName(final)}, ${statusLabel(final)}`}
         className="flex min-h-[52px] items-center gap-3 rounded-lg px-1 py-1.5"
       >
         <FinalAnimal final={final} className="size-10" />
@@ -286,6 +342,7 @@ function EveningLine({ final, now, first }: { final: EveningFinal; now: Date; fi
           <span className="text-xs text-game-ink-soft">
             {text.toDo.finalAt(eveningHour(final.startsAt), durationUntil(now, final.lockAt))}
           </span>
+          <GapText final={final} />
         </span>
         {final.placed ? (
           <StatusTag tone="placed">
@@ -293,7 +350,9 @@ function EveningLine({ final, now, first }: { final: EveningFinal; now: Date; fi
             <CheckMark />
           </StatusTag>
         ) : (
-          <StatusTag tone={urgent ? "urgent" : "todo"}>{text.toDo.toDo}</StatusTag>
+          <StatusTag tone={urgent ? "urgent" : "todo"}>
+            {final.gaps ? text.toDo.toComplete : text.toDo.toDo}
+          </StatusTag>
         )}
       </Link>
     </li>
@@ -347,7 +406,10 @@ function Later({ competitions, all }: { competitions: LaterCompetition[]; all: b
                   className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-1 text-sm"
                 >
                   <FinalAnimal final={f} className="size-7" />
-                  <span className="min-w-0 flex-1 font-semibold break-words">{eventName(f)}</span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="font-semibold break-words">{eventName(f)}</span>
+                    <GapText final={f} />
+                  </span>
                   <span className={cn(gameNumber, "shrink-0 text-sm text-game-ink-soft")}>
                     {dayAndHour(f.startsAt)}
                   </span>

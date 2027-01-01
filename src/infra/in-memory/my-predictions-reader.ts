@@ -8,6 +8,7 @@ import {
 import type { EventStatus } from "@/domain/event";
 import type { LineJoker } from "@/domain/league-jokers";
 import type { Podium } from "@/domain/podium-draft";
+import type { PodiumGap } from "@/domain/podium-gap";
 import { canPredictRound } from "@/domain/rounds";
 import type { ScoreReason } from "@/domain/scoring";
 
@@ -17,6 +18,8 @@ export type FakeMyEvent = MyFinal & {
   /** The rounds to run before it. */
   previousRounds?: { status: EventStatus }[];
   athletes: { athleteId: string; name: string; rank?: number }[];
+  /** The ids of those who left the final once picked (#3050). */
+  left?: string[];
 };
 
 export type FakeMyPredictionsData = {
@@ -64,6 +67,19 @@ export function createInMemoryMyPredictionsStore(
         visible(userId, event)
           ? data.predictions.find((p) => p.userId === userId && p.eventId === event.eventId)
           : undefined;
+      const gapsOf = (userId: string, event: FakeMyEvent): PodiumGap[] => {
+        const podium = podiumOf(userId, event)?.podium;
+        if (!podium || !open(event) || userId !== sessionUserId) return [];
+        return event.athletes
+          .filter((a) => event.left?.includes(a.athleteId))
+          .filter((a) => Object.values(podium).includes(a.athleteId))
+          .map(({ athleteId, name }) => ({
+            eventId: event.eventId,
+            athleteId,
+            name,
+            reason: "withdrawn",
+          }));
+      };
       const scoreOf = (userId: string, eventId: string) =>
         data.scores.find((s) => s.userId === userId && s.eventId === eventId);
       const row = (userId: string, event: FakeMyEvent, podium: Podium): PlacedRow => ({
@@ -80,14 +96,17 @@ export function createInMemoryMyPredictionsStore(
         async toDo(userId) {
           return data.events
             .filter((e) => (e.final ?? true) && open(e) && !e.cancellation)
-            .filter((e) => !podiumOf(userId, e))
+            .filter((e) => !podiumOf(userId, e) || gapsOf(userId, e).length > 0)
             .sort((a, b) => Date.parse(a.lockAt) - Date.parse(b.lockAt))
             .map((e) => ({
               e,
               awaitsRounds: !canPredictRound("final", e.previousRounds ?? []),
             }))
             .filter(({ e, awaitsRounds }) => awaitsRounds || e.athletes.length > 0)
-            .map(({ e, awaitsRounds }) => ({ ...finalOf(e), awaitsRounds }));
+            .map(({ e, awaitsRounds }) => {
+              const gaps = gapsOf(userId, e);
+              return { ...finalOf(e), awaitsRounds, ...(gaps.length > 0 ? { gaps } : {}) };
+            });
         },
         async myLeagues(userId) {
           // Only the session's own leagues, as row level security does.
@@ -107,7 +126,7 @@ export function createInMemoryMyPredictionsStore(
             )
             .flatMap((e) => {
               const p = podiumOf(userId, e);
-              return p ? [row(userId, e, p.podium)] : [];
+              return p && gapsOf(userId, e).length === 0 ? [row(userId, e, p.podium)] : [];
             })
             .sort((a, b) => Date.parse(a.final.startsAt) - Date.parse(b.final.startsAt));
         },

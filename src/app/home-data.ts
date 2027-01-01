@@ -7,6 +7,7 @@ import { getMyPlacedPredictions, myToPlay } from "@/application/my-predictions";
 import { getProfile } from "@/application/get-profile";
 import { listEvents } from "@/application/list-events";
 import { countPredictions, listMyPredictions } from "@/application/list-my-predictions";
+import { listMyPodiumGaps } from "@/application/save-prediction";
 import { askToCompleteProfile } from "@/application/profile-reminder";
 import { listMySeasons } from "@/application/manager-home";
 import { listMyManagerLeagues } from "@/application/manager-leagues";
@@ -120,6 +121,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
     extraEvents,
     championship,
     outfit,
+    gaps,
   ] = await Promise.all([
     safely(() =>
       listEvents({ events: publicEventReader() }).execute({
@@ -175,6 +177,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
       null,
     ),
     safely(() => createSupabaseOutfitRepository(client).find(userId)),
+    safely(() => listMyPodiumGaps({ predictions }).execute({ userId })),
   ]);
 
   const slugOf = new Map<string, string>();
@@ -201,6 +204,8 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
   const predicted = new Set(
     [...(mine ?? []), ...predictedByOthers.flatMap((p) => p ?? [])].map((p) => p.eventId),
   );
+  // A podium an athlete left is to do again (#3050).
+  for (const gap of gaps ?? []) predicted.delete(gap.eventId);
   const action = nextAction({
     events: inLeagues,
     otherEvents: outside,
@@ -247,6 +252,7 @@ export async function loadPlayerHome(userId: string, now: Date): Promise<PlayerH
         evening: toPlay.evening,
         others: toPlay.total - toPlay.evening.finals.filter((f) => !f.placed).length,
         scope: toPlay,
+        gaps: scope!.finals.filter((f) => f.gaps),
       }
     : null;
 

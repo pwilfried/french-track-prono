@@ -6,7 +6,12 @@ import {
   type PredictionWorld,
 } from "./contract/prediction-repository.contract";
 import type { PredictionEventFixture } from "./in-memory/prediction-repository";
-import { createTestCompetition, joinTestLeague, sql } from "./contract/database";
+import {
+  createTestCompetition,
+  joinTestLeague,
+  sql,
+  withdrawTestAthlete,
+} from "./contract/database";
 import { signedInPlayer } from "./contract/test-player";
 import { createInMemoryPredictionRepository, createSupabasePredictionRepository } from "./index";
 
@@ -35,6 +40,10 @@ function fakeWorld(): PredictionWorld {
     openEvents: [event("open-1"), event("open-2")],
     setNewBounds: (eventId) => {
       fixtures.find((e) => e.id === eventId)!.markRange = { min: 18.5, max: 28 };
+    },
+    withdraw: (eventId, athleteId) => {
+      const e = fixtures.find((f) => f.id === eventId)!;
+      e.left = [{ athleteId, name: "Partie", reason: "withdrawn" }];
     },
     lockedEvent: event("locked"),
     semiFinal: event("semi"),
@@ -81,6 +90,7 @@ if (url && key) {
       setNewBounds: (eventId) => {
         sql(`update events set discipline = '200 m' where id = '${eventId}'`);
       },
+      withdraw: withdrawTestAthlete,
       lockedEvent: c,
       semiFinal: semi,
     };
