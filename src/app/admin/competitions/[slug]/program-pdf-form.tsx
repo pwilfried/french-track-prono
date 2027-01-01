@@ -8,6 +8,7 @@ import type { ProgramPreview } from "@/application/preview-program-pdf";
 import { buttonVariants } from "@/components/ui/button";
 import { isOrderUnknown } from "@/domain/athlete-name";
 import { TIME_ZONE } from "@/domain/competition";
+import { nationName, NATIONS } from "@/domain/nation";
 import { isNearName, withCountries, type MatchedFinal } from "@/domain/program-match";
 import {
   absentKey,
@@ -34,7 +35,7 @@ import {
   zoneOfCity,
 } from "@/domain/program-time";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
-import { COUNTRY_SKIP, RELAY_COUNTRY_CHOICES } from "@/domain/relay-country";
+import { COUNTRY_SKIP } from "@/domain/relay-country";
 import type { ImportLine } from "@/domain/start-list-import";
 
 import { importProgramPdfAction, previewProgramPdfAction } from "./program-pdf-actions";
@@ -712,10 +713,7 @@ export function ProgramPdfForm({
               >
                 {answer === COUNTRY_SKIP
                   ? text.country.skipped(line.row.name)
-                  : text.country.chosen(
-                      line.row.name,
-                      RELAY_COUNTRY_CHOICES.find((c) => c.code === answer)?.name ?? answer,
-                    )}
+                  : text.country.chosen(line.row.name, nationName(answer))}
                 <button
                   type="button"
                   onClick={() =>
@@ -747,7 +745,7 @@ export function ProgramPdfForm({
                   className={field}
                 >
                   <option value="">{text.country.choose}</option>
-                  {RELAY_COUNTRY_CHOICES.map((c) => (
+                  {NATIONS.map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.name}
                     </option>

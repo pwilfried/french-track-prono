@@ -418,6 +418,21 @@ describe("relay teams written in English", () => {
     expect(p).toMatchObject({ athletes: [{ name: "Jamaïque", countryCode: "JAM", team: true }] });
   });
 
+  it("knows Hungary and Ireland, by their code or their English name (#3080)", () => {
+    const { plan: p } = plan(
+      relay([
+        ["HUN", "Hongrie"],
+        ["", "Ireland"],
+      ]),
+    );
+    expect(p).toMatchObject({
+      athletes: [
+        { name: "Hongrie", countryCode: "HUN", team: true },
+        { name: "Irlande", countryCode: "IRL", team: true },
+      ],
+    });
+  });
+
   it("raises a point for an unknown country instead of creating a team", () => {
     const { events, schedule, plan: p } = plan(relay([["XXX", "Atlantis"]]));
     expect(p).toEqual({ error: "PROGRAM_NOT_SETTLED" });

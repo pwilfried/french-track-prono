@@ -8,6 +8,7 @@ import {
   type ProgramDuplicate,
   type ProgramPlan,
 } from "@/domain/program-plan";
+import { COUNTRY_SKIP } from "@/domain/relay-country";
 
 import { UseCaseError } from "./errors";
 import { previewProgramPdf, type ProgramSource } from "./preview-program-pdf";
@@ -78,7 +79,10 @@ export function readChoices(raw: unknown): ProgramChoices {
     names: record(o.names, (s): s is string => typeof s === "string"),
     times: record(o.times, (s): s is "keep" | "take" => s === "keep" || s === "take"),
     removed: strings(o.removed),
-    countries: record(o.countries, (s): s is string => typeof s === "string" && s.length <= 3),
+    countries: record(
+      o.countries,
+      (s): s is string => s === COUNTRY_SKIP || (typeof s === "string" && s.length <= 3),
+    ),
     ...((o.marks === "take" || o.marks === "keep") && { marks: o.marks }),
   };
 }
