@@ -18,6 +18,8 @@ const world = (athletes: { athleteId: string; name: string; countryCode: string 
 
 const page = [
   ["Meeting Exemple League"],
+  ["Phare Stadium - London (GBR)"],
+  ["30 December 2026"],
   ["100m Men"],
   ["Start Time: 15:30"],
   ["1", "DUPONT Victor", "FRA", "2004"],
@@ -30,7 +32,7 @@ const page = [
 ];
 
 describe("previewProgramPdf", () => {
-  it("previews finals, leaves heats out and suggests the day cut", async () => {
+  it("previews finals, leaves heats out and tells the day and city printed", async () => {
     const preview = await world().execute({
       competition: "c",
       source: { kind: "pdf", bytes: fakePdf([page]) },
@@ -38,7 +40,11 @@ describe("previewProgramPdf", () => {
     expect(preview.events.map((e) => e.final.discipline)).toEqual(["100m", "800m"]);
     expect(preview.events[0]!.discipline?.name).toBe("100 m");
     expect(preview.skipped).toHaveLength(1);
-    expect(preview.dayCuts).toEqual([1]);
+    expect(preview.events.map((e) => e.final.day)).toEqual(["2026-12-30", "2026-12-30"]);
+    expect(preview.heading).toEqual({
+      days: [{ from: "2026-12-30", to: "2026-12-30" }],
+      city: "London",
+    });
   });
 
   it("refuses a file that is not a PDF", async () => {
