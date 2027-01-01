@@ -218,6 +218,41 @@ describe("a wheelchair race in a results page", () => {
     expect(events("100m Women WHEELCHAIR")).toEqual(["100m Women", "100m Women WHEELCHAIR"]);
     expect(events("Wheelchair Race Women")).toEqual(["100m Women", "Wheelchair Race Women"]);
   });
+
+  it.each(["T54 Women", "Handisport Femmes", "HANDISPORT Femmes", "Para Women Final", "F 41"])(
+    "starts its own event under the heading « %s », which gives no distance (#2927)",
+    (title) => {
+      const rows = readMeetingLines([
+        ["100m Women"],
+        ["1", "ALPHA Lea", "FRA"],
+        [title],
+        ["1", "BETA Zoe", "FRA"],
+      ]);
+      expect(rows.map((r) => [r.name, r.event])).toEqual([
+        ["ALPHA Lea", "100m Women"],
+        ["BETA Zoe", title],
+      ]);
+    },
+  );
+
+  it.each(["Final", "Women", "–"])("keeps the event above a line that only says « %s »", (line) => {
+    const rows = readMeetingLines([["100m Women"], [line], ["1", "ALPHA Lea", "FRA"]]);
+    expect(rows.map((r) => r.event)).toEqual(["100m Women"]);
+  });
+
+  it("keeps an athlete whose name or line holds a para word in the race they ran", () => {
+    const rows = readMeetingLines([
+      ["100m Women"],
+      ["1", "BLIND Lea", "FRA"],
+      ["Open Handisport de Ville Exemple, page 2"],
+      ["2", "zoe beta", "T54"],
+      ["3", "PARA Zoe", "FRA"],
+    ]);
+    expect(rows.map((r) => [r.name, r.event])).toEqual([
+      ["BLIND Lea", "100m Women"],
+      ["PARA Zoe", "100m Women"],
+    ]);
+  });
 });
 
 describe("eventDiscipline", () => {
