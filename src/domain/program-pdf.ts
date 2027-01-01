@@ -1,6 +1,7 @@
 import type { EventGender } from "./event";
 import { isNationCode } from "./nation";
 import { withoutPara } from "./para-event";
+import { printedCity, printedDays, type PrintedHeading } from "./program-heading";
 import { withoutYouth } from "./youth-event";
 
 /** One athlete line of a start list read from a PDF. */
@@ -13,6 +14,8 @@ export type PdfFinal = {
   gender: EventGender;
   /** "HH:mm", the stadium's local time; null when the PDF gives none. */
   time: string | null;
+  /** The day printed above it, "YYYY-MM-DD"; absent when the PDF prints none. */
+  day?: string;
   athletes: PdfAthlete[];
   /** Pace makers (PM, PACE): never entered, listed so the admin can check. */
   pacers: PdfAthlete[];
@@ -32,7 +35,8 @@ export type PdfSkipped = {
 };
 
 export type ProgramPdfParse =
-  { finals: PdfFinal[]; skipped: PdfSkipped[] } | { error: "PDF_NO_TEXT" | "PDF_NO_EVENT" };
+  | { finals: PdfFinal[]; skipped: PdfSkipped[]; heading: PrintedHeading }
+  | { error: "PDF_NO_TEXT" | "PDF_NO_EVENT" };
 
 /** The text of a PDF holds almost nothing: a scan, never guessed at. */
 const MIN_TEXT_LENGTH = 20;
@@ -63,6 +67,9 @@ const ATHLETE = /^\d+(?:-\d+)?\s+(?:\d+-\d+\s+)?(.+)$/;
 const TEAM = /^\d+\s+([A-Z]{3})\s+(.+)$/;
 // A relayer of a team: "1 - DUPONT V (2004) 2 - EXEMPLE L".
 const RELAYER = /^\d+\s+-\s/;
+
+/** A date older than the last one printed by more than this is a birth date cut from its line. */
+const BIRTH_YEARS = 5;
 
 /**
  * The name and the country of an athlete line. A surname may hold three capitals (« VAN DER WEKEN
@@ -170,6 +177,10 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
     .filter(Boolean);
   if (lines.join("").length < MIN_TEXT_LENGTH) return { error: "PDF_NO_TEXT" };
 
+  const yearOf = (line: string) => Number(printedDays(line)?.to.slice(0, 4) ?? 0);
+  const oldest = Math.max(...lines.map(yearOf)) - BIRTH_YEARS;
+  const heading: PrintedHeading = { days: [], city: null };
+  let day: string | undefined; // the last single day printed
   const finals: PdfFinal[] = [];
   const skipped: PdfSkipped[] = [];
   let current: PdfFinal | null = null; // the block being read, when it is kept
@@ -197,6 +208,7 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
         discipline,
         gender,
         time,
+        ...(day ? { day } : {}),
         athletes: [],
         pacers: [],
         relay: RELAY.test(discipline),
@@ -215,6 +227,16 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
   };
 
   for (const line of lines) {
+    if (!pending && finals.length === 0 && skipped.length === 0) heading.city ??= printedCity(line);
+    const printed = HEADER.test(line) ? null : printedDays(line);
+    if (printed && yearOf(line) >= oldest) {
+      // A page heading, repeated on every page: kept once.
+      if (!heading.days.some((d) => d.from === printed.from && d.to === printed.to)) {
+        heading.days.push(printed);
+      }
+      if (printed.from === printed.to) day = printed.from;
+      continue;
+    }
     const start = line.match(START_LINE);
     if (start && pending) {
       const { discipline, gender } = pending;
@@ -276,7 +298,7 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
   if (pending) open(pending.discipline, pending.gender, null, null);
 
   if (finals.length === 0 && skipped.length === 0) return { error: "PDF_NO_EVENT" };
-  return { finals, skipped };
+  return { finals, skipped, heading };
 }
 
 /** A title line of a document ("Men's 800m Final", "800m Men"), read once. */
