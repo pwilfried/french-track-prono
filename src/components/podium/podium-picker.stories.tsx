@@ -83,6 +83,23 @@ export const Complete: Story = {
   },
 };
 
+/**
+ * An athlete placed then taken off the list (odds or forfeit, #3064) leaves their step empty and
+ * active: the first tap fills it, and the form never sends the athlete who left.
+ */
+export const PlacedAthleteGone: Story = {
+  args: { initialDraft: { first: "gone", second: "ines", third: "mateo" } },
+  play: async ({ canvasElement }) => {
+    const first = canvasElement.querySelector('input[name="first"]');
+    await expect(step(canvasElement, "1re")).toHaveAccessibleName("1re place : vide");
+    await expect(step(canvasElement, "1re")).toHaveAttribute("aria-pressed", "true");
+    await expect(first).toHaveValue("");
+    await userEvent.click(athlete(canvasElement, "Kofi Mensah"));
+    await expect(step(canvasElement, "1re")).toHaveAccessibleName("1re place : Kofi Mensah");
+    await expect(first).toHaveValue("kofi");
+  },
+};
+
 /** Selecting a step then a placed athlete moves him there: an athlete is never on two steps. */
 export const MovingNoDuplicate: Story = {
   args: { initialDraft: { first: "lena", second: "ines", third: "mateo" } },

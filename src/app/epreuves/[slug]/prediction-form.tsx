@@ -33,6 +33,7 @@ import type { PredictionJoker } from "@/domain/league-jokers";
 import { leagueOffer } from "@/domain/prediction-league-offer";
 import {
   isComplete,
+  keepListed,
   OTHER_ATHLETE,
   samePrediction,
   type PodiumDraft,
@@ -112,7 +113,10 @@ export function PredictionForm({
 }) {
   const [state, form] = useSafeActionState(savePredictionAction, initial, { saved: undefined });
   const router = useRouter();
-  const [draft, setDraft] = useState(initial.draft);
+  const [composed, setDraft] = useState(initial.draft);
+  // Same rule as the picker: an athlete taken off the list since is no longer on the podium (#3064).
+  const athleteIds = athletes.map((a) => a.athleteId);
+  const draft = keepListed(composed, athleteIds);
   // A mark belongs to its athlete: moving him on the podium keeps it.
   const [markValues, setMarkValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
@@ -134,10 +138,7 @@ export function PredictionForm({
 
   // Back from an athlete's page (#699): the podium being built is still there, in view.
   useEffect(() => {
-    const kept = readKeptPodium(
-      eventId,
-      athletes.map((a) => a.athleteId),
-    );
+    const kept = readKeptPodium(eventId, athleteIds);
     if (!kept) return;
     // Read once the page is on screen: the server cannot see this tab's storage.
     /* eslint-disable react-hooks/set-state-in-effect */

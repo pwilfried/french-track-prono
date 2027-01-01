@@ -6,6 +6,7 @@ import {
   isComplete,
   nextEmptyStep,
   isValidPodium,
+  keepListed,
   OTHER_ATHLETE,
   parseKeptPodium,
   placeAthlete,
@@ -113,6 +114,16 @@ describe("nextEmptyStep", () => {
 
   it("is null when the podium is complete", () => {
     expect(nextEmptyStep(draft("a", "b", "c"))).toBeNull();
+  });
+});
+
+describe("keepListed", () => {
+  it("empties the step of an athlete who can no longer be picked, the others stay", () => {
+    expect(keepListed(draft("gone", "b", "c"), ["b", "c", "d"])).toEqual(draft(null, "b", "c"));
+  });
+
+  it("leaves a podium whose athletes can all be picked as it is", () => {
+    expect(keepListed(draft("a", null, "c"), ["a", "b", "c"])).toEqual(draft("a", null, "c"));
   });
 });
 

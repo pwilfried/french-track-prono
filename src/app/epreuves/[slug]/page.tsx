@@ -39,6 +39,7 @@ import {
   draftFromPodium,
   emptyDraft,
   isComplete,
+  keepListed,
   OTHER_ATHLETE,
   type Podium,
 } from "@/domain/podium-draft";
@@ -471,13 +472,10 @@ async function PredictionSection({
   }
   if (open) {
     // An athlete who can no longer be picked leaves their step empty, to fill again (#3050).
-    const known = new Set(choices.map((c) => c.athleteId));
-    const kept = (id: string | null) => (id !== null && known.has(id) ? id : null);
-    const openDraft = {
-      first: kept(draft.first),
-      second: kept(draft.second),
-      third: kept(draft.third),
-    };
+    const openDraft = keepListed(
+      draft,
+      choices.map((c) => c.athleteId),
+    );
     const incomplete = mine !== null && !isComplete(openDraft);
     const [scale, jokersInPlay, jokers, gaps] = await Promise.all([
       loadScale(competitionSlug),
