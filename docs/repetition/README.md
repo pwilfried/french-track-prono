@@ -24,6 +24,7 @@ Un rejeu qui doit rester vrai devient un test de la CI ; les autres ne vivent qu
 | [`3086.md`](3086.md) | Répétition courte de la v0.77.1 | `supabase/tests/break_check_v0771.test.sql` |
 | [`3087.md`](3087.md) | Répétition courte de la v0.77.2 : un championnat de deux jours | `supabase/tests/break_check_v0772.test.sql` |
 | [`3171.md`](3171.md) | Répétition courte de la v0.77.5 | `supabase/tests/break_check_v0775.test.sql` |
+| [`3193.md`](3193.md) | Répétition courte de la v0.77.7 | `supabase/tests/break_check_v0777.test.sql` |
 
 ## Démarrer
 
