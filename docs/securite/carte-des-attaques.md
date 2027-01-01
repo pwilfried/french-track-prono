@@ -38,8 +38,8 @@ qui en ajoute une ajoute sa ligne.
 | Pages | 121 | 71 | 11 |
 | Routes | 10 | 2 | 2 |
 | Actions serveur | 222 | 93 | 68 |
-| Fonctions SQL | 383 | 172 | 75 |
-| Tables et vues | 98 | 52 | 5 |
+| Fonctions SQL | 383 | 172 | 72 |
+| Tables et vues | 98 | 52 | 3 |
 
 Ce que la carte montre :
 
@@ -55,7 +55,7 @@ Ce que la carte montre :
 
 | Issue | À prendre en premier |
 |---|---|
-| #2362, lire ce qui est caché | fait : fils, réactions, moments, pronos de ligue, trophées et `shares_a_league` rejoués comme ancien membre, membre exclu et étranger, tous repoussés (`intruder_hidden_reads`) ; consensus et équipe express avant le verrou repoussés ; faille du compteur de codes Manager #3252. Reste : les tables Manager lues après un départ, `in_league_of_competition` après un départ, les images à partager |
+| #2362, lire ce qui est caché | fait : fils, réactions, moments, pronos de ligue, trophées et `shares_a_league` rejoués comme ancien membre, membre exclu et étranger, tous repoussés (`intruder_hidden_reads`) ; consensus et équipe express avant le verrou repoussés ; failles suivies #3252 et #3255. Reste : les tables Manager lues après un départ, `in_league_of_competition` après un départ, les images à partager |
 | #2363, compte et back-office | toutes les actions du back-office appelées directement, sans être admin puis sans second facteur ; les lignes « pas de test à l'écran » ; les annulations ; le texte libre affiché côté joueur, back-office, notification et image |
 | #2364, pronos et points | les cartes de ligue à la correction d'un résultat et au changement de saison ; quitter puis revenir dans une ligue ; `savePredictionLeaguesAction` et `playLeagueJokerAction` après le verrou ; pentathlon et « Ma sélection » au changement de saison |
 | #2365, Manager | un mercato encore ouvert au changement de saison ; enchères et fin de tour au même instant ; les cartes jamais jouées dans une journée comptée ; une saison entière recalculée ; les mêmes attaques en express |
@@ -143,12 +143,6 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 - **Connexion** : l'inscription, les codes et les liens passent par Supabase Auth, pas par nos fonctions. Déjà joué :
   `e2e/install-attacks`, `e2e/next-address-attacks`, `hostile-address.contract`. Reste à #2363 et #2370.
 - **Ce que seul l'hébergement montre** (pare-feu, en-têtes, cookies, e-mails réels) : #2370.
-- **Comptes approximatifs de PostgREST** (`Prefer: count=planned` / `count=estimated`) : rejoué sur
-  `predictions` (#2362). L'estimation du planificateur dépasse les lignes que la RLS rend (182 vues
-  pour 160 lisibles, sur un jeu de 336), donc elle laisse deviner le volume d'une table, mais pas le
-  prono d'un joueur : par épreuve et par athlète, l'estimation retombe à 1, sans révéler le favori
-  avant le verrou. Fuite de volume seulement, aucun secret identifiable : repoussée, pas d'issue. À
-  revérifier en préprod (réglages `db-aggregates`/`count`, #2370).
 - **Tâches planifiées et fonction `push-notifications`** : aucun joueur ne les appelle ; `cron_jobs`, `push_cron`.
 - **Stockage de fichiers et temps réel** : non utilisés, aucun espace de fichiers ni table publiée en local. À confirmer en
   préprod (#2370).
@@ -1451,7 +1445,7 @@ passent par la table ou la fonction qui l'appelle.
 | `event_odds` | visiteur, connecté | tous ; brouillon : admin | `event_odds`, `draft_competitions` | non | oui : `event_odds` | taille réelle (#2369) |
 | `event_performances` | visiteur, connecté | tous ; brouillon : admin | `event_performances`, `draft_competition_results` | non | oui : `draft_competition_results` | taille réelle (#2369) |
 | `results` | visiteur, connecté | tous ; brouillon : admin | `draft_competition_results`, `seed_and_public_reads`, `set_results` | non | oui : `draft_competition_results` | taille réelle (#2369) |
-| `predictions` | visiteur, connecté | soi ; les autres après le verrou | `prediction_rules`, `prediction_columns`, `break_check_v064` | non | oui : `prediction_rules`, `result_locks_event` | taille réelle (#2369) ; faille suivie #1463 |
+| `predictions` | visiteur, connecté | soi ; les autres après le verrou | `prediction_rules`, `prediction_columns`, `break_check_v064` | non | oui : `prediction_rules`, `result_locks_event` | taille réelle (#2369) ; faille suivie #1463, #3255 |
 | `reactions` | visiteur, connecté | connecté | `reactions`, `stand_reactions_attacks` | non | oui : `reactions` | taille réelle (#2369) |
 | `score_events` | connecté | connecté, sauf joueur caché ; admin | `visitor_ranking`, `set_event_scores`, `private_is_blocked` | oui : `ranking-repository.contract` | oui : `set_event_scores` | rien de connu |
 | `scoring_rules` | visiteur, connecté | tous | `scoring_rules_admin`, `scoring_rule_bounds` | s. o. | s. o. | rien de connu |

@@ -1,8 +1,8 @@
 -- pgTAP: issue #2362 (v0.78 attack tests, « Intrus : lire ce qui doit rester caché »). Replays, at
--- the lowest level (straight on the database, no screen), the reads a private prediction league and a
--- Manager league must deny to an outsider: a former member who left, a member the creator removed,
+-- the lowest level (straight on the database, no screen), the reads a private prediction league
+-- must deny to an outsider: a former member who left, a member the creator removed,
 -- and a stranger. Also: the consensus before the lock, and a league-mate's express team before the
--- lock. Every attack here is repulsed; the test keeps it that way (the map, #2361, says these reads
+-- lock. Every attack here is repulsed, and a member who stayed reads it all, so a zero is a refusal (the map, #2361, says these reads
 -- had no test « après coup » for #2362).
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
