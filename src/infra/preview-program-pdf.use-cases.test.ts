@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createInMemoryDocumentReader, createInMemoryProgramImportStore, fakePdf } from "./index";
 
 import { UseCaseError } from "@/application/errors";
-import { importProgramPdf, undoProgramImport } from "@/application/import-program-pdf";
+import { importProgramPdf, readChoices, undoProgramImport } from "@/application/import-program-pdf";
 import { previewProgramPdf } from "@/application/preview-program-pdf";
 import type { ProgramChoices } from "@/domain/program-plan";
 
@@ -132,6 +132,46 @@ describe("importProgramPdf", () => {
     expect(final!.startsAt).toBe("2099-06-28T17:45:00.000Z");
     expect(final!.entrants.map((a) => a.name)).toEqual(["Bruno Alpha", "NOUVEAU Zed"]);
     expect(store.catalogue().some((a) => a.name.includes("SIGMA"))).toBe(false);
+  });
+
+  const relayText = [
+    "Meeting Exemple League",
+    "4x100m Relay Women",
+    "Start Time: 21:48",
+    "1 FRA France",
+    "2 ZZZ Atlantis",
+  ].join("\n");
+  const relayPorts = (ports: ReturnType<typeof setUp>["ports"]) => ({
+    ...ports,
+    disciplines: { list: async () => [{ name: "Relais 4x100 m" }] as never[] },
+  });
+  const teams = (store: ReturnType<typeof setUp>["store"]) =>
+    store
+      .catalogue()
+      .map((a) => a.name)
+      .slice(1);
+
+  it("creates the program without a relay team the admin left out (#3080)", async () => {
+    const { store, ports } = setUp();
+    const summary = await importProgramPdf(relayPorts(ports)).execute({
+      competition: "meeting-2099",
+      source: { kind: "text", text: relayText },
+      // As the browser sends them: the answers go through the reading of the server.
+      choices: readChoices(settled({ countries: { "0:1": "skip" } })),
+    });
+    expect(summary).toEqual({ created: 1, updated: 0, entries: 1, athletes: 1 });
+    expect(teams(store)).toEqual(["France"]);
+  });
+
+  it("still refuses a country answer that is neither a country nor « left out » (#3080)", async () => {
+    const { ports } = setUp();
+    await expect(
+      importProgramPdf(relayPorts(ports)).execute({
+        competition: "meeting-2099",
+        source: { kind: "text", text: relayText },
+        choices: readChoices(settled({ countries: { "0:1": "skipped" } })),
+      }),
+    ).rejects.toMatchObject({ code: "PROGRAM_NOT_SETTLED" });
   });
 
   it("creates nothing while the stadium's time zone is not chosen", async () => {

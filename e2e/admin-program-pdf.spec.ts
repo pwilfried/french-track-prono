@@ -78,7 +78,7 @@ Ranking
 1 ZZZ Atlantis
 1 - ALPHA A 2 - BETA B`;
 
-test("an unknown relay country is a point to settle, never a silent team (#2449)", async ({
+test("an unknown relay country is a point to settle, never a silent team, and can be left out (#2449, #3080)", async ({
   page,
 }) => {
   const slug = comingCompetition(`e2e-program-relay-${Date.now() % 1000000}`);
@@ -99,9 +99,27 @@ test("an unknown relay country is a point to settle, never a silent team (#2449)
 
   await expect(page.getByRole("heading", { name: "Pays inconnu" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Créer le programme" })).toBeDisabled();
+  // Every nation of the app can be chosen, Hungary included (#3080); then the admin changes their mind.
+  await page.getByLabel("Pays de l'équipe").selectOption({ label: "Hongrie" });
+  const chosen = page.getByText("« Atlantis » : Hongrie.");
+  await expect(chosen).toBeVisible();
+  await chosen.getByRole("button", { name: "Changer" }).click();
   await page.getByRole("button", { name: "Laisser l'équipe de côté" }).click();
   await expect(page.getByRole("heading", { name: "Pays inconnu" })).toHaveCount(0);
-  await expect(page.getByText(/laissée de côté\./)).toBeVisible();
+  await expect(page.getByText("« Atlantis » laissée de côté.")).toBeVisible();
+
+  // The server takes the answer too: the final is created without the team.
+  await page.getByLabel("Heure du PDF").selectOption({ label: "Paris" });
+  await page.getByRole("button", { name: "Oui, heure de Paris" }).click();
+  await page.getByRole("button", { name: "C'est bon" }).click();
+  await page.getByRole("button", { name: "Créer le programme" }).click();
+  await expect(page.getByRole("heading", { name: "Programme créé" })).toBeVisible();
+  await expect(page.getByText(/1 épreuve créée/)).toBeVisible();
+  expect(
+    sql(`select count(*) from events e join competitions c on c.id = e.competition_id
+    left join entries n on n.event_id = e.id
+    where c.slug = '${slug}' and e.discipline like 'Relais%' and n.event_id is null`),
+  ).toBe("1");
 
   deleteCompetition(slug);
 });
