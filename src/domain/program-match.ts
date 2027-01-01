@@ -1,11 +1,12 @@
 import { firstLast } from "./athlete-name";
 import { formatMark, parseMark, type Discipline } from "./discipline";
 import { isInRange } from "./mark-range";
-import { isParaEvent } from "./para-event";
-import { eventDiscipline } from "./race-history";
+import { isParaEvent, titleKey } from "./para-event";
+import { eventDiscipline, isWalk } from "./race-history";
 import type { PdfAthlete, PdfFinal } from "./program-pdf";
 import { relayCountryCode, relayTeamName } from "./relay-country";
 import { importReport, nameKey, plain, type ImportLine } from "./start-list-import";
+import { isYouthEvent } from "./youth-event";
 
 /** How the marks of a discipline read; without it, no mark of the PDF is kept. */
 type MarkRules = Pick<Discipline, "unit" | "lowerIsBetter" | "markRange">;
@@ -22,17 +23,17 @@ type KnownAthlete = {
 /**
  * The name of the base a final's discipline should have. Reuses `eventDiscipline` (English titles to
  * French names) and completes it for relays and the mile. A title the app does not know (a para
- * event: never the ordinary discipline) stays as written: known only once the admin added it.
+ * or youth event, a walk: never the ordinary discipline) stays as written: known only once the admin added it.
  */
 export function wantedName(final: Pick<PdfFinal, "discipline" | "gender" | "relay">): string {
   const title = final.discipline;
-  if (isParaEvent(title)) return title;
+  if (isParaEvent(title) || isYouthEvent(title) || isWalk(title)) return title;
   if (final.relay) {
     const relay = plain(title).match(/\b4 ?x ?(100|400)(?!\d)/);
     if (!relay) return title;
     return final.gender === "X" ? `Relais mixte 4x${relay[1]} m` : `Relais 4x${relay[1]} m`;
   }
-  if (/^(?:(?:1|one)[ -]?)?mile\b/i.test(plain(title))) return "Mile";
+  if (/^(?:(?:1|one)[ -]?)?mile\b/.test(titleKey(title))) return "Mile";
   return eventDiscipline(title) ?? title;
 }
 

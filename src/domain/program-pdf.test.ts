@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseProgramPdf } from "./program-pdf";
+import { parseProgramPdf, readEventTitle } from "./program-pdf";
 import type { PdfCell } from "./start-list-marks";
 
 // An invented start list that mixes heats, a semi-final and finals.
@@ -330,8 +330,7 @@ describe("a title followed by words the app does not know (#2921)", () => {
         "4x100m Relay Women",
         "Start Time: 16:00",
         "1 FRA France",
-        "4x100m Relay Mixed U18",
-        "Club Connect",
+        "4x100m Relay Mixed Club Connect",
         "Start Time: 16:20",
         "1 BEL Belgium",
         "100m Men",
@@ -345,8 +344,15 @@ describe("a title followed by words the app does not know (#2921)", () => {
       ["100m", "17:00", 1],
     ]);
     expect(parsed.skipped).toEqual([
-      { discipline: "4x100m Relay", gender: "X", reason: "UNKNOWN_TITLE", round: "U18" },
+      { discipline: "4x100m Relay", gender: "X", reason: "UNKNOWN_TITLE", round: "Club Connect" },
     ]);
+  });
+
+  it("is not seen in a sentence, which does not cut the event being read", () => {
+    const parsed = parseProgramPdf(
+      "Meeting Exemple\n800m Men\n1 ALPHA Bruno FRA\nThe 1500m Men start is at seven\n2 BETA Zed BEL",
+    );
+    expect(parsed).toMatchObject({ skipped: [], finals: [{ athletes: [{}, {}] }] });
   });
 
   it("is not seen in a sentence that only holds « men »", () => {
@@ -357,5 +363,61 @@ describe("a title followed by words the app does not know (#2921)", () => {
       skipped: [],
       finals: [{ athletes: [{ name: "ALPHA Bruno" }] }],
     });
+  });
+});
+
+describe("a title with words after the sex (#2927, #2982)", () => {
+  const read = (title: string, start = "Start Time: 19:00") => {
+    const parsed = parseProgramPdf(
+      `Meeting Exemple League\n800m Men\nStart Time: 18:45\n1 ALPHA Bruno FRA\n${title}\n${start}\n1 BETA Zed BEL`,
+    );
+    if ("error" in parsed) throw new Error(parsed.error);
+    return {
+      finals: parsed.finals.map((f) => [f.discipline, f.time, f.athletes.map((a) => a.name)]),
+      skipped: parsed.skipped.map((s) => [s.discipline, s.round]),
+    };
+  };
+  const above = ["800m", "18:45", ["ALPHA Bruno"]];
+
+  it.each([
+    ["1500m Men Wheelchair Final", "1500m Wheelchair"],
+    ["1500m Men T. 54", "1500m T. 54"],
+    ["Shot Put Men F 41", "Shot Put F 41"],
+    ["1500m Men U18", "1500m U18"],
+    ["1500m Men (U20) Final", "1500m (U20)"],
+    ["1500m Men U20 T54", "1500m U20 T54"],
+    ["1500m Men Wheelchair Final A", "1500m Wheelchair Final A"],
+    ["1500m Men Final", "1500m"],
+  ])("opens its own block for « %s »", (title, discipline) => {
+    expect(read(title)).toEqual({
+      finals: [above, [discipline, "19:00", ["BETA Zed"]]],
+      skipped: [],
+    });
+  });
+
+  it("leaves out a heat written after the category, with its athletes", () => {
+    expect(read("1500m Men Wheelchair Heat 1")).toEqual({
+      finals: [above],
+      skipped: [["1500m Wheelchair", "Heat 1"]],
+    });
+  });
+
+  it("still reads the round on the line after a youth title", () => {
+    expect(read("1500m Men U18", "Heat 2 Start Time: 19:00")).toEqual({
+      finals: [above],
+      skipped: [["1500m U18", "Heat 2"]],
+    });
+  });
+
+  it("waits for a round on the next line only when the title gives none", () => {
+    expect(readEventTitle("1500m Men U18 Final")).toMatchObject({
+      round: "Final",
+      roundPending: false,
+    });
+    expect(readEventTitle("1500m Men U18")).toMatchObject({ round: null, roundPending: true });
+  });
+
+  it("does not take a sentence for a title", () => {
+    expect(read("The 1500m Men para race is at seven").finals).toHaveLength(1);
   });
 });

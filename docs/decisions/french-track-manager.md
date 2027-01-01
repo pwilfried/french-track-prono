@@ -880,7 +880,9 @@ Une fois le mercato ouvert, on ne quitte plus une ligue : on se fait remplacer (
   reliés au catalogue sans accents ni casse, dans les deux ordres, départagés par la date de
   naissance ; un nom inconnu se relie à la main parmi les noms proches, ou s'ignore ; aucun
   athlète n'est créé. Une épreuve para (fauteuil, T54, F41…, `src/domain/para-event.ts`) est laissée de
-  côté comme un relais (#2918). Plusieurs épreuves d'un meeting = une course ; des résultats remplacent la
+  côté comme un relais (#2918), même sous un intertitre sans distance (« T54 Women », #2927) ; une épreuve
+  jeune y compte comme une course, alors que l'import du programme ne la lit jamais comme
+  l'épreuve ordinaire (`src/domain/youth-event.ts`, #2982). Plusieurs épreuves d'un meeting = une course ; des résultats remplacent la
   liste de départ du même meeting (même nom, même jour), jamais l'inverse. Le RP et le SB lus dans
   un PDF sont proposés sur la fiche (`athlete_record_proposals`), écrits seulement si l'admin les
   reprend. Comptes par saison du jeu et par niveau (`athlete_race_counts`) : meetings passés, plus

@@ -68,6 +68,18 @@ const marksOf = ({ row }: ImportLine) =>
     .filter(Boolean)
     .join(" · ");
 
+/** An event the admin left out, which one tap brings back. */
+function IgnoredEvent({ event, onUndo }: { event: MatchedFinal; onUndo: () => void }) {
+  return (
+    <p className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm">
+      {text.unknown.ignored(eventName(event))}
+      <button type="button" onClick={onUndo} className="min-h-11 font-semibold underline">
+        {text.unknown.undo}
+      </button>
+    </p>
+  );
+}
+
 /** What the database refused, named when it is known. */
 const refusal = (error: ErrorCode, duplicate: ProgramDuplicate | null) => {
   if (!duplicate) return messages.errors[error];
@@ -288,6 +300,12 @@ export function ProgramPdfForm({
   const choices: ProgramChoices = { zone, cuts, ignored, names, times, removed, countries, marks };
   const existing = preview.existing;
   const repeated = repeatedFinals(events);
+  // Known events left out from the program list; the other ones left out are shown in their point.
+  const leftOut = ignored.filter(
+    (i) =>
+      events[i]!.discipline &&
+      !repeated.some((group) => group.includes(i) && group.some((k) => !ignored.includes(k))),
+  );
   /** The start in Paris time once the city is chosen, else as the PDF writes it. */
   const timeOf = (i: number) => {
     const startsAt = schedule[i]!.startsAt;
@@ -303,6 +321,7 @@ export function ProgramPdfForm({
   const moved = live.filter((u) => u.newStart);
   const absents = live.flatMap((u) => u.absents.map((a) => ({ a, u })));
   const newcomers = live.reduce((n, u) => n + u.newcomers, 0);
+  const takeBack = (i: number) => setIgnored(ignored.filter((k) => k !== i));
   const create = () => {
     if (!given) return;
     const data = new FormData();
@@ -512,19 +531,7 @@ export function ProgramPdfForm({
 
         {unknown.map(({ e, i }) =>
           ignored.includes(i) ? (
-            <p
-              key={i}
-              className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm"
-            >
-              {text.unknown.ignored(eventName(e))}
-              <button
-                type="button"
-                onClick={() => setIgnored(ignored.filter((k) => k !== i))}
-                className="min-h-11 font-semibold underline"
-              >
-                {text.unknown.undo}
-              </button>
-            </p>
+            <IgnoredEvent key={i} event={e} onUndo={() => takeBack(i)} />
           ) : (
             <div key={i} className={card}>
               <h5 className="text-base font-bold">{text.unknown.title}</h5>
@@ -947,6 +954,16 @@ export function ProgramPdfForm({
                             </li>
                           ))}
                         </ul>
+                        <button
+                          type="button"
+                          onClick={() => setIgnored([...ignored, i])}
+                          className={buttonVariants({
+                            variant: "outline",
+                            className: "mt-3 w-full border-2 font-bold",
+                          })}
+                        >
+                          {text.unknown.ignore}
+                        </button>
                       </details>
                     </li>
                   );
@@ -954,6 +971,9 @@ export function ProgramPdfForm({
               </ol>
             </details>
           ))}
+        {leftOut.map((i) => (
+          <IgnoredEvent key={i} event={events[i]!} onUndo={() => takeBack(i)} />
+        ))}
 
         <div className="flex flex-col divide-y divide-border rounded-card bg-card">
           {toCreate.length > 0 && (

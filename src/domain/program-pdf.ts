@@ -1,7 +1,8 @@
 import type { EventGender } from "./event";
-import { isParaLabel } from "./para-event";
+import { withoutPara } from "./para-event";
 import { eventDiscipline } from "./race-history";
 import { marksInColumns, marksInOrder, type PdfCell, type PdfMarks } from "./start-list-marks";
+import { withoutYouth } from "./youth-event";
 
 /** One athlete line of a start list read from a PDF, with the PB and SB as written. */
 export type PdfAthlete = { name: string; countryCode: string } & PdfMarks;
@@ -26,7 +27,7 @@ export type PdfFinal = {
 export type PdfSkipped = {
   discipline: string;
   gender: EventGender;
-  /** UNKNOWN_TITLE: words the app does not know follow the sex ("4x100m Relay Mixed U18"). */
+  /** UNKNOWN_TITLE: words the app does not know follow the sex ("4x100m Relay Mixed Club Connect"). */
   reason: "NOT_A_FINAL" | "UNREADABLE_ROUND" | "UNKNOWN_TITLE";
   /** The round as written (or the unknown words), to show in the list. */
   round: string;
@@ -77,20 +78,35 @@ function readOnce(line: string): string {
   return first === words.slice(half).join(" ") ? first : line;
 }
 
-/** A title whose sex comes after the discipline; only a para category may follow the sex. */
-function readTitle(line: string): { discipline: string; gender: EventGender } | null {
+const ROUND_WORDS =
+  /\b(?:heats?|semi-?finals?|semis?|quarter-?finals?|qualifications?|qualifying|finals?|round|rd)(?: (?:\d+|[a-z]))?\b/g;
+
+/** Whether these words say nothing but a category (para, age) or a round (« Wheelchair Final »). */
+const isCategoryOrRound = (words: string): boolean =>
+  !/[\p{L}\d]/u.test(withoutYouth(withoutPara(words)).replace(ROUND_WORDS, " "));
+
+type Title = { discipline: string; gender: EventGender; round: string | null };
+
+/** A title whose sex comes after the discipline; only a category and a round may follow the sex. */
+function readTitle(line: string): Title | null {
   const title = line.match(TITLE);
-  if (!title || (title[3] && !isParaLabel(title[3]))) return null;
+  if (!title || (title[3] && !isCategoryOrRound(title[3]))) return null;
+  // The space before lets a round that stands alone (« 800m Men Final ») be cut too.
+  const after = splitTitle(` ${title[3] ?? ""}`);
   return {
-    discipline: stripWeight(title[1]!) + (title[3] ? ` ${title[3]}` : ""),
+    discipline: `${stripWeight(title[1]!)} ${after.discipline}`.trim(),
     gender: GENDER_WORDS[title[2]!.toLowerCase()]!,
+    round: after.round,
   };
 }
 
-/** A title of a known event followed by words that are neither a para category nor a round. */
+const MAX_UNKNOWN_WORDS = 3;
+
+/** A title of a known event followed by words that are neither a category nor a round. */
 function readUnknownTitle(line: string): Omit<PdfSkipped, "reason"> | null {
   const title = line.match(TITLE);
-  if (!title?.[3] || isParaLabel(title[3])) return null;
+  // More words are a sentence: it must not cut the event being read.
+  if (!title?.[3] || title[3].split(/\s+/).length > MAX_UNKNOWN_WORDS) return null;
   const discipline = stripWeight(title[1]!);
   if (!RELAY.test(discipline) && eventDiscipline(discipline) === null) return null;
   return { discipline, gender: GENDER_WORDS[title[2]!.toLowerCase()]!, round: title[3] };
@@ -240,7 +256,8 @@ export function parseProgramPdf(source: string | PdfCell[][]): ProgramPdfParse {
     }
     const title = readTitle(line);
     if (title) {
-      pending = title;
+      if (title.round) open(title.discipline, title.gender, title.round, null);
+      else pending = title;
       continue;
     }
     const unknown = readUnknownTitle(line);
@@ -326,7 +343,7 @@ export function readEventTitle(raw: string): EventTitle | null {
     };
   }
   const title = readTitle(line);
-  return title && { ...title, round: null, roundPending: true };
+  return title && { ...title, roundPending: title.round === null };
 }
 
 /** What a round written for a block means: only finals are played; a block without one is a final. */
