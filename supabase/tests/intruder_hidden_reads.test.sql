@@ -6,7 +6,7 @@
 -- had no test « après coup » for #2362).
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(24);
+select plan(36);
 
 -- Owner, a member who stays, a member who leaves, a member the creator removes, a stranger.
 insert into auth.users (id, email) values
@@ -132,17 +132,44 @@ select is((select member from pg_temp.reads('23620000-0000-0000-0000-00000000000
 select is((select shares from pg_temp.reads('23620000-0000-0000-0000-000000000003')), false,
   'a former member no longer shares the league');
 
--- 17-20: the member the creator removed is shut out the same way.
+-- 17-24: the member the creator removed is shut out the same way.
 select is((select feed from pg_temp.reads('23620000-0000-0000-0000-000000000004')), 0::bigint,
   'a removed member reads no league feed');
+select is((select feed_reactions from pg_temp.reads('23620000-0000-0000-0000-000000000004')), 0::bigint,
+  'a removed member reads no feed reactions');
 select is((select moments from pg_temp.reads('23620000-0000-0000-0000-000000000004')), 0::bigint,
   'a removed member reads no league moment');
+select is((select reactions from pg_temp.reads('23620000-0000-0000-0000-000000000004')), 0::bigint,
+  'a removed member reads no moment reaction');
+select is((select predictions from pg_temp.reads('23620000-0000-0000-0000-000000000004')), 0::bigint,
+  'a removed member reads no league prediction');
+select is((select trophies from pg_temp.reads('23620000-0000-0000-0000-000000000004')), 0::bigint,
+  'a removed member reads no trophy of a member');
 select is((select member from pg_temp.reads('23620000-0000-0000-0000-000000000004')), false,
   'a removed member is no longer a member');
 select is((select shares from pg_temp.reads('23620000-0000-0000-0000-000000000004')), false,
   'a removed member no longer shares the league');
 
--- 21-22: the consensus is refused before the lock, even to a member.
+-- 25-32: the control. The member who stayed reads all of it: the zeros above are refusals, not reads
+-- that return nothing to anyone.
+select cmp_ok((select feed from pg_temp.reads('23620000-0000-0000-0000-000000000002')), '>', 0::bigint,
+  'a member reads the league feed');
+select cmp_ok((select feed_reactions from pg_temp.reads('23620000-0000-0000-0000-000000000002')), '>', 0::bigint,
+  'a member reads the feed reactions');
+select cmp_ok((select moments from pg_temp.reads('23620000-0000-0000-0000-000000000002')), '>', 0::bigint,
+  'a member reads the league moment');
+select cmp_ok((select reactions from pg_temp.reads('23620000-0000-0000-0000-000000000002')), '>', 0::bigint,
+  'a member reads the moment reaction');
+select cmp_ok((select predictions from pg_temp.reads('23620000-0000-0000-0000-000000000002')), '>', 0::bigint,
+  'a member reads the league prediction');
+select cmp_ok((select trophies from pg_temp.reads('23620000-0000-0000-0000-000000000002')), '>', 0::bigint,
+  'a member reads the trophy of a member');
+select is((select member from pg_temp.reads('23620000-0000-0000-0000-000000000002')), true,
+  'the member who stayed is a member');
+select is((select shares from pg_temp.reads('23620000-0000-0000-0000-000000000002')), true,
+  'the member who stayed shares the league');
+
+-- 33-34: the consensus is refused before the lock, even to a member.
 select pg_temp.act('23620000-0000-0000-0000-000000000002');
 select throws_ok(
   $$ select * from event_consensus('23620000-0000-0000-0000-0000000000e2') $$,
@@ -151,7 +178,7 @@ select lives_ok(
   $$ select * from event_consensus('23620000-0000-0000-0000-0000000000e1', (select league from lg)) $$,
   'the consensus of a locked event is allowed to a member');
 
--- 23-24: the owner is a league-mate of the stayer, who saved an express team; the owner cannot read
+-- 35-36: the owner is a league-mate of the stayer, who saved an express team; the owner cannot read
 -- that team before the lock.
 select pg_temp.act('23620000-0000-0000-0000-000000000001');
 select is(private.express_team_visible('23620000-0000-0000-0000-0000000000b1',
