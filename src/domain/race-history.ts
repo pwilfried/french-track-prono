@@ -4,7 +4,7 @@
 // pasted text); the competitions of the game count for the current season. Pure rules: reading the
 // lines of a file, linking the names to the catalogue, adding up the counts.
 
-import { isParaEvent } from "./para-event";
+import { isParaEvent, isParaHeading } from "./para-event";
 import { levenshtein, MAX_DISTANCE, NAME_HEADERS, plain } from "./start-list-import";
 import { nameKey } from "./wikidata-match";
 
@@ -236,7 +236,7 @@ function nameIn(words: string[]): string | null {
     return null;
   }
   const name = kept.join(" ");
-  if (EVENT_WORDS.test(name)) return null;
+  if (isEventTitle(name)) return null;
   return kept.some(isUpper) && kept.some((w) => !isUpper(w)) ? name : null;
 }
 
@@ -255,6 +255,8 @@ function nameInWords(words: string[]): string | null {
 
 const EVENT_WORDS =
   /(\b\d{2,5} ?m\b|\bmetres?\b|\bmile\b|hurdles|haies|steeple|high jump|pole vault|long jump|triple jump|shot put|discus|hammer|javelin|hauteur|perche|longueur|triple saut|\bpoids\b|disque|marteau|javelot|d[ée]cathlon|heptathlon|pentathlon|relay|relais|\b4 ?x ?\d|wheelchair|fauteuil)/i;
+/** An event by its discipline, or a para heading that gives none (« T54 Women », #2927). */
+const isEventTitle = (line: string) => EVENT_WORDS.test(line) || isParaHeading(line);
 const RELAY = /relay|relais|\b4 ?x ?\d/i;
 const MARK = /^\d{1,2}(?:[:.]\d{2}){1,2}$|^\d{1,2}[.,]\d{1,2}$/;
 
@@ -288,7 +290,7 @@ export function readMeetingLines(lines: string[][]): MeetingRow[] {
       cells.map((cell) => nameIn(cell.split(/\s+/).filter(Boolean))).find(Boolean) ??
       nameInWords(words);
     if (!name) {
-      if (EVENT_WORDS.test(line) && line.length <= MAX_EVENT && !MARK.test(words[0] ?? "")) {
+      if (isEventTitle(line) && line.length <= MAX_EVENT && !MARK.test(words[0] ?? "")) {
         event = line;
         relay = RELAY.test(line);
         records = null;
@@ -406,13 +408,16 @@ function suggestionsFor(
     .slice(0, 5);
 }
 
+/** A race walk: « 1 Mile Walk » is not the mile, nor « 5000m Walk » the 5000 m (#2944). */
+export const isWalk = (title: string): boolean => /\b(?:walk|marche)\b/i.test(title);
+
 /**
  * The discipline of the app an event title names (« 100m Women » is « 100 m »), to propose a PB
- * or SB; null for a relay, a para event or an event the app does not know.
+ * or SB; null for a relay, a para event, a walk or an event the app does not know.
  */
 export function eventDiscipline(title: string): string | null {
   const t = plain(title).replace(/(\d)[ ,.](\d{3})\b/g, "$1$2");
-  if (RELAY.test(t) || isParaEvent(t)) return null;
+  if (RELAY.test(t) || isParaEvent(t) || isWalk(t)) return null;
   if (/steeple/.test(t)) return "3000 m steeple";
   const field: [RegExp, string][] = [
     [/high jump|hauteur/, "Saut en hauteur"],
