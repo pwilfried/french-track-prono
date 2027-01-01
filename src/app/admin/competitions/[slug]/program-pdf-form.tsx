@@ -6,7 +6,7 @@ import { messages } from "@/app/messages.fr";
 import type { ErrorCode } from "@/application/errors";
 import type { ProgramPreview } from "@/application/preview-program-pdf";
 import { buttonVariants } from "@/components/ui/button";
-import { TIME_ZONE } from "@/domain/competition";
+import { parisDay, TIME_ZONE } from "@/domain/competition";
 import { enteredCount, isNearName, type MatchedFinal } from "@/domain/program-match";
 import {
   absentKey,
@@ -17,12 +17,18 @@ import {
   type ProgramChoices,
   type ProgramDuplicate,
 } from "@/domain/program-plan";
+import { printedElsewhere, type PrintedDays } from "@/domain/program-heading";
 import {
   STADIUM_ZONES,
   competitionDays,
+  cutsOfDays,
+  dayIndexes,
+  dayRuns,
+  moveRun,
   scheduleProgram,
   searchZones,
   stadiumInstant,
+  startingCuts,
   zoneCity,
   zoneOfCity,
 } from "@/domain/program-time";
@@ -50,6 +56,14 @@ const dayName = (day: string) => {
     month: "long",
   }).format(new Date(`${day}T12:00:00Z`));
   return label.charAt(0).toUpperCase() + label.slice(1);
+};
+/** « 30 décembre 2026 », « 7 janvier 2027 au 8 janvier 2027 »: with the year, it may be another one. */
+const datesName = ({ from, to }: PrintedDays) => {
+  const name = (day: string) =>
+    new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", dateStyle: "long" })
+      .format(new Date(`${day}T12:00:00Z`))
+      .replace(/^1 /, "1er ");
+  return from === to ? name(from) : `${name(from)} au ${name(to)}`;
 };
 
 /** The name of an event: its known discipline, else as written in the PDF. */
@@ -83,12 +97,8 @@ const cityOf = (zone: string) => (zone ? (text.cities[zone] ?? zoneCity(zone)) :
 /** Zones shown at once in the list: the search narrows them. */
 const ZONES_SHOWN = 50;
 
-/** Cuts for `days` days: the suggested ones first, the missing ones at the end. */
-function initialCuts(suggested: number[], days: number, count: number): number[] {
-  const cuts = suggested.slice(0, Math.max(0, days - 1));
-  while (cuts.length < days - 1) cuts.push(count);
-  return cuts;
-}
+/** Dates of the PDF told when they are not the competition's. */
+const DATES_SHOWN = 3;
 
 /**
  * Gives the start list PDF (or its text) of a competition, then shows the program it holds
@@ -124,6 +134,8 @@ export function ProgramPdfForm({
   const [removed, setRemoved] = useState<string[]>([]);
   const [cuts, setCuts] = useState<number[]>([]);
   const [daysDone, setDaysDone] = useState(false);
+  // The PDF prints another day or city: the admin says it is the right one.
+  const [pdfConfirmed, setPdfConfirmed] = useState(false);
   const [editCuts, setEditCuts] = useState(false);
   const [ignored, setIgnored] = useState<number[]>([]);
   // Near names: "eventIndex:lineIndex" to the athlete linked, or "new" to create one.
@@ -148,11 +160,17 @@ export function ProgramPdfForm({
       setPreview(outcome.preview);
       setZoneDone(false);
       setDaysDone(days.length === 1);
+      setPdfConfirmed(false);
       setEditCuts(false);
       setIgnored([]);
       setNames({});
       setCountries({});
-      setCuts(initialCuts(outcome.preview.dayCuts, days.length, outcome.preview.events.length));
+      setCuts(
+        startingCuts(
+          outcome.preview.events.map((e) => e.final),
+          days,
+        ).cuts,
+      );
     });
   };
 
@@ -244,7 +262,18 @@ export function ProgramPdfForm({
   };
   const updates = programUpdates(events, schedule, existing, choices);
   const open = openPoints(events, schedule, existing, choices).filter((p) => p.kind !== "zone");
-  const points = (zoneDone && zone ? 0 : 1) + (daysDone ? 0 : 1) + open.length;
+  const elsewhere = printedElsewhere(preview.heading, { startsOn, endsOn, city });
+  const points =
+    (elsewhere && !pdfConfirmed ? 1 : 0) +
+    (zoneDone && zone ? 0 : 1) +
+    (daysDone ? 0 : 1) +
+    open.length;
+  const indexes = dayIndexes(events.length, cuts);
+  const runs = dayRuns(indexes);
+  const daySource = startingCuts(
+    events.map((e) => e.final),
+    days,
+  ).source;
   const live = updates.filter((u) => !u.final.locked);
   const moved = live.filter((u) => u.newStart);
   const absents = live.flatMap((u) => u.absents.map((a) => ({ a, u })));
@@ -314,6 +343,42 @@ export function ProgramPdfForm({
           </h4>
           <span className="text-sm text-muted-foreground">{text.left(points)}</span>
         </div>
+
+        {elsewhere &&
+          (pdfConfirmed ? (
+            <p className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm font-semibold">
+              {text.elsewhere.done}
+              <button
+                type="button"
+                onClick={() => setPdfConfirmed(false)}
+                className="min-h-11 underline"
+              >
+                {text.elsewhere.change}
+              </button>
+            </p>
+          ) : (
+            <div className={card}>
+              <h5 className="text-base font-bold">{text.elsewhere.title}</h5>
+              {elsewhere.days.length > 0 && (
+                <p>
+                  {text.elsewhere.days(
+                    elsewhere.days.slice(0, DATES_SHOWN).map(datesName).join(text.elsewhere.and),
+                    datesName({ from: startsOn, to: endsOn }),
+                  )}
+                </p>
+              )}
+              {elsewhere.city && <p>{text.elsewhere.city(elsewhere.city, city ?? "")}</p>}
+              <p className="text-muted-foreground">{text.elsewhere.hint}</p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setPreview(null)} className={outline}>
+                  {text.elsewhere.other}
+                </button>
+                <button type="button" onClick={() => setPdfConfirmed(true)} className={primary}>
+                  {text.elsewhere.confirm}
+                </button>
+              </div>
+            </div>
+          ))}
 
         {zoneDone ? (
           <p className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm font-semibold">
@@ -388,19 +453,30 @@ export function ProgramPdfForm({
           ) : (
             <div className={card}>
               <h5 className="text-base font-bold">{text.day.title}</h5>
-              <p>{preview.dayCuts.length > 0 ? text.day.text : text.day.noCut}</p>
-              <ul className="flex flex-col gap-1">
-                {byDay.map(({ day, list }) => (
-                  <li key={day}>
-                    {text.day.summary(
-                      dayName(day),
-                      list.length,
-                      list[0] ? eventName(list[0].e) : "",
-                      list.at(-1) ? eventName(list.at(-1)!.e) : "",
-                    )}
-                  </li>
-                ))}
-              </ul>
+              <p>{text.day.text[daySource]}</p>
+              {runs.map(({ day, first, last }, r) => (
+                <label key={r} className="flex flex-col gap-1.5 font-semibold">
+                  {text.day.run(
+                    last - first + 1,
+                    eventName(events[first]!),
+                    eventName(events[last]!),
+                  )}
+                  <select
+                    value={day}
+                    onChange={(e) =>
+                      setCuts(cutsOfDays(moveRun(indexes, r, Number(e.target.value)), days.length))
+                    }
+                    className={field}
+                  >
+                    {/* Each evening keeps a day of its own: the others need room around it. */}
+                    {days.slice(r, days.length - runs.length + r + 1).map((d, k) => (
+                      <option key={d} value={r + k}>
+                        {dayName(d)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
               {editCuts &&
                 cuts.map((cut, c) => (
                   <label key={c} className="flex flex-col gap-1.5 font-semibold">
@@ -663,8 +739,11 @@ export function ProgramPdfForm({
 
         {moved.map((u) => {
           const choice = times[u.final.slug];
-          const from = parisTime(u.final.startsAt);
-          const to = parisTime(u.newStart!);
+          // Another day in Paris: the time alone would read « 04:20 devient 04:20 » (#3056).
+          const newDay = parisDay(u.final.startsAt) !== parisDay(u.newStart!);
+          const when = newDay ? messages.leagues.shortWhen : parisTime;
+          const from = when(u.final.startsAt);
+          const to = when(u.newStart!);
           const name = eventName(events[u.index]!);
           if (choice) {
             return (
@@ -689,8 +768,10 @@ export function ProgramPdfForm({
           }
           return (
             <div key={u.index} className={card}>
-              <h5 className="text-base font-bold">{text.update.movedTitle(name)}</h5>
-              <p>{text.update.movedText(from, to)}</p>
+              <h5 className="text-base font-bold">
+                {newDay ? text.update.movedDayTitle(name) : text.update.movedTitle(name)}
+              </h5>
+              <p>{newDay ? text.update.movedDayText(from, to) : text.update.movedText(from, to)}</p>
               <div className="flex gap-2">
                 <button
                   type="button"

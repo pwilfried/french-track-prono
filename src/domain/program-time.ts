@@ -84,10 +84,68 @@ export function suggestDayCuts(times: (string | null)[]): number[] {
   return cuts;
 }
 
-/** The day index (0 = first day) of each event, given the cut indexes. */
+/**
+ * The day index (0 = first day) of each event: `cuts[k]` is the event day k + 1 starts with. An
+ * event is on the last day that has started by then, whatever the days before hold (#3056).
+ */
 export function dayIndexes(count: number, cuts: number[]): number[] {
-  const sorted = [...cuts].sort((a, b) => a - b);
-  return Array.from({ length: count }, (_, i) => sorted.filter((c) => c <= i).length);
+  return Array.from({ length: count }, (_, i) => cuts.findLastIndex((cut) => cut <= i) + 1);
+}
+
+/** The cuts that put each event on its day (never back in time); an empty day starts past the last one. */
+export function cutsOfDays(indexes: number[], dayCount: number): number[] {
+  return Array.from({ length: Math.max(0, dayCount - 1) }, (_, k) => {
+    const first = indexes.indexOf(k + 1);
+    return first === -1 ? indexes.length : first;
+  });
+}
+
+/** Where the days a preview starts from come from. */
+export type DaySource = "printed" | "times" | "none";
+
+/**
+ * The cuts a preview starts from: the days printed above the events when they are all days of the
+ * competition, in order; else where times start over, if they do.
+ */
+export function startingCuts(
+  finals: readonly { time: string | null; day?: string }[],
+  days: string[],
+): { cuts: number[]; source: DaySource } {
+  const printed = finals.map(({ day }) => (day ? days.indexOf(day) : -1));
+  if (printed.every((day, i) => day >= (printed[i - 1] ?? 0))) {
+    return { cuts: cutsOfDays(printed, days.length), source: "printed" };
+  }
+  const suggested = suggestDayCuts(finals.map((f) => f.time));
+  const indexes = dayIndexes(finals.length, suggested).map((day) => Math.min(day, days.length - 1));
+  return {
+    cuts: cutsOfDays(indexes, days.length),
+    source: suggested.length > 0 ? "times" : "none",
+  };
+}
+
+/** Events in a row on the same day, from the first to the last one. */
+export type DayRun = { day: number; first: number; last: number };
+
+export function dayRuns(indexes: number[]): DayRun[] {
+  const runs: DayRun[] = [];
+  indexes.forEach((day, i) => {
+    const run = runs.at(-1);
+    if (run?.day === day) run.last = i;
+    else runs.push({ day, first: i, last: i });
+  });
+  return runs;
+}
+
+/**
+ * Puts a whole run on another day. The other runs keep their day unless it is in the way: they
+ * then take the nearest one that leaves each run its own day.
+ */
+export function moveRun(indexes: number[], run: number, day: number): number[] {
+  return dayRuns(indexes).flatMap(({ day: own, first, last }, r) => {
+    const to =
+      r < run ? Math.min(own, day - (run - r)) : r > run ? Math.max(own, day + (r - run)) : day;
+    return Array.from({ length: last - first + 1 }, () => to);
+  });
 }
 
 /**
@@ -132,8 +190,8 @@ export function competitionDays(startsOn: string, endsOn: string): string[] {
 export type ScheduledEvent = { day: string; startsAt: string | null; locksAt: string | null };
 
 /**
- * The day, start and lock of each event: `cuts` (indexes) say where each next day starts; a cut
- * beyond the last day keeps the events on the last day. Times are the stadium's, in `timeZone`.
+ * The day, start and lock of each event: `cuts` (indexes) say where each next day starts; more
+ * cuts than days keep the events on the last day. Times are the stadium's, in `timeZone`.
  */
 export function scheduleProgram(
   times: (string | null)[],

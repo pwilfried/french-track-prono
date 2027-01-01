@@ -219,3 +219,57 @@ test("a wheelchair race is never the 1500 m, and a repeated final is a choice (#
   expect(created("MARNOX")).toBe("0");
   deleteCompetition(slug);
 });
+
+test("the admin is told of a PDF of another day and city, and picks its evening (#3056, #2984)", async ({
+  page,
+}) => {
+  const slug = comingCompetition(`e2e-program-day-${Date.now() % 1000000}`);
+  // Four days in Tokyo; the relay of the last evening exists already, at 19:20 there.
+  sql(`update competitions set ends_on = starts_on + 3, city = 'Tokyo' where slug = '${slug}'`);
+  sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+    select id, slug || '-relay', '4x100 m', 'F',
+      (ends_on + time '19:20') at time zone 'Asia/Tokyo',
+      (ends_on + time '19:15') at time zone 'Asia/Tokyo'
+    from competitions where slug = '${slug}'`);
+  const list = `Meeting Exemple League
+Phare Stadium - London (GBR)
+30 December 2026
+4x100m Relay Women
+Start Time: 19:20
+1 FRA France
+2 BEL Belgium`;
+  const admin = newPlayer("programday");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${admin.email}')`,
+  );
+  await passSecondFactor(page);
+
+  await page.goto(`/admin/competitions/${slug}`);
+  await page.getByText("Donner le PDF des listes de départ").click();
+  await page.getByRole("button", { name: "Coller le texte des listes" }).click();
+  await page.getByLabel("Texte des listes de départ").fill(list);
+  await page.getByRole("button", { name: "Lire le texte" }).click();
+
+  // Another day, another city: a point to settle.
+  await expect(page.getByRole("heading", { name: "Est-ce le bon PDF ?" })).toBeVisible();
+  await expect(page.getByText(/Le PDF est daté du 30 décembre 2026/)).toBeVisible();
+  await expect(page.getByText("Le PDF dit London, la compétition dit Tokyo.")).toBeVisible();
+  const submit = page.getByRole("button", { name: "Mettre à jour le programme" });
+  await expect(submit).toBeDisabled();
+  await page.getByRole("button", { name: "Oui, c'est le bon" }).click();
+  await page.getByRole("button", { name: "Oui, heure de Tokyo" }).click();
+
+  // On the first day, the relay would change day, not time: both days are written.
+  await expect(page.getByRole("heading", { name: /change de jour/ })).toBeVisible();
+  const evening = page.getByLabel(/^1 épreuve : /);
+  await expect(evening.locator("option")).toHaveCount(4);
+  await evening.selectOption({ index: 3 });
+  await expect(page.getByRole("heading", { name: /change de jour/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "C'est bon" }).click();
+  await expect(submit).toBeEnabled();
+
+  deleteCompetition(slug);
+});

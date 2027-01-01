@@ -1,8 +1,8 @@
 import type { Discipline } from "@/domain/discipline";
 import { matchProgram, type MatchedFinal } from "@/domain/program-match";
 import { parseProgramPdf, type PdfSkipped } from "@/domain/program-pdf";
+import type { PrintedHeading } from "@/domain/program-heading";
 import type { ExistingFinal } from "@/domain/program-plan";
-import { suggestDayCuts } from "@/domain/program-time";
 import { MAX_FILE_BYTES, MAX_PDF_PAGES } from "@/domain/race-history";
 
 import type { AthleteListItem } from "./edit-athlete";
@@ -20,8 +20,8 @@ export type ProgramPreview = {
   events: MatchedFinal[];
   /** Heats, semi-finals, side races and unreadable rounds, left out (listed, openable). */
   skipped: PdfSkipped[];
-  /** Indexes of `events` where a new day probably starts (times start over); asked only if the competition lasts several days. */
-  dayCuts: number[];
+  /** The days and the city the PDF prints, compared with the competition's. */
+  heading: PrintedHeading;
   /** The finals already created: a new version of the PDF is compared with them. */
   existing: ExistingFinal[];
 };
@@ -82,7 +82,7 @@ export function previewProgramPdf(ports: Ports) {
       return {
         events,
         skipped: parsed.skipped,
-        dayCuts: suggestDayCuts(parsed.finals.map((f) => f.time)),
+        heading: parsed.heading,
         existing,
       };
     },

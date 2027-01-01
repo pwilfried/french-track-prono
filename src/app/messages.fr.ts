@@ -7540,6 +7540,19 @@ export const messages = {
         done: (city: string) => `Heure de ${city}`,
         change: "Changer",
       },
+      /** The PDF prints another day or another city than the competition's (#2984). */
+      elsewhere: {
+        title: "Est-ce le bon PDF ?",
+        days: (printed: string, own: string) =>
+          `Le PDF est daté du ${printed}, la compétition est du ${own}.`,
+        and: " et du ",
+        city: (printed: string, own: string) => `Le PDF dit ${printed}, la compétition dit ${own}.`,
+        hint: "Un mauvais fichier crée un faux programme, avec de faux verrous.",
+        other: "Non, un autre PDF",
+        confirm: "Oui, c'est le bon",
+        done: "PDF confirmé",
+        change: "Changer",
+      },
       cities: {
         "Europe/Paris": "Paris",
         "Europe/London": "Londres",
@@ -7556,12 +7569,14 @@ export const messages = {
       } as Record<string, string>,
       day: {
         title: "Quel jour ?",
-        text: "Les jours ne sont pas dans le PDF. L'app coupe là où les heures repartent en arrière.",
-        noCut: "Les jours ne sont pas dans le PDF, et les heures ne repartent jamais en arrière.",
-        summary: (day: string, n: number, first: string, last: string) =>
-          n === 0
-            ? `${day} : aucune épreuve`
-            : `${day} : ${n} épreuve${n > 1 ? "s" : ""}, ${first === last ? first : `de ${first} à ${last}`}`,
+        text: {
+          printed: "Les jours sont lus dans le PDF. Vérifie-les.",
+          times:
+            "L'app n'a pas pu lire les jours dans le PDF : elle coupe là où les heures repartent en arrière.",
+          none: "L'app n'a pas pu lire les jours dans le PDF : choisis celui de ces épreuves.",
+        },
+        run: (n: number, first: string, last: string) =>
+          n === 1 ? `1 épreuve : ${first}` : `${n} épreuves, de ${first} à ${last}`,
         startsWith: (day: string) => `${day} commence par`,
         elsewhere: "Couper ailleurs",
         confirm: "C'est bon",
@@ -7654,12 +7669,15 @@ export const messages = {
         intro: "Comparée au programme déjà créé. Rien ne change avant ta confirmation.",
         newcomers: (n: number) => (n > 1 ? "nouveaux engagés" : "nouvel engagé"),
         absents: (n: number) => (n > 1 ? "absents du PDF" : "absent du PDF"),
-        moved: (n: number) => (n > 1 ? "heures changées" : "heure changée"),
+        moved: (n: number) => (n > 1 ? "horaires changés" : "horaire changé"),
         movedTitle: (event: string) => `${event} change d'heure`,
+        movedDayTitle: (event: string) => `${event} change de jour`,
         movedText: (from: string, to: string) => `${from} devient ${to}. Le verrou suit.`,
+        movedDayText: (from: string, to: string) =>
+          `${from} devient ${to} (heure de Paris). Le verrou suit.`,
         keep: (from: string) => `Garder ${from}`,
         take: (to: string) => `Prendre ${to}`,
-        kept: (event: string, from: string) => `${event} : ${from} gardée.`,
+        kept: (event: string, from: string) => `${event} : on garde ${from}.`,
         taken: (event: string, to: string) => `${event} : passe à ${to}.`,
         absentsTitle: "Absents du nouveau PDF",
         absentsHint:
