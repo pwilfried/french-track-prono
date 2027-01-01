@@ -1,0 +1,1538 @@
+# Carte des attaques
+
+Issue #2361, 1er janvier 2027. Tout ce qu'un visiteur, un joueur ou un admin peut ouvrir ou appeler, avec ce qui est
+déjà testé et ce qui ne l'est pas. Les issues d'attaque de la v0.78 partent d'ici et y reportent leurs résultats.
+
+**Le dépôt est public.** Une faille encore ouverte n'a ici que « faille suivie » et son numéro : jamais la façon de
+s'en servir.
+
+## Lire la carte
+
+- **Tests** : les plus précis, trois au plus par ligne, pas la liste complète. `nom` est un fichier de `supabase/tests/`
+  (fonctions, tables) ou de `e2e/` (pages, actions). « Journal 2367 » est une répétition jouée à la main
+  (`docs/repetition/`), sans test gardé : elle ne vaut donc pas un « oui ».
+- **Taille réelle ?** : testé avec une équipe, une ligue, un classement ou une liste pleins ? Pour un classement, au moins
+  une page pleine ; pour une limite, le premier appel refusé.
+- **Temps passé ?** : testé quand la compétition a commencé ou fini, le tour est clos, ou la saison d'après ?
+- **« non »** veut dire qu'aucun test trouvé ne le montre, pas que l'app se trompe. **« s. o. »** (sans objet) : la question
+  n'a pas de sens pour cette ligne.
+- Un test qui avance l'heure d'une finale pour simuler le temps compte. Un test qui écrit un état que l'app ne produit
+  jamais ne compte pas.
+- **Manque** : ce qui reste à attaquer, avec l'issue qui s'en charge. « Rien de connu » n'est pas une preuve.
+- Les séries et les demies sont dans la carte pour leurs droits seulement : le jeu n'a que des finales.
+
+Les colonnes viennent des phrases des tests et de leurs appels, relues ligne par ligne, pas d'une exécution test par test.
+Une attaque qui contredit la carte la corrige.
+
+## Tenir la carte à jour
+
+`src/infra/attack-map.test.ts` (lancé par `npm run test:db`) compare les parties « Fonctions SQL » et « Tables et vues » à
+la base : une fonction ouverte à `anon` ou `authenticated`, ou une table lisible, qui manque ici ou dont le droit a changé,
+fait échouer. Une ligne dont la fonction a disparu aussi. Les pages, routes et actions ne sont pas comparées par un test :
+qui en ajoute une ajoute sa ligne.
+
+## Vue d'ensemble
+
+| Partie | Lignes | Taille réelle : « non » | Temps passé : « non » |
+|---|---|---|---|
+| Pages | 121 | 71 | 11 |
+| Routes | 10 | 2 | 2 |
+| Actions serveur | 222 | 93 | 68 |
+| Fonctions SQL | 383 | 172 | 75 |
+| Tables et vues | 98 | 52 | 5 |
+
+Ce que la carte montre :
+
+1. **Les droits sont la partie la mieux tenue.** `function_rights.test.sql` lit toute la base : aucune fonction ouverte
+   aux visiteurs hors d'une liste, et chaque fonction `admin_*` refuse un joueur. Chaque nouvelle fonction y est soumise.
+2. **La taille réelle est le grand trou.** Les tests prouvent une ligue de 50, un classement de 900 joueurs, 1 600 athlètes et un
+   mercato de 16 athlètes. Presque tout le reste est testé avec deux à cinq joueurs.
+3. **Le temps passé est bien tenu autour du verrou**, beaucoup moins après : ligue rouverte, saison suivante, mercato encore
+   ouvert au changement de saison.
+4. **Les actions du back-office ne sont jamais appelées sans l'écran**, alors qu'un intrus n'a pas besoin de l'écran.
+
+## Manques par issue
+
+| Issue | À prendre en premier |
+|---|---|
+| #2362, lire ce qui est caché | lire par l'API, sans l'écran, chaque table de ligue et de Manager comme ancien membre, comme membre exclu et comme étranger ; les fils (`league_feed`, `manager_feed`) et réactions après un départ ; `shares_a_league` et `in_league_of_competition`, qui n'ont pas de test après un départ ; les images à partager |
+| #2363, compte et back-office | toutes les actions du back-office appelées directement, sans être admin puis sans second facteur ; les lignes « pas de test à l'écran » ; les annulations ; le texte libre affiché côté joueur, back-office, notification et image |
+| #2364, pronos et points | les cartes de ligue à la correction d'un résultat et au changement de saison ; quitter puis revenir dans une ligue ; `savePredictionLeaguesAction` et `playLeagueJokerAction` après le verrou ; pentathlon et « Ma sélection » au changement de saison |
+| #2365, Manager | un mercato encore ouvert au changement de saison ; enchères et fin de tour au même instant ; les cartes jamais jouées dans une journée comptée ; une saison entière recalculée ; les mêmes attaques en express |
+| #2366, plusieurs comptes | ce que rapporte une ligue de complices ; sondages, réactions, signalements ; ce que `admin_podium_flags` voit et ne voit pas ; trophées et badges d'une ligue de faux comptes |
+| #2369, soirée pleine | toutes les lignes « taille réelle » : ligue de 50 (page, fil, classement, résultat), club plein, 10 participants Manager, listes du back-office, saisie d'un résultat avec beaucoup de pronos |
+| #2370, préprod | ce que la base locale ne montre pas : pare-feu, en-têtes, cookies, e-mails ; `/api/public-cache`, `/auth/demo-return`, joueurs de démo |
+| #2372, contrôle final | les croisements ci-dessous, enchaînés ; les catalogues du back-office (athlètes, disciplines, courses du passé) après coup |
+
+## Croisements
+
+Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui joue les deux ensemble.
+
+### Pronos, résultats et jokers
+
+| Croisement | Testé | Manque |
+|---|---|---|
+| Joker de ligue et finale annulée, puis rétablie | `cancel_event`, `restored_sabotage`, `restored_sabotage_race`, `break_check_v073` | en ligue pleine (#2369) |
+| Joker de ligue et correction d'un résultat | joué (journaux 2852 et 2932) ; aucun test trouvé qui pose une carte puis corrige | carte par carte, avec disqualification et ex æquo (#2364) ; anomalie suivie #3069 |
+| Joker de ligue et départ avant ou après le verrou, puis retour | `departed_player_cards`, `league_departures` | enchaîner départ, retour et correction (#2364) |
+| Sabotage et suppression du compte de la cible ou de l'auteur | `chaotic_player`, `departed_player_cards` | anomalie suivie #3140 |
+| Joker et changement de saison | aucun trouvé | tout (#2364) |
+| Joker coupé partout et finale rouverte | `joker_stop_reopened` | rien de connu |
+| Joker de ligue, double appui et deux onglets | joué (journal 2367) | faille suivie #2785 |
+| Résultat saisi avant le verrou et prono en cours | `result_locks_event`, `e2e/result-before-lock` | rien de connu |
+| Heure de la finale changée et prono en cours | `event_edit_keeps_lock`, `event_settings_locked`, `break_check_v0772` | envoi à la seconde du changement (#2364) ; anomalie suivie #3066 |
+| Liste en cache public et verrou passé | `e2e/public-cache` | rien de connu |
+| Forfait et prono déjà posé | `withdrawn_athlete`, `break_check_v0775`, `podium_gaps` | anomalie suivie #3144 |
+| Forfait et nouvel import du programme | `import_withdrawn`, `break_check_v0775` | rien de connu |
+| Programme annulé et finale déjà pronostiquée ou verrouillée | `program_import_undo_race`, `program_import_undo_locked`, `program_import_undo_break` | programme d'un grand championnat (#2369) |
+| Barème changé et compétition commencée | `competition_scale`, `scale_first_lock`, `scale_late_first_lock` | rien de connu |
+| Recalcul et compte supprimé | `scores_deleted_account_race` | anomalie suivie #2968 |
+| Fusion de deux athlètes et pronos, résultats, équipes | `athlete_merge`, `break_check_v0775`, `merged_duplicate_records` | anomalies suivies #2871, #2963, #3065 |
+| Résultat corrigé et records de l'athlète | `corrected_result_records`, `record_gap_reopened`, `record_read_unlink_race` | anomalie suivie #2777 |
+| Deux admins sur la même finale | `result_sheet` (corrections à la suite) | au même instant (#2364) ; anomalie suivie #3068 |
+
+### Ligues
+
+| Croisement | Testé | Manque |
+|---|---|---|
+| Ligue pleine et deux arrivées au même instant | `league_join_race` | l'écran d'une ligue de 50 (#2369) |
+| Ligue pleine, départ et retour | `league_departures`, `league_join_race` | rien de connu |
+| Arrivée en cours de saison et points déjà comptés | `league_joining`, `e2e/league-member-points` | arriver et partir au bon moment (#2364) |
+| Départ et classement, fil, réactions | `league_departures` | fil et réactions lus après le départ (#2362) ; anomalie suivie #3088 |
+| Clôture et finale en cours, arrivée, joker | `league_seasons` | anomalie suivie #2554 |
+| Créateur qui part, supprime son compte ou est suspendu | `delete_account`, `chaotic_player`, `league_admin` | anomalie suivie #2958 |
+| Statut officiel et créateur de la ligue | `official_league_creator`, `league_official_switch` | faille suivie #2694 |
+| Exclusion d'un classement et saison figée, fil, trophées | `ranking_exclusions`, `ranking_exclusion_reads` | exclusion après le tirage des trophées (#2366) |
+| Suspension et ligue, réaction, joker, enchère | `player_sanctions`, `break_check_v071`, `chaotic_player` | anomalie suivie #2656 |
+| Annulation dans l'historique et changement plus récent | `break_check_v0711`, `report_queue`, `league_official_switch` | rien de connu |
+
+### Manager
+
+| Croisement | Testé | Manque |
+|---|---|---|
+| Départ ou suppression de compte et mercato ouvert | `manager_mercato_departure`, `e2e/manager-mercato-departure` | crédits et athlètes de la ligue recomptés ensuite (#2365) ; anomalie suivie #3124 |
+| Départ et duels joués ou à jouer | `manager_player_left`, `manager_creator_deleted`, `break_check_v0771` | anomalie suivie #3124 |
+| Remplacement et alignement déjà validé | `manager_replacement`, `manager_replacement_refusal`, `break_check_v063` | rien de connu |
+| Enchère et fin du tour au même instant | joué à deux enchères (journal 2367) ; `manager_round_finish` à la suite | à la dernière seconde, à plusieurs connexions (#2365, #2369) |
+| Brouillon et catalogue changé avant la validation | `manager_bid_drafts` | prix changé pendant le mercato (#2365) |
+| Mercato ouvert et changement de saison | joué sans écart en déplaçant le début de saison (journal 2368) | le vrai passage de saison (#2365) |
+| Compétition annulée et alignement ou carte posés | `cancel_event` (effets comptés), joué (journal 2851) | anomalie suivie #2957 |
+| Compétition supprimée et saison en cours | aucun trouvé | anomalie suivie #2960 |
+| Compétition reportée et journée | joué (journal 2853) | anomalie suivie #2956 |
+| Résultat corrigé et duel en cours | `result_sheet`, `manager_scores`, joué (journal 2851) | avec capitaine, remplaçant et carte (#2365) |
+| Résultat corrigé et saison finie | `manager_honours_corrected` | rien de connu |
+| Coaching et athlète absent ou déjà parti | `manager_jokers` | anomalie suivie #3002 |
+| Joker coupé partout et journée rouverte | `joker_stop_reopened`, `joker_emergency_stop` | rien de connu |
+| Alignement reporté et alignement validé trop tard | `manager_lineup_carry_over` | à 10 participants (#2369) |
+| Équipe express et forfait, heure avancée, épreuve supprimée | `manager_express_keeps_rows`, `manager_express_lock_moves`, `manager_express_withdrawal_undone` | anomalie suivie #3024 |
+
+### Jeux du championnat, saison et notifications
+
+| Croisement | Testé | Manque |
+|---|---|---|
+| « Ma sélection » et championnat avancé ou retardé | `national_team_lock_follows`, `national_team_publish_race` | rien de connu |
+| Pentathlon et première finale déplacée | `pentathlon_questions` | rien de connu |
+| Pentathlon, « Ma sélection » et changement de saison | aucun trouvé | tout (#2364) |
+| Début de saison déplacé et classements, trophées | `season`, `chaotic_player` | rien de connu |
+| Finale de brouillon et classements, records, FrenchTrack | `draft_competition_rankings`, `draft_competition_results`, `draft_frenchtrack_consensus` | rien de connu |
+| Limite de trois notifications par jour et envoi du back-office | `push_daily_cap`, `break_check_v061` | faille suivie #1974 |
+| Session fermée par l'admin et jeton encore valable | `admin_sign_out_player` | rejouer un jeton sur chaque écriture (#2363) |
+
+## Hors de la carte
+
+- **Connexion** : l'inscription, les codes et les liens passent par Supabase Auth, pas par nos fonctions. Déjà joué :
+  `e2e/install-attacks`, `e2e/next-address-attacks`, `hostile-address.contract`. Reste à #2363 et #2370.
+- **Ce que seul l'hébergement montre** (pare-feu, en-têtes, cookies, e-mails réels) : #2370.
+- **Tâches planifiées et fonction `push-notifications`** : aucun joueur ne les appelle ; `cron_jobs`, `push_cron`.
+- **Stockage de fichiers et temps réel** : non utilisés, aucun espace de fichiers ni table publiée en local. À confirmer en
+  préprod (#2370).
+
+## Pages
+
+### Visiteur et connexion
+
+| Page | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `/` | tous | `home`, `home-championship`, `photo-finish` | non | oui : `evening-card`, `manager-home-todo` | taille réelle (#2369) ; anomalie suivie #3089 |
+| `/connexion` | tous | `sign-up`, `profile-edit`, `install-attacks`, `next-address-attacks` | s. o. | oui : `install-attacks` | faille suivie #1469, #1707 |
+| `/bienvenue` | connecté sans profil | `sign-up`, `next-address-attacks`, `welcome-tour` | s. o. | s. o. | rien de connu |
+| `/visite` | connecté | `welcome-tour`, `next-address-attacks`, `install-attacks` | s. o. | s. o. | rien de connu |
+| `/nouvelles-regles` | connecté | `consent`, `next-address-attacks` | s. o. | oui : `consent` | faille suivie #2311 |
+| `/au-revoir` | tous | `delete-account` | s. o. | s. o. | rien de connu |
+| `/installer` | tous | `install`, `install-attacks` | s. o. | s. o. | rien de connu |
+| `/regles` | tous | `rules`, `rules-sheet`, `joker-values` | s. o. | s. o. | anomalie suivie #3216 |
+| `/regles/manager` | tous | `rules`, `joker-values` | s. o. | s. o. | rien de connu |
+| `/conditions-utilisation` | tous | `legal` | s. o. | s. o. | rien de connu |
+| `/confidentialite` | tous | `legal` | s. o. | s. o. | rien de connu |
+| `/mentions-legales` | tous | `legal` | s. o. | s. o. | rien de connu |
+| `/rejoindre/[code]` | tous ; entrer : connecté | `leagues`, `league-joker-choice` | non | oui : `leagues` | taille réelle (#2369) |
+
+### Compétitions, finales et athlètes
+
+| Page | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `/competitions` | tous | `competitions-tab`, `admin-competition-filters`, `events-my-leagues` | non | oui : `competitions-tab` | taille réelle (#2369) ; anomalie suivie #3055 |
+| `/competitions/[slug]` | tous ; brouillon : admin | `competition-page`, `rounds` | non | oui : `competition-page` | taille réelle (#2369) |
+| `/competitions/[slug]/pentathlon` | connecté | `pentathlon` | s. o. | oui : `pentathlon` | rien de connu |
+| `/competitions/[slug]/pentathlon/classement` | connecté, après le verrou | `pentathlon` | non | oui : `pentathlon` | taille réelle (#2369) |
+| `/competitions/[slug]/selection` | connecté | `national-team`, `national-selection` | s. o. | oui : `national-team` | rien de connu |
+| `/competitions/[slug]/selection/classement` | connecté, après le verrou | `national-team-ranking` | non | oui : `national-team-ranking` | taille réelle (#2369) |
+| `/competitions/[slug]/selection/classement/[ligue]/[joueur]` | membre de la même ligue, après le verrou | `national-team-ranking` | s. o. | oui : `national-team-ranking` | rien de connu |
+| `/epreuves/[slug]` | tous ; pronostiquer : connecté | `prediction`, `final-result`, `reveal`, `chaotic-player` | non | oui : `final-result`, `reveal`, `result-before-lock` | taille réelle (#2369) ; faille suivie #1463 |
+| `/athletes` | tous | `athletes-list` | non | s. o. | taille réelle (#2369) |
+| `/athletes/[slug]` | tous | `athlete`, `athlete-from-picker` | s. o. | s. o. | rien de connu |
+
+### Classement, pronos et communauté
+
+| Page | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `/classement` | tous ; ses ligues : connecté | `general-ranking`, `ranking-attacks`, `ranking-seasons`, `club-ranking`, `family-ranking` | oui : `general-ranking` | oui : `ranking-seasons` | rien de connu |
+| `/classement/frenchtrack` | connecté | `frenchtrack-challenge` | non | oui : `frenchtrack-challenge` | taille réelle (#2369) |
+| `/communaute` | connecté | `community`, `game-moments` | non | oui : `game-moments` | taille réelle (#2369) |
+| `/mes-pronos` | connecté | `my-predictions`, `league-predict` | non | oui : `my-predictions` | taille réelle (#2369) |
+| `/mes-points` | tous (renvoie vers « Mes pronos ») | `my-predictions` | s. o. | s. o. | rien de connu |
+
+### Ligues de pronos
+
+| Page | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `/ligues` | tous ; les siennes : connecté | `leagues`, `visitor-teasers` | non | oui : `leagues` | taille réelle (#2369) |
+| `/ligues/creer` | connecté | `leagues`, `double-submit`, `network-cut`, `public-leagues` | s. o. | s. o. | faille suivie #1763 |
+| `/ligues/creer/competitions` | connecté | `league-competitions` | non | oui : `league-competitions` | taille réelle (#2369) |
+| `/ligues/rejoindre` | connecté | `leagues` | s. o. | oui : `leagues` | rien de connu |
+| `/ligues/[id]` | membre | `leagues`, `league-departures`, `league-feed`, `ranking-attacks` | non | oui : `league-departures`, `ranking-seasons` | taille réelle (#2369) |
+| `/ligues/[id]/confier` | créateur | `official-league`, joué (journal 2368) | non | non | taille réelle (#2369) ; après coup (#2366) ; faille suivie #2694 |
+| `/ligues/[id]/epreuves/[slug]` | membre, après le verrou | `league-result`, `final-result` | non | oui : `league-result` | taille réelle (#2369) |
+| `/ligues/[id]/familles` | créateur | `league-families` | s. o. | non | après coup (#2366) |
+| `/ligues/[id]/jokers` | créateur | `league-joker-choice` | s. o. | oui : `league-joker-choice` | rien de connu |
+
+### Manager
+
+| Page | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `/manager` | tous ; les siennes : connecté | `manager-home`, `manager-tutorial`, `visitor-teasers` | non | oui : `manager-season-end` | taille réelle (#2369) |
+| `/manager/creer` | connecté | `manager-league`, `manager-picker` | s. o. | s. o. | faille suivie #1763 |
+| `/manager/rejoindre` | connecté | `manager-join` | s. o. | oui : `manager-join` | rien de connu |
+| `/manager/invitations/[invitation]` | l'invité | `manager-replacement` | s. o. | oui : `manager-replacement` | rien de connu |
+| `/manager/[id]` | participant | `manager-home`, `manager-launch`, `manager-first-steps` | non | oui : `manager-season-end` | taille réelle (#2369) |
+| `/manager/[id]/catalogue` | participant | `manager-catalogue` | non | non | taille réelle (#2369) ; après coup (#2369) |
+| `/manager/[id]/mercato` | participant | `manager-bids`, `manager-draft`, `manager-round-finish`, `suspended-player` | non | oui : `manager-close-mine`, `manager-round-finish` | taille réelle (#2369) ; anomalie suivie #3006 |
+| `/manager/[id]/tour/[round]` | participant, tour clos | `manager-round-finish` | non | oui : `manager-round-finish` | taille réelle (#2369) |
+| `/manager/[id]/equipe` | participant | `manager-team` | non | oui : `manager-team` | taille réelle (#2369) |
+| `/manager/[id]/jokers` | créateur, avant le mercato | `manager-joker-choice` | s. o. | non | après coup (#2365) |
+| `/manager/[id]/journee/[[...round]]` | participant | `manager-championship`, `manager-duel` | non | oui : `manager-championship` | taille réelle (#2369) ; anomalie suivie #2956 |
+| `/manager/[id]/alignement` | participant | `manager-lineup` | non | oui : `manager-lineup` | taille réelle (#2369) |
+| `/manager/[id]/alignement/[slug]` | participant, pour soi | `manager-lineup`, `manager-jokers` | non | oui : `manager-lineup` | taille réelle (#2369) |
+| `/manager/[id]/confrontation/[round]/[home]` | participant, après le verrou | `manager-duel` | non | oui : `manager-duel` | taille réelle (#2369) ; anomalie suivie #3003 |
+| `/manager/[id]/points/[slug]` | participant, pour soi | `manager-points` | non | oui : `manager-points` | taille réelle (#2369) |
+| `/manager/[id]/classement` | participant | `manager-championship` | non | oui : `manager-season-end` | taille réelle (#2369) |
+| `/manager/[id]/fin-de-saison` | participant | `manager-season-end` | non | oui : `manager-season-end` | taille réelle (#2369) |
+| `/manager/[id]/remplacer` | le partant, le créateur | `manager-replacement` | s. o. | oui : `manager-replacement` | rien de connu |
+| `/manager/express/[id]` | tous ; valider : connecté | `manager-express-team`, `manager-express-ranking` | non | oui : `manager-express-ranking` | taille réelle (#2369) |
+
+### Profil
+
+| Page | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `/profil` | connecté | `profile-start`, `trophies`, `personal-bests` | non | oui : `trophies` | taille réelle (#2369) |
+| `/profil/modifier` | connecté | `profile-edit`, `complete-profile` | s. o. | s. o. | rien de connu |
+| `/profil/email` | connecté | `profile-edit` | s. o. | s. o. | rien de connu |
+| `/profil/supprimer` | connecté | `delete-account` | s. o. | oui : `manager-mercato-departure` | faille suivie #2677 |
+| `/profil/consentements` | connecté | joué (journal 2851) | s. o. | s. o. | rien de connu |
+| `/profil/rappels` | connecté | `reminders`, `notifications` | s. o. | s. o. | rien de connu |
+| `/profil/reglages` | connecté | `install`, `welcome-tour` | s. o. | s. o. | rien de connu |
+| `/profil/tenue` | connecté | `outfit`, `animal-unlock` | s. o. | s. o. | rien de connu |
+| `/profil/pb` | connecté, pour soi | `personal-bests` | non | non | taille réelle (#2369) ; après coup (#2362) |
+| `/profil/pb/discipline` | connecté, pour soi | `personal-bests` | non | non | taille réelle (#2369) ; après coup (#2362) |
+| `/profil/pronos` | connecté, pour soi | `my-predictions` | non | oui : `my-predictions` | taille réelle (#2369) |
+| `/profil/idee` | connecté | `suggestions` | s. o. | s. o. | rien de connu |
+| `/profil/suggestions` | connecté, pour soi | `suggestions` | non | s. o. | taille réelle (#2369) |
+
+### Back-office
+
+| Page | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `/admin` | admin | `admin-second-factor` | s. o. | s. o. | rien de connu |
+| `/admin/securite` | admin, même sans second facteur | `admin-second-factor` | s. o. | non | après coup (#2363) |
+| `/admin/tableau-de-bord` | admin | `admin-dashboard`, `admin-second-factor` | non | oui : `admin-dashboard` | taille réelle (#2369) ; anomalie suivie #3089 |
+| `/admin/equipe` | admin ; changer : propriétaire, code récent | `admin-team` | s. o. | s. o. | rien de connu |
+| `/admin/historique` | admin | `admin-log-undo` | non | s. o. | taille réelle (#2369) ; anomalie suivie #3000 |
+| `/admin/joueurs` | admin | `admin-players` | non | s. o. | taille réelle (#2369) |
+| `/admin/joueurs/[id]` | admin | `admin-players` | non | oui : `admin-players` | taille réelle (#2369) ; anomalie suivie #3034 |
+| `/admin/joueurs-demo` | admin, préprod seulement | `demo-login` | s. o. | s. o. | rien de connu |
+| `/admin/signalements` | admin | `pseudo-reports`, `league-reports`, `league-reactions` | non | s. o. | taille réelle (#2369) |
+| `/admin/ligues` | admin | `league-reports`, `admin-manager-leagues` | non | s. o. | taille réelle (#2369) |
+| `/admin/ligues/[id]` | admin | `admin-league-file`, `league-closure` | non | oui : `league-closure` | taille réelle (#2369) |
+| `/admin/competitions` | admin | `admin-competitions`, `admin-competition-filters` | non | s. o. | taille réelle (#2369) |
+| `/admin/competitions/nouvelle` | admin | `admin-competitions`, `competition-venue` | s. o. | s. o. | rien de connu |
+| `/admin/competitions/[slug]` | admin | `admin-competitions`, `admin-cancel-event`, `admin-program-pdf` | non | oui : `admin-cancel-event` | taille réelle (#2369) |
+| `/admin/competitions/[slug]/modifier` | admin | `admin-competition-dates` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `/admin/competitions/[slug]/resultats` | admin | `evening-results`, `result-chain` | non | oui : `evening-results` | taille réelle (#2369) |
+| `/admin/competitions/[slug]/pentathlon` | admin | `admin-pentathlon` | s. o. | oui : `admin-pentathlon` | rien de connu |
+| `/admin/competitions/[slug]/selection` | admin | `admin-national-team`, `national-selection` | non | oui : `national-selection` | taille réelle (#2369) |
+| `/admin/[slug]` | admin | `event-checklist`, `admin-competitions` | s. o. | oui : `event-checklist` | rien de connu |
+| `/admin/[slug]/depart` | admin | `start-list` | non | oui : `start-list-import` | taille réelle (#2369) |
+| `/admin/[slug]/import` | admin | `start-list-import` | non | oui : `start-list-import` | taille réelle (#2369) ; anomalie suivie #3062 |
+| `/admin/[slug]/cotes` | admin | `odds` | non | oui : `odds` | taille réelle (#2369) |
+| `/admin/[slug]/performances` | admin | `performances`, `result-import` | non | oui : `performances` | taille réelle (#2369) |
+| `/admin/[slug]/frenchtrack` | admin | `frenchtrack-challenge` | s. o. | oui : `frenchtrack-challenge` | rien de connu |
+| `/admin/bareme` | admin | `scale` | s. o. | oui : `scale` | rien de connu |
+| `/admin/bareme/verifier` | admin | `scale` | s. o. | s. o. | rien de connu |
+| `/admin/jokers` | admin | `admin-jokers`, `joker-emergency-stop` | non | oui : `joker-emergency-stop` | taille réelle (#2369) |
+| `/admin/jokers/[game]/[joker]` | admin | `admin-jokers`, `joker-values` | s. o. | s. o. | rien de connu |
+| `/admin/recompenses` | admin | joué (journal 2851) | s. o. | s. o. | rien de connu |
+| `/admin/badges` | admin | joué (journal 2851) | non | s. o. | taille réelle (#2369) |
+| `/admin/temoin-or` | admin | joué (journal 2851) | s. o. | s. o. | rien de connu |
+| `/admin/trophees` | admin | `trophies`, `season-cutover` | non | oui : `season-cutover` | taille réelle (#2369) |
+| `/admin/trophees/exclure` | admin | `admin-ranking-exclusion` | non | oui : `admin-ranking-exclusion` | taille réelle (#2369) |
+| `/admin/athletes` | admin | `admin-athletes` | non | s. o. | taille réelle (#2369) |
+| `/admin/athletes/[slug]` | admin | `admin-athletes`, `manager-price-suggestion` | s. o. | s. o. | rien de connu |
+| `/admin/athletes/a-traiter` | admin | `admin-athlete-queue` | non | s. o. | taille réelle (#2369) |
+| `/admin/clubs` | admin | `admin-clubs` | non | s. o. | taille réelle (#2369) |
+| `/admin/clubs/[id]` | admin | `admin-clubs` | non | s. o. | taille réelle (#2369) |
+| `/admin/disciplines` | admin | `disciplines`, `discipline-sheet` | s. o. | s. o. | rien de connu |
+| `/admin/meetings` | admin | `race-history` | non | s. o. | taille réelle (#2369) ; faille suivie #1927 |
+| `/admin/meetings/[id]` | admin | `race-history` | non | s. o. | taille réelle (#2369) |
+| `/admin/communaute` | admin | `community` | non | s. o. | taille réelle (#2369) |
+| `/admin/communaute/push` | admin | `admin-push` | non | s. o. | taille réelle (#2369) |
+| `/admin/idees` | admin | `suggestions` | non | s. o. | taille réelle (#2369) |
+| `/admin/le-saviez-vous` | admin | `fun-facts` | non | s. o. | taille réelle (#2369) |
+| `/admin/stories` | admin | `admin-story-images`, `story-attacks` | non | oui : `story-attacks` | taille réelle (#2369) |
+| `/admin/manager` | admin | `manager-rules` | s. o. | non | après coup (#2365) |
+| `/admin/manager/cotes` | admin | `manager-price-suggestion` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `/admin/manager/points` | admin | `manager-points` | non | oui : `manager-points` | taille réelle (#2369) |
+| `/admin/manager/mercatos` | admin | `admin-manager-mercatos` | non | oui : `admin-manager-mercatos` | taille réelle (#2369) |
+| `/admin/manager/express` | admin | `admin-manager-express` | non | s. o. | taille réelle (#2369) |
+| `/admin/manager/express/[id]` | admin | `admin-manager-express` | non | non | taille réelle (#2369) ; après coup (#2365) ; anomalie suivie #3024 |
+
+## Routes
+
+| Route | Qui y a droit | Tests | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `/api/public-cache` | qui a le secret (absent en prod) | `public-cache` | s. o. | s. o. | rien de connu |
+| `/api/push-open` | tous, jeton à usage unique | `push_opens` | oui : `push_opens` | oui : `push_opens` | rien de connu |
+| `/auth/callback` | qui a le lien de l'e-mail | `install-attacks`, `next-address-attacks` | s. o. | oui : `install-attacks` | rien de connu |
+| `/auth/demo-return` | admin, préprod seulement | `demo-login` | s. o. | s. o. | rien de connu |
+| `/auth/sign-out` | connecté | `sign-up`, `profile-edit` | s. o. | non | après coup (#2363) |
+| `/profil/carte` | connecté, pour soi | `season-card` | s. o. | non | après coup (#2362) |
+| `/profil/soiree` | connecté, pour soi | `evening-card` | non | oui : `evening-card` | taille réelle (#2369) |
+| `/admin/stories/[visuel]` | admin | `admin-story-images`, `story-attacks` | non | oui : `story-attacks` | taille réelle (#2369) |
+| `/offline.html` | tous | `offline` | s. o. | s. o. | rien de connu |
+| `/sw.js` | tous | `offline`, `new-version` | s. o. | s. o. | rien de connu |
+
+## Actions serveur
+
+Chaque action de `src/app/admin/` passe par `adminOnly()` (vérifié par lecture du code le 1er janvier 2027), sauf les deux
+de `admin/securite/actions.ts`, ouvertes à un admin qui n'a pas encore son second facteur. Mais **aucun test n'appelle
+une action du back-office directement, sans passer par l'écran** : c'est un manque de toutes ces lignes, rangé dans #2363
+et pas répété ci-dessous. La base refuse de son côté : voir les fonctions `admin_*`.
+
+### `connexion/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `signInAction` | tous | `sign-up`, `install-attacks`, `next-address-attacks` | s. o. | oui : `install-attacks` | faille suivie #1469, #1707 |
+
+### `demo-login-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `signInAsDemoAction` | admin, préprod seulement | `demo-login` | s. o. | s. o. | rien de connu |
+
+### `bienvenue/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `createProfileAction` | connecté sans profil | `sign-up` | s. o. | s. o. | rien de connu |
+
+### `complete-profile-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `completeProfileAction` | connecté | `complete-profile` | s. o. | s. o. | rien de connu |
+| `completeProfileLaterAction` | connecté | `complete-profile` | s. o. | s. o. | rien de connu |
+
+### `visite/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `leaveWelcomeTourAction` | connecté | `welcome-tour`, `next-address-attacks` | s. o. | s. o. | rien de connu |
+
+### `nouvelles-regles/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `acceptRulesAction` | connecté | `consent`, `next-address-attacks` | s. o. | oui : `consent` | faille suivie #2311 |
+
+### `club-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `findClubsAction` | tous | `sign-up`, `profile-edit` | non | s. o. | taille réelle (#2369) |
+
+### `club-notice-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `dismissClubNoticeAction` | connecté | `club-notices` | s. o. | s. o. | rien de connu |
+
+### `community-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `votePollAction` | connecté | `community`, joué (journal 2367) | s. o. | non ; joué (journal 2367) | après coup (#2366) |
+| `recordAnnouncementUseAction` | connecté | `community` | s. o. | non | après coup (#2366) |
+
+### `push-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `turnOnNotificationsAction` | connecté | `notifications` | s. o. | s. o. | faille suivie #1974 |
+| `turnOffNotificationsAction` | connecté | `notifications` | s. o. | s. o. | rien de connu |
+| `hasNotificationsAction` | connecté | `notifications` | s. o. | s. o. | rien de connu |
+
+### `pseudo-report-action.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `reportPseudoAction` | connecté | `pseudo-reports` | s. o. | s. o. | faille suivie #2693 |
+
+### `sanction-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `closeSanctionNoticeAction` | connecté | `suspended-player` | s. o. | oui : `suspended-player` | rien de connu |
+
+### `season-places-action.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `mySeasonPlacesAction` | connecté, pour soi | `ranking-seasons` | non | oui : `ranking-seasons` | taille réelle (#2369) |
+
+### `competitions/program-alert-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `toggleProgramAlertAction` | connecté | `competitions-tab` | s. o. | non | après coup (#2364) |
+
+### `competitions/[slug]/pentathlon/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `answerPentathlonAction` | connecté | `pentathlon` | s. o. | oui : `pentathlon` | rien de connu |
+| `searchPentathlonAthletesAction` | connecté | `pentathlon` | non | s. o. | taille réelle (#2369) |
+
+### `competitions/[slug]/selection/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `setNationalTeamPickAction` | connecté | `national-team` | s. o. | oui : `national-team` | rien de connu |
+
+### `epreuves/[slug]/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `savePredictionAction` | connecté | `prediction`, `chaotic-player`, `prediction-marks`, `public-cache` | non | oui : `public-cache`, `result-before-lock`, joué (journal 2367) | taille réelle (#2369) |
+| `savePredictionLeaguesAction` | connecté | `prediction-leagues` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `playLeagueJokerAction` | membre | `league-jokers`, joué (journal 2367) | non | non | taille réelle (#2369) ; après coup (#2364) ; faille suivie #2785 |
+
+### `epreuves/[slug]/discipline-sheet-action.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `disciplineSheetAction` | tous | `discipline-sheet` | s. o. | s. o. | rien de connu |
+
+### `epreuves/[slug]/react-action.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `reactAction` | connecté | `reveal` | s. o. | oui : `reveal` | rien de connu |
+
+### `epreuves/[slug]/sheet-action.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `leagueSheetAction` | membre, après le verrou | `final-result`, `league-result` | non | oui : `final-result` | taille réelle (#2369) |
+
+### `ligues/[id]/reaction-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `reactToMomentAction` | membre | `league-reactions`, joué (journal 2367) | non | oui : `new-version` | taille réelle (#2369) |
+| `sendMomentMessageAction` | membre | `league-reactions`, joué (journal 2367) | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `reportMomentReactionAction` | membre | `league-reactions` | s. o. | non | après coup (#2366) ; faille suivie #2693 |
+
+### `ligues/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `createLeagueAction` | connecté | `leagues`, `double-submit`, `network-cut` | s. o. | oui : `league-competitions` | faille suivie #1763 |
+| `joinLeagueAction` | connecté | `leagues`, joué (journal 2367) | non | oui : `leagues` | taille réelle (#2369) |
+| `joinPublicLeagueAction` | connecté | `public-leagues`, `official-league` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `showLeagueInviteAction` | connecté | `leagues` | s. o. | non | après coup (#2362) |
+| `changeLeagueJokersAction` | créateur | `league-joker-choice` | s. o. | oui : `league-joker-choice` | rien de connu |
+| `leaveLeagueAction` | membre | `league-departures`, joué (journal 2367) | non | oui : `league-departures` | taille réelle (#2369) ; faille suivie #2694 |
+| `removeLeagueMemberAction` | créateur | `league-departures` | non | oui : `league-departures` | taille réelle (#2369) ; faille suivie #2694 |
+| `rejoinLeagueAction` | ancien membre | `league-departures` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `changeLeagueCodeAction` | créateur | joué (journal 2367) | s. o. | non | après coup (#2366) |
+| `handOverLeagueAction` | créateur | joué (journal 2367) | non | non | taille réelle (#2369) ; après coup (#2366) ; faille suivie #2694 |
+| `addLeagueCompetitionAction` | créateur | `next-address-attacks` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `addLeagueFamilyAction` | créateur | `league-families` | s. o. | oui : `league-families` | rien de connu |
+| `reportLeagueAction` | connecté | `league-reports` | s. o. | s. o. | faille suivie #2693 |
+| `closeLeagueAction` | créateur | `league-closure`, joué (journal 2367) | non | oui : `league-closure` | taille réelle (#2369) |
+| `reopenLeagueAction` | créateur | `league-closure`, joué (journal 2367) | non | oui : `league-closure` | taille réelle (#2369) |
+
+### `manager/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `createManagerLeagueAction` | connecté | `manager-league`, joué (journal 2367) | s. o. | s. o. | faille suivie #1763 |
+| `joinManagerLeagueAction` | connecté | `manager-join`, joué (journal 2367) | non | oui : `manager-join` | taille réelle (#2369) |
+| `joinPublicManagerLeagueAction` | connecté | `manager-join` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `leaveManagerLeagueAction` | participant | `manager-leave` | s. o. | oui : `manager-leave` | rien de connu |
+| `deleteManagerLeagueAction` | créateur | `manager-delete` | s. o. | oui : `manager-delete` | rien de connu |
+| `changeManagerLeagueJokersAction` | créateur | `manager-joker-choice` | s. o. | non | après coup (#2365) |
+
+### `manager/mercato-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `setMercatoAction` | créateur | `manager-launch` | s. o. | oui : `manager-launch` | rien de connu |
+| `setCompetitionsAction` | créateur | `manager-league-competitions` | non | oui : `manager-league-competitions` | taille réelle (#2369) |
+| `launchMercatoAction` | créateur | `manager-launch` | non | oui : `manager-league-competitions` | taille réelle (#2369) |
+
+### `manager/catalogue-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `countCatalogueAction` | participant | `manager-catalogue` | non | s. o. | taille réelle (#2369) |
+
+### `manager/bid-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `managerBidAction` | participant | `manager-bids`, `suspended-player`, joué (journal 2367) | non | oui : `suspended-player` | taille réelle (#2369) |
+| `validateDraftAction` | participant | `manager-draft` | non | oui : `manager-draft` | taille réelle (#2369) |
+| `finishRoundAction` | participant | `manager-round-finish`, joué (journal 2367) | non | oui : `manager-round-finish` | taille réelle (#2369) |
+| `closeMyMercatoAction` | participant | `manager-close-mine` | non | oui : `manager-close-mine` | taille réelle (#2369) |
+
+### `manager/reveal-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `leaveRoundRevealAction` | participant | `manager-close-mine` | s. o. | s. o. | rien de connu |
+
+### `manager/lineup-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `saveLineupAction` | participant | `manager-lineup` | non | oui : `manager-lineup` | taille réelle (#2369) |
+
+### `manager/joker-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `playManagerJokerAction` | participant | `manager-jokers` | s. o. | oui : `manager-jokers` | rien de connu |
+| `coachManagerLineupAction` | participant | aucun | s. o. | non | pas de test à l'écran (#2365) ; après coup (#2365) |
+| `signExpressTransferAction` | participant | `manager-jokers` | non | non | taille réelle (#2369) ; après coup (#2365) |
+
+### `manager/replacement-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `inviteReplacementAction` | le partant, le créateur | `manager-replacement` | s. o. | oui : `manager-replacement` | rien de connu |
+| `cancelReplacementAction` | le partant, le créateur | aucun | s. o. | non | pas de test à l'écran (#2365) ; après coup (#2365) |
+| `keepTeamAction` | le remplacé | `manager-replacement` | s. o. | oui : `manager-replacement` | rien de connu |
+| `answerReplacementAction` | l'invité | `manager-replacement` | s. o. | oui : `manager-replacement` | rien de connu |
+
+### `manager/express/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `saveExpressTeamAction` | connecté | `manager-express-team` | non | non | taille réelle (#2369) ; après coup (#2365) |
+
+### `profil/animal-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `wearAnimalAction` | connecté | `animal-unlock` | s. o. | s. o. | rien de connu |
+| `keepAnimalAction` | connecté | `animal-unlock` | s. o. | s. o. | rien de connu |
+
+### `profil/badge-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `markBadgesSeenAction` | connecté | `profile-start` | s. o. | s. o. | faille suivie #2678 |
+
+### `profil/trophy-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `markTrophiesSeenAction` | connecté | `trophies` | s. o. | s. o. | rien de connu |
+
+### `profil/email/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `changeEmailAction` | connecté | `profile-edit`, joué (journal 2367) | s. o. | non | après coup (#2363) |
+
+### `profil/idee/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `sendSuggestionAction` | connecté | `suggestions` | s. o. | s. o. | rien de connu |
+
+### `profil/modifier/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `editProfileAction` | connecté | `profile-edit`, `sign-up` | s. o. | s. o. | rien de connu |
+
+### `profil/rappels/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `saveReminderSettingsAction` | connecté | `reminders` | s. o. | s. o. | rien de connu |
+
+### `profil/supprimer/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `deleteAccountAction` | connecté | `delete-account`, joué (journal 2367) | non | oui : `manager-mercato-departure`, joué (journal 2368) | taille réelle (#2369) ; faille suivie #2677 |
+
+### `profil/tenue/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `saveOutfitAction` | connecté | `outfit` | s. o. | s. o. | rien de connu |
+
+### `admin/securite/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `startEnrolmentAction` | admin, même sans second facteur | `admin-second-factor` | s. o. | non | après coup (#2363) |
+| `verifySecondFactorAction` | admin, même sans second facteur | `admin-second-factor` | s. o. | non | après coup (#2363) |
+
+### `admin/equipe/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `addAdminAction` | propriétaire, code récent | `admin-team` | s. o. | s. o. | rien de connu |
+| `removeAdminAction` | propriétaire, code récent | `admin-team` | s. o. | s. o. | rien de connu |
+
+### `admin/historique/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `undoAdminActionAction` | admin | `admin-log-undo` | s. o. | non | après coup (#2363) |
+
+### `admin/joueurs/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `searchPlayersAction` | admin | `admin-players` | non | s. o. | taille réelle (#2369) |
+| `findPlayerByEmailAction` | admin | `admin-players` | s. o. | s. o. | rien de connu |
+| `suspendPlayerAction` | admin | `admin-players` | s. o. | oui : `suspended-player` | faille suivie #2677 |
+| `liftSuspensionAction` | admin | `admin-players` | s. o. | oui : `admin-players` | rien de connu |
+| `undoSanctionAction` | admin | `admin-players` | s. o. | non | après coup (#2363) |
+| `replacePseudoAction` | admin | `pseudo-reports` | s. o. | s. o. | rien de connu |
+| `signPlayerOutAction` | admin | `admin-players` | s. o. | s. o. | rien de connu |
+| `deletePlayerAction` | admin | `admin-players` | non | non | taille réelle (#2369) ; après coup (#2363) |
+
+### `admin/signalements/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `decideReportAction` | admin | `pseudo-reports`, `league-reports`, `league-reactions` | non | s. o. | taille réelle (#2369) |
+| `undoReportAction` | admin | `league-reactions` | s. o. | non | après coup (#2363) |
+
+### `admin/ligues/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `renameLeagueAction` | admin | `league-reports` | s. o. | s. o. | rien de connu |
+| `dismissReportsAction` | admin | aucun | s. o. | s. o. | pas de test à l'écran (#2363) |
+| `deleteLeagueAction` | admin | `admin-league-file` | non | non | taille réelle (#2369) ; après coup (#2363) |
+| `deleteLeaguesAction` | admin | aucun | non | non | pas de test à l'écran (#2363) ; taille réelle (#2369) ; après coup (#2363) |
+| `removeMemberAction` | admin | `league-reports` | non | non | taille réelle (#2369) ; après coup (#2363) |
+| `setLeagueAdminAction` | admin | `admin-league-file` | s. o. | oui : `admin-league-file` | rien de connu |
+| `setOfficialLeagueAction` | admin | `official-league` | non | non | taille réelle (#2369) ; après coup (#2363) ; faille suivie #2694 |
+| `undoFileAction` | admin | `admin-league-file` | s. o. | non | après coup (#2363) |
+| `setLeagueClosedAction` | admin | `league-closure` | s. o. | oui : `league-closure` | rien de connu |
+| `renameManagerLeagueAction` | admin | `admin-manager-leagues` | s. o. | s. o. | rien de connu |
+| `deleteManagerLeaguesAction` | admin | `admin-manager-leagues` | non | non | taille réelle (#2369) ; après coup (#2363) |
+| `removeManagerMemberAction` | admin | `admin-manager-leagues` | s. o. | non | après coup (#2363) |
+| `managerMembersAction` | admin | `admin-manager-leagues` | non | s. o. | taille réelle (#2369) |
+
+### `admin/competitions/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `createCompetitionAction` | admin | `admin-competitions`, `competition-venue` | s. o. | s. o. | rien de connu |
+| `duplicateCompetitionAction` | admin | `admin-competitions` | s. o. | non | après coup (#2364) |
+| `editCompetitionAction` | admin | `admin-competition-dates` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `publishCompetitionAction` | admin | `admin-competitions`, `competition-venue` | s. o. | non | après coup (#2364) |
+| `deleteCompetitionAction` | admin | aucun | non | non | pas de test à l'écran (#2364) ; taille réelle (#2369) ; après coup (#2364) ; anomalie suivie #2960 ; anomalie suivie #2979 |
+| `setFeaturedCompetitionAction` | admin | `admin-competitions` | s. o. | s. o. | rien de connu |
+| `setAthleteAction` | admin | `admin-competitions` | non | s. o. | taille réelle (#2369) |
+| `addEventAction` | admin | `admin-competitions`, `disciplines`, `paris-time` | s. o. | non | après coup (#2364) ; anomalie suivie #3066 |
+| `addTimetableAction` | admin | `link-rounds` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `editEventAction` | admin | `admin-competitions`, `public-cache` | s. o. | oui : `admin-competitions` | rien de connu |
+| `deleteEventAction` | admin | `admin-competitions` | non | non | taille réelle (#2369) ; après coup (#2364) ; anomalie suivie #2979 |
+| `chooseNextRoundAction` | admin | `link-rounds` | s. o. | s. o. | déroulé des séries hors jeu |
+| `applySuggestedOddsAction` | admin | `odds` | non | oui : `odds` | taille réelle (#2369) |
+| `recomputeCompetitionAction` | admin | `manager-points`, `game-moments` | non | non | taille réelle (#2369) ; après coup (#2364) ; anomalie suivie #2968 |
+| `computeManagerScoresAction` | admin | `manager-points` | non | oui : `manager-points` | taille réelle (#2369) |
+
+### `admin/competitions/[slug]/program-pdf-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `previewProgramPdfAction` | admin | `admin-program-pdf` | non | s. o. | taille réelle (#2369) |
+| `importProgramPdfAction` | admin | `admin-program-pdf` | non | non | taille réelle (#2369) ; après coup (#2364) ; anomalie suivie #3081 |
+| `undoProgramImportAction` | admin | `admin-program-pdf` | non | non | taille réelle (#2369) ; après coup (#2364) |
+
+### `admin/competitions/[slug]/resultats/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `readEveningAction` | admin | `evening-results` | non | s. o. | taille réelle (#2369) |
+| `sendEveningEventAction` | admin | `evening-results`, `result-chain` | non | oui : `evening-results` | taille réelle (#2369) |
+
+### `admin/competitions/[slug]/pentathlon/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `pentathlonAction` | admin | `admin-pentathlon` | s. o. | non | après coup (#2364) |
+| `validateAnswerAction` | admin | `admin-pentathlon` | s. o. | oui : `admin-pentathlon` | rien de connu |
+| `rankPentathlonAction` | admin | `admin-pentathlon` | non | oui : `admin-pentathlon` | taille réelle (#2369) |
+
+### `admin/competitions/[slug]/selection/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `nationalTeamAction` | admin | `admin-national-team` | s. o. | non | après coup (#2364) |
+| `createSelectedAthletesAction` | admin | `national-selection` | non | s. o. | taille réelle (#2369) |
+| `publishNationalSelectionAction` | admin | `national-selection` | non | oui : `national-selection` | taille réelle (#2369) |
+
+### `admin/[slug]/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `saveStartListAction` | admin | `start-list`, `start-list-import` | non | oui : `start-list-import` | taille réelle (#2369) |
+| `importStartListAction` | admin | `start-list-import` | non | non | taille réelle (#2369) ; après coup (#2364) ; anomalie suivie #3062 |
+| `promoteAction` | admin | `link-rounds`, `rounds` | s. o. | s. o. | déroulé des séries hors jeu |
+| `saveOddsAction` | admin | `odds` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `saveFrenchTrackPickAction` | admin | `frenchtrack-challenge` | s. o. | non | après coup (#2364) |
+| `computePointsAction` | admin | aucun | non | non | pas de test à l'écran (#2364) ; taille réelle (#2369) ; après coup (#2364) |
+| `cancelEventAction` | admin | `admin-cancel-event` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `restoreEventAction` | admin | `admin-cancel-event` | non | oui : `admin-cancel-event` | taille réelle (#2369) |
+| `cancelRestAction` | admin | `admin-cancel-event` | non | non | taille réelle (#2369) ; après coup (#2364) |
+
+### `admin/[slug]/performances/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `savePerformancesAction` | admin | `performances`, `result-import`, `prediction`, `result-before-lock` | non | oui : `performances`, `result-before-lock` | taille réelle (#2369) ; anomalie suivie #3068 |
+
+### `admin/bareme/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `saveScaleAction` | admin | `scale` | s. o. | oui : `scale` | rien de connu |
+| `undoScaleAction` | admin | `scale` | s. o. | oui : `scale` | rien de connu |
+
+### `admin/jokers/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `setJokerActiveAction` | admin | `admin-jokers` | s. o. | non | après coup (#2364) |
+| `setJokerValueAction` | admin | `joker-values` | s. o. | non | après coup (#2364) |
+| `cutJokerAction` | admin | `joker-emergency-stop` | non | oui : `joker-emergency-stop` | taille réelle (#2369) |
+| `cancelJokerCutAction` | admin | `joker-emergency-stop` | s. o. | non | après coup (#2364) |
+| `finishJokerCutAction` | admin | `joker-emergency-stop` | non | oui : `joker-emergency-stop` | taille réelle (#2369) |
+| `restoreJokerAction` | admin | `joker-emergency-stop` | s. o. | oui : `joker-emergency-stop` | rien de connu |
+
+### `admin/trophees/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `awardTrophiesAction` | admin | `trophies` | non | oui : `trophies` | taille réelle (#2369) |
+| `setCutoverAction` | admin | `season-cutover`, joué (journal 2368) | non | oui : `season-cutover`, joué (journal 2368) | taille réelle (#2369) |
+
+### `admin/trophees/exclusion-actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `dismissFlagAction` | admin | `admin-ranking-exclusion` | s. o. | s. o. | rien de connu |
+| `undoFlagAction` | admin | `admin-ranking-exclusion` | s. o. | s. o. | rien de connu |
+| `excludeAction` | admin | `admin-ranking-exclusion` | s. o. | oui : `admin-ranking-exclusion` | rien de connu |
+| `undoExclusionAction` | admin | `admin-ranking-exclusion` | s. o. | oui : `admin-ranking-exclusion` | rien de connu |
+
+### `admin/temoin-or/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `pickWitnessAction` | admin | `trophies`, joué (journal 2851) | s. o. | non ; joué (journal 2851) | après coup (#2363) |
+
+### `admin/athletes/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `createAthleteAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `editAthleteAction` | admin | aucun | s. o. | s. o. | pas de test à l'écran (#2363) |
+| `editDisciplineAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `setPriceAction` | admin | `manager-catalogue`, `manager-price-suggestion` | s. o. | non | après coup (#2365) |
+| `setManagerProfileAction` | admin | `manager-price-suggestion` | s. o. | non | après coup (#2365) |
+| `setRecordAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `settleRecordGapAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `linkWikidataAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `markAbsentFromWikidataAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `unlinkWikidataAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `linkWorldAthleticsAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `markAbsentFromWorldAthleticsAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `unlinkWorldAthleticsAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `previewAthletesAction` | admin | `admin-athletes` | non | s. o. | taille réelle (#2369) |
+| `importAthletesAction` | admin | `admin-athletes` | non | s. o. | taille réelle (#2369) |
+| `mergeAthleteAction` | admin | `admin-athletes`, `admin-athlete-queue` | non | oui : `admin-athletes` | taille réelle (#2369) ; anomalie suivie #3065 |
+| `deleteAthleteAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `reviewDuplicateAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `takeDeducedDisciplinesAction` | admin | `admin-athletes` | non | s. o. | taille réelle (#2369) |
+| `undoDeducedDisciplinesAction` | admin | `admin-athletes` | non | s. o. | taille réelle (#2369) |
+| `applyProposedPricesAction` | admin | aucun | non | non | pas de test à l'écran (#2365) ; taille réelle (#2369) ; après coup (#2365) |
+| `undoProposedPricesAction` | admin | aucun | non | non | pas de test à l'écran (#2365) ; taille réelle (#2369) ; après coup (#2365) |
+| `linkSafeWikidataAction` | admin | aucun | non | s. o. | pas de test à l'écran (#2363) ; taille réelle (#2369) |
+| `undoSafeWikidataLinksAction` | admin | aucun | non | s. o. | pas de test à l'écran (#2363) ; taille réelle (#2369) |
+
+### `admin/athletes/a-traiter/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `queueAction` | admin | `admin-athlete-queue` | non | s. o. | taille réelle (#2369) |
+
+### `admin/clubs/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `saveClubAction` | admin | aucun | s. o. | s. o. | pas de test à l'écran (#2363) |
+| `validateClubsAction` | admin | `admin-clubs`, `club-notices` | non | s. o. | taille réelle (#2369) |
+| `deleteClubsAction` | admin | aucun | non | s. o. | pas de test à l'écran (#2363) ; taille réelle (#2369) |
+| `updateClubAction` | admin | `admin-clubs` | s. o. | s. o. | rien de connu |
+| `mergeClubAction` | admin | `admin-clubs` | non | s. o. | taille réelle (#2369) |
+| `undoClubChangeAction` | admin | `admin-clubs` | non | s. o. | taille réelle (#2369) |
+| `setClubMinPlayersAction` | admin | aucun | non | non | pas de test à l'écran (#2369) ; taille réelle (#2369) ; après coup (#2369) |
+
+### `admin/disciplines/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `createDisciplineAction` | admin | `disciplines` | s. o. | s. o. | rien de connu |
+| `deleteDisciplineAction` | admin | `disciplines` | s. o. | s. o. | rien de connu |
+| `saveRulesAction` | admin | `disciplines` | s. o. | non | après coup (#2364) ; anomalie suivie #3103 |
+| `undoRulesAction` | admin | `disciplines` | s. o. | non | après coup (#2364) |
+| `saveSheetTextsAction` | admin | `discipline-sheet` | s. o. | s. o. | rien de connu |
+| `saveRecordAction` | admin | `discipline-sheet` | s. o. | s. o. | rien de connu |
+
+### `admin/meetings/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `previewMeetingAction` | admin | `race-history` | non | s. o. | taille réelle (#2369) ; faille suivie #1927 |
+| `saveMeetingAction` | admin | `race-history` | non | s. o. | taille réelle (#2369) |
+| `undoMeetingImportAction` | admin | aucun | non | s. o. | pas de test à l'écran (#2363) ; taille réelle (#2369) |
+| `deleteMeetingAction` | admin | aucun | non | s. o. | pas de test à l'écran (#2363) ; taille réelle (#2369) |
+| `setRaceCountAction` | admin | aucun | s. o. | s. o. | pas de test à l'écran (#2363) |
+| `recordProposalAction` | admin | aucun | s. o. | s. o. | pas de test à l'écran (#2363) |
+| `setCompetitionLevelAction` | admin | aucun | s. o. | s. o. | pas de test à l'écran (#2363) |
+
+### `admin/communaute/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `publishAnnouncementAction` | admin | `community` | s. o. | non | après coup (#2363) |
+| `createPollAction` | admin | `community` | s. o. | s. o. | rien de connu |
+| `removeCommunityItemAction` | admin | aucun | s. o. | s. o. | pas de test à l'écran (#2363) |
+| `publishEpisodeAction` | admin | `community` | s. o. | s. o. | rien de connu |
+| `dismissEpisodeAction` | admin | aucun | s. o. | s. o. | pas de test à l'écran (#2363) |
+| `setPodcastFeedAction` | admin | aucun | s. o. | s. o. | pas de test à l'écran (#2363) |
+
+### `admin/communaute/push/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `pushAudienceAction` | admin | `admin-push` | non | s. o. | taille réelle (#2369) |
+| `schedulePushAction` | admin | `admin-push` | non | s. o. | taille réelle (#2369) ; anomalie suivie #3103 |
+| `cancelPushAction` | admin | `admin-push` | s. o. | non | après coup (#2363) |
+| `sendPushNowAction` | admin | aucun | non | s. o. | pas de test à l'écran (#2369) ; taille réelle (#2369) |
+
+### `admin/idees/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `reviewSuggestionAction` | admin | `suggestions` | s. o. | s. o. | rien de connu |
+
+### `admin/le-saviez-vous/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `saveFunFactAction` | admin | `fun-facts` | s. o. | s. o. | rien de connu |
+| `deleteFunFactAction` | admin | `fun-facts` | s. o. | s. o. | rien de connu |
+| `setFunFactsEnabledAction` | admin | aucun | s. o. | s. o. | pas de test à l'écran (#2363) |
+
+### `admin/manager/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `saveManagerRulesAction` | admin | `manager-rules` | s. o. | non | après coup (#2365) ; anomalie suivie #3009 |
+| `applyManagerPricesAction` | admin | `manager-price-suggestion` | non | non | taille réelle (#2369) ; après coup (#2365) |
+
+### `admin/manager/mercatos/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `rerunRoundAction` | admin | `admin-manager-mercatos` | non | oui : `admin-manager-mercatos` | taille réelle (#2369) |
+
+### `admin/manager/express/actions.ts`
+
+| Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|
+| `createExpressEveningAction` | admin | `admin-manager-express` | s. o. | non | après coup (#2365) ; anomalie suivie #3024 |
+| `saveExpressEveningAction` | admin | `admin-manager-express` | non | non | taille réelle (#2369) ; après coup (#2365) ; anomalie suivie #3024 |
+
+## Fonctions SQL
+
+« Ouverte à » est le droit d'appel (`grant`), comparé à la base par le test. « Qui y a droit » est ce que la fonction accepte
+ensuite. Une fonction `private.*` n'est pas joignable par l'API : elle sert aux règles de sécurité par ligne, et ses tests
+passent par la table ou la fonction qui l'appelle.
+
+### Compte, profil et réglages
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `accept_legal_texts(text[],text[])` | connecté | soi | `e2e/consent`, `consents` | s. o. | oui : `e2e/consent` | faille suivie #2311 |
+| `read_profile(uuid)` | connecté | soi, admin | `profile_columns`, `player_sanctions` | s. o. | s. o. | rien de connu |
+| `delete_my_account()` | connecté | soi, session encore ouverte | `admin_sign_out_player`, `chaotic_player`, `break_check_v068` | non | oui : `admin_sign_out_player`, `chaotic_player` | taille réelle (#2369) |
+| `mark_my_animals_seen(text[])` | connecté | soi | `break_check_v074`, `new_animals`, `break_check_v0741` | s. o. | s. o. | rien de connu |
+| `mark_my_trophies_seen()` | connecté | soi | `trophy_seen` | s. o. | s. o. | rien de connu |
+| `mark_my_sanction_read(uuid)` | connecté | soi | `player_sanctions`, `break_check_v071` | s. o. | oui : `player_sanctions` | rien de connu |
+| `my_sanctions()` | connecté | soi | `player_sanctions`, `break_check_v071`, `pseudo_reports` | s. o. | oui : `player_sanctions` | rien de connu |
+| `my_new_animals()` | connecté | soi | `new_animals`, `break_check_v0741` | non | non | taille réelle (#2369) ; après coup (#2363) |
+| `my_outfit_unlocks()` | connecté | soi | `player_outfit`, `break_check_v074` | s. o. | oui : `player_outfit` | rien de connu |
+| `raise_my_badge_levels(jsonb)` | connecté | soi | `badge_levels`, `manager_moments` | s. o. | s. o. | faille suivie #2678 |
+| `publish_my_badge_moments(jsonb)` | connecté | soi | `manager_moments`, `break_check_v0711` | s. o. | s. o. | faille suivie #2678 |
+| `save_push_subscription(text,text,text)` | connecté | soi, session encore ouverte | `limits`, `admin_sign_out_player`, `push_notifications` | oui : `limits` | s. o. | faille suivie #1974 |
+| `delete_push_subscription(text)` | connecté | soi | `push_notifications` | s. o. | s. o. | rien de connu |
+| `save_reminder_settings(boolean,boolean,boolean,boolean,boolean,integer,boolean)` | connecté | soi | `reminders`, `push_daily_cap` | s. o. | s. o. | rien de connu |
+| `turn_on_program_alert(text)` | connecté | connecté | `draft_competition_functions`, `program_alerts` | s. o. | non | après coup (#2363) |
+| `turn_off_program_alert(text)` | connecté | soi | `program_alerts` | s. o. | s. o. | rien de connu |
+| `record_push_open(text)` | visiteur | tous, jeton à usage unique | `push_opens` | oui : `push_opens` | oui : `push_opens` | rien de connu |
+| `dismiss_club_notice(uuid)` | connecté | soi | `club_notices` | s. o. | s. o. | rien de connu |
+| `propose_club(text,text)` | connecté | connecté | `player_details` | non | s. o. | taille réelle (#2369) |
+| `search_clubs(text,integer)` | visiteur, connecté | tous | `clubs`, `admin_clubs` | non | s. o. | taille réelle (#2369) |
+| `club_search_key(text)` | visiteur, connecté | tous | `clubs` | s. o. | s. o. | rien de connu |
+| `club_key_matches(text,text)` | visiteur, connecté | tous | `clubs` | s. o. | s. o. | rien de connu |
+| `is_banned_name(text)` | connecté | connecté | `banned_names`, `readable_names` | s. o. | s. o. | rien de connu |
+| `is_banned_league_name(text)` | connecté | connecté | `banned_names` | s. o. | s. o. | rien de connu |
+| `report_pseudo(text,text)` | connecté | connecté | `pseudo_reports`, `break_check_v0711`, `pseudo_report_variants` | oui : `pseudo_reports` | oui : `pseudo_reports` | faille suivie #2693 |
+| `my_pseudo_reports()` | connecté | soi | `pseudo_report_variants`, `pseudo_reports` | non | oui : `pseudo_report_variants` | taille réelle (#2369) |
+| `send_suggestion(text,text,text)` | connecté | joueur inscrit | `suggestions`, `player_sanctions`, `break_check_v065` | s. o. | non | après coup (#2363) |
+| `vote_poll(uuid,integer)` | connecté | joueur inscrit | `community`, `stand_reactions_attacks` | non | oui : `community` | taille réelle (#2369) |
+| `community_polls(integer)` | connecté | connecté | `community` | non | oui : `community` | taille réelle (#2369) |
+| `record_announcement_view(uuid)` | connecté | connecté | `announcement_schedule`, `break_check_v059`, `announcement_count_once` | s. o. | oui : `announcement_schedule` | rien de connu |
+| `record_announcement_click(uuid)` | connecté | connecté | `announcement_schedule`, `break_check_v059`, `announcement_count_once` | s. o. | oui : `announcement_schedule` | rien de connu |
+
+### Pronos, résultats et points
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `is_predictable(uuid)` | connecté | connecté | `rounds`, `break_check_v0772`, `draft_competitions` | s. o. | oui : `rounds` | rien de connu |
+| `mark_in_range(uuid,numeric)` | connecté | connecté | `discipline_bounds` | s. o. | s. o. | rien de connu |
+| `mark_range(text,text)` | connecté | connecté | `prediction_marks` | s. o. | s. o. | rien de connu |
+| `discipline_mark_range(text,text,text)` | connecté | connecté | `prediction_marks`, `discipline_bounds` | s. o. | s. o. | rien de connu |
+| `parse_mark(text)` | connecté | connecté | `athlete_records` | s. o. | s. o. | rien de connu |
+| `lower_is_better(text)` | connecté | connecté | `disciplines` | s. o. | s. o. | rien de connu |
+| `is_better_mark(text,numeric,numeric)` | connecté | connecté | `athlete_records`, `disciplines` | s. o. | s. o. | rien de connu |
+| `season_of(date)` | connecté | connecté | `season`, `pentathlon_ranking`, `national_team_ranking` | s. o. | oui : `season` | rien de connu |
+| `competition_scale(text)` | visiteur, connecté | tous | `competition_scale`, `scale_first_lock`, `break_check_v069` | s. o. | oui : `competition_scale`, `scale_first_lock` | rien de connu |
+| `event_consensus(uuid,uuid)` | connecté | connecté ; membre pour une ligue | `event_consensus`, `spy_trend`, `draft_frenchtrack_consensus` | non | oui : `event_consensus`, `spy_trend` | taille réelle (#2369) ; faille suivie #1463 |
+| `can_react(uuid)` | connecté | connecté | `e2e/reveal` | s. o. | oui : `e2e/reveal` | rien de connu |
+| `my_podium_gaps()` | connecté | soi | `break_check_v0775`, `podium_gaps` | non | oui : `break_check_v0775` | taille réelle (#2369) |
+| `my_finals()` | connecté | soi | `personal_bests`, `break_check_v064` | non | oui : `personal_bests` | taille réelle (#2369) |
+| `my_season(text[])` | connecté | soi | `break_check_v060`, `e2e/ranking-seasons`, `break_check_v0601` | oui : `break_check_v060` | oui : `e2e/ranking-seasons` | rien de connu |
+| `evening_ranking(text[],date,boolean)` | connecté | connecté | `evening_ranking`, `break_check_v060`, `ranking_exclusion_reads` | oui : `evening_ranking`, `break_check_v060` | oui : `evening_ranking` | rien de connu |
+| `ranking_page(text[],text[],text,integer,integer)` | visiteur, connecté | tous ; par famille : connecté | `ranking_page`, `player_sanctions`, `ranking_exclusions` | oui : `ranking_page` | oui : `player_sanctions`, `ranking_exclusions` | rien de connu |
+| `club_ranking(text[],integer)` | visiteur, connecté | tous | `ranking_page`, `draft_competition_rankings` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `family_ranking_counts()` | connecté | connecté | `family_ranking` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `family_ranking_members(text)` | connecté | connecté | `family_ranking` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `frenchtrack_challenge(uuid)` | connecté | connecté, podium après le verrou | `frenchtrack_challenge`, `draft_frenchtrack_consensus`, `break_check_v0601` | s. o. | oui : `frenchtrack_challenge` | rien de connu |
+| `frenchtrack_challenges(integer)` | connecté | connecté | `frenchtrack_challenge`, `draft_competition_results`, `cancel_event` | non | oui : `frenchtrack_challenge` | taille réelle (#2369) |
+| `frenchtrack_season(integer)` | connecté | connecté | `frenchtrack_challenge`, `draft_frenchtrack_consensus`, `break_check_v0601` | non | oui : `frenchtrack_challenge` | taille réelle (#2369) |
+| `game_moments(integer)` | connecté | connecté | `season_game_moments`, `ranking_exclusion_reads`, `game_moments` | non | oui : `season_game_moments`, `ranking_exclusion_reads` | taille réelle (#2369) |
+| `trophy_moment_data(text,jsonb)` | connecté | connecté (aide des fils) | `trophy_announcements` | s. o. | s. o. | rien de connu |
+| `set_prediction_leagues(uuid,uuid[])` | connecté | soi, avant le verrou | `league_predictions`, `league_jokers`, `player_sanctions` | non | oui : `league_predictions` | taille réelle (#2369) |
+
+### Jeux du championnat
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `home_championship_games()` | connecté | connecté | `championship_home`, `break_check_v0681`, `national_team_lock_follows` | non | oui : `championship_home` | taille réelle (#2369) |
+| `national_team_athletes(text)` | connecté | connecté | `national_team_picks`, `break_check_v068` | non | oui : `national_team_picks` | taille réelle (#2369) |
+| `my_national_team(text)` | connecté | soi | `national_team_picks`, `national_team_ranking`, `break_check_v068` | s. o. | oui : `national_team_picks` | rien de connu |
+| `set_national_team_pick(text,uuid,boolean)` | connecté | soi, avant le verrou | `break_check_v068`, `national_team_lock_follows`, `national_team_picks` | oui : `break_check_v068` | oui : `break_check_v068`, `national_team_lock_follows` | rien de connu |
+| `national_team_ranking(text,uuid,integer,integer)` | connecté | connecté ; membre pour une ligue | `national_team_ranking`, `break_check_v068`, `break_check_v0681` | non | oui : `national_team_ranking` | taille réelle (#2369) |
+| `national_team_leagues(text)` | connecté | ses propres ligues | `national_team_ranking`, `break_check_v068` | non | oui : `national_team_ranking` | taille réelle (#2369) |
+| `national_team_of(text,uuid,uuid)` | connecté | membre de la même ligue, après le verrou | `break_check_v068`, `national_team_ranking`, `outfit_reads` | s. o. | oui : `break_check_v068`, `national_team_ranking` | rien de connu |
+| `pentathlon_lock_at(uuid)` | connecté | connecté | `pentathlon_questions`, `break_check_v0681` | s. o. | oui : `pentathlon_questions` | rien de connu |
+| `my_pentathlon(text)` | connecté | soi | `pentathlon_ranking`, `pentathlon_answers`, `break_check_v0681` | s. o. | oui : `pentathlon_ranking` | rien de connu |
+| `answer_pentathlon(uuid,text)` | connecté | soi, avant le verrou | `break_check_v068`, `pentathlon_answers`, `break_check_v0681` | s. o. | oui : `break_check_v068` | rien de connu |
+| `pentathlon_athletes(text,text,text[])` | connecté | connecté | `pentathlon_answers` | non | oui : `pentathlon_answers` | taille réelle (#2369) |
+| `pentathlon_ranking(text,integer,integer)` | connecté | connecté | `pentathlon_ranking`, `break_check_v0681` | non | oui : `pentathlon_ranking` | taille réelle (#2369) |
+
+### Ligues de pronos
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `create_league(text,text[],boolean,text[],text[])` | connecté | connecté | `league_competitions`, `break_check_v049`, `league_joker_choice` | non | oui : `league_competitions` | taille réelle (#2369) ; faille suivie #1763 |
+| `join_league(text)` | connecté | connecté, avec le code | `league_rules`, `league_join_race`, `league_joining`, `league_seasons` | oui : `league_rules`, `league_join_race` | oui : `league_joining`, `league_seasons` | rien de connu |
+| `join_public_league(uuid)` | connecté | connecté | `public_leagues`, `official_league`, `league_joining` | oui : `public_leagues`, `official_league` | oui : `league_joining` | rien de connu |
+| `rejoin_league(uuid)` | connecté | ancien membre non exclu | `league_join_race`, `league_departures`, `player_sanctions` | oui : `league_join_race` | oui : `league_departures` | rien de connu |
+| `leave_league(uuid)` | connecté | membre | `league_departures`, `break_check_v0711`, `official_league_creator` | oui : `league_departures` | oui : `league_departures` | faille suivie #2694 |
+| `my_left_leagues()` | connecté | soi | `league_departures` | non | oui : `league_departures` | taille réelle (#2369) |
+| `remove_league_member(uuid,uuid)` | connecté | créateur | `league_departures`, `break_check_v0711`, `official_league_creator` | non | oui : `league_departures` | taille réelle (#2369) ; faille suivie #2694 |
+| `transfer_league(uuid,uuid)` | connecté | créateur | `break_check_v0711`, `official_league_creator`, `break_check_v071` | non | non | taille réelle (#2369) ; après coup (#2366) ; faille suivie #2694 |
+| `regenerate_league_code(uuid)` | connecté | créateur, ligue non officielle | `league_admin`, `league_departures`, `league_official_switch` | s. o. | s. o. | rien de connu |
+| `new_invite_code()` | connecté | connecté (code au hasard, n'ouvre rien) | `league_departures` | s. o. | s. o. | rien de connu |
+| `league_invite_status(text)` | connecté | connecté, avec le code | `league_joining`, `break_check_v049`, `league_joker_choice` | non | oui : `league_joining` | taille réelle (#2369) |
+| `league_invite_jokers(text)` | connecté | connecté, avec le code | `joker_emergency_stop`, `league_joker_choice` | s. o. | oui : `joker_emergency_stop` | rien de connu |
+| `list_public_leagues()` | connecté | connecté | `league_joining`, `official_league`, `public_leagues` | non | oui : `league_joining` | taille réelle (#2369) ; faille suivie #1763 |
+| `close_league(uuid)` | connecté | créateur, admin | `league_seasons`, `league_official_switch` | non | oui : `league_seasons` | taille réelle (#2369) |
+| `reopen_league(uuid)` | connecté | créateur, admin | `league_seasons`, `league_official_switch` | non | oui : `league_seasons` | taille réelle (#2369) |
+| `add_league_competition(uuid,text)` | connecté | créateur | `league_competitions`, `draft_competition_functions` | non | oui : `league_competitions` | taille réelle (#2369) |
+| `add_league_family(uuid,text)` | connecté | créateur | `league_families` | s. o. | non | après coup (#2366) |
+| `report_league(uuid)` | connecté | connecté, ligue publique | `limits`, `league_report_repeats`, `league_reports` | oui : `limits`, `league_report_repeats` | oui : `league_report_repeats` | faille suivie #2693 |
+| `is_league_member(uuid)` | connecté | connecté, pour soi | `e2e/league-departures` | s. o. | oui : `e2e/league-departures` | rien de connu |
+| `shares_a_league(uuid)` | connecté | connecté, pour soi | `trophies` | s. o. | non | après coup (#2366) |
+| `in_league_of_competition(uuid,uuid)` | connecté | connecté | `league_to_predict` | s. o. | non | après coup (#2366) |
+| `league_ranking_exclusions(uuid)` | connecté | membre, admin | `ranking_exclusions` | s. o. | oui : `ranking_exclusions` | rien de connu |
+| `league_season_ranking(uuid,integer)` | connecté | membre, admin | `league_seasons`, `ranking_exclusions` | non | oui : `league_seasons` | taille réelle (#2369) ; anomalie suivie #2554 |
+| `league_feed(uuid,integer)` | connecté | membre | `break_check_v065`, `break_check_v074`, `league_jokers_feed_and_alert` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `league_feed_reactions(uuid)` | connecté | membre | `break_check_v074`, `moment_reactions` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `add_moment_reaction(uuid,text,text)` | connecté | membre | `moment_reactions`, `stand_reactions_attacks`, `player_sanctions` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `remove_moment_reaction(uuid,text,text)` | connecté | membre | `moment_reactions`, `player_sanctions`, `stand_reactions_attacks` | s. o. | non | après coup (#2366) |
+| `send_moment_message(uuid,text,text)` | connecté | membre | `moment_reactions`, `player_sanctions`, `stand_reactions_attacks` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `report_moment_reaction(uuid)` | connecté | membre | `limits`, `moment_reactions`, `stand_reactions_attacks` | oui : `limits` | oui : `limits` | faille suivie #2693 |
+
+### Jokers de ligue
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `set_league_jokers(uuid,text[])` | connecté | créateur, avant le premier verrou | `league_joker_choice`, `break_check_v0651`, `break_check_v065` | s. o. | oui : `league_joker_choice` | rien de connu |
+| `league_jokers_editable(uuid)` | connecté | membre | `league_joker_choice` | s. o. | oui : `league_joker_choice` | rien de connu |
+| `league_new_jokers(uuid)` | connecté | créateur | `new_league_jokers`, `break_check_v065`, `joker_emergency_stop` | s. o. | oui : `new_league_jokers` | rien de connu |
+| `play_league_joker(uuid,uuid,text,uuid,numeric)` | connecté | membre, avant le verrou | `break_check_v0772`, `break_check_v073`, `break_check_v069` | non | oui : `break_check_v0772` | taille réelle (#2369) ; faille suivie #2785 |
+| `remove_league_joker(uuid,uuid)` | connecté | membre, avant le verrou | `league_jokers`, `player_sanctions` | s. o. | oui : `league_jokers` | rien de connu |
+| `league_joker_plays_of(uuid)` | connecté | membre, après le verrou ; soi avant | `cancel_event`, `league_jokers_sabotage_mirror`, `break_check_v073` | non | oui : `cancel_event` | taille réelle (#2369) |
+| `league_spy_trend(uuid,uuid)` | connecté | membre qui a joué l'Espion | `league_jokers`, `spy_trend` | non | oui : `league_jokers`, `spy_trend` | taille réelle (#2369) ; faille suivie #1647 |
+
+### Ligues Manager : entrer, régler, partir
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `create_manager_league(text,boolean,uuid[],integer,text[])` | connecté | connecté | `manager_mercato_launch`, `manager_league_joker_choice`, `break_check_v062` | non | oui : `manager_mercato_launch` | taille réelle (#2369) ; faille suivie #1763 |
+| `join_manager_league(text)` | connecté | connecté, avec le code | `manager_join_closed`, `manager_join`, `manager_delete` | oui : `manager_join_closed` | oui : `manager_join`, `manager_join_closed` | rien de connu |
+| `join_public_manager_league(uuid)` | connecté | connecté | `manager_join_closed`, `manager_join`, `player_sanctions` | oui : `manager_join_closed` | oui : `manager_join` | rien de connu |
+| `list_public_manager_leagues()` | connecté | connecté | `manager_join`, `manager_join_closed`, `manager_season_format` | oui : `manager_join` | oui : `manager_join_closed` | rien de connu |
+| `manager_invite_status(text)` | connecté | connecté, avec le code | `manager_join_closed`, `joker_emergency_stop`, `manager_league_joker_choice` | oui : `manager_join_closed` | oui : `manager_join_closed` | rien de connu |
+| `is_manager_member(uuid)` | connecté | connecté, pour soi | `e2e/manager-leave` | s. o. | oui : `e2e/manager-leave` | rien de connu |
+| `leave_manager_league(uuid)` | connecté | participant, avant le mercato | `manager_leave`, `break_check_v071`, `manager_mercato_departure` | s. o. | oui : `manager_leave` | rien de connu |
+| `delete_manager_league(uuid)` | connecté | créateur, avant le mercato | `manager_delete`, `break_check_v063`, `break_check_v0771` | s. o. | oui : `manager_delete` | rien de connu |
+| `list_manager_available_competitions()` | connecté | connecté | `break_check_v075`, `manager_mercato_launch`, `manager_competition_details` | non | oui : `break_check_v075`, `manager_mercato_launch` | taille réelle (#2369) |
+| `list_manager_league_competitions(uuid)` | connecté | participant | `e2e/manager-league-competitions` | non | oui : `e2e/manager-league-competitions` | taille réelle (#2369) |
+| `set_manager_competitions(uuid,uuid[],integer)` | connecté | créateur, avant le mercato | `manager_mercato_launch`, `break_check_v062`, `break_check_v075` | non | oui : `manager_mercato_launch` | taille réelle (#2369) |
+| `set_manager_league_jokers(uuid,text[])` | connecté | créateur, avant le mercato | `manager_league_joker_choice`, `break_check_v0691`, `joker_hand_size` | s. o. | oui : `manager_league_joker_choice` | rien de connu |
+| `manager_league_new_jokers(uuid)` | connecté | créateur | `manager_league_joker_choice` | s. o. | oui : `manager_league_joker_choice` | rien de connu |
+| `set_manager_mercato(uuid,timestamp with time zone,text,integer,integer)` | connecté | créateur, avant le mercato | `manager_mercato_launch`, `break_check_v070`, `manager_join_closed` | s. o. | oui : `manager_mercato_launch` | rien de connu |
+| `launch_manager_mercato(uuid)` | connecté | créateur | `manager_mercato_launch`, `break_check_v0771`, `break_check_v070` | oui : `manager_mercato_launch` | oui : `manager_mercato_launch` | rien de connu |
+| `public_manager_rules()` | visiteur, connecté | tous | `public_manager_rules`, `break_check_v0771`, `manager_creator_deleted` | s. o. | s. o. | rien de connu |
+| `manager_feed(uuid)` | connecté | participant | `manager_moments`, `break_check_v0771`, `manager_personal_best` | non | oui : `manager_moments` | taille réelle (#2369) |
+
+### Mercato et équipe Manager
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `manager_catalogue(uuid)` | connecté | participant | `manager_catalogue`, `break_check_v075`, `manager_awards` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `place_manager_draft(uuid,uuid,integer)` | connecté | participant | `manager_full_draft`, `manager_bid_drafts` | oui : `manager_full_draft` | oui : `manager_bid_drafts` | rien de connu |
+| `withdraw_manager_draft(uuid,uuid)` | connecté | participant | `break_check_v071`, `manager_bid_drafts` | s. o. | non | après coup (#2365) |
+| `validate_manager_draft(uuid)` | connecté | participant, mercato ouvert | `manager_full_draft`, `manager_bid_drafts` | oui : `manager_full_draft` | oui : `manager_bid_drafts` | rien de connu |
+| `place_manager_bid(uuid,uuid,integer)` | connecté | participant, mercato ouvert | `manager_full_draft`, `manager_bids`, `manager_round_finish` | oui : `manager_full_draft` | oui : `manager_bids`, `manager_round_finish` | rien de connu |
+| `withdraw_manager_bid(uuid,uuid)` | connecté | participant, mercato ouvert | `manager_round_finish`, `manager_bids` | s. o. | oui : `manager_round_finish` | rien de connu |
+| `finish_manager_round(uuid)` | connecté | participant, tour en cours | `manager_round_finish`, `manager_open_ended_mercato`, `mercato_reveal` | non | oui : `manager_round_finish` | taille réelle (#2369) |
+| `close_my_manager_mercato(uuid)` | connecté | participant, équipe conforme | `e2e/manager-close-mine`, `manager_open_ended_mercato` | non | oui : `e2e/manager-close-mine` | taille réelle (#2369) |
+| `manager_round_progress(uuid)` | connecté | participant | `break_check_v070`, `manager_round_finish`, `manager_open_ended_mercato` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `manager_bid_rounds(uuid)` | connecté | participant | `manager_mercato_review`, `manager_round_reveal` | non | oui : `manager_mercato_review` | taille réelle (#2369) |
+| `mark_manager_round_revealed(uuid,integer)` | connecté | participant | `manager_round_reveal` | s. o. | oui : `manager_round_reveal` | rien de connu |
+| `manager_express_transfer_state(uuid)` | connecté | participant | `manager_scout_express_transfer`, `joker_emergency_stop` | s. o. | oui : `manager_scout_express_transfer` | rien de connu |
+| `sign_manager_express_transfer(uuid,uuid,uuid)` | connecté | participant | `manager_scout_express_transfer` | non | oui : `manager_scout_express_transfer` | taille réelle (#2369) |
+
+### Alignement, duel et cartes Manager
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `my_manager_lineups(uuid)` | connecté | participant, pour soi | `manager_lineups` | non | oui : `manager_lineups` | taille réelle (#2369) |
+| `save_manager_lineup(uuid,uuid,jsonb)` | connecté | participant, avant le verrou | `manager_lineup_carry_over`, `manager_lineups`, `break_check_v062` | non | oui : `manager_lineup_carry_over`, `manager_lineups` | taille réelle (#2369) |
+| `my_manager_sheet(uuid,uuid)` | connecté | participant, pour soi | `manager_sheet_read` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `my_manager_score(uuid,uuid)` | connecté | participant, pour soi | `manager_scores` | non | oui : `manager_scores` | taille réelle (#2369) |
+| `manager_duel_lineups(uuid,uuid)` | connecté | participant, après le verrou | `manager_duel_lineups`, `break_check_v062` | non | oui : `manager_duel_lineups`, `break_check_v062` | taille réelle (#2369) |
+| `coach_manager_lineup(uuid,uuid,uuid,uuid,text)` | connecté | participant qui a la carte | `manager_jokers` | s. o. | oui : `manager_jokers` | rien de connu |
+| `play_manager_joker(uuid,uuid,text,uuid,text)` | connecté | participant, avant le verrou | `manager_jokers`, `manager_personal_best`, `manager_scout_express_transfer` | s. o. | oui : `manager_jokers`, `manager_personal_best` | rien de connu |
+| `remove_manager_joker(uuid,uuid)` | connecté | participant, avant le verrou | `manager_jokers`, `manager_scout_express_transfer` | s. o. | oui : `manager_jokers` | rien de connu |
+| `manager_joker_duel(uuid,uuid)` | connecté | participant, son propre duel | `manager_jokers` | s. o. | oui : `manager_jokers` | rien de connu |
+| `manager_scout_report(uuid,uuid)` | connecté | participant qui a joué Scout | `manager_scout_express_transfer` | s. o. | oui : `manager_scout_express_transfer` | rien de connu |
+| `manager_starter_records(uuid,uuid)` | connecté | participant, pour soi | `manager_personal_best` | s. o. | non | après coup (#2365) |
+
+### Remplacer un participant Manager
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `manager_replaceable(uuid)` | connecté | participant | `manager_replacement_refusal`, `manager_replacement_inactive` | s. o. | oui : `manager_replacement_refusal` | rien de connu |
+| `manager_replacement_place(uuid,uuid)` | connecté | qui peut remplacer cette place | `manager_replacement`, `manager_replacement_inactive`, `manager_replacement_refusal` | s. o. | non | après coup (#2365) |
+| `search_manager_replacement(uuid,uuid,text)` | connecté | qui peut remplacer cette place | `manager_replacement`, `break_check_v063` | oui : `manager_replacement` | non | après coup (#2365) |
+| `invite_manager_replacement(uuid,uuid,text)` | connecté | le partant, ou le créateur si inactif | `break_check_v063`, `manager_replacement_refusal`, `manager_replacement` | s. o. | oui : `break_check_v063`, `manager_replacement_refusal` | rien de connu |
+| `cancel_manager_replacement(uuid)` | connecté | le partant, le créateur, l'invité | `manager_replacement_break_check`, `manager_replacement_inactive`, `manager_replacement` | s. o. | oui : `manager_replacement_break_check` | rien de connu |
+| `answer_manager_replacement(uuid,boolean)` | connecté | l'invité | `break_check_v063`, `manager_replacement_inactive`, `manager_replacement` | s. o. | oui : `break_check_v063`, `manager_replacement_inactive` | rien de connu |
+| `my_manager_replacement_invitations()` | connecté | soi | `break_check_v063`, `manager_replacement`, `manager_replacement_inactive` | s. o. | oui : `break_check_v063` | rien de connu |
+| `my_manager_replacement_notices()` | connecté | soi | `manager_replacement_inactive` | s. o. | non | après coup (#2365) |
+| `manager_takeovers(uuid)` | connecté | participant | `break_check_v063`, `manager_replacement` | s. o. | non | après coup (#2365) |
+
+### Manager express
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `save_express_team(uuid,jsonb)` | connecté | connecté, avant le verrou | `break_check_v066`, `manager_express_lock_moves`, `manager_express_teams` | non | oui : `break_check_v066`, `manager_express_lock_moves` | taille réelle (#2369) |
+| `express_ranking(uuid,boolean)` | connecté | connecté ; membre pour une ligue | `manager_express_ranking`, `manager_express_break_check_v0661` | non | oui : `manager_express_ranking` | taille réelle (#2369) |
+
+### Athlètes, côté public
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `athlete_list(text,text[],text,boolean,text,boolean,integer,text,integer,integer)` | visiteur, connecté | tous | `france_elite_participation`, `public_athletes`, `athletes_private_columns` | oui : `france_elite_participation` | non | après coup (#2362) |
+| `athlete_participation(uuid)` | visiteur, connecté | tous | `france_elite_participation`, `manager_price_three_seasons`, `public_athletes` | oui : `france_elite_participation` | oui : `manager_price_three_seasons` | rien de connu |
+| `athlete_game_season()` | visiteur, connecté | tous | `public_athletes` | s. o. | oui : `public_athletes` | rien de connu |
+| `athlete_countries()` | connecté | connecté | `admin-log-repository.contract`, `athlete-admin-repository.contract` | s. o. | s. o. | rien de connu |
+| `search_athletes(text,text,text,text,integer)` | connecté | connecté | `admin-log-repository.contract`, `athlete-admin-repository.contract` | non | s. o. | taille réelle (#2369) |
+
+### Back-office : compétitions, finales, résultats
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `admin_create_competition(text,text,text,text,text,date,date,text)` | connecté | admin | `admin_competitions`, `break_check_v046`, `competition_venue` | s. o. | s. o. | rien de connu |
+| `admin_update_competition(text,text,text,text,text,date,date,text)` | connecté | admin | `chaotic_player`, `edit_competitions`, `national_team_publish_race` | non | oui : `chaotic_player` | taille réelle (#2369) |
+| `admin_delete_competition(text)` | connecté | admin | `edit_competitions`, `national_team_publish_race` | non | non | taille réelle (#2369) ; après coup (#2364) ; anomalie suivie #2960 |
+| `admin_publish_competition(text)` | connecté | admin | `break_check_v046`, `break_check_v0681`, `draft_competitions` | s. o. | non | après coup (#2364) |
+| `admin_set_featured_competition(text)` | connecté | admin | `featured_competition` | s. o. | non | après coup (#2364) |
+| `admin_set_competition_athlete(text,uuid,boolean)` | connecté | admin | `admin_competitions` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `admin_add_event(text,text,text,text,text,timestamp with time zone,timestamp with time zone)` | connecté | admin | `scale_late_first_lock`, `admin_competitions`, `national_team_publish_race` | s. o. | oui : `scale_late_first_lock` | rien de connu |
+| `admin_update_event(text,text,timestamp with time zone,timestamp with time zone,boolean,text)` | connecté | admin | `event_edit_keeps_lock`, `joker_stop_reopened`, `event_settings_locked` | non | oui : `event_edit_keeps_lock`, `joker_stop_reopened` | taille réelle (#2369) |
+| `admin_delete_event(text)` | connecté | admin | `manager_express_keeps_rows`, `edit_competitions`, `scale_first_lock` | non | oui : `manager_express_keeps_rows` | taille réelle (#2369) |
+| `admin_shift_competition_events(text,integer)` | connecté | admin | `manager_express_lock_moves`, `break_check_v0694`, `shift_competition_events` | non | oui : `manager_express_lock_moves`, `break_check_v0694` | taille réelle (#2369) |
+| `admin_set_next_round(text,text)` | connecté | admin | `break_check_v0772`, `link_rounds`, `break_check_v0775` | s. o. | s. o. | déroulé des séries hors jeu |
+| `promote_to_next_round(uuid,integer)` | connecté | admin | `break_check_v0775`, `break_check_v0772`, `import_withdrawn` | s. o. | oui : `break_check_v0775` | déroulé des séries hors jeu |
+| `admin_import_program(text,jsonb,jsonb)` | connecté | admin | `program_import_undo_locked`, `break_check_v0762`, `admin_import_program` | non | oui : `program_import_undo_locked` | taille réelle (#2369) |
+| `admin_program_finals(text)` | connecté | admin | `admin_import_program` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `admin_undo_program_import(text)` | connecté | admin | `program_import_undo_race`, `program_import_undo_locked`, `admin_import_program` | non | oui : `program_import_undo_race`, `program_import_undo_locked` | taille réelle (#2369) |
+| `admin_import_start_list(uuid,jsonb,jsonb,uuid[])` | connecté | admin | `break_check_v0772`, `withdrawn_athlete`, `break_check_v061_1` | non | oui : `break_check_v0772`, `withdrawn_athlete` | taille réelle (#2369) |
+| `set_start_list(uuid,jsonb,uuid[])` | connecté | admin | `break_check_v0772`, `withdrawn_athlete`, `set_start_list` | non | oui : `break_check_v0772`, `withdrawn_athlete` | taille réelle (#2369) |
+| `admin_start_list_picks(uuid)` | connecté | admin | `withdrawn_athlete` | non | s. o. | taille réelle (#2369) |
+| `admin_set_event_odds(uuid,jsonb)` | connecté | admin | `event_odds`, `podium_gaps`, `withdrawn_athlete` | non | oui : `event_odds` | taille réelle (#2369) |
+| `admin_event_prediction_count(uuid)` | connecté | admin | `admin_event_prediction_count`, `break_check_v058` | non | oui : `admin_event_prediction_count` | taille réelle (#2369) |
+| `set_results(uuid,jsonb)` | connecté | admin | `result_locks_event`, `cancel_event`, `set_results` | non | oui : `result_locks_event`, `cancel_event` | taille réelle (#2369) |
+| `admin_set_performances(uuid,jsonb)` | connecté | admin | `result_sheet`, `break_check_v073`, `event_performances` | non | oui : `result_sheet`, `break_check_v073` | taille réelle (#2369) |
+| `set_event_scores(uuid,jsonb)` | connecté | admin | `cancel_event`, `break_check_v0731`, `set_event_scores` | non | oui : `cancel_event`, `break_check_v0731` | taille réelle (#2369) |
+| `admin_cancel_event(text,text,text)` | connecté | admin | `break_check_v073`, `cancel_event`, `break_check_v0772` | non | oui : `break_check_v073`, `cancel_event` | taille réelle (#2369) |
+| `admin_restore_event(text)` | connecté | admin | `cancel_event`, `restored_sabotage`, `break_check_v073` | non | oui : `cancel_event`, `restored_sabotage` | taille réelle (#2369) |
+| `admin_event_cancellation(uuid)` | connecté | admin | `cancel_event`, `break_check_v073` | non | s. o. | taille réelle (#2369) |
+| `admin_cancel_competition_rest(text,text,text)` | connecté | admin | `cancel_competition_rest`, `break_check_v073`, `break_check_v0731` | non | oui : `cancel_competition_rest` | taille réelle (#2369) |
+| `admin_competition_cancellation(text)` | connecté | admin | `cancel_competition_rest` | non | oui : `cancel_competition_rest` | taille réelle (#2369) |
+| `admin_evening_story(text,date)` | connecté | admin | `break_check_v076`, `admin_evening_story`, `break_check_v0761` | non | oui : `break_check_v076` | taille réelle (#2369) |
+| `admin_game_evenings(text)` | connecté | admin | `game_moments`, `break_check_v065` | non | oui : `game_moments` | taille réelle (#2369) |
+| `admin_publish_game_moments(text,date[],jsonb)` | connecté | admin | `game_moments`, `season_game_moments`, `break_check_v065` | non | oui : `game_moments` | taille réelle (#2369) |
+| `admin_game_season(integer)` | connecté | admin | `season_game_moments`, `ranking_exclusion_reads` | non | oui : `season_game_moments` | taille réelle (#2369) |
+| `admin_publish_season_moments(integer,jsonb)` | connecté | admin | `season_game_moments` | non | oui : `season_game_moments` | taille réelle (#2369) |
+| `admin_moment_leagues(text)` | connecté | admin | `league_moments`, `league_jokers_feed_and_alert` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `admin_publish_league_moments(uuid,jsonb)` | connecté | admin | `league_moments`, `league_jokers_feed_and_alert` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `admin_set_frenchtrack_pick(uuid,uuid,uuid,uuid)` | connecté | admin, avant le verrou | `frenchtrack_challenge` | s. o. | oui : `frenchtrack_challenge` | rien de connu |
+| `admin_remove_frenchtrack_pick(uuid)` | connecté | admin, avant le verrou | `frenchtrack_challenge` | s. o. | oui : `frenchtrack_challenge` | rien de connu |
+| `admin_set_frenchtrack_points(uuid,integer)` | connecté | admin | `frenchtrack_challenge`, `cancel_event` | s. o. | oui : `frenchtrack_challenge` | rien de connu |
+
+### Back-office : jeux du championnat
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `admin_national_team(text)` | connecté | admin | `national_team_lock_follows`, `national_team_games` | s. o. | oui : `national_team_lock_follows` | rien de connu |
+| `admin_save_national_team(text,date,timestamp with time zone,integer,integer,integer,integer,integer,integer,integer[])` | connecté | admin | `break_check_v068`, `national_team_publish_race`, `national_team_games` | s. o. | non | après coup (#2364) |
+| `admin_publish_national_team(text)` | connecté | admin | `national_team_lock_follows`, `national_team_publish_race`, `national_team_games` | s. o. | oui : `national_team_lock_follows`, `national_team_publish_race` | rien de connu |
+| `admin_national_selection(text)` | connecté | admin | `national_selection`, `national_team_lock_follows` | non | oui : `national_selection` | taille réelle (#2369) |
+| `admin_publish_national_selection(text,date,date,jsonb,uuid,integer)` | connecté | admin | `national_selection`, `national_team_lock_follows` | non | oui : `national_selection` | taille réelle (#2369) |
+| `admin_pentathlon(text)` | connecté | admin | `pentathlon_questions`, `break_check_v0681` | s. o. | non | après coup (#2364) |
+| `admin_save_pentathlon(text,date,jsonb)` | connecté | admin | `pentathlon_questions`, `break_check_v068` | s. o. | oui : `pentathlon_questions` | rien de connu |
+| `admin_publish_pentathlon(text)` | connecté | admin | `pentathlon_questions` | s. o. | non | après coup (#2364) |
+| `admin_pentathlon_answers(text)` | connecté | admin | `pentathlon_right_answers` | non | non | taille réelle (#2369) ; après coup (#2364) |
+| `admin_validate_pentathlon_answer(uuid,text[],jsonb)` | connecté | admin | `pentathlon_right_answers`, `pentathlon_ranking` | s. o. | oui : `pentathlon_right_answers` | rien de connu |
+| `admin_rank_pentathlon(text)` | connecté | admin | `pentathlon_right_answers`, `pentathlon_ranking` | non | non | taille réelle (#2369) ; après coup (#2364) |
+
+### Back-office : barème, saison, jokers
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `admin_set_scale(jsonb,text,text)` | connecté | admin | `manager_joker_values`, `scoring_rules_admin`, `break_check_v069` | s. o. | non | après coup (#2364) |
+| `admin_correct_scale(text,jsonb,text,text,text,boolean)` | connecté | admin | `competition_scale`, `break_check_v069`, `break_check_v0691` | non | oui : `competition_scale` | taille réelle (#2369) |
+| `admin_set_scoring_rule(text,numeric)` | connecté | admin | `competition_scale`, `scoring_rules_admin`, `scoring_rule_bounds` | s. o. | oui : `competition_scale` | rien de connu |
+| `admin_set_season_cutover(integer,integer)` | connecté | admin | `chaotic_player`, `season` | non | oui : `chaotic_player`, `season` | taille réelle (#2369) |
+| `set_joker_active(text,text,boolean)` | connecté | admin | `joker_stop_reopened`, `admin_joker_stats`, `break_check_v069` | s. o. | oui : `joker_stop_reopened` | rien de connu |
+| `admin_cut_joker(text,text,text,text,text)` | connecté | admin | `joker_emergency_stop`, `joker_stop_reopened`, `break_check_v069` | non | oui : `joker_emergency_stop`, `joker_stop_reopened` | taille réelle (#2369) |
+| `admin_cancel_joker_cut(uuid)` | connecté | admin | `joker_emergency_stop` | s. o. | oui : `joker_emergency_stop` | rien de connu |
+| `admin_finish_joker_cut(uuid)` | connecté | admin | `joker_emergency_stop`, `break_check_v069`, `joker_stop_reopened` | non | oui : `joker_emergency_stop` | taille réelle (#2369) |
+| `admin_restore_joker(text,text)` | connecté | admin | `joker_emergency_stop`, `break_check_v069`, `break_check_v0691` | non | oui : `joker_emergency_stop` | taille réelle (#2369) |
+| `admin_joker_cuts()` | connecté | admin | `break_check_v0691`, `joker_emergency_stop`, `break_check_v069` | s. o. | oui : `break_check_v0691` | rien de connu |
+| `admin_joker_stats()` | connecté | admin | `admin_joker_stats` | non | non | taille réelle (#2369) ; après coup (#2364) |
+
+### Back-office : trophées, badges, exclusions
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `admin_badge_levels()` | connecté | admin | `rewards_admin` | non | s. o. | taille réelle (#2369) |
+| `admin_season_trophies(integer)` | connecté | admin | `trophy_announcements` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `admin_replace_trophies(integer,jsonb,jsonb,jsonb)` | connecté | admin | `trophies`, `break_check_v0681`, `trophy_announcements` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `admin_trophy_counts(integer)` | connecté | admin | aucun | non | non | aucun test trouvé (#2366) ; taille réelle (#2369) ; après coup (#2366) |
+| `admin_trophy_facts(integer)` | connecté | admin | `season`, `rewards_admin`, `break_check_v0681` | non | oui : `season`, `rewards_admin` | taille réelle (#2369) |
+| `admin_trophy_leagues(integer)` | connecté | admin | `rewards_admin`, `national_team_ranking`, `pentathlon_ranking` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `admin_trophy_roll(integer,uuid)` | connecté | admin | `break_check_v0681`, `rewards_admin`, `national_team_ranking` | non | non | taille réelle (#2369) ; après coup (#2366) |
+| `admin_trophy_witness()` | connecté | admin | `rewards_admin`, `trophies` | s. o. | oui : `rewards_admin` | rien de connu |
+| `admin_trophy_witness_candidates()` | connecté | admin | `rewards_admin` | non | s. o. | taille réelle (#2369) |
+| `admin_trophy_witness_pending()` | connecté | admin | `rewards_admin` | s. o. | oui : `rewards_admin` | rien de connu |
+| `admin_pick_trophy_witness(uuid,boolean)` | connecté | admin | `rewards_admin` | s. o. | oui : `rewards_admin` | rien de connu |
+| `admin_set_trophy_witness(text)` | connecté | admin | `trophies` | s. o. | s. o. | rien de connu |
+| `admin_podium_flags(integer)` | connecté | admin | `podium_flags`, `break_check_v067` | non | oui : `podium_flags` | taille réelle (#2369) |
+| `admin_dismiss_podium_flag(uuid,integer,uuid[])` | connecté | admin | `podium_flags`, `break_check_v067` | s. o. | s. o. | rien de connu |
+| `admin_exclude_from_ranking(uuid[],uuid,integer,text)` | connecté | admin | `ranking_exclusions`, `break_check_v067`, `break_check_v0681` | non | oui : `ranking_exclusions` | taille réelle (#2369) |
+
+### Back-office : ligues et signalements
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `admin_list_leagues()` | connecté | admin | `league_admin`, `admin_leagues`, `league_reports` | non | non | taille réelle (#2369) ; après coup (#2363) |
+| `admin_league_file(uuid)` | connecté | admin | `league_admin`, `break_check_v071` | non | non | taille réelle (#2369) ; après coup (#2363) |
+| `admin_league_counting(uuid)` | connecté | admin | `admin_leagues`, `outfit_reads` | non | non | taille réelle (#2369) ; après coup (#2363) |
+| `admin_rename_league(uuid,text)` | connecté | admin | `league_reports`, `official_league`, `break_check_v0711` | s. o. | s. o. | rien de connu |
+| `admin_delete_league(uuid)` | connecté | admin | `official_league`, `report_queue` | non | non | taille réelle (#2369) ; après coup (#2363) |
+| `admin_remove_league_member(uuid,uuid)` | connecté | admin | `admin_leagues`, `league_departures` | non | non | taille réelle (#2369) ; après coup (#2363) |
+| `admin_set_league_admin(uuid,uuid)` | connecté | admin | `league_admin`, `break_check_v071`, `break_check_v0711` | s. o. | oui : `league_admin` | rien de connu |
+| `admin_set_official_league(uuid,boolean)` | connecté | admin | `league_official_switch`, `break_check_v0711`, `official_league_creator` | oui : `league_official_switch` | oui : `league_official_switch` | faille suivie #2694 |
+| `admin_dismiss_league_reports(uuid)` | connecté | admin | `league_report_repeats`, `admin_leagues` | s. o. | oui : `league_report_repeats` | rien de connu |
+| `admin_next_report(uuid)` | connecté | admin | `report_queue`, `stand_reactions_attacks`, `moment_reactions` | non | oui : `report_queue` | taille réelle (#2369) |
+| `admin_decide_report(text,uuid,text,text)` | connecté | admin | `report_queue`, `pseudo_reports`, `break_check_v071` | s. o. | oui : `report_queue` | rien de connu |
+
+### Back-office : joueurs, équipe, journal
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `admin_list_players(text,text,uuid,integer,integer)` | connecté | admin | `admin_player_search`, `pseudo_reports`, `admin_player_file` | non | s. o. | taille réelle (#2369) |
+| `admin_player_counts()` | connecté | admin | `admin_player_search`, `pseudo_report_variants`, `pseudo_reports` | non | s. o. | taille réelle (#2369) |
+| `admin_player_file(uuid)` | connecté | admin | `admin_player_file`, `pseudo_reports`, `pseudo_report_variants` | non | oui : `admin_player_file` | taille réelle (#2369) |
+| `admin_player_leagues(uuid)` | connecté | admin | `admin_players` | non | non | taille réelle (#2369) ; après coup (#2363) |
+| `admin_find_player_by_email(text)` | connecté | admin | `admin_player_search`, `break_check_v071` | s. o. | non | après coup (#2363) |
+| `admin_suspend_player(uuid,text,text)` | connecté | admin | `player_sanctions`, `player_moderation`, `break_check_v071` | s. o. | oui : `player_sanctions` | faille suivie #2677 |
+| `admin_lift_suspension(uuid)` | connecté | admin | `player_sanctions`, `player_moderation`, `admin_player_file` | s. o. | oui : `player_sanctions` | rien de connu |
+| `admin_warn_player(uuid,text)` | connecté | admin | `player_sanctions`, `break_check_v071` | s. o. | oui : `player_sanctions` | rien de connu |
+| `admin_replace_pseudo(uuid,text)` | connecté | admin | `pseudo_reports`, `break_check_v071`, `pseudo_report_variants` | s. o. | oui : `pseudo_reports` | rien de connu |
+| `admin_sign_out_player(uuid)` | connecté | admin | `admin_sign_out_player`, `break_check_v071` | s. o. | oui : `admin_sign_out_player` | rien de connu |
+| `admin_delete_player(uuid,text)` | connecté | admin | `manager_player_left`, `admin_player_file`, `manager_creator_deleted` | non | oui : `manager_player_left` | taille réelle (#2369) |
+| `admin_record_sign_in(text)` | connecté | admin | `admin_devices` | s. o. | s. o. | rien de connu |
+| `admin_log_security_event(text,jsonb)` | connecté | admin | `admin_log_history`, `admin_player_search`, `break_check_v071` | s. o. | s. o. | rien de connu |
+| `admin_undo_action(uuid)` | connecté | admin | `break_check_v0711`, `admin_log_history`, `break_check_v071` | non | oui : `break_check_v0711`, `admin_log_history` | taille réelle (#2369) |
+| `admin_team()` | connecté | admin | `admin_team` | s. o. | s. o. | rien de connu |
+| `admin_add_admin(text)` | connecté | propriétaire de l'app | `admin_team` | s. o. | s. o. | rien de connu |
+| `admin_remove_admin(uuid)` | connecté | propriétaire de l'app | `admin_team` | s. o. | s. o. | rien de connu |
+| `admin_job_runs()` | connecté | admin | `job_runs`, `admin_push_health` | non | oui : `job_runs` | taille réelle (#2369) |
+| `admin_game_pulse()` | connecté | admin | `admin_game_pulse` | non | oui : `admin_game_pulse` | taille réelle (#2369) |
+
+### Back-office : communauté et push
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `admin_publish_announcement(text,text,text,text,boolean,timestamp with time zone,timestamp with time zone)` | connecté | admin | `announcement_schedule`, `break_check_v059`, `stand_reactions_attacks` | s. o. | oui : `announcement_schedule` | rien de connu |
+| `admin_remove_announcement(uuid)` | connecté | admin | `community.contract` | s. o. | s. o. | rien de connu |
+| `admin_create_poll(text,text[],timestamp with time zone,boolean)` | connecté | admin | `community`, `stand_reactions_attacks` | s. o. | s. o. | rien de connu |
+| `admin_remove_poll(uuid)` | connecté | admin | `community.contract` | s. o. | s. o. | rien de connu |
+| `admin_polls(integer)` | connecté | admin | `community_notify` | non | non | taille réelle (#2369) ; après coup (#2363) |
+| `admin_suggestions()` | connecté | admin | `suggestions` | non | s. o. | taille réelle (#2369) |
+| `admin_set_suggestion_status(uuid,text,text)` | connecté | admin | `suggestions` | s. o. | s. o. | rien de connu |
+| `admin_fun_facts()` | connecté | admin | `fun_facts` | non | s. o. | taille réelle (#2369) |
+| `admin_save_fun_fact(uuid,jsonb)` | connecté | admin | `fun_facts` | s. o. | s. o. | rien de connu |
+| `admin_delete_fun_fact(uuid)` | connecté | admin | `fun_facts` | s. o. | s. o. | rien de connu |
+| `admin_set_fun_facts_enabled(boolean)` | connecté | admin | `fun_facts` | s. o. | s. o. | rien de connu |
+| `admin_schedule_push(text,text,text,text,uuid,boolean)` | connecté | admin | `admin_push`, `break_check_v059` | non | oui : `admin_push` | taille réelle (#2369) |
+| `admin_send_push_now(uuid)` | connecté | admin | `break_check_v059`, `admin_push` | non | oui : `break_check_v059` | taille réelle (#2369) |
+| `admin_cancel_push(uuid)` | connecté | admin | `break_check_v059`, `admin_push` | s. o. | oui : `break_check_v059` | rien de connu |
+| `admin_push_audience(text,uuid)` | connecté | admin | `push_daily_cap`, `admin_push`, `break_check_v059` | non | oui : `push_daily_cap` | taille réelle (#2369) |
+| `admin_push_state()` | connecté | admin | `break_check_v059`, `admin_push` | s. o. | non | après coup (#2363) |
+| `admin_push_targets()` | connecté | admin | `break_check_v059` | non | s. o. | taille réelle (#2369) |
+| `admin_pushes_history(integer)` | connecté | admin | `break_check_v059`, `push_opens`, `push_daily_cap` | non | s. o. | taille réelle (#2369) |
+
+### Back-office : clubs
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `admin_list_clubs(text,boolean,integer)` | connecté | admin | `admin_clubs`, `club_merge` | oui : `admin_clubs` | s. o. | rien de connu |
+| `admin_save_club(uuid,text,text,text)` | connecté | admin | `admin_clubs`, `club_notices` | s. o. | s. o. | rien de connu |
+| `admin_validate_club(uuid)` | connecté | admin | `admin_clubs`, `club_notices`, `club_undo` | s. o. | s. o. | rien de connu |
+| `admin_delete_club(uuid)` | connecté | admin | `admin_clubs`, `club_notices` | non | s. o. | taille réelle (#2369) |
+| `admin_merge_club(uuid,uuid)` | connecté | admin | `club_merge`, `break_check_v061`, `club_undo` | non | s. o. | taille réelle (#2369) |
+| `admin_club_merges(uuid)` | connecté | admin | `break_check_v061`, `club_undo` | non | s. o. | taille réelle (#2369) |
+| `admin_undo_club_change(uuid)` | connecté | admin | `club_undo`, `break_check_v061` | non | oui : `club_undo` | taille réelle (#2369) |
+| `admin_set_club_min_players(integer)` | connecté | admin | `break_check_v058`, `club_ranking_settings` | non | non | taille réelle (#2369) ; après coup (#2363) |
+
+### Back-office : athlètes et disciplines
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `create_athlete(text,text,text,text)` | connecté | admin | `break_check_v061`, `create_athlete` | s. o. | s. o. | rien de connu |
+| `admin_create_athletes(jsonb,text)` | connecté | admin | `break_check_v058`, `break_check_v0761`, `admin_import_relay_teams` | non | s. o. | taille réelle (#2369) |
+| `admin_import_athletes(jsonb)` | connecté | admin | `athlete_merge` | non | s. o. | taille réelle (#2369) |
+| `admin_update_athlete(uuid,text,text,text)` | connecté | admin | `admin_athletes` | s. o. | s. o. | rien de connu |
+| `admin_delete_athlete(uuid)` | connecté | admin | `athlete_merge` | s. o. | non | après coup (#2372) |
+| `admin_athlete_uses(uuid)` | connecté | admin | `athlete_merge` | non | non | taille réelle (#2369) ; après coup (#2372) |
+| `admin_athlete_merge_conflicts(uuid,uuid)` | connecté | admin | `athlete_merge` | non | non | taille réelle (#2369) ; après coup (#2372) |
+| `admin_merge_athlete(uuid,uuid)` | connecté | admin | `break_check_v0775`, `athlete_merge`, `break_check_v075` | non | oui : `break_check_v0775`, `athlete_merge` | taille réelle (#2369) ; anomalie suivie #2871 |
+| `admin_mark_not_duplicate(uuid,uuid)` | connecté | admin | `athlete_quality`, `athletes_v057_attacks` | s. o. | s. o. | rien de connu |
+| `admin_unmark_not_duplicate(uuid,uuid)` | connecté | admin | `athletes_v057_attacks`, `athlete_quality` | s. o. | s. o. | rien de connu |
+| `admin_next_athlete_duplicate()` | connecté | admin | `athlete_quality`, `athletes_v057_attacks` | non | s. o. | taille réelle (#2369) |
+| `admin_athlete_quality_counts()` | connecté | admin | `athlete_quality`, `athletes_v057_attacks` | non | s. o. | taille réelle (#2369) |
+| `admin_athletes_by_quality(text,integer)` | connecté | admin | `athlete_quality`, `athletes_v057_attacks` | non | s. o. | taille réelle (#2369) |
+| `admin_add_athlete_name_variants(jsonb)` | connecté | admin | `break_check_v058`, `athlete_name_variants` | s. o. | s. o. | rien de connu |
+| `admin_set_athlete_discipline(uuid,text,boolean)` | connecté | admin | `admin_athletes` | s. o. | s. o. | rien de connu |
+| `admin_remove_athlete_discipline(uuid,text)` | connecté | admin | `admin_athletes` | s. o. | non | après coup (#2372) |
+| `admin_apply_deduced_disciplines(jsonb)` | connecté | admin | `deduced_disciplines`, `athletes_v057_attacks` | non | s. o. | taille réelle (#2369) |
+| `admin_undo_deduced_disciplines(uuid)` | connecté | admin | `deduced_disciplines`, `athletes_v057_attacks` | non | s. o. | taille réelle (#2369) |
+| `admin_discipline_evidence(integer)` | connecté | admin | `deduced_disciplines`, `athletes_v057_attacks` | non | s. o. | taille réelle (#2369) |
+| `admin_set_athlete_record(uuid,text,text,text,numeric,date)` | connecté | admin | `break_check_v0731`, `break_check_v0733`, `admin_athletes` | s. o. | non | après coup (#2372) |
+| `admin_settle_record_gap(uuid,text,text,text)` | connecté | admin | `record_gap_reopened`, `athlete_record_gaps`, `break_check_v0731` | s. o. | oui : `record_gap_reopened` | rien de connu |
+| `admin_dismiss_record_proposal(uuid,text,text)` | connecté | admin | `athlete_race_counts` | s. o. | s. o. | rien de connu |
+| `admin_link_athlete_wikidata(uuid,text)` | connecté | admin | `athletes_wikidata`, `athlete_record_gaps`, `forgotten_waiting_marks` | s. o. | s. o. | rien de connu |
+| `admin_unlink_athlete_wikidata(uuid)` | connecté | admin | `record_read_unlink_race`, `unlinked_page_gives_records_back`, `athletes_wikidata` | s. o. | oui : `record_read_unlink_race` | rien de connu |
+| `admin_mark_athlete_absent_from_wikidata(uuid)` | connecté | admin | `athletes_wikidata`, `break_check_v0733`, `forgotten_waiting_marks` | s. o. | s. o. | rien de connu |
+| `admin_link_safe_wikidata(jsonb)` | connecté | admin | `safe_wikidata_links`, `break_check_v058`, `break_check_v0733` | non | s. o. | taille réelle (#2369) |
+| `admin_undo_safe_wikidata_links(uuid)` | connecté | admin | `safe_wikidata_links`, `break_check_v058`, `break_check_v0733` | non | s. o. | taille réelle (#2369) |
+| `admin_wikidata_save_candidates(uuid,jsonb)` | connecté | admin (script) | `athletes_wikidata` | s. o. | s. o. | rien de connu |
+| `admin_wikidata_save_identity(uuid,text,date,text)` | connecté | admin (script) | `athletes_wikidata` | s. o. | s. o. | rien de connu |
+| `admin_wikidata_save_link(uuid,text)` | connecté | admin (script) | `athletes_wikidata` | s. o. | s. o. | rien de connu |
+| `admin_wikidata_save_record(uuid,text,text,text,numeric,date,text)` | connecté | admin (script) | `record_read_unlink_race`, `athletes_wikidata`, `break_check_v0733` | s. o. | oui : `record_read_unlink_race` | anomalie suivie #2777 |
+| `admin_link_athlete_world_athletics(uuid,text)` | connecté | admin | `athletes_world_athletics_admin`, `break_check_v0733`, `forgotten_waiting_marks` | s. o. | s. o. | rien de connu |
+| `admin_unlink_athlete_world_athletics(uuid)` | connecté | admin | `record_read_unlink_race`, `athletes_world_athletics_admin`, `unlinked_page_gives_records_back` | s. o. | oui : `record_read_unlink_race` | rien de connu |
+| `admin_mark_athlete_absent_from_world_athletics(uuid)` | connecté | admin | `athletes_world_athletics_admin`, `forgotten_waiting_marks`, `unlinked_page_gives_records_back` | s. o. | s. o. | rien de connu |
+| `create_discipline(text,text,text,boolean,numeric)` | connecté | admin | `create_discipline` | s. o. | s. o. | rien de connu |
+| `admin_delete_discipline(text)` | connecté | admin | `discipline_bounds` | s. o. | non | après coup (#2372) |
+| `admin_set_discipline_rules(text,numeric,numeric,boolean,numeric,numeric)` | connecté | admin | `discipline_bounds`, `discipline_rules`, `break_check_v069` | s. o. | non | après coup (#2372) |
+| `set_discipline_tolerance(text,numeric)` | connecté | admin | `disciplines`, `discipline_rules` | s. o. | non | après coup (#2372) |
+| `admin_discipline_marks()` | connecté | admin | `discipline_bounds` | non | s. o. | taille réelle (#2369) |
+| `admin_set_discipline_sheet(text,text,text)` | connecté | admin | `break_check_v064`, `discipline_sheets` | s. o. | s. o. | rien de connu |
+| `admin_set_discipline_record(text,text,text,numeric,text,integer)` | connecté | admin | `break_check_v064`, `discipline_sheets` | s. o. | s. o. | rien de connu |
+
+### Back-office : courses du passé et participation
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `admin_import_race_meeting(uuid,text,date,text,text,jsonb,jsonb,jsonb,jsonb)` | connecté | admin | `break_check_v061`, `admin_import_race_meeting`, `break_check_v061_1` | non | s. o. | taille réelle (#2369) |
+| `admin_save_race_meeting(uuid,text,date,text,text,jsonb,jsonb)` | connecté | admin | `athlete_race_counts`, `break_check_v0701`, `manager_price_same_race` | non | s. o. | taille réelle (#2369) |
+| `admin_delete_race_meeting(uuid)` | connecté | admin | `break_check_v0701` | non | non | taille réelle (#2369) ; après coup (#2372) |
+| `admin_undo_meeting_import(uuid)` | connecté | admin | `break_check_v061_1`, `meeting_import_undo`, `break_check_v061` | non | oui : `break_check_v061_1` | taille réelle (#2369) |
+| `admin_set_competition_race_level(uuid,text)` | connecté | admin | `athlete_race_counts` | s. o. | non | après coup (#2372) |
+| `admin_set_athlete_race_count(uuid,integer,text,integer)` | connecté | admin | `break_check_v0701`, `athlete_race_counts`, `break_check_v070` | s. o. | oui : `break_check_v0701` | rien de connu |
+| `athlete_race_counts(uuid)` | connecté | admin | `athlete_race_counts`, `athletes_private_columns`, `break_check_v061` | non | oui : `athlete_race_counts` | taille réelle (#2369) |
+| `admin_athlete_participation(uuid)` | connecté | admin | `france_elite_participation`, `manager_price_curve`, `every_athlete_participation` | oui : `france_elite_participation` | oui : `manager_price_curve` | rien de connu |
+| `admin_every_athlete_participation()` | connecté | admin | `every_athlete_participation`, `break_check_v073` | non | non | taille réelle (#2369) ; après coup (#2372) |
+
+### Back-office : Manager
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `admin_set_manager_rules(jsonb,text[])` | connecté | admin | `break_check_v0621`, `manager_rules_playable`, `manager_three_families` | s. o. | non | après coup (#2365) |
+| `admin_set_athlete_price(uuid,integer)` | connecté | admin | `manager_catalogue`, `break_check_v0701`, `manager_price_eligible` | s. o. | non | après coup (#2365) |
+| `admin_set_athlete_manager_profile(uuid,text)` | connecté | admin | `manager_price_suggestion` | s. o. | non | après coup (#2365) |
+| `admin_apply_manager_prices(jsonb)` | connecté | admin | `manager_price_curve`, `break_check_v070`, `manager_price_eligible` | non | oui : `manager_price_curve` | taille réelle (#2369) |
+| `admin_apply_proposed_prices(jsonb)` | connecté | admin | `proposed_prices`, `break_check_v070`, `break_check_v058` | non | s. o. | taille réelle (#2369) |
+| `admin_undo_proposed_prices(uuid)` | connecté | admin | `proposed_prices`, `break_check_v058` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `admin_frozen_manager_athletes()` | connecté | admin | `manager_price_curve` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `admin_manager_price_eligible_athletes()` | connecté | admin | `manager_price_eligible`, `break_check_v0701`, `manager_price_corrected` | non | oui : `manager_price_eligible` | taille réelle (#2369) |
+| `admin_manager_pricing_season()` | connecté | admin | `manager_price_curve` | s. o. | oui : `manager_price_curve` | rien de connu |
+| `admin_list_manager_leagues()` | connecté | admin | `admin_manager_leagues` | non | oui : `admin_manager_leagues` | taille réelle (#2369) |
+| `admin_manager_league_members(uuid)` | connecté | admin | `admin_manager_leagues` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `admin_rename_manager_league(uuid,text)` | connecté | admin | `admin_manager_leagues` | s. o. | s. o. | rien de connu |
+| `admin_delete_manager_league(uuid)` | connecté | admin | `admin_manager_leagues` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `admin_remove_manager_member(uuid,uuid)` | connecté | admin | `manager_mercato_departure`, `admin_manager_leagues`, `manager_player_left` | s. o. | oui : `manager_mercato_departure` | rien de connu |
+| `admin_manager_mercato_members(uuid)` | connecté | admin | `admin_manager_mercatos`, `break_check_v067` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `admin_rerun_manager_round(uuid)` | connecté | admin | `admin_manager_mercatos` | non | oui : `admin_manager_mercatos` | taille réelle (#2369) |
+| `admin_manager_lined_up(uuid)` | connecté | admin | `event_performances` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `admin_manager_scoring_sheet(text)` | connecté | admin | `manager_scores`, `manager_personal_best` | non | oui : `manager_scores` | taille réelle (#2369) |
+| `admin_set_manager_scores(uuid,jsonb)` | connecté | admin | `manager_scores`, `manager_honours_corrected`, `break_check_v0771` | non | oui : `manager_scores`, `manager_honours_corrected` | taille réelle (#2369) |
+| `admin_manager_score_runs()` | connecté | admin | `manager_score_runs`, `cancel_event` | non | oui : `manager_score_runs`, `cancel_event` | taille réelle (#2369) |
+| `admin_finished_manager_seasons(uuid)` | connecté | admin | `manager_honours_corrected` | non | oui : `manager_honours_corrected` | taille réelle (#2369) |
+| `admin_create_express_evening(text)` | connecté | admin | `break_check_v066`, `manager_express_admin`, `break_check_v070` | s. o. | non | après coup (#2365) |
+| `admin_save_express_evening(uuid,integer,integer,jsonb)` | connecté | admin | `manager_express_lock_moves`, `break_check_v066`, `manager_express_admin` | non | oui : `manager_express_lock_moves` | taille réelle (#2369) |
+| `admin_publish_express_evening(uuid)` | connecté | admin | `manager_express_admin`, `manager_express_break_check_v0661`, `manager_express_keeps_rows` | s. o. | oui : `manager_express_admin` | rien de connu |
+
+### Aides internes
+
+| Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `is_admin()` | connecté | connecté, pour soi | `admin_role`, `slow_query_indexes`, `trophy_announcements` | s. o. | s. o. | rien de connu |
+| `private.is_owner()` | connecté | aide, pour soi | `admin-team.contract` | s. o. | s. o. | rien de connu |
+| `private.is_blocked(uuid)` | connecté | aide | `player_sanctions`, `private_is_blocked`, `visitor_ranking` | s. o. | oui : `player_sanctions` | rien de connu |
+| `private.hidden_from_ranking(uuid,uuid)` | connecté | aide | `ranking_exclusions` | s. o. | oui : `ranking_exclusions` | rien de connu |
+| `private.general_exclusions(uuid[])` | connecté | aide | `ranking_exclusions`, `ranking_exclusion_reads` | non | oui : `ranking_exclusions` | taille réelle (#2369) |
+| `private.event_open(uuid)` | connecté | aide | `league_predictions` | s. o. | oui : `league_predictions` | rien de connu |
+| `private.my_prediction(uuid)` | connecté | aide, pour soi | `league_predictions` | s. o. | s. o. | rien de connu |
+| `private.league_counts_event(uuid,uuid)` | connecté | aide | `league_competitions` | s. o. | oui : `league_competitions` | rien de connu |
+| `private.manager_locked(uuid)` | connecté | aide | `manager_jokers` | s. o. | oui : `manager_jokers` | rien de connu |
+| `private.express_published(uuid)` | visiteur, connecté | aide | `manager_express_admin` | s. o. | s. o. | rien de connu |
+| `private.express_team_visible(uuid,uuid)` | connecté | aide | `manager_express_teams` | s. o. | oui : `manager_express_teams` | rien de connu |
+| `private.check_moment_member(uuid,text)` | connecté | aide | `moment_reactions` | s. o. | s. o. | rien de connu |
+| `private.check_report_limit()` | connecté | aide | `limits`, `pseudo_reports` | oui : `limits` | oui : `limits` | faille suivie #2693 |
+| `private.pseudo_key(text)` | connecté | aide | `pseudo_report_variants`, `unique_pseudo` | s. o. | s. o. | rien de connu |
+| `private.lock_event_on_result(uuid)` | connecté | aide des résultats | `result_locks_event` | s. o. | oui : `result_locks_event` | rien de connu |
+| `private.log_admin_action(text,uuid,jsonb)` | connecté | aide du journal | `admin_log_history` | s. o. | s. o. | rien de connu |
+| `private.log_admin_change(text,uuid,jsonb,jsonb,jsonb,boolean,text)` | connecté | aide du journal | `admin_log_history` | s. o. | s. o. | rien de connu |
+
+## Tables et vues
+
+« Ouverte à » est le droit de lecture sur au moins une colonne. Le filtre est la règle de sécurité par ligne (RLS), résumée dans
+« Qui lit quoi » : une table ouverte aux visiteurs sans règle pour eux ne leur rend rien. Les tables sans aucun droit de lecture
+(`frenchtrack_picks`, `pseudo_reports`, `manager_replacements`, `reminder_log`…) ne sont pas dans la carte.
+
+### Joueur et compte
+
+| Table | Ouverte à | Qui lit quoi | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `profiles` | connecté | connecté (colonnes publiques) ; un visiteur n'y lit rien | `profile_columns`, `profiles`, `visitor_ranking`, `player_outfit` | non | s. o. | taille réelle (#2369) ; faille suivie #1464 |
+| `player_details` | visiteur, connecté | soi | `player_details`, `break_check_v074`, `visitor_ranking` | s. o. | s. o. | rien de connu |
+| `consents` | visiteur, connecté | soi, admin | `consents` | s. o. | s. o. | faille suivie #2311 |
+| `player_sanctions` | connecté | soi, admin | `player_sanctions`, `break_check_v071` | s. o. | oui : `player_sanctions` | rien de connu |
+| `push_subscriptions` | visiteur, connecté | soi | `push_notifications`, `limits` | oui : `limits` | s. o. | faille suivie #1974 |
+| `reminder_settings` | visiteur, connecté | soi | `reminders` | s. o. | s. o. | rien de connu |
+| `program_alerts` | visiteur, connecté | soi | `program_alerts` | s. o. | s. o. | rien de connu |
+| `club_notices` | visiteur, connecté | soi | `club_notices` | s. o. | s. o. | rien de connu |
+| `clubs` | visiteur, connecté | tous ; club à valider : son auteur | `clubs`, `admin_clubs` | non | s. o. | taille réelle (#2369) |
+| `club_ranking_settings` | visiteur, connecté | tous | `club_ranking_settings`, `break_check_v058` | s. o. | s. o. | rien de connu |
+| `badges` | visiteur, connecté | connecté | `badge_levels` | s. o. | s. o. | rien de connu |
+| `user_badges` | visiteur, connecté | connecté | `badge_levels` | non | s. o. | taille réelle (#2369) ; faille suivie #2678 |
+| `trophies` | visiteur, connecté | soi, membres d'une même ligue | `trophies`, `trophy_seen` | non | oui : `trophies` | taille réelle (#2369) |
+| `suggestions` | visiteur, connecté | soi, admin | `suggestions` | non | s. o. | taille réelle (#2369) |
+| `announcements` | visiteur, connecté | connecté, une fois publiée ; admin | `announcement_schedule`, `community` | s. o. | oui : `announcement_schedule` | rien de connu |
+| `polls` | visiteur, connecté | connecté | `community` | s. o. | non | après coup (#2362) |
+| `poll_votes` | visiteur, connecté | soi | `community`, `stand_reactions_attacks` | s. o. | s. o. | rien de connu |
+| `fun_facts` | connecté | connecté, si actif | `fun_facts` | s. o. | s. o. | rien de connu |
+| `fun_fact_settings` | connecté | connecté | `fun_facts` | s. o. | s. o. | rien de connu |
+
+### Compétitions, finales, pronos et points
+
+| Table | Ouverte à | Qui lit quoi | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `competitions` | visiteur, connecté | tous ; brouillon : admin | `draft_competitions` | non | s. o. | taille réelle (#2369) |
+| `competition_athletes` | visiteur, connecté | tous ; brouillon : admin | `draft_competitions`, `admin_competitions` | non | s. o. | taille réelle (#2369) |
+| `events` | visiteur, connecté | tous ; brouillon : admin | `draft_competitions`, `seed_and_public_reads` | non | s. o. | taille réelle (#2369) |
+| `entries` | visiteur, connecté | tous ; brouillon : admin | `draft_competitions`, `seed_and_public_reads`, `set_start_list` | non | oui : `break_check_v0772` | taille réelle (#2369) |
+| `entry_withdrawals` | visiteur, connecté | tous ; brouillon : admin | `withdrawn_athlete`, `break_check_v0775` | s. o. | oui : `break_check_v0775` | rien de connu |
+| `event_odds` | visiteur, connecté | tous ; brouillon : admin | `event_odds`, `draft_competitions` | non | oui : `event_odds` | taille réelle (#2369) |
+| `event_performances` | visiteur, connecté | tous ; brouillon : admin | `event_performances`, `draft_competition_results` | non | oui : `draft_competition_results` | taille réelle (#2369) |
+| `results` | visiteur, connecté | tous ; brouillon : admin | `draft_competition_results`, `seed_and_public_reads`, `set_results` | non | oui : `draft_competition_results` | taille réelle (#2369) |
+| `predictions` | visiteur, connecté | soi ; les autres après le verrou | `prediction_rules`, `prediction_columns`, `break_check_v064` | non | oui : `prediction_rules`, `result_locks_event` | taille réelle (#2369) ; faille suivie #1463 |
+| `reactions` | visiteur, connecté | connecté | `reactions`, `stand_reactions_attacks` | non | oui : `reactions` | taille réelle (#2369) |
+| `score_events` | connecté | connecté, sauf joueur caché ; admin | `visitor_ranking`, `set_event_scores`, `private_is_blocked` | oui : `ranking-repository.contract` | oui : `set_event_scores` | rien de connu |
+| `scoring_rules` | visiteur, connecté | tous | `scoring_rules_admin`, `scoring_rule_bounds` | s. o. | s. o. | rien de connu |
+| `season_settings` | visiteur, connecté | tous | `season` | s. o. | oui : `season` | rien de connu |
+| `pentathlons` | connecté | connecté, une fois publié | `pentathlon_questions`, `break_check_v0681` | s. o. | s. o. | rien de connu |
+| `bonus_questions` | connecté | connecté, une fois publié | `pentathlon_questions`, `pentathlon_right_answers` | s. o. | oui : `pentathlon_right_answers` | rien de connu |
+| `bonus_answers` | connecté | soi | `pentathlon_answers`, `pentathlon_right_answers` | non | oui : `pentathlon_right_answers` | taille réelle (#2369) ; faille suivie #1464 |
+| `national_team_games` | connecté | connecté, une fois publié | `national_team_games`, `national_team_lock_follows` | s. o. | oui : `national_team_lock_follows` | rien de connu |
+| `national_team_picks` | connecté | soi | `national_team_picks`, `break_check_v068` | oui : `break_check_v068` | oui : `national_team_ranking` | rien de connu |
+
+### Ligues de pronos
+
+| Table | Ouverte à | Qui lit quoi | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `leagues` | visiteur, connecté | créateur, membres | `league_rules`, `league_names_scope`, `break_check_v0711` | non | oui : `league_seasons` | taille réelle (#2369) |
+| `league_members` | visiteur, connecté | membres de la ligue | `league_rules`, `league_to_do_slugs`, `league_departures` | oui : `official_league` | oui : `league_departures` | rien de connu |
+| `league_memberships` | visiteur, connecté | membres de la ligue, partis compris | `league_departures` | oui : `league_departures` | oui : `league_departures` | anomalie suivie #2656 |
+| `league_competitions` | visiteur, connecté | membres | `league_competitions` | non | oui : `league_competitions` | taille réelle (#2369) |
+| `league_families` | visiteur, connecté | membres | `league_families` | s. o. | s. o. | rien de connu |
+| `league_predictions` | connecté | membres ; écriture : soi, avant le verrou | `league_predictions` | non | oui : `league_predictions` | taille réelle (#2369) |
+| `league_jokers` | visiteur, connecté | membres, admin | `league_jokers`, `break_check_v065` | s. o. | oui : `joker_emergency_stop` | rien de connu |
+| `league_joker_plays` | visiteur, connecté | soi ; membres après le verrou | `league_jokers`, `spy_trend` | non | oui : `league_jokers` | taille réelle (#2369) |
+| `jokers` | visiteur, connecté | tous | `league_jokers`, `joker_emergency_stop` | s. o. | s. o. | rien de connu |
+| `league_member_absences` | visiteur, connecté | membres | `league_departures` | non | oui : `league_departures` | taille réelle (#2369) |
+| `league_moments` | visiteur, connecté | membres | `league_moments`, `break_check_v065` | non | non | taille réelle (#2369) ; après coup (#2362) |
+| `moment_reactions` | visiteur, connecté | membres | `moment_reactions`, `stand_reactions_attacks` | non | non | taille réelle (#2369) ; après coup (#2362) |
+| `moment_reaction_reports` | visiteur, connecté | soi | `moment_reactions` | s. o. | s. o. | rien de connu |
+| `league_reports` | visiteur, connecté | soi | `league_reports` | s. o. | s. o. | rien de connu |
+| `league_season_rankings` | visiteur, connecté | membres, admin | `league_seasons`, `ranking_exclusions` | non | oui : `league_seasons` | taille réelle (#2369) ; anomalie suivie #2554 |
+
+### Manager
+
+| Table | Ouverte à | Qui lit quoi | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `manager_leagues` | visiteur, connecté | participants | `manager_leagues`, `break_check_v062` | s. o. | oui : `manager_mercato_launch` | rien de connu |
+| `manager_members` | visiteur, connecté | participants | `manager_leagues`, `manager_round_reveal` | s. o. | oui : `manager_replacement` | rien de connu |
+| `manager_competitions` | visiteur, connecté | connecté ; brouillon : admin | `draft_competition_results`, `manager_rules` | non | s. o. | taille réelle (#2369) |
+| `manager_rules` | visiteur, connecté | connecté | `manager_rules`, `manager_rules_playable` | s. o. | s. o. | rien de connu |
+| `manager_league_jokers` | visiteur, connecté | participants, admin | `manager_jokers`, `joker_emergency_stop` | s. o. | oui : `joker_emergency_stop` | rien de connu |
+| `manager_drafts` | visiteur, connecté | soi | `manager_bid_drafts`, `manager_full_draft` | oui : `manager_full_draft` | oui : `manager_leave` | rien de connu |
+| `manager_bids` | visiteur, connecté | soi ; tous au tour clos, par `manager_round_bids` | `manager_bids`, `manager_round_reveal` | non | oui : `manager_round_reveal` | taille réelle (#2369) |
+| `manager_round_bids` | visiteur, connecté | participants, tour clos | `manager_round_reveal`, `manager_mercato_review` | non | oui : `manager_mercato_review` | taille réelle (#2369) |
+| `manager_round_done` | visiteur, connecté | participants | `manager_round_finish` | non | oui : `manager_round_finish` | taille réelle (#2369) |
+| `manager_rounds` | visiteur, connecté | participants | `manager_round_finish`, `manager_open_ended_mercato` | s. o. | oui : `manager_open_ended_mercato` | rien de connu |
+| `manager_awards` | visiteur, connecté | soi | `manager_awards` | non | oui : `manager_replacement` | taille réelle (#2369) |
+| `manager_express_transfers` | visiteur, connecté | participants, admin | `manager_league_joker_choice` | s. o. | non | après coup (#2365) |
+| `manager_matchdays` | visiteur, connecté | participants | `manager_schedule` | non | oui : `manager_mercato_departure` | taille réelle (#2369) |
+| `manager_fixtures` | visiteur, connecté | participants | `manager_schedule`, `manager_mercato_departure` | non | oui : `manager_player_left` | taille réelle (#2369) |
+| `manager_lineups` | visiteur, connecté | soi | `manager_lineups`, `manager_duel_lineups`, `break_check_v062` | non | oui : `manager_lineup_carry_over` | taille réelle (#2369) |
+| `manager_lineup_entries` | visiteur, connecté | soi | `manager_match_sheet`, `break_check_v062` | non | oui : `manager_lineup_carry_over` | taille réelle (#2369) |
+| `manager_joker_plays` | visiteur, connecté | soi ; participants après le verrou | `manager_jokers`, `break_check_v071` | non | oui : `manager_jokers` | taille réelle (#2369) |
+| `manager_scores` | visiteur, connecté | participants | `manager_scores`, `manager_player_left` | non | oui : `manager_scores` | taille réelle (#2369) |
+| `manager_honours` | visiteur, connecté | participants | `manager_honours`, `manager_honours_corrected` | non | oui : `manager_honours_corrected` | taille réelle (#2369) |
+| `manager_moments` | visiteur, connecté | participants | `manager_moments` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `express_evenings` | visiteur, connecté | tous, une fois publiée ; admin | `manager_express_admin` | s. o. | oui : `manager_express_lock_moves` | rien de connu |
+| `express_events` | visiteur, connecté | tous, une fois publiée ; admin | `manager_express_keeps_rows`, `break_check_v066` | s. o. | s. o. | rien de connu |
+| `express_prices` | visiteur, connecté | tous, une fois publiée ; admin | `break_check_v070`, `manager_express_admin` | non | s. o. | taille réelle (#2369) |
+| `express_teams` | connecté | soi ; ligue commune après le verrou | `manager_express_teams`, `break_check_v066` | non | oui : `manager_express_teams` | taille réelle (#2369) |
+| `express_picks` | connecté | soi ; ligue commune après le verrou | `manager_express_teams`, `break_check_v066` | non | oui : `manager_express_teams` | taille réelle (#2369) |
+
+### Athlètes
+
+| Table | Ouverte à | Qui lit quoi | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `athletes` | visiteur, connecté | tous (colonnes publiques) | `athletes_private_columns` | non | s. o. | taille réelle (#2369) |
+| `athlete_disciplines` | visiteur, connecté | tous | `athlete_disciplines`, `athletes_private_columns` | non | s. o. | taille réelle (#2369) |
+| `athlete_records` | visiteur, connecté | tous | `athlete_records`, `athletes_v057_attacks` | non | oui : `break_check_v073` | taille réelle (#2369) |
+| `disciplines` | visiteur, connecté | tous | `disciplines`, `discipline_rules` | s. o. | s. o. | rien de connu |
+| `discipline_records` | visiteur, connecté | tous | `discipline_sheets`, `break_check_v064` | s. o. | s. o. | rien de connu |
+
+### Réservées au back-office
+
+| Table | Ouverte à | Qui lit quoi | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
+|---|---|---|---|---|---|---|
+| `admin_actions` | visiteur, connecté | admin | `admin_log_history`, `admin_actions` | non | s. o. | taille réelle (#2369) |
+| `admin_athletes` | connecté | admin (vue) | `athletes_private_columns` | non | s. o. | taille réelle (#2369) |
+| `admin_devices` | connecté | admin | `admin_devices` | s. o. | s. o. | rien de connu |
+| `athlete_name_variants` | connecté | admin | `athlete_name_variants`, `break_check_v058` | non | s. o. | taille réelle (#2369) |
+| `athlete_race_adjustments` | connecté | admin | `break_check_v0701` | s. o. | s. o. | rien de connu |
+| `athlete_record_gaps` | connecté | admin | `athlete_record_gaps`, `athletes_v057_attacks` | non | s. o. | taille réelle (#2369) |
+| `athlete_record_proposals` | connecté | admin | `break_check_v061_1` | non | s. o. | taille réelle (#2369) |
+| `athlete_wikidata_candidates` | connecté | admin | `athletes_wikidata` | non | s. o. | taille réelle (#2369) |
+| `athlete_world_athletics_candidates` | connecté | admin | `athletes_world_athletics`, `athletes_v057_attacks` | non | s. o. | taille réelle (#2369) |
+| `job_runs` | connecté | admin | `job_runs` | non | oui : `job_runs` | taille réelle (#2369) |
+| `podcast_episodes` | connecté | admin | `podcast_episodes` | s. o. | s. o. | rien de connu |
+| `podcast_settings` | connecté | admin | `podcast_episodes` | s. o. | s. o. | rien de connu |
+| `podium_flag_dismissals` | connecté | admin | `break_check_v067` | s. o. | s. o. | rien de connu |
+| `race_history_entries` | connecté | admin | `break_check_v061_1` | non | s. o. | taille réelle (#2369) |
+| `race_history_meetings` | connecté | admin | `meeting_import_undo`, `athlete_race_counts` | non | s. o. | taille réelle (#2369) |
+| `ranking_exclusions` | connecté | admin | `ranking_exclusions`, `break_check_v067` | s. o. | oui : `ranking_exclusions` | rien de connu |
