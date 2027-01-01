@@ -212,3 +212,51 @@ describe("a para event whose category follows the sex", () => {
     },
   );
 });
+
+describe("a title with words after the sex (#2927, #2982)", () => {
+  const read = (title: string, start = "Start Time: 19:00") => {
+    const parsed = parseProgramPdf(
+      `Meeting Exemple League\n800m Men\nStart Time: 18:45\n1 ALPHA Bruno FRA\n${title}\n${start}\n1 BETA Zed BEL`,
+    );
+    if ("error" in parsed) throw new Error(parsed.error);
+    return {
+      finals: parsed.finals.map((f) => [f.discipline, f.time, f.athletes.map((a) => a.name)]),
+      skipped: parsed.skipped.map((s) => [s.discipline, s.round]),
+    };
+  };
+  const above = ["800m", "18:45", ["ALPHA Bruno"]];
+
+  it.each([
+    ["1500m Men Wheelchair Final", "1500m Wheelchair"],
+    ["1500m Men T. 54", "1500m T. 54"],
+    ["Shot Put Men F 41", "Shot Put F 41"],
+    ["1500m Men U18", "1500m U18"],
+    ["1500m Men (U20) Final", "1500m (U20)"],
+    ["1500m Men U20 T54", "1500m U20 T54"],
+    ["1500m Men Wheelchair Final A", "1500m Wheelchair Final A"],
+    ["1500m Men Final", "1500m"],
+  ])("opens its own block for « %s »", (title, discipline) => {
+    expect(read(title)).toEqual({
+      finals: [above, [discipline, "19:00", ["BETA Zed"]]],
+      skipped: [],
+    });
+  });
+
+  it("leaves out a heat written after the category, with its athletes", () => {
+    expect(read("1500m Men Wheelchair Heat 1")).toEqual({
+      finals: [above],
+      skipped: [["1500m Wheelchair", "Heat 1"]],
+    });
+  });
+
+  it("still reads the round on the line after a youth title", () => {
+    expect(read("1500m Men U18", "Heat 2 Start Time: 19:00")).toEqual({
+      finals: [above],
+      skipped: [["1500m U18", "Heat 2"]],
+    });
+  });
+
+  it("does not take a sentence for a title", () => {
+    expect(read("The 1500m Men para race is at seven").finals).toHaveLength(1);
+  });
+});
