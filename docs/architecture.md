@@ -202,9 +202,10 @@ Conséquences :
   les lignes de `score_events` de l'épreuve. Les raisons sont stockées en codes dans
   `score_events.detail` (`{"reasons": [...]}`), jamais en phrases.
 - L'écriture passe par la fonction SQL `set_event_scores` (une transaction : suppression puis
-  insertion), donc relancer le calcul ne crée aucun doublon (S12). Elle est appelée avec la
-  session de l'admin (`profiles.is_admin`, posé en SQL seulement) : pas de clé `service_role` dans
-  l'application.
+  insertion), donc relancer le calcul ne crée aucun doublon (S12). Un compte supprimé entre la
+  lecture des pronos et l'écriture est ignoré : les autres ont leurs points (#2970).
+  La fonction est appelée avec la session de l'admin (`profiles.is_admin`, posé en SQL seulement) :
+  pas de clé `service_role` dans l'application.
 - **Un barème par compétition (#1309).** Une compétition est notée avec le barème en vigueur à son
   premier verrou (la plus petite `events.lock_at`) : pour chaque règle, la dernière valeur
   enregistrée avant. Un changement en pleine compétition attend donc la suivante ; avant le premier
