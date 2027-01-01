@@ -230,12 +230,12 @@ export function ProgramPdfForm({
     zone,
   );
   const key = nameChoiceKey;
-  const leftOut = (i: number, j: number) => countries[key(i, j)] === COUNTRY_SKIP;
+  const teamLeftOut = (i: number, j: number) => countries[key(i, j)] === COUNTRY_SKIP;
   const willCreate = (i: number, j: number, line: ImportLine) =>
-    !leftOut(i, j) && (line.status === "new" || names[key(i, j)] === "new");
+    !teamLeftOut(i, j) && (line.status === "new" || names[key(i, j)] === "new");
   /** The entrants of an event, without the relay teams left out. */
   const enteredIn = (e: MatchedFinal, i: number) =>
-    enteredCount(e.athletes.filter((_, j) => !leftOut(i, j)));
+    enteredCount(e.athletes.filter((_, j) => !teamLeftOut(i, j)));
   const toCreate = kept.flatMap(({ e, i }) =>
     e.athletes.flatMap((line, j) => (willCreate(i, j, line) ? [{ line, e }] : [])),
   );
@@ -845,7 +845,7 @@ export function ProgramPdfForm({
                                 {line.row.name} ({line.row.countryCode})
                               </span>
                               <span className="text-muted-foreground">
-                                {leftOut(i, j)
+                                {teamLeftOut(i, j)
                                   ? text.status.leftOut
                                   : willCreate(i, j, line)
                                     ? text.status.new
