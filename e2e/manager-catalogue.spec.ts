@@ -1,6 +1,7 @@
 import { expect, type Locator } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { mainOf } from "./fixtures";
 import { passSecondFactor } from "./admin";
 import { chooseSeason, createLeague, test } from "./manager-season";
 import { skipFirstMercatoGuide } from "./first-mercato";
@@ -38,9 +39,7 @@ test("the admin prices an athlete, who then shows in the catalogue of a Manager 
       .click();
     // Scoped to <main> so Next.js's __next-route-announcer__ (also role="alert", outside main)
     // doesn't trip Playwright's strict mode.
-    await expect(page.getByRole("main").getByRole("alert")).toContainText(
-      "nombre entier de crédits",
-    );
+    await expect(mainOf(page).getByRole("alert")).toContainText("nombre entier de crédits");
     await page.getByLabel("Prix (crédits)").fill("14");
     await page
       .getByLabel("Prix (crédits)")

@@ -414,6 +414,30 @@ it("sends a red PR back to Claude when main fails another test (#1515)", () => {
   expect(out).not.toContain("agents:main-red");
 });
 
+/** The line Playwright's list reporter prints for a test, in a CI log. */
+const e2eLine = (mark: "✓" | "✘", test: string) =>
+  `End-to-end shard 1\tUNKNOWN STEP\t2026-12-31T23:11:34.2845776Z   ${mark}  88 ${test} (7.3s)`;
+const sheet = "e2e/events-my-leagues.spec.ts:6:1 › the sheet offers my leagues first";
+const checklist = "e2e/event-checklist.spec.ts:7:1 › an admin prepares a final";
+
+it("holds a red PR that adds a passing test and fails the same test as main (#3157)", () => {
+  const mainLog = e2eLine("✘", sheet);
+  const prLog = [e2eLine("✓", checklist), mainLog].join("\n");
+  const out = sweep("MERGEABLE", [red], "workflow_run", prLog, { mainCi: mainRed, mainLog });
+  expect(out).toContain("agents:main-red sha=abcdef1");
+  expect(out).not.toContain("agents:fix");
+  expect(out).toContain("CLAUDE_SENT=0");
+});
+
+it("sends a red PR back to Claude when it fails a test that passes on main (#3157)", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", e2eLine("✘", checklist), {
+    mainCi: mainRed,
+    mainLog: [e2eLine("✓", checklist), e2eLine("✘", sheet)].join("\n"),
+  });
+  expect(out).toContain("agents:fix sha=abcdef1");
+  expect(out).not.toContain("agents:main-red");
+});
+
 it("sends a red PR back to Claude when main is green (#1515)", () => {
   const out = sweep("MERGEABLE", [red], "workflow_run", e2eFailure, { mainCi: mainGreen });
   expect(out).toContain("agents:fix sha=abcdef1");

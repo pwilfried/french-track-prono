@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "./fixtures";
+import { expect, mainOf, type Page, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -167,7 +167,7 @@ async function joinTheOfficialLeague(page: Page): Promise<void> {
 
   // Once in, it is one of my leagues, with its badge, and the block is gone.
   await page.goto("/ligues");
-  const mine = page.locator("main").getByRole("link", { name: /Ligue FrenchTrack/ });
+  const mine = mainOf(page).getByRole("link", { name: /Ligue FrenchTrack/ });
   await expect(mine).toContainText("Officielle");
   await page.goto("/ligues?onglet=decouvrir");
   await expect(page.getByRole("region", { name: "Ligue FrenchTrack" })).toHaveCount(0);

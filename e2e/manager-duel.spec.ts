@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
@@ -204,8 +204,8 @@ test("a participant opens their head-to-head from the matchday and sees both lin
   ]) {
     await outsiderPage.goto(path);
     await expect(outsiderPage.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
-    await expect(outsiderPage.getByRole("main")).not.toContainText(rivalPseudo);
-    await expect(outsiderPage.getByRole("main")).not.toContainText("930");
+    await expect(mainOf(outsiderPage)).not.toContainText(rivalPseudo);
+    await expect(mainOf(outsiderPage)).not.toContainText("930");
   }
   await outsiderPage.context().close();
 
@@ -234,7 +234,7 @@ test("a participant opens their head-to-head from the matchday and sees both lin
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/manager/${league}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(tag);
-  await expect(page.getByRole("main")).toContainText(longPseudo);
+  await expect(mainOf(page)).toContainText(longPseudo);
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
 

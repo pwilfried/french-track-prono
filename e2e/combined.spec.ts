@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 
@@ -28,7 +28,7 @@ test("a combined event lists its disciplines and offers the same podium predicti
     await expect(disciplines.getByRole("listitem").last()).toContainText("800 m");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Heptathlon");
     await expect(
-      page.locator("main").getByRole("link", { name: "Se connecter", exact: true }),
+      mainOf(page).getByRole("link", { name: "Se connecter", exact: true }),
     ).toBeVisible();
   } finally {
     sql(`delete from events where slug = '${slug}'`);

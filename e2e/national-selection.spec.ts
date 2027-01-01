@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -68,7 +68,7 @@ test("the admin enters the real selection, then the player sees who goes and the
       .getByRole("link", { name: /sélection/ });
     await expect(card).toContainText("2 sur 3 partent, 2 points.");
     await card.click();
-    const main = page.locator("main");
+    const main = mainOf(page);
     await expect(main.getByRole("heading", { name: "2 sur 3 partent" })).toBeVisible();
     await expect(main.getByText("2 points : 2 sélectionnés.")).toBeVisible();
     await expect(main.getByText("pas retenu", { exact: true })).toHaveCount(1);

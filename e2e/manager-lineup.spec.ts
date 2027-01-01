@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { sql } from "../src/infra/contract/database";
+import { mainOf } from "./fixtures";
 import { chooseSeason, createLeague, test } from "./manager-season";
 import { newPlayer, signUp } from "./players";
 
@@ -71,7 +72,7 @@ test("a participant lines up their team before a competition and can no longer c
 
   // From the league to the competitions, then to the stadium.
   await page.reload();
-  await page.getByRole("main").getByRole("link", { name: "Mon alignement" }).click();
+  await mainOf(page).getByRole("link", { name: "Mon alignement" }).click();
   await expect(page).toHaveURL(new RegExp(`/manager/${id}/alignement$`));
 
   // Nobody entered in the bare competition: the screen says so, no empty lineup to validate.
@@ -133,8 +134,7 @@ test("a participant lines up their team before a competition and can no longer c
   );
   await validate.click();
   await expect(
-    page
-      .getByRole("main")
+    mainOf(page)
       .getByRole("alert")
       .filter({ hasText: /réessaie/i }),
   ).toBeVisible();
@@ -143,7 +143,7 @@ test("a participant lines up their team before a competition and can no longer c
   await page.unrouteAll();
 
   await validate.click();
-  await expect(page.getByRole("main").getByRole("status")).toHaveText(
+  await expect(mainOf(page).getByRole("status")).toHaveText(
     "Alignement validé, modifiable jusqu'au verrouillage.",
   );
   expect(
@@ -168,7 +168,7 @@ test("a participant lines up their team before a competition and can no longer c
   sql(`update events set lock_at = now() - interval '1 minute', starts_at = now() - interval '1 minute'
        where id = '${event}'`);
   await page.reload();
-  await expect(page.getByRole("main").getByRole("status")).toHaveText(
+  await expect(mainOf(page).getByRole("status")).toHaveText(
     "Verrouillé : la compétition a commencé.",
   );
   await expect(page.getByRole("button", { name: "Valider mon alignement" })).toHaveCount(0);
@@ -303,7 +303,7 @@ test("a participant fills the match sheet: eight starters, four ordered substitu
   ).toBeVisible();
 
   await page.getByRole("button", { name: "Valider mon alignement" }).click();
-  await expect(page.getByRole("main").getByRole("status")).toHaveText(
+  await expect(mainOf(page).getByRole("status")).toHaveText(
     "Alignement validé, modifiable jusqu'au verrouillage.",
   );
   expect(

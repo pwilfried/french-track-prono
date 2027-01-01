@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { comingCompetition, deleteCompetition } from "./competitions";
@@ -144,9 +144,7 @@ test("a league needs a competition; on one under way, only the events locked aft
   await page.getByRole("button", { name: "Ajouter", exact: true }).click();
   // On pre-production the action and its redirect can take more than 5 s (#871).
   await expect(page).toHaveURL(/\?ajoutee=1$/, { timeout: 30_000 });
-  await expect(page.locator('main:not([aria-busy="true"])').getByRole("status")).toContainText(
-    "Compétition ajoutée",
-  );
+  await expect(mainOf(page).getByRole("status")).toContainText("Compétition ajoutée");
   score(`${coming}-100m`, 7);
   countInLeagues(coming);
   await page.reload();

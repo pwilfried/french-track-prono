@@ -55,17 +55,18 @@ fi
 # Work left undone (#1577): its PR must not close the issue on merge. "Closes #n" becomes
 # "Part of #n": the issue stays open, holds no new agent while the PR is open, and the chain takes it
 # up again once the PR is merged. One way only: a later run that only fixes the CI says nothing of
-# the issue's remaining work, so it never turns "Part of" back into "Closes".
+# the issue's remaining work, so it never turns "Part of" back into "Closes", and its « Pas fait »
+# lines do not count, only « RESTE À FAIRE » (#3178).
 pr=${PR:-}
 [ "$KIND" = pr ] && pr=$NUMBER
-if [ -n "$pr" ] && unfinished <<< "${MESSAGE:-}"; then
+if [ -n "$pr" ] && unfinished "$KIND" <<< "${MESSAGE:-}"; then
   body=$(as_bot gh api "repos/$repo/pulls/$pr" --jq '.body // ""')
   new_body=$(part_of_body <<< "$body")
   if [ "$new_body" != "$body" ]; then
     as_bot gh api -X PATCH "repos/$repo/pulls/$pr" -f "body=$new_body" >/dev/null
     # The counted lines are quoted (#2515): the message read here is kept nowhere else. Once each:
     # the final message and the agent's comment often hold the same line.
-    counted=$(unfinished_lines <<< "$MESSAGE" | awk '!seen[$0]++' | sed 's/^/> /')
+    counted=$(unfinished_lines "$KIND" <<< "$MESSAGE" | awk '!seen[$0]++' | sed 's/^/> /')
     comment as_bot "$pr" "Le résumé de Claude liste du travail non fait : cette PR ne fermera pas son issue à la fusion (\`Part of\`). L'issue reste ouverte pour la suite. Compté comme travail restant (texte entre accents graves retiré) :
 
 $counted"
@@ -73,7 +74,7 @@ $counted"
   # A rest that waits for another open issue (#1653), « RESTE À FAIRE (après #m) : … »: it is
   # written in that issue, and the issue left open gets "Blocked by #m", so once this PR is merged
   # next.sh gives it back to the queue and picks it again only when #m is closed.
-  rest=$(left_lines <<< "$MESSAGE" | grep -iE 'reste (à|À|a) faire' || true)
+  rest=$(left_lines "$KIND" <<< "$MESSAGE" | grep -iE 'reste (à|À|a) faire' || true)
   left=$(grep -oiE 'part of #[0-9]+' <<< "$new_body" | grep -oE '[0-9]+' | sort -u || true)
   deps=$(grep -oiE '(après|apres|attend|dépend de|depend de|bloqué par|blocked by|depends on) #[0-9]+' <<< "$rest" |
     grep -oE '[0-9]+' | sort -u || true)
