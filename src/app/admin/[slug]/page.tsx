@@ -229,7 +229,7 @@ export default async function AdminEventPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ enregistre?: string; erreur?: string; reglages?: string }>;
+  searchParams: Promise<{ enregistre?: string; erreur?: string; reglages?: string; tour?: string }>;
 }) {
   const { client } = await adminOnly();
   const { slug } = await params;
@@ -272,6 +272,11 @@ export default async function AdminEventPage({
     final && !hasResult ? loadCancellationEffects(event, client) : null,
     final ? [] : step(() => createSupabaseCompetitionEditRepository(client).nextRounds(event.slug)),
   ]);
+  // #3169: a corrected round whose athletes are already on the next start list.
+  const listToCheck =
+    search.tour === "a-verifier" && nextRounds !== "error"
+      ? nextRounds.find((r) => r.chosen)
+      : undefined;
   const entries = startingEntries(event).length;
   const steps = eventSteps({
     locked,
@@ -371,6 +376,17 @@ export default async function AdminEventPage({
             saved={!!search.enregistre && !savedStep}
             error={settingsError ? null : notice}
           />
+        )}
+        {listToCheck && (
+          <div className="rounded-2xl bg-gold-soft px-3.5 pt-3 pb-1 text-sm font-semibold text-gold-ink">
+            <p>{messages.rounds.checkNextList}</p>
+            <Link
+              href={`/admin/${listToCheck.slug}/depart`}
+              className="inline-flex min-h-11 items-center font-bold underline"
+            >
+              {messages.rounds.openNextList}
+            </Link>
+          </div>
         )}
         {cancellation && (
           <CancelledEvent

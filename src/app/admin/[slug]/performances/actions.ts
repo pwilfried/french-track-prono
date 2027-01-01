@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
 import { getEvent } from "@/application/get-event";
+import { nextListToCheck } from "@/application/next-list-to-check";
 import {
   previewResultSheet,
   saveResultSheet,
@@ -17,7 +18,7 @@ import {
   type PerformanceStatus,
   type RecordFlag,
 } from "@/domain/performance";
-import { createSupabaseEventReader } from "@/infra";
+import { createSupabaseCompetitionEditRepository, createSupabaseEventReader } from "@/infra";
 
 import { formText } from "../../../form-data";
 import { publicDataChanged } from "../../../public-data";
@@ -71,11 +72,11 @@ export async function savePerformancesAction(
 ): Promise<SheetActionState> {
   const { client } = await adminOnly();
   const slug = formText(data, "slug");
+  const events = createSupabaseEventReader(client);
+  let checkNextList = false;
   try {
     // The unit of the discipline comes from the event itself, not from the form.
-    const event = await getEvent({
-      events: createSupabaseEventReader(client),
-    }).execute({ competitionSlug: null, eventSlug: slug });
+    const event = await getEvent({ events }).execute({ competitionSlug: null, eventSlug: slug });
     const sheet = {
       eventId: event.id,
       competitionSlug: event.competitionSlug ?? null,
@@ -92,11 +93,17 @@ export async function savePerformancesAction(
       return { preview: { podium, emptyRanks, recordGaps, finishedSeasons, summary } };
     }
     await saveResultSheet(sheetPorts(client)).execute(sheet);
+    checkNextList =
+      !sheet.final &&
+      (await nextListToCheck({
+        competitions: createSupabaseCompetitionEditRepository(client),
+        events,
+      }).execute({ eventSlug: slug, athleteIds: event.entries.map((e) => e.athleteId) }));
   } catch (error) {
     if (error instanceof UseCaseError) return { error: error.code };
     throw error;
   }
   publicDataChanged("result");
   revalidatePath("/admin");
-  redirect(`/admin/${slug}?enregistre=1`);
+  redirect(`/admin/${slug}?enregistre=1${checkNextList ? "&tour=a-verifier" : ""}`);
 }

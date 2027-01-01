@@ -209,5 +209,23 @@ export function startListRepositoryContract(name: string, world: () => Promise<S
         w.athleteIds.slice(0, 2).sort(),
       );
     });
+
+    it("never qualifies again an athlete taken off the next start list, until put back by hand", async () => {
+      const w = await world();
+      const next = await w.makeRound();
+      const [first, second] = w.athleteIds
+        .slice(0, 2)
+        .map((athleteId): StartListEntry => ({ athleteId, seasonBest: null }));
+      await w.admin.promote(w.eventId, 2);
+
+      expect(await w.admin.replace(next, [first!], [])).toBe("saved");
+      expect(await w.admin.promote(w.eventId, 2)).toBe(0);
+      expect((await w.admin.find(next)).map((e) => e.athleteId)).toEqual([first!.athleteId]);
+
+      expect(await w.admin.replace(next, [first!, second!], [])).toBe("saved");
+      expect((await w.admin.find(next)).map((e) => e.athleteId).sort()).toEqual(
+        w.athleteIds.slice(0, 2).sort(),
+      );
+    });
   });
 }

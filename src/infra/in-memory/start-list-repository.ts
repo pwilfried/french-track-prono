@@ -28,6 +28,8 @@ export function createInMemoryStartListStore(fixtures: StartListAthleteFixture[]
   const picked = new Map<string, Map<string, number>>();
   const entered = new Map<string, string[]>();
   const rounds = new Map<string, { next: string; ranked: { athleteId: string; rank: number }[] }>();
+  /** Who left the start list of an event a round leads to: qualifying again skips them (#3169). */
+  const withdrawn = new Map<string, Set<string>>();
   const genders = new Map<string, EventGender>();
   /** The athletes of the start list named on a podium. */
   const picksOf = (eventId: string) => {
@@ -49,6 +51,12 @@ export function createInMemoryStartListStore(fixtures: StartListAthleteFixture[]
   ): StartListOutcome => {
     const refused = refusal(eventId, entries, confirmed);
     if (refused) return refused;
+    if ([...rounds.values()].some((r) => r.next === eventId)) {
+      const gone = withdrawn.get(eventId) ?? new Set<string>();
+      for (const e of stored.get(eventId) ?? []) gone.add(e.athleteId);
+      for (const e of entries) gone.delete(e.athleteId);
+      withdrawn.set(eventId, gone);
+    }
     stored.set(
       eventId,
       entries.map((e) => ({ ...e })),
@@ -108,7 +116,12 @@ export function createInMemoryStartListStore(fixtures: StartListAthleteFixture[]
           if (!round) return "no_next_round";
           const list = stored.get(round.next) ?? [];
           const joining = round.ranked
-            .filter((r) => r.rank <= top && !list.some((e) => e.athleteId === r.athleteId))
+            .filter(
+              (r) =>
+                r.rank <= top &&
+                !list.some((e) => e.athleteId === r.athleteId) &&
+                !withdrawn.get(round.next)?.has(r.athleteId),
+            )
             .map((r) => ({ athleteId: r.athleteId, seasonBest: null }));
           stored.set(round.next, [...list, ...joining]);
           return joining.length;

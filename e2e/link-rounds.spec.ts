@@ -97,6 +97,42 @@ test("a pasted programme links its rounds, the admin chooses between two semi-fi
            join events e on e.id = en.event_id where e.slug = '${secondSemi}'`),
     ).toBe(`${heat}-1`);
 
+    // The heat is corrected: its page says to check the next start list. Both qualify, the first
+    // withdraws, and qualifying again leaves her out (#3169).
+    const qualifyTwo = async () => {
+      await page.getByLabel("Nombre de qualifiés").fill("2");
+      await page.getByRole("button", { name: "Qualifier pour le tour suivant" }).click();
+      await expect(page.getByRole("status").filter({ hasText: "Qualifiés ajoutés" })).toBeVisible();
+    };
+    const starters = () =>
+      sql(`select string_agg(right(a.slug, 1), ',' order by a.slug) from entries en
+           join athletes a on a.id = en.athlete_id
+           join events e on e.id = en.event_id where e.slug = '${secondSemi}'`);
+    await page.goto(`/admin/${heat}/performances`);
+    for (const n of [1, 2]) {
+      await page
+        .getByRole("listitem", { name: `Tour ${tag} ${n}`, exact: true })
+        .getByLabel("Place")
+        .fill(`${n}`);
+    }
+    await page.getByRole("button", { name: "Vérifier avant d'envoyer" }).click();
+    await page
+      .getByRole("dialog", { name: "Vérifie avant d'envoyer" })
+      .getByRole("button", { name: "Envoyer" })
+      .click();
+    await page.waitForURL(new RegExp(`/admin/${heat}\\?enregistre=1`));
+    await expect(page.getByText(/^Vérifie la liste de départ du tour suivant/)).toBeVisible();
+    await qualifyTwo();
+    expect(starters()).toBe("1,2");
+    await page.getByRole("link", { name: "Voir la liste de départ du tour suivant" }).click();
+    await page.waitForURL(new RegExp(`/admin/${secondSemi}/depart$`));
+    await page.getByRole("button", { name: `Retirer Tour ${tag} 1` }).click();
+    await page.getByRole("button", { name: "Enregistrer la liste de départ" }).click();
+    await page.waitForURL(new RegExp(`/admin/${secondSemi}/depart\\?enregistre=1$`));
+    await page.goto(`/admin/${heat}`);
+    await qualifyTwo();
+    expect(starters()).toBe("2");
+
     // The final stays closed to players until both semi-finals have their result.
     const closed = page.getByText("Les pronos ouvrent quand les tours précédents sont terminés.");
     runRound(semi, tag);
