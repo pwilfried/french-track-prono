@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 
@@ -32,7 +32,7 @@ test("a final opens to predictions once its semi-finals are run, and shows the s
      from events where slug = '${tag}-final'`,
   );
   await page.goto(`/competitions?competition=ultimate-championship-2026&jour=${day}&filtre=all`);
-  await expect(page.locator(`main a[href="/epreuves/${tag}-final"]`)).toBeVisible();
+  await expect(mainOf(page).locator(`a[href="/epreuves/${tag}-final"]`)).toBeVisible();
   await expect(page.locator(`a[href^="/epreuves/${tag}-semi"]`)).toHaveCount(0);
 
   await page.goto(`/epreuves/${tag}-final`);

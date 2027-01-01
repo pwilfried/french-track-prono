@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { adminMenu, passSecondFactor } from "./admin";
@@ -34,7 +34,7 @@ test("an admin tries out a change of the scale, checks it, saves it and undoes i
 }) => {
   const player = newPlayer("bareme");
   await page.goto("/epreuves/f-100m");
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(/\/epreuves\/f-100m$/);
   sql(
@@ -90,7 +90,7 @@ test("an admin tries out a change of the scale, checks it, saves it and undoes i
   await adminMenu(page).getByRole("link", { name: "Règles du jeu", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Barème");
   const after = Number(before) + 1;
-  const main = page.locator("main");
+  const main = mainOf(page);
   const row = main.getByRole("listitem").filter({ hasText: "Perf dans la tolérance" });
   await row.getByRole("button", { name: "Augmenter : Perf dans la tolérance" }).click();
   await expect(row).toContainText(`avant ${before}`);

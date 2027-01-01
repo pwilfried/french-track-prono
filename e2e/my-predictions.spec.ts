@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { deleteCompetition, enterResult } from "./competitions";
@@ -75,7 +75,7 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     await chips.getByRole("link", { name: /^À jouer/ }).click();
     await page.waitForURL(/puce=a-jouer/);
     await page.goto("/mes-pronos?puce=a-jouer&tout=1");
-    await expect(page.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveCount(1, {
+    await expect(mainOf(page).locator(`a[href="/epreuves/${slug100}"]`)).toHaveCount(1, {
       timeout: 15_000,
     });
     // Every other open final stays one tap away (#1738).
@@ -109,14 +109,14 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
 
     // « Posés »: both podiums, editable until the lock.
     await page.goto("/mes-pronos?puce=poses");
-    const placed = page.locator("main ul > li").filter({ hasText: name100 });
+    const placed = mainOf(page).locator("ul > li").filter({ hasText: name100 });
     await expect(placed).toContainText(names[0]!);
     await expect(placed).toContainText("Modifiable jusqu'à");
     await expect(placed.getByRole("link", { name: "Modifier" })).toHaveAttribute(
       "href",
       `/epreuves/${slug100}`,
     );
-    await expect(page.locator("main ul > li").filter({ hasText: name200 })).toBeVisible();
+    await expect(mainOf(page).locator("ul > li").filter({ hasText: name200 })).toBeVisible();
 
     // Another player, before the lock: their « Mes pronos » never holds the first one's podiums,
     // and the finals are still to do for them.
@@ -130,8 +130,10 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
       await otherPage.goto("/mes-pronos?puce=poses");
       await expect(otherPage.getByText("Aucun prono en attente de résultat.")).toBeVisible();
       await otherPage.goto("/mes-pronos?puce=a-jouer&tout=1");
-      await expect(otherPage.locator(`main a[href="/epreuves/${slug100}"]`)).toHaveCount(1);
-      await expect(otherPage.locator("main ul > li").filter({ hasText: names[0]! })).toHaveCount(0);
+      await expect(mainOf(otherPage).locator(`a[href="/epreuves/${slug100}"]`)).toHaveCount(1);
+      await expect(mainOf(otherPage).locator("ul > li").filter({ hasText: names[0]! })).toHaveCount(
+        0,
+      );
     } finally {
       await other.close();
     }
@@ -150,16 +152,18 @@ test("tonight's finals are chained from « À jouer », placed, then scored; ano
     await page.waitForURL(
       new RegExp(`/mes-pronos\\?puce=corriges&competition=${competitionSlug}$`),
     );
-    const scored = page.locator("main li").filter({
-      has: page.locator(`a[href="/epreuves/${slug100}"]`),
-    });
+    const scored = mainOf(page)
+      .locator("li")
+      .filter({
+        has: page.locator(`a[href="/epreuves/${slug100}"]`),
+      });
     await expect(scored).toContainText("+12 pts");
     await expect(scored).toContainText("Podium parfait");
     await expect(scored.getByText("bonne place")).toHaveCount(3);
     // No more in « Posés »: only the 200 m waits for its result.
     await page.goto("/mes-pronos?puce=poses");
-    await expect(page.locator("main ul > li").filter({ hasText: name200 })).toBeVisible();
-    await expect(page.locator("main ul > li").filter({ hasText: name100 })).toHaveCount(0);
+    await expect(mainOf(page).locator("ul > li").filter({ hasText: name200 })).toBeVisible();
+    await expect(mainOf(page).locator("ul > li").filter({ hasText: name100 })).toHaveCount(0);
   } finally {
     if (league) sql(`delete from leagues where id = '${league}'`);
     deleteCompetition(competitionSlug);
@@ -210,7 +214,7 @@ test("a final waiting for its heat is neither to play on the home nor in « Mes 
     await page.goto("/");
     await expect(page.getByRole("region", { name: "Ta prochaine action" })).toBeVisible();
     await expect(evening).toHaveCount(0);
-    await expect(page.locator(`main a[href="/epreuves/${slug}-final"]`)).toHaveCount(0);
+    await expect(mainOf(page).locator(`a[href="/epreuves/${slug}-final"]`)).toHaveCount(0);
 
     enterResult(`${slug}-series`);
     await page.goto("/");

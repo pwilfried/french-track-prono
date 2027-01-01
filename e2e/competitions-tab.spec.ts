@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
@@ -133,7 +133,7 @@ test("a final at 3:30 am has its true date on every screen, and no day comes bef
     await page.waitForURL(new RegExp(`/epreuves/${tag}-200m`));
     // « Retour » leads to the same day.
     await expect(
-      page.locator("main").getByRole("link", { name: "Retour aux compétitions" }),
+      mainOf(page).getByRole("link", { name: "Retour aux compétitions" }),
     ).toHaveAttribute("href", `/competitions?competition=${tag}&jour=${second}`);
 
     await page.goto(`/competitions/${tag}`);

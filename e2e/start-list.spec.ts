@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -19,7 +19,7 @@ test("an admin builds the start list of a final of eight athletes in less than a
   // An empty start list shows one neutral line, never the old test-data notice (#803).
   await expect(page.getByText("La liste de départ n'est pas encore connue.")).toBeVisible();
   await expect(page.getByText(/jeu de test/)).toHaveCount(0);
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(new RegExp(`/epreuves/${slug}$`));
   sql(
@@ -48,7 +48,7 @@ test("an admin builds the start list of a final of eight athletes in less than a
 
   // Adding her twice shows a message and adds nothing.
   await matches.first().click();
-  await expect(page.locator("main").getByRole("alert")).toContainText("déjà au départ");
+  await expect(mainOf(page).getByRole("alert")).toContainText("déjà au départ");
 
   // Every other 100 m runner, from the list offered without a search (#307: only them).
   await search.fill("");

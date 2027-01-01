@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
@@ -123,9 +123,10 @@ test("the Manager tab lists my leagues; a league tells my season and the action 
     "href",
     `/manager/${league}/classement`,
   );
-  await expect(
-    page.getByRole("main").getByRole("link", { name: "Mes derniers points" }),
-  ).toHaveAttribute("href", `/manager/${league}/points/mhome-1-${tag}`);
+  await expect(mainOf(page).getByRole("link", { name: "Mes derniers points" })).toHaveAttribute(
+    "href",
+    `/manager/${league}/points/mhome-1-${tag}`,
+  );
 
   // Matchday 2 locks tomorrow: it comes first, the result of matchday 1 under it.
   sql(`update events set lock_at = now() + interval '1 day'

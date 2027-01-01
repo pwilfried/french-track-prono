@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
@@ -21,7 +21,7 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
 
   // Visitor on the event: the sign-in prompt comes back to it.
   await page.goto(`/epreuves/${slug}`);
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(new RegExp(`/epreuves/${slug}$`));
 
@@ -63,7 +63,7 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   // The event locks; saving again is refused.
   sql(`update events set lock_at = now() - interval '1 second' where slug = '${slug}'`);
   await page.getByRole("button", { name: "Enregistrer mon podium" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText("Trop tard");
+  await expect(mainOf(page).getByRole("alert")).toContainText("Trop tard");
 
   // The player is made admin (from SQL, as documented) and enters the same podium on the one
   // results sheet of the event: places 1 to 3 only, no click on « Calculer » (#665).
@@ -119,8 +119,8 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   // « Mes pronos » › « Corrigés » (#1347), the event's competition asked for: pre-production
   // follows a demo one by default (#830).
   await page.goto("/mes-pronos?puce=corriges&competition=ultimate-championship-2026");
-  const scored = page
-    .locator("main li")
+  const scored = mainOf(page)
+    .locator("li")
     .filter({ has: page.locator(`a[href="/epreuves/${slug}"]`) });
   await expect(scored).toContainText("+12 pts");
   await expect(scored).toContainText("Podium parfait");
@@ -144,7 +144,7 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
     "aria-current",
     "true",
   );
-  const done = page.locator(`main a[href="/epreuves/${slug}"]`);
+  const done = mainOf(page).locator(`a[href="/epreuves/${slug}"]`);
   await expect(done).toContainText("+12 pts");
   await expect(done).toContainText("Podium parfait !");
 
@@ -218,7 +218,7 @@ test("a new player predicts a perfect podium, the admin enters the results sheet
   await expect(page).toHaveURL(
     /\/mes-pronos\?puce=corriges&competition=ultimate-championship-2026$/,
   );
-  const mine = page.locator("main").getByRole("link", { name: /\+12\spts/ });
+  const mine = mainOf(page).getByRole("link", { name: /\+12\spts/ });
   await expect(mine).toBeVisible();
   await expect(mine.getByText("bonne place")).toHaveCount(3);
   await mine.click();

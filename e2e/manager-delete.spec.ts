@@ -1,4 +1,4 @@
-import { expect } from "./fixtures";
+import { expect, mainOf } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { chooseSeason, createLeague, test } from "./manager-season";
@@ -70,7 +70,7 @@ test("the creator deletes a Manager league before the mercato: its participant i
   // Its code no longer works.
   await memberPage.goto(`/manager/rejoindre?code=${code}`);
   await memberPage.getByRole("button", { name: "Rejoindre la ligue" }).click();
-  await expect(memberPage.locator("main").getByRole("alert")).toContainText(
+  await expect(mainOf(memberPage).getByRole("alert")).toContainText(
     "Ce code ne correspond à aucune ligue.",
   );
 });

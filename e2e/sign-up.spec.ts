@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { clearMailbox, latestCodeFromMailbox } from "../src/infra/contract/mailbox";
@@ -169,7 +169,7 @@ test("a club missing from the list is typed and waits for validation", async ({ 
   await page.getByRole("button", { name: "Mon club n'est pas dans la liste" }).click();
   await page.getByLabel("Nom de ton club").fill("Club Officiel FFA");
   await page.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(page.locator("main").getByRole("alert")).toContainText("nom de club");
+  await expect(mainOf(page).getByRole("alert")).toContainText("nom de club");
 
   const club = `Les Foulées ${player.pseudo.slice(-6)}`;
   await page.getByLabel("Nom de ton club").fill(club);

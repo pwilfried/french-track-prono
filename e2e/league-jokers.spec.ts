@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { giveEveryJoker, sql } from "../src/infra/contract/database";
 import { addFriendTo, newPlayer, signUp } from "./players";
@@ -24,7 +24,7 @@ test("a joker played on a podium of a league counts in that league only, and sho
   const player = newPlayer("jokers");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(event);
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(new RegExp(`${event}$`));
 

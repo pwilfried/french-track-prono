@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { openAdminSection, passSecondFactor } from "./admin";
@@ -22,7 +22,7 @@ test("an admin filters the competitions by scope, venue, level and status, kept 
   `);
   const player = newPlayer("filters");
   await page.goto("/epreuves/f-100m");
-  await page.locator("main").getByRole("link", { name: "Se connecter", exact: true }).click();
+  await mainOf(page).getByRole("link", { name: "Se connecter", exact: true }).click();
   await signUp(page, player);
   await page.waitForURL(/\/epreuves\/f-100m$/);
   sql(
@@ -32,7 +32,7 @@ test("an admin filters the competitions by scope, venue, level and status, kept 
 
   await page.goto("/admin");
   await openAdminSection(page, "Compétitions");
-  const main = page.locator("main");
+  const main = mainOf(page);
   // The filters live in a sheet that may close on each navigation: open it when it is shut.
   const filters = main
     .locator("details")
