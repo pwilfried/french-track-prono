@@ -227,7 +227,7 @@ test("the admin is told of a PDF of another day and city, and picks its evening 
   // Four days in Tokyo; the relay of the last evening exists already, at 19:20 there.
   sql(`update competitions set ends_on = starts_on + 3, city = 'Tokyo' where slug = '${slug}'`);
   sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
-    select id, slug || '-relay', '4x100 m', 'F',
+    select id, slug || '-relay', 'Relais 4x100 m', 'F',
       (ends_on + time '19:20') at time zone 'Asia/Tokyo',
       (ends_on + time '19:15') at time zone 'Asia/Tokyo'
     from competitions where slug = '${slug}'`);

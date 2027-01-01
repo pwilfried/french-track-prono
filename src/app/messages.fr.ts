@@ -7572,8 +7572,8 @@ export const messages = {
         text: {
           printed: "Les jours sont lus dans le PDF. Vérifie-les.",
           times:
-            "L'app n'a pas pu lire les jours dans le PDF : elle coupe là où les heures repartent en arrière.",
-          none: "L'app n'a pas pu lire les jours dans le PDF : choisis celui de ces épreuves.",
+            "Le PDF ne dit pas quels jours de la compétition : l'app coupe là où les heures repartent en arrière.",
+          none: "Le PDF ne dit pas quel jour de la compétition : choisis-le.",
         },
         run: (n: number, first: string, last: string) =>
           n === 1 ? `1 épreuve : ${first}` : `${n} épreuves, de ${first} à ${last}`,
