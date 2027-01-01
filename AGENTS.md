@@ -398,6 +398,9 @@ Quand tu tournes là-bas :
   fournit sur chaque PR (« Screenshots in PRs »), et `unfinished` (`ci/agents/lib.sh`) ignore une
   ligne qui ne parle que d'elles (#1672). Rien à faire : n'écris pas de ligne `RESTE À FAIRE` ;
   `unfinished` ignore aussi `RESTE À FAIRE : rien` et les tests que la CI lance (#1795).
+  Une ligne « Pas fait : … » du run qui fait l'issue compte comme un `RESTE À FAIRE`. Dans un run lancé
+  sur une PR (CI rouge, conflit, relecture), elle ne compte pas (#3178) : s'il manque une partie de
+  l'issue, écris `RESTE À FAIRE : …`.
 - Si ce reste attend une autre issue ouverte, nomme-la : `RESTE À FAIRE (après #m) : …`.
   `after-agent.sh` recopie alors le reste dans un commentaire de #m et ajoute `Blocked by #m` à
   l'issue. Après la fusion de la PR `Part of`, `next.sh` retire `agent:claude` de l'issue : elle ne
