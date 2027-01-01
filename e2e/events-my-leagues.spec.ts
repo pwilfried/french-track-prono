@@ -6,13 +6,16 @@ import { joinLeagueFor, newPlayer, signUp } from "./players";
 test("the competitions sheet offers the competitions of my leagues first", async ({ page }) => {
   const tag = `${Date.now() % 1000000}`;
   const name = `Meeting E2E ${tag}`;
+  // Both dates from the day in Paris: the page opens the first day, where the event must be (#3156).
+  const day = "((now() at time zone 'Europe/Paris')::date + 350)";
+  const noon = `(${day} + time '12:00') at time zone 'Europe/Paris'`;
   sql(`with c as (
       insert into competitions (slug, name, starts_on, ends_on)
-      values ('e2e-mine-${tag}', '${name}', current_date + 350, current_date + 351)
+      values ('e2e-mine-${tag}', '${name}', ${day}, ${day} + 1)
       returning id
     )
     insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
-    select id, 'e2e-mine-${tag}-100m', '100 m', 'F', now() + interval '350 days', now() + interval '350 days'
+    select id, 'e2e-mine-${tag}-100m', '100 m', 'F', ${noon}, ${noon}
     from c`);
   const player = newPlayer("mine");
   await page.goto("/profil");
