@@ -1,8 +1,8 @@
 -- pgTAP: a draft competition stays unknown to the functions a player calls with its slug or id
 -- (#1637, after #1305): creating a league, adding a competition to a league, turning on a programme
--- alert, listing the competitions of a manager league. A published one behaves as before. Rolled back.
+-- alert, listing the competitions of a manager league, the seasons of the athletes (#2362). A published one behaves as before. Rolled back.
 begin;
-select plan(11);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('d7a71637-0000-0000-0000-000000000001', 'player@example.test');
@@ -55,6 +55,38 @@ select is(
   array['Published meet'],
   'a draft eligible to the manager game is not offered to a player');
 reset role;
+
+-- The participation of an athlete counts the competitions of the season: a draft would give itself
+-- away there, to a visitor too. Both competitions have the athlete's event, with the athlete entered.
+insert into athletes (id, slug, name, country_code, gender, manager_price)
+values ('d7a71637-0000-0000-0000-0000000000a1', 'draft-athlete', 'Brouillonne Fictive', 'FRA', 'F', 10);
+insert into athlete_disciplines (athlete_id, discipline, is_primary)
+values ('d7a71637-0000-0000-0000-0000000000a1', '1500 m', true);
+update competitions set race_level = 'championship',
+  starts_on = (now() at time zone 'Europe/Paris')::date, ends_on = (now() at time zone 'Europe/Paris')::date
+where slug in ('draft-1637', 'published-1637');
+insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+select id, slug || '-1500', '1500 m', 'F', now() - interval '1 hour', now() - interval '1 hour'
+from competitions where slug in ('draft-1637', 'published-1637');
+insert into entries (event_id, athlete_id)
+select id, 'd7a71637-0000-0000-0000-0000000000a1' from events
+where slug in ('draft-1637-1500', 'published-1637-1500');
+create function pg_temp.season() returns text language sql as $$
+  select races || '/' || scheduled from athlete_participation('d7a71637-0000-0000-0000-0000000000a1')
+  where race_level = 'championship' order by season desc limit 1
+$$;
+grant execute on function pg_temp.season() to anon;
+set local role anon;
+select set_config('ftp.with_draft', pg_temp.season(), true);
+reset role;
+update competitions set is_draft = false where slug = 'draft-1637';
+select set_config('ftp.published', pg_temp.season(), true);
+select is(split_part(current_setting('ftp.published'), '/', 1)::int
+          - split_part(current_setting('ftp.with_draft'), '/', 1)::int, 1,
+  'a visitor does not see the race of a draft competition in the participation of an athlete');
+select is(split_part(current_setting('ftp.published'), '/', 2)::int
+          - split_part(current_setting('ftp.with_draft'), '/', 2)::int, 1,
+  'nor the draft among the competitions of the season');
 
 select * from finish();
 rollback;

@@ -43,6 +43,8 @@ test("a player shares the story card of their evening once its results are in (#
   const card = await page.request.get("/profil/soiree");
   expect(card.status()).toBe(200);
   expect(card.headers()["content-type"]).toBe("image/png");
+  // No shared cache keeps the card of a player (#2362).
+  expect(card.headers()["cache-control"]).toBe("private, no-store");
   const png = await card.body();
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
 
