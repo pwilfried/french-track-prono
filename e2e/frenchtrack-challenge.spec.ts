@@ -2,6 +2,7 @@ import { expect, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
+import { deleteCompetition } from "./competitions";
 import { newPlayer, signUp } from "./players";
 
 test("the admin posts FrenchTrack's podium, a player predicts, the result is in and the player sees the verdict", async ({
@@ -9,26 +10,32 @@ test("the admin posts FrenchTrack's podium, a player predicts, the result is in 
 }) => {
   // Four sessions and two form round-trips: slower than the default on the shared pre-production.
   test.slow();
-  // An open final nobody predicted yet, the last one of the competition: the other tests take
-  // the first ones (run `npm run db:open-events` first). It starts this season, Paris time: the
-  // community block tells the challenges of the season only (#953).
-  const slug = sql(
-    `select e.slug from events e join competitions c on c.id = e.competition_id
-     where c.slug = 'ultimate-championship-2026' and e.round = 'final'
-       and e.lock_at > now() + interval '5 minutes'
-       and not exists (select 1 from predictions p where p.event_id = e.id)
-       and (select count(*) from entries en where en.event_id = e.id) >= 3
-       and extract(year from e.starts_at at time zone 'Europe/Paris')
-         = extract(year from now() at time zone 'Europe/Paris')
-     order by e.starts_at desc limit 1`,
-  );
-  expect(slug, "no open event: run npm run db:open-events").not.toBe("");
+  // A final of its own, still open: a seeded one may start in another season than today's (#3155).
+  const tag = `${Date.now() % 1000000}`;
+  const competition = `e2e-defi-${tag}`;
+  const slug = `${competition}-100m`;
   const player = newPlayer("defi");
   const admin = newPlayer("ftadmin");
   const playerPage = await (await browser.newContext()).newPage();
   const adminPage = await (await browser.newContext()).newPage();
 
   try {
+    sql(`with c as (
+        insert into competitions (slug, name, starts_on, ends_on)
+        values ('${competition}', 'Test défi ${tag}', current_date, current_date + 1)
+        returning id
+      )
+      insert into events (competition_id, slug, discipline, gender, starts_at, lock_at, round)
+      select id, '${slug}', '100 m', 'F', now() + interval '1 day', now() + interval '1 day', 'final'
+      from c`);
+    sql(`with a as (
+        insert into athletes (slug, name, country_code, gender)
+        select '${competition}-' || lower(n), n || ' Défi ${tag}', 'FRA', 'F'
+        from unnest(array['Alpha', 'Bravo', 'Charlie']) n returning id
+      )
+      insert into entries (event_id, athlete_id)
+      select e.id, a.id from a, events e where e.slug = '${slug}'`);
+
     // The player predicts the first three athletes.
     await playerPage.goto(`/connexion?next=/epreuves/${slug}`);
     await signUp(playerPage, player);
@@ -76,8 +83,12 @@ test("the admin posts FrenchTrack's podium, a player predicts, the result is in 
     await expect(card).toContainText("dévoilé au verrouillage");
     await expect(card.getByRole("region", { name: "Podium de FrenchTrack" })).toHaveCount(0);
 
-    // The event locks; the admin enters the player's podium as the result.
-    sql(`update events set lock_at = now() - interval '1 second' where slug = '${slug}'`);
+    // The event starts and locks now, so in today's season whatever the date: the community block
+    // and the ranking tell the challenges of the season only (#953). The admin enters the player's
+    // podium as the result.
+    sql(`update events set lock_at = now() - interval '1 second',
+                           starts_at = now() - interval '1 second'
+         where slug = '${slug}'`);
     const names = [first, second, third].map((id) =>
       sql(`select name from athletes where id = '${id}'`),
     );
@@ -129,9 +140,7 @@ test("the admin posts FrenchTrack's podium, a player predicts, the result is in 
       "1 victoire sur 1 défi",
     );
   } finally {
-    // The seed event goes back to being no challenge, for the next runs.
-    sql(
-      `delete from frenchtrack_picks where event_id = (select id from events where slug = '${slug}')`,
-    );
+    deleteCompetition(competition);
+    sql(`delete from athletes where slug like '${competition}-%'`, { idempotent: true });
   }
 });
