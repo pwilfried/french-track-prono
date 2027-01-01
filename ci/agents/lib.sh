@@ -101,7 +101,11 @@ without_code() { sed -E 's/`[^`]*`//g'; }
 # when that « : pas fait » stands outside quotes. Not a sentence that only cites the rule
 # (« Le premier vérifie qu'avec « RESTE À FAIRE : … » », « sous la forme « étiquette : pas fait » »),
 # nor « je n'ai pas fait tourner … ».
-left_start='^[[:space:]>]*([-*+]|[0-9]+[.)])?[[:space:]]*(\[[ xX]\])?[[:space:]]*(\*\*|__)?[[:space:]]*(reste (à|À|a) faire|pas (encore )?fait)'
+# $1 = pr for a run on a PR (red CI, conflict, review): only « RESTE À FAIRE » counts there. Its
+# « Pas fait » speaks of what it was asked, or of another matter, not of the issue's work (#3178).
+line_start='^[[:space:]>]*([-*+]|[0-9]+[.)])?[[:space:]]*(\[[ xX]\])?[[:space:]]*(\*\*|__)?[[:space:]]*'
+rest_start="${line_start}reste (à|À|a) faire"
+left_start="${line_start}(reste (à|À|a) faire|pas (encore )?fait)"
 left_label=':[[:space:]]*(\*\*|__)?pas (encore )?fait([^[:alpha:]]|$)'
 # How many of the characters $1 the text on stdin holds.
 count_of() { grep -o "$1" | wc -l; }
@@ -114,6 +118,10 @@ inside_quotes() {
 }
 left_lines() {
   local line
+  if [ "${1:-issue}" = pr ]; then
+    without_code | grep -iE "$rest_start" || true
+    return
+  fi
   while IFS= read -r line; do
     if grep -qiE "$left_start" <<< "$line" ||
       ! sed -E "s/$left_label.*//I" <<< "$line" | inside_quotes; then
@@ -152,14 +160,14 @@ not_work() {
     sentence_not_work "$line" <<< "$sentence" || return 1
   done < <(sed -E 's/(\.|;|!|\?|…)+([[:space:]]|$)/\n/g' <<< "$line")
 }
-# The lines of a summary (on stdin) that count as work left, inline code left out (see left_lines).
+# The lines of a summary (on stdin) that count as work left, inline code left out ($1: see left_lines).
 unfinished_lines() {
   local line
   while IFS= read -r line; do
     not_work <<< "$line" || printf '%s\n' "$line"
-  done < <(left_lines)
+  done < <(left_lines "$@")
 }
-unfinished() { [ -n "$(unfinished_lines)" ]; }
+unfinished() { [ -n "$(unfinished_lines "$@")" ]; }
 
 # A PR body (on stdin) that no longer closes its issue: "Closes #n" becomes "Part of #n" (#1577).
 part_of_body() { sed -E 's/(^|[^[:alnum:]])([Cc]loses|[Ff]ixes|[Rr]esolves) #([0-9]+)/\1Part of #\3/g'; }
