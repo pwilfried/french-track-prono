@@ -7,7 +7,7 @@
 --   Twelve sprinters at 10 credits; budget 100; three competitions, so a single round.
 -- Two calls at the very same moment: cheater_manager_race. Rolled back at the end.
 begin;
-select plan(46);
+select plan(57);
 
 create function pg_temp.p(n int) returns uuid language sql immutable as $$
   select ('c3236500-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid
@@ -227,6 +227,15 @@ reset role;
 select private.finish_manager_mercato(pg_temp.league());
 select is(pg_temp.accounts(), 'sound', 'the credits and the athletes add up at the end of the mercato');
 create temp table t_teams as select pg_temp.won() as won;
+-- « player:athletes:credits left », as the admin reads them after the season.
+create temp table t_members as
+select array_agg(ltrim(right(m.user_id::text, 2), '0') || ':' || w.athletes || ':' || 100 - w.credits
+                 order by m.user_id) as rows
+from manager_members m, lateral (select count(*) as athletes, coalesce(sum(amount), 0) as credits
+                                 from manager_awards a
+                                 where a.league_id = m.league_id and a.user_id = m.user_id) w
+where m.league_id = pg_temp.league();
+grant select on t_members to authenticated;
 set local role authenticated;
 select is(pg_temp.all_sent(2, array[
     format('place_manager_bid(%L, %L, 10)', pg_temp.league(), pg_temp.a(12)),
@@ -271,8 +280,12 @@ select is((select array_agg(role || slot || ':' || ltrim(right(athlete_id::text,
 -- 9. The admin changes the general rules and a price: a league under way keeps its own.
 select is(pg_temp.sent(6, format('admin_set_athlete_price(%L, 99)', pg_temp.a(1))), 'ok',
   'the admin changes the price of an athlete already won');
+select is(pg_temp.sent(6, format('admin_set_athlete_manager_profile(%L, ''out'')', pg_temp.a(1))), 'ok',
+  'and says the athlete is injured');
+select is(pg_temp.sent(6, format('admin_set_manager_rules(%L, %L)',
+                                 (select jsonb_set(rules, '{budget}', '900') from manager_rules), array['triche-mercato-1'])),
+  'ok', 'and gives the next leagues 900 credits');
 reset role;
-update manager_rules set rules = jsonb_set(rules, '{budget}', '900');
 select is(pg_temp.won() || (select rules ->> 'budget' from manager_leagues where id = pg_temp.league()),
   (select won from t_teams) || '100', 'no team, no credit and no budget of the league moves');
 select is(pg_temp.accounts(), 'sound', 'the credits and the athletes add up at the start of the season');
@@ -296,8 +309,39 @@ select is(pg_temp.sent(2, format('invite_manager_replacement(%L, %L, ''Triche Me
 select pg_temp.act(2);
 select is((select array_agg(user_id) from manager_takeovers(pg_temp.league())), array[pg_temp.p(5)],
   'the takeover of the mercato is still told, once');
+-- What the calls of the lineup and of the mercato answer once all is over: the same, and nothing new.
+select is((select array_agg(x ->> 'athlete_id' order by n)
+           from jsonb_array_elements(manager_starter_records(pg_temp.league(), pg_temp.c(1)))
+                with ordinality as r(x, n)), null, 'player 2 lined nobody up, and has no starter to read');
+select is((select count(*)::int from manager_catalogue(pg_temp.league())
+           where available and athlete_id in (select athlete_id from manager_awards
+                                              where league_id = pg_temp.league())), 0,
+  'the catalogue offers no athlete already in a team');
+select is((select count(*)::int from my_manager_replacement_notices()), 0, 'no notice is left running');
+select is((select rounds_left || ' of ' || rounds_total
+           from manager_replacement_place(pg_temp.league(), pg_temp.p(2))), '0 of 3',
+  'a place of a finished season has no matchday left to hand over');
+select pg_temp.act(6);
+select is((select array_agg(ltrim(right(user_id::text, 2), '0') || ':' || team_size || ':' || budget_left
+                            order by user_id)
+           from admin_manager_league_members(pg_temp.league())), (select rows from t_members),
+  'the admin reads the same teams and credits as after the mercato');
+select is((select count(*)::int from admin_manager_mercato_members(pg_temp.league())), 3,
+  'and the three participants left');
+select is((select array_agg(ltrim(right(x::text, 2), '0') order by x)
+           from admin_manager_lined_up((select id from events where slug = 'triche-mercato-1')) x),
+  array['1', '2'], 'and the athletes lined up on the first matchday');
 reset role;
 select is(pg_temp.accounts(), 'sound', 'the credits and the athletes add up at the end of the season');
+
+-- 11. The admin deletes the finished league: nothing of it is left.
+set local role authenticated;
+select is(pg_temp.sent(6, format('admin_delete_manager_league(%L)', pg_temp.league())), 'ok',
+  'the admin deletes the league');
+reset role;
+select is((select count(*) from manager_awards w where w.user_id in (select pg_temp.p(n) from generate_series(1, 6) n))
+        + (select count(*) from manager_scores x where x.user_id in (select pg_temp.p(n) from generate_series(1, 6) n)),
+  0::bigint, 'no team and no score are left behind');
 
 select * from finish();
 rollback;

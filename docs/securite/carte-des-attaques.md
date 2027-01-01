@@ -37,9 +37,9 @@ qui en ajoute une ajoute sa ligne.
 |---|---|---|---|
 | Pages | 121 | 71 | 9 |
 | Routes | 10 | 2 | 2 |
-| Actions serveur | 222 | 93 | 66 |
-| Fonctions SQL | 383 | 172 | 72 |
-| Tables et vues | 98 | 52 | 2 |
+| Actions serveur | 222 | 93 | 64 |
+| Fonctions SQL | 383 | 172 | 55 |
+| Tables et vues | 98 | 52 | 1 |
 
 Ce que la carte montre :
 
@@ -58,7 +58,7 @@ Ce que la carte montre :
 | #2362, lire ce qui est caché | fait, attaque par attaque : voir « Lire ce qui est caché » ci-dessous ; suivies : #3252, #3255, #3257, #3258, #3259, #3260 |
 | #2363, compte et back-office | fait, attaque par attaque : voir « Prendre un compte ou entrer dans le back-office » ci-dessous ; repoussées, aucune faille ouverte. Reste `taille réelle` (#2369) et les replays « après coup » d'actions annulées |
 | #2364, pronos et points | fait, attaque par attaque : voir « Gagner des points en trichant » ci-dessous ; suivies : #3265, #3266, #3267. Reste « après coup » du back-office, passé au contrôle final (#2372) |
-| #2365, Manager | un mercato encore ouvert au changement de saison ; enchères et fin de tour au même instant ; les cartes jamais jouées dans une journée comptée ; une saison entière recalculée ; les mêmes attaques en express |
+| #2365, Manager | fait, attaque par attaque : voir « Tricher au Manager » ci-dessous ; suivies : #3270 à #3275. Reste « après coup » des actions à l'écran et du back-office, passé au contrôle final (#2372) |
 | #2366, plusieurs comptes | ce que rapporte une ligue de complices ; sondages, réactions, signalements ; ce que `admin_podium_flags` voit et ne voit pas ; trophées et badges d'une ligue de faux comptes |
 | #2369, soirée pleine | toutes les lignes « taille réelle » : ligue de 50 (page, fil, classement, résultat), club plein, 10 participants Manager, listes du back-office, saisie d'un résultat avec beaucoup de pronos |
 | #2370, préprod | ce que la base locale ne montre pas : pare-feu, en-têtes, cookies, e-mails ; `/api/public-cache`, `/auth/demo-return`, joueurs de démo |
@@ -125,6 +125,31 @@ Résultat de chaque attaque de #2364 : base locale, appel direct à la base, jam
 | Dépasser le maximum de points | repoussée : 300 soirées au hasard, 80 actions au plus par soirée, jamais au-dessus du maximum d'un podium, d'une carte ou d'une ligue (`src/infra/cheater-points.use-cases.test.ts`, sur le calcul de l'app et le faux dépôt de jokers) ; le vainqueur y a toujours une marque, à cause de #3265 |
 | Pentathlon et « Ma sélection » au changement de saison | repoussée : ni réponse ni choix rouverts, trophée dans une seule saison (`pentathlon_ranking`, `national_team_ranking`) |
 
+## Tricher au Manager
+
+Résultat de chaque attaque de #2365 : base locale, appel direct à la base, jamais par l'écran. Après chacune, les crédits et les
+athlètes de la ligue sont recomptés : personne au-dessus de son budget, chaque athlète dans une seule équipe.
+
+| Attaque | Résultat |
+|---|---|
+| Enchérir un montant négatif, nul, énorme, à virgule ou sous le prix | repoussée : `cheater_manager_league`, `manager_bids` |
+| Dépasser son budget : enchères ensemble, deux onglets, brouillon validé pendant qu'on l'écrit | repoussée : `cheater_manager_race`, `cheater_manager_league` |
+| Dépasser la taille d'équipe | pas de taille maximum (règle du jeu) ; maximum par sexe d'une famille : anomalie suivie #3274 |
+| Connaître l'enchère d'un rival avant la clôture | repoussée : `intruder_manager_reads`, `manager_bids` |
+| Enchérir pendant ou après la clôture du tour | repoussée : l'offre attend, puis l'athlète est déjà attribué (`cheater_manager_race`) ; après l'heure, FT020 (`manager_open_ended_mercato`) |
+| Clore un tour trop tôt ou le bloquer | repoussée : il se clôt tôt seulement si tous ont fini, sinon à son heure, au plus tard à la date limite (`manager_round_finish`, `manager_open_ended_mercato`) |
+| Profiter d'un prix, d'une règle ou d'une saison changés pendant le mercato | repoussée : l'offre posée garde son montant, la ligue garde ses règles (`cheater_manager_league`) |
+| Changer son alignement après le départ, aligner l'athlète d'un autre ou deux fois le même | repoussée : `cheater_manager_league`, `manager_lineups` |
+| Aligner un athlète qu'on vient de rendre | faille suivie #3271 |
+| Jouer deux fois une carte : deux onglets, deux journées | repoussée : `cheater_manager_race`, `manager_jokers` |
+| Signer deux « Transfert express », ou le même athlète libre à deux | repoussée : `cheater_manager_race` |
+| « Transfert express » pendant une compétition ou après la saison | faille suivie #3270 |
+| Quitter la ligue, être remplacé, retiré ou supprimer son compte en plein mercato | rien de perdu ni de doublé : le remplaçant reprend athlètes, crédits dépensés et offres ; les athlètes d'un joueur parti sont remis en vente (`cheater_manager_league`, `cheater_manager_race`) ; restent les blocages suivis #3124 |
+| Une saison entière, athlète par athlète : bonus, cartes, capitaine, remplaçants, forfaits | points identiques au calcul à part, aussi après une correction en fin de saison (`src/infra/cheater-manager-season.use-cases.test.ts` : 300 saisons au hasard, et une par la base jusqu'au palmarès) ; restent #3272, #3273, #3275 |
+| Joker Espion et cartes du choix « Chaos » (ligues de pronos) | voir « Gagner des points en trichant » : les neuf cartes y sont |
+| Manager express : budget, athlète hors liste ou deux fois, équipe après le verrou, deux onglets | repoussée : `manager_express_teams`, `break_check_v066`, `manager_express_lock_moves`, `cheater_manager_race` |
+| Manager express : enchères, cartes, remplacement | sans objet : ce jeu n'en a pas |
+
 ## Croisements
 
 Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui joue les deux ensemble.
@@ -171,17 +196,19 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 
 | Croisement | Testé | Manque |
 |---|---|---|
-| Départ ou suppression de compte et mercato ouvert | `manager_mercato_departure`, `e2e/manager-mercato-departure` | crédits et athlètes de la ligue recomptés ensuite (#2365) ; anomalie suivie #3124 |
+| Départ ou suppression de compte et mercato ouvert | `manager_mercato_departure`, `cheater_manager_league`, `cheater_manager_race` (crédits et athlètes recomptés) | anomalie suivie #3124 |
 | Départ et duels joués ou à jouer | `manager_player_left`, `manager_creator_deleted`, `break_check_v0771` | anomalie suivie #3124 |
 | Remplacement et alignement déjà validé | `manager_replacement`, `manager_replacement_refusal`, `break_check_v063` | rien de connu |
-| Enchère et fin du tour au même instant | joué à deux enchères (journal 2367) ; `manager_round_finish` à la suite | à la dernière seconde, à plusieurs connexions (#2365, #2369) |
-| Brouillon et catalogue changé avant la validation | `manager_bid_drafts` | prix changé pendant le mercato (#2365) |
-| Mercato ouvert et changement de saison | joué sans écart en déplaçant le début de saison (journal 2368) | le vrai passage de saison (#2365) |
+| Enchère et fin du tour au même instant | `cheater_manager_race`, `manager_round_finish` | à dix participants (#2369) |
+| Brouillon et catalogue changé avant la validation | `manager_bid_drafts` ; prix changé pendant le mercato : `cheater_manager_league` | rien de connu |
+| Mercato ouvert et changement de saison | `cheater_manager_league` : la saison change le jour même, rien ne bouge dans la ligue | rien de connu |
 | Compétition annulée et alignement ou carte posés | `cancel_event` (effets comptés), joué (journal 2851) | anomalie suivie #2957 |
 | Compétition supprimée et saison en cours | aucun trouvé | anomalie suivie #2960 |
 | Compétition reportée et journée | joué (journal 2853) | anomalie suivie #2956 |
-| Résultat corrigé et duel en cours | `result_sheet`, `manager_scores`, joué (journal 2851) | avec capitaine, remplaçant et carte (#2365) |
-| Résultat corrigé et saison finie | `manager_honours_corrected` | rien de connu |
+| Résultat corrigé et duel en cours | `result_sheet`, `manager_scores`, `cheater-manager-season.use-cases.test.ts` (capitaine, remplaçant et carte) | anomalies suivies #3272, #3273 |
+| Résultat corrigé et saison finie | `manager_honours_corrected`, `cheater-manager-season.use-cases.test.ts` | anomalie suivie #3275 |
+| « Transfert express » et alignement envoyé au même instant | joué (#2365) | faille suivie #3271 |
+| « Transfert express » et compétition en cours | `manager_scout_express_transfer` (avant le premier score) | faille suivie #3270 |
 | Coaching et athlète absent ou déjà parti | `manager_jokers` | anomalie suivie #3002 |
 | Joker coupé partout et journée rouverte | `joker_stop_reopened`, `joker_emergency_stop` | rien de connu |
 | Alignement reporté et alignement validé trop tard | `manager_lineup_carry_over` | à 10 participants (#2369) |
@@ -280,7 +307,7 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 | `/manager/[id]/mercato` | participant | `manager-bids`, `manager-draft`, `manager-round-finish`, `suspended-player` | non | oui : `manager-close-mine`, `manager-round-finish` | taille réelle (#2369) ; anomalie suivie #3006 |
 | `/manager/[id]/tour/[round]` | participant, tour clos | `manager-round-finish` | non | oui : `manager-round-finish` | taille réelle (#2369) |
 | `/manager/[id]/equipe` | participant | `manager-team` | non | oui : `manager-team` | taille réelle (#2369) |
-| `/manager/[id]/jokers` | créateur, avant le mercato | `manager-joker-choice` | s. o. | non | après coup (#2365) |
+| `/manager/[id]/jokers` | créateur, avant le mercato | `manager-joker-choice` | s. o. | non | après coup (#2372) |
 | `/manager/[id]/journee/[[...round]]` | participant | `manager-championship`, `manager-duel` | non | oui : `manager-championship` | taille réelle (#2369) ; anomalie suivie #2956 |
 | `/manager/[id]/alignement` | participant | `manager-lineup` | non | oui : `manager-lineup` | taille réelle (#2369) |
 | `/manager/[id]/alignement/[slug]` | participant, pour soi | `manager-lineup`, `manager-jokers` | non | oui : `manager-lineup` | taille réelle (#2369) |
@@ -359,12 +386,12 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 | `/admin/idees` | admin | `suggestions` | non | s. o. | taille réelle (#2369) |
 | `/admin/le-saviez-vous` | admin | `fun-facts` | non | s. o. | taille réelle (#2369) |
 | `/admin/stories` | admin | `admin-story-images`, `story-attacks` | non | oui : `story-attacks` | taille réelle (#2369) |
-| `/admin/manager` | admin | `manager-rules` | s. o. | non | après coup (#2365) |
-| `/admin/manager/cotes` | admin | `manager-price-suggestion` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `/admin/manager` | admin | `manager-rules` | s. o. | non | après coup (#2372) |
+| `/admin/manager/cotes` | admin | `manager-price-suggestion` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `/admin/manager/points` | admin | `manager-points` | non | oui : `manager-points` | taille réelle (#2369) |
 | `/admin/manager/mercatos` | admin | `admin-manager-mercatos` | non | oui : `admin-manager-mercatos` | taille réelle (#2369) |
 | `/admin/manager/express` | admin | `admin-manager-express` | non | s. o. | taille réelle (#2369) |
-| `/admin/manager/express/[id]` | admin | `admin-manager-express` | non | non | taille réelle (#2369) ; après coup (#2365) ; anomalie suivie #3024 |
+| `/admin/manager/express/[id]` | admin | `admin-manager-express` | non | non | taille réelle (#2369) ; après coup (#2372) ; anomalie suivie #3024 |
 
 ## Routes
 
@@ -553,10 +580,10 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 |---|---|---|---|---|---|
 | `createManagerLeagueAction` | connecté | `manager-league`, joué (journal 2367) | s. o. | s. o. | faille suivie #1763 |
 | `joinManagerLeagueAction` | connecté | `manager-join`, joué (journal 2367) | non | oui : `manager-join` | taille réelle (#2369) |
-| `joinPublicManagerLeagueAction` | connecté | `manager-join` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `joinPublicManagerLeagueAction` | connecté | `manager-join` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `leaveManagerLeagueAction` | participant | `manager-leave` | s. o. | oui : `manager-leave` | rien de connu |
 | `deleteManagerLeagueAction` | créateur | `manager-delete` | s. o. | oui : `manager-delete` | rien de connu |
-| `changeManagerLeagueJokersAction` | créateur | `manager-joker-choice` | s. o. | non | après coup (#2365) |
+| `changeManagerLeagueJokersAction` | créateur | `manager-joker-choice` | s. o. | non | après coup (#2372) |
 
 ### `manager/mercato-actions.ts`
 
@@ -598,15 +625,15 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
 | `playManagerJokerAction` | participant | `manager-jokers` | s. o. | oui : `manager-jokers` | rien de connu |
-| `coachManagerLineupAction` | participant | aucun | s. o. | non | pas de test à l'écran (#2365) ; après coup (#2365) |
-| `signExpressTransferAction` | participant | `manager-jokers` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `coachManagerLineupAction` | participant | aucun | s. o. | non | pas de test à l'écran (#2372) ; après coup (#2372) |
+| `signExpressTransferAction` | participant | `manager-jokers` | non | non | taille réelle (#2369) ; après coup (#2372) |
 
 ### `manager/replacement-actions.ts`
 
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
 | `inviteReplacementAction` | le partant, le créateur | `manager-replacement` | s. o. | oui : `manager-replacement` | rien de connu |
-| `cancelReplacementAction` | le partant, le créateur | aucun | s. o. | non | pas de test à l'écran (#2365) ; après coup (#2365) |
+| `cancelReplacementAction` | le partant, le créateur | aucun | s. o. | non | pas de test à l'écran (#2372) ; après coup (#2372) |
 | `keepTeamAction` | le remplacé | `manager-replacement` | s. o. | oui : `manager-replacement` | rien de connu |
 | `answerReplacementAction` | l'invité | `manager-replacement` | s. o. | oui : `manager-replacement` | rien de connu |
 
@@ -614,7 +641,7 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
-| `saveExpressTeamAction` | connecté | `manager-express-team` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `saveExpressTeamAction` | connecté | `manager-express-team` | non | non | taille réelle (#2369) ; après coup (#2372) |
 
 ### `profil/animal-actions.ts`
 
@@ -847,8 +874,8 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 | `createAthleteAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
 | `editAthleteAction` | admin | aucun | s. o. | s. o. | pas de test à l'écran (#2363) |
 | `editDisciplineAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
-| `setPriceAction` | admin | `manager-catalogue`, `manager-price-suggestion` | s. o. | non | après coup (#2365) |
-| `setManagerProfileAction` | admin | `manager-price-suggestion` | s. o. | non | après coup (#2365) |
+| `setPriceAction` | admin | `manager-catalogue`, `manager-price-suggestion` | s. o. | non | après coup (#2372) |
+| `setManagerProfileAction` | admin | `manager-price-suggestion` | s. o. | non | après coup (#2372) |
 | `setRecordAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
 | `settleRecordGapAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
 | `linkWikidataAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
@@ -864,8 +891,8 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 | `reviewDuplicateAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
 | `takeDeducedDisciplinesAction` | admin | `admin-athletes` | non | s. o. | taille réelle (#2369) |
 | `undoDeducedDisciplinesAction` | admin | `admin-athletes` | non | s. o. | taille réelle (#2369) |
-| `applyProposedPricesAction` | admin | aucun | non | non | pas de test à l'écran (#2365) ; taille réelle (#2369) ; après coup (#2365) |
-| `undoProposedPricesAction` | admin | aucun | non | non | pas de test à l'écran (#2365) ; taille réelle (#2369) ; après coup (#2365) |
+| `applyProposedPricesAction` | admin | aucun | non | non | pas de test à l'écran (#2372) ; taille réelle (#2369) ; après coup (#2372) |
+| `undoProposedPricesAction` | admin | aucun | non | non | pas de test à l'écran (#2372) ; taille réelle (#2369) ; après coup (#2372) |
 | `linkSafeWikidataAction` | admin | aucun | non | s. o. | pas de test à l'écran (#2363) ; taille réelle (#2369) |
 | `undoSafeWikidataLinksAction` | admin | aucun | non | s. o. | pas de test à l'écran (#2363) ; taille réelle (#2369) |
 
@@ -948,8 +975,8 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
-| `saveManagerRulesAction` | admin | `manager-rules` | s. o. | non | après coup (#2365) ; anomalie suivie #3009 |
-| `applyManagerPricesAction` | admin | `manager-price-suggestion` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `saveManagerRulesAction` | admin | `manager-rules` | s. o. | non | après coup (#2372) ; anomalie suivie #3009 |
+| `applyManagerPricesAction` | admin | `manager-price-suggestion` | non | non | taille réelle (#2369) ; après coup (#2372) |
 
 ### `admin/manager/mercatos/actions.ts`
 
@@ -961,8 +988,8 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 
 | Action | Qui y a droit | Tests (`e2e/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|
-| `createExpressEveningAction` | admin | `admin-manager-express` | s. o. | non | après coup (#2365) ; anomalie suivie #3024 |
-| `saveExpressEveningAction` | admin | `admin-manager-express` | non | non | taille réelle (#2369) ; après coup (#2365) ; anomalie suivie #3024 |
+| `createExpressEveningAction` | admin | `admin-manager-express` | s. o. | non | après coup (#2372) ; anomalie suivie #3024 |
+| `saveExpressEveningAction` | admin | `admin-manager-express` | non | non | taille réelle (#2369) ; après coup (#2372) ; anomalie suivie #3024 |
 
 ## Fonctions SQL
 
@@ -1125,49 +1152,49 @@ passent par la table ou la fonction qui l'appelle.
 
 | Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|---|
-| `manager_catalogue(uuid)` | connecté | participant | `manager_catalogue`, `break_check_v075`, `manager_awards` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `manager_catalogue(uuid)` | connecté | participant | `cheater_manager_league`, `manager_catalogue`, `break_check_v075` | non | oui : `cheater_manager_league` | taille réelle (#2369) |
 | `place_manager_draft(uuid,uuid,integer)` | connecté | participant | `manager_full_draft`, `manager_bid_drafts` | oui : `manager_full_draft` | oui : `manager_bid_drafts` | rien de connu |
-| `withdraw_manager_draft(uuid,uuid)` | connecté | participant | `break_check_v071`, `manager_bid_drafts` | s. o. | non | après coup (#2365) |
+| `withdraw_manager_draft(uuid,uuid)` | connecté | participant | `cheater_manager_league`, `break_check_v071`, `manager_bid_drafts` | s. o. | oui : `cheater_manager_league` | rien de connu |
 | `validate_manager_draft(uuid)` | connecté | participant, mercato ouvert | `manager_full_draft`, `manager_bid_drafts` | oui : `manager_full_draft` | oui : `manager_bid_drafts` | rien de connu |
-| `place_manager_bid(uuid,uuid,integer)` | connecté | participant, mercato ouvert | `manager_full_draft`, `manager_bids`, `manager_round_finish` | oui : `manager_full_draft` | oui : `manager_bids`, `manager_round_finish` | rien de connu |
+| `place_manager_bid(uuid,uuid,integer)` | connecté | participant, mercato ouvert | `manager_full_draft`, `manager_bids`, `manager_round_finish` | oui : `manager_full_draft` | oui : `manager_bids`, `manager_round_finish` | anomalie suivie #3274 |
 | `withdraw_manager_bid(uuid,uuid)` | connecté | participant, mercato ouvert | `manager_round_finish`, `manager_bids` | s. o. | oui : `manager_round_finish` | rien de connu |
 | `finish_manager_round(uuid)` | connecté | participant, tour en cours | `manager_round_finish`, `manager_open_ended_mercato`, `mercato_reveal` | non | oui : `manager_round_finish` | taille réelle (#2369) |
 | `close_my_manager_mercato(uuid)` | connecté | participant, équipe conforme | `e2e/manager-close-mine`, `manager_open_ended_mercato` | non | oui : `e2e/manager-close-mine` | taille réelle (#2369) |
-| `manager_round_progress(uuid)` | connecté | participant | `break_check_v070`, `manager_round_finish`, `manager_open_ended_mercato` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `manager_round_progress(uuid)` | connecté | participant | `cheater_manager_league`, `break_check_v070`, `manager_round_finish` | non | oui : `cheater_manager_league` | taille réelle (#2369) |
 | `manager_bid_rounds(uuid)` | connecté | participant | `manager_mercato_review`, `manager_round_reveal` | non | oui : `manager_mercato_review` | taille réelle (#2369) |
 | `mark_manager_round_revealed(uuid,integer)` | connecté | participant | `manager_round_reveal` | s. o. | oui : `manager_round_reveal` | rien de connu |
-| `manager_express_transfer_state(uuid)` | connecté | participant | `manager_scout_express_transfer`, `joker_emergency_stop` | s. o. | oui : `manager_scout_express_transfer` | rien de connu |
-| `sign_manager_express_transfer(uuid,uuid,uuid)` | connecté | participant | `manager_scout_express_transfer` | non | oui : `manager_scout_express_transfer` | taille réelle (#2369) |
+| `manager_express_transfer_state(uuid)` | connecté | participant | `manager_scout_express_transfer`, `joker_emergency_stop` | s. o. | oui : `manager_scout_express_transfer` | faille suivie #3270 |
+| `sign_manager_express_transfer(uuid,uuid,uuid)` | connecté | participant | `manager_scout_express_transfer` | non | oui : `manager_scout_express_transfer` | taille réelle (#2369) ; failles suivies #3270, #3271 |
 
 ### Alignement, duel et cartes Manager
 
 | Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|---|
 | `my_manager_lineups(uuid)` | connecté | participant, pour soi | `manager_lineups` | non | oui : `manager_lineups` | taille réelle (#2369) |
-| `save_manager_lineup(uuid,uuid,jsonb)` | connecté | participant, avant le verrou | `manager_lineup_carry_over`, `manager_lineups`, `break_check_v062` | non | oui : `manager_lineup_carry_over`, `manager_lineups` | taille réelle (#2369) |
-| `my_manager_sheet(uuid,uuid)` | connecté | participant, pour soi | `manager_sheet_read` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `save_manager_lineup(uuid,uuid,jsonb)` | connecté | participant, avant le verrou | `manager_lineup_carry_over`, `manager_lineups`, `break_check_v062` | non | oui : `manager_lineup_carry_over`, `manager_lineups` | taille réelle (#2369) ; faille suivie #3271 |
+| `my_manager_sheet(uuid,uuid)` | connecté | participant, pour soi | `cheater_manager_league`, `manager_sheet_read` | non | oui : `cheater_manager_league` | taille réelle (#2369) |
 | `my_manager_score(uuid,uuid)` | connecté | participant, pour soi | `manager_scores` | non | oui : `manager_scores` | taille réelle (#2369) |
 | `manager_duel_lineups(uuid,uuid)` | connecté | participant, après le verrou | `manager_duel_lineups`, `break_check_v062` | non | oui : `manager_duel_lineups`, `break_check_v062` | taille réelle (#2369) |
-| `coach_manager_lineup(uuid,uuid,uuid,uuid,text)` | connecté | participant qui a la carte | `manager_jokers` | s. o. | oui : `manager_jokers` | rien de connu |
-| `play_manager_joker(uuid,uuid,text,uuid,text)` | connecté | participant, avant le verrou | `manager_jokers`, `manager_personal_best`, `manager_scout_express_transfer` | s. o. | oui : `manager_jokers`, `manager_personal_best` | rien de connu |
+| `coach_manager_lineup(uuid,uuid,uuid,uuid,text)` | connecté | participant qui a la carte | `manager_jokers` | s. o. | oui : `manager_jokers` | faille suivie #3270 ; anomalie suivie #3002 |
+| `play_manager_joker(uuid,uuid,text,uuid,text)` | connecté | participant, avant le verrou | `manager_jokers`, `manager_personal_best`, `manager_scout_express_transfer` | s. o. | oui : `manager_jokers`, `manager_personal_best` | anomalies suivies #3272, #3273 |
 | `remove_manager_joker(uuid,uuid)` | connecté | participant, avant le verrou | `manager_jokers`, `manager_scout_express_transfer` | s. o. | oui : `manager_jokers` | rien de connu |
 | `manager_joker_duel(uuid,uuid)` | connecté | participant, son propre duel | `manager_jokers` | s. o. | oui : `manager_jokers` | rien de connu |
 | `manager_scout_report(uuid,uuid)` | connecté | participant qui a joué Scout | `manager_scout_express_transfer` | s. o. | oui : `manager_scout_express_transfer` | rien de connu |
-| `manager_starter_records(uuid,uuid)` | connecté | participant, pour soi | `manager_personal_best` | s. o. | non | après coup (#2365) |
+| `manager_starter_records(uuid,uuid)` | connecté | participant, pour soi | `cheater_manager_league`, `manager_personal_best` | s. o. | oui : `cheater_manager_league` | rien de connu |
 
 ### Remplacer un participant Manager
 
 | Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|---|
 | `manager_replaceable(uuid)` | connecté | participant | `manager_replacement_refusal`, `manager_replacement_inactive` | s. o. | oui : `manager_replacement_refusal` | rien de connu |
-| `manager_replacement_place(uuid,uuid)` | connecté | qui peut remplacer cette place | `manager_replacement`, `manager_replacement_inactive`, `manager_replacement_refusal` | s. o. | non | après coup (#2365) |
-| `search_manager_replacement(uuid,uuid,text)` | connecté | qui peut remplacer cette place | `manager_replacement`, `break_check_v063` | oui : `manager_replacement` | non | après coup (#2365) |
+| `manager_replacement_place(uuid,uuid)` | connecté | qui peut remplacer cette place | `cheater_manager_league`, `manager_replacement`, `manager_replacement_inactive` | s. o. | oui : `cheater_manager_league` | rien de connu |
+| `search_manager_replacement(uuid,uuid,text)` | connecté | qui peut remplacer cette place | `cheater_manager_league`, `manager_replacement`, `break_check_v063` | oui : `manager_replacement` | oui : `cheater_manager_league` | rien de connu |
 | `invite_manager_replacement(uuid,uuid,text)` | connecté | le partant, ou le créateur si inactif | `break_check_v063`, `manager_replacement_refusal`, `manager_replacement` | s. o. | oui : `break_check_v063`, `manager_replacement_refusal` | rien de connu |
 | `cancel_manager_replacement(uuid)` | connecté | le partant, le créateur, l'invité | `manager_replacement_break_check`, `manager_replacement_inactive`, `manager_replacement` | s. o. | oui : `manager_replacement_break_check` | rien de connu |
 | `answer_manager_replacement(uuid,boolean)` | connecté | l'invité | `break_check_v063`, `manager_replacement_inactive`, `manager_replacement` | s. o. | oui : `break_check_v063`, `manager_replacement_inactive` | rien de connu |
 | `my_manager_replacement_invitations()` | connecté | soi | `break_check_v063`, `manager_replacement`, `manager_replacement_inactive` | s. o. | oui : `break_check_v063` | rien de connu |
-| `my_manager_replacement_notices()` | connecté | soi | `manager_replacement_inactive` | s. o. | non | après coup (#2365) |
-| `manager_takeovers(uuid)` | connecté | participant | `break_check_v063`, `manager_replacement`, `intruder_manager_reads` | s. o. | non | après coup (#2365) |
+| `my_manager_replacement_notices()` | connecté | soi | `cheater_manager_league`, `manager_replacement_inactive` | s. o. | oui : `cheater_manager_league` | rien de connu |
+| `manager_takeovers(uuid)` | connecté | participant | `cheater_manager_league`, `break_check_v063`, `manager_replacement` | s. o. | oui : `cheater_manager_league` | rien de connu |
 
 ### Manager express
 
@@ -1421,28 +1448,28 @@ passent par la table ou la fonction qui l'appelle.
 
 | Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|---|
-| `admin_set_manager_rules(jsonb,text[])` | connecté | admin | `break_check_v0621`, `manager_rules_playable`, `manager_three_families` | s. o. | non | après coup (#2365) |
-| `admin_set_athlete_price(uuid,integer)` | connecté | admin | `manager_catalogue`, `break_check_v0701`, `manager_price_eligible` | s. o. | non | après coup (#2365) |
-| `admin_set_athlete_manager_profile(uuid,text)` | connecté | admin | `manager_price_suggestion` | s. o. | non | après coup (#2365) |
+| `admin_set_manager_rules(jsonb,text[])` | connecté | admin | `cheater_manager_league`, `break_check_v0621`, `manager_rules_playable` | s. o. | oui : `cheater_manager_league` | rien de connu |
+| `admin_set_athlete_price(uuid,integer)` | connecté | admin | `cheater_manager_league`, `manager_catalogue`, `break_check_v0701` | s. o. | oui : `cheater_manager_league` | rien de connu |
+| `admin_set_athlete_manager_profile(uuid,text)` | connecté | admin | `cheater_manager_league`, `manager_price_suggestion` | s. o. | oui : `cheater_manager_league` | rien de connu |
 | `admin_apply_manager_prices(jsonb)` | connecté | admin | `manager_price_curve`, `break_check_v070`, `manager_price_eligible` | non | oui : `manager_price_curve` | taille réelle (#2369) |
 | `admin_apply_proposed_prices(jsonb)` | connecté | admin | `proposed_prices`, `break_check_v070`, `break_check_v058` | non | s. o. | taille réelle (#2369) |
-| `admin_undo_proposed_prices(uuid)` | connecté | admin | `proposed_prices`, `break_check_v058` | non | non | taille réelle (#2369) ; après coup (#2365) |
-| `admin_frozen_manager_athletes()` | connecté | admin | `manager_price_curve` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `admin_undo_proposed_prices(uuid)` | connecté | admin | `proposed_prices`, `break_check_v058` | non | non | taille réelle (#2369) ; après coup (#2372) |
+| `admin_frozen_manager_athletes()` | connecté | admin | `manager_price_curve` | non | oui : `manager_price_curve` | taille réelle (#2369) |
 | `admin_manager_price_eligible_athletes()` | connecté | admin | `manager_price_eligible`, `break_check_v0701`, `manager_price_corrected` | non | oui : `manager_price_eligible` | taille réelle (#2369) |
 | `admin_manager_pricing_season()` | connecté | admin | `manager_price_curve` | s. o. | oui : `manager_price_curve` | rien de connu |
 | `admin_list_manager_leagues()` | connecté | admin | `admin_manager_leagues` | non | oui : `admin_manager_leagues` | taille réelle (#2369) |
-| `admin_manager_league_members(uuid)` | connecté | admin | `admin_manager_leagues` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `admin_manager_league_members(uuid)` | connecté | admin | `cheater_manager_league`, `admin_manager_leagues` | non | oui : `cheater_manager_league` | taille réelle (#2369) |
 | `admin_rename_manager_league(uuid,text)` | connecté | admin | `admin_manager_leagues` | s. o. | s. o. | rien de connu |
-| `admin_delete_manager_league(uuid)` | connecté | admin | `admin_manager_leagues` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `admin_delete_manager_league(uuid)` | connecté | admin | `cheater_manager_league`, `admin_manager_leagues` | non | oui : `cheater_manager_league` | taille réelle (#2369) |
 | `admin_remove_manager_member(uuid,uuid)` | connecté | admin | `manager_mercato_departure`, `admin_manager_leagues`, `manager_player_left` | s. o. | oui : `manager_mercato_departure` | rien de connu |
-| `admin_manager_mercato_members(uuid)` | connecté | admin | `admin_manager_mercatos`, `break_check_v067` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `admin_manager_mercato_members(uuid)` | connecté | admin | `cheater_manager_league`, `admin_manager_mercatos`, `break_check_v067` | non | oui : `cheater_manager_league` | taille réelle (#2369) |
 | `admin_rerun_manager_round(uuid)` | connecté | admin | `admin_manager_mercatos` | non | oui : `admin_manager_mercatos` | taille réelle (#2369) |
-| `admin_manager_lined_up(uuid)` | connecté | admin | `event_performances` | non | non | taille réelle (#2369) ; après coup (#2365) |
-| `admin_manager_scoring_sheet(text)` | connecté | admin | `manager_scores`, `manager_personal_best` | non | oui : `manager_scores` | taille réelle (#2369) |
+| `admin_manager_lined_up(uuid)` | connecté | admin | `cheater_manager_league`, `event_performances` | non | oui : `cheater_manager_league` | taille réelle (#2369) |
+| `admin_manager_scoring_sheet(text)` | connecté | admin | `manager_scores`, `manager_personal_best` | non | oui : `manager_scores` | taille réelle (#2369) ; anomalie suivie #3275 |
 | `admin_set_manager_scores(uuid,jsonb)` | connecté | admin | `manager_scores`, `manager_honours_corrected`, `break_check_v0771` | non | oui : `manager_scores`, `manager_honours_corrected` | taille réelle (#2369) |
 | `admin_manager_score_runs()` | connecté | admin | `manager_score_runs`, `cancel_event` | non | oui : `manager_score_runs`, `cancel_event` | taille réelle (#2369) |
 | `admin_finished_manager_seasons(uuid)` | connecté | admin | `manager_honours_corrected` | non | oui : `manager_honours_corrected` | taille réelle (#2369) |
-| `admin_create_express_evening(text)` | connecté | admin | `break_check_v066`, `manager_express_admin`, `break_check_v070` | s. o. | non | après coup (#2365) |
+| `admin_create_express_evening(text)` | connecté | admin | `break_check_v066`, `manager_express_admin`, `break_check_v070` | s. o. | non | après coup (#2372) |
 | `admin_save_express_evening(uuid,integer,integer,jsonb)` | connecté | admin | `manager_express_lock_moves`, `break_check_v066`, `manager_express_admin` | non | oui : `manager_express_lock_moves` | taille réelle (#2369) |
 | `admin_publish_express_evening(uuid)` | connecté | admin | `manager_express_admin`, `manager_express_break_check_v0661`, `manager_express_keeps_rows` | s. o. | oui : `manager_express_admin` | rien de connu |
 
@@ -1556,7 +1583,7 @@ passent par la table ou la fonction qui l'appelle.
 | `manager_round_done` | visiteur, connecté | participants | `manager_round_finish` | non | oui : `manager_round_finish` | taille réelle (#2369) |
 | `manager_rounds` | visiteur, connecté | participants | `manager_round_finish`, `manager_open_ended_mercato` | s. o. | oui : `manager_open_ended_mercato` | rien de connu |
 | `manager_awards` | visiteur, connecté | soi | `manager_awards` | non | oui : `manager_replacement` | taille réelle (#2369) |
-| `manager_express_transfers` | visiteur, connecté | participants, admin | `manager_league_joker_choice`, `intruder_manager_reads` | s. o. | non | après coup (#2365) |
+| `manager_express_transfers` | visiteur, connecté | participants, admin | `manager_league_joker_choice`, `intruder_manager_reads` | s. o. | oui : `manager_scout_express_transfer` | faille suivie #3270 |
 | `manager_matchdays` | visiteur, connecté | participants | `manager_schedule` | non | oui : `manager_mercato_departure` | taille réelle (#2369) |
 | `manager_fixtures` | visiteur, connecté | participants | `manager_schedule`, `manager_mercato_departure` | non | oui : `manager_player_left` | taille réelle (#2369) |
 | `manager_lineups` | visiteur, connecté | soi | `manager_lineups`, `manager_duel_lineups`, `break_check_v062` | non | oui : `manager_lineup_carry_over` | taille réelle (#2369) |
@@ -1564,7 +1591,7 @@ passent par la table ou la fonction qui l'appelle.
 | `manager_joker_plays` | visiteur, connecté | soi ; participants après le verrou | `manager_jokers`, `break_check_v071` | non | oui : `manager_jokers` | taille réelle (#2369) ; faille suivie #3255 |
 | `manager_scores` | visiteur, connecté | participants | `manager_scores`, `manager_player_left` | non | oui : `manager_scores` | taille réelle (#2369) |
 | `manager_honours` | visiteur, connecté | participants | `manager_honours`, `manager_honours_corrected` | non | oui : `manager_honours_corrected` | taille réelle (#2369) |
-| `manager_moments` | visiteur, connecté | participants | `manager_moments`, `intruder_manager_reads` | non | non | taille réelle (#2369) ; après coup (#2365) |
+| `manager_moments` | visiteur, connecté | participants | `manager_moments`, `intruder_manager_reads` | non | non | taille réelle (#2369) ; après coup (#2372) |
 | `express_evenings` | visiteur, connecté | tous, une fois publiée ; admin | `manager_express_admin` | s. o. | oui : `manager_express_lock_moves` | rien de connu |
 | `express_events` | visiteur, connecté | tous, une fois publiée ; admin | `manager_express_keeps_rows`, `break_check_v066` | s. o. | s. o. | rien de connu |
 | `express_prices` | visiteur, connecté | tous, une fois publiée ; admin | `break_check_v070`, `manager_express_admin` | non | s. o. | taille réelle (#2369) |
