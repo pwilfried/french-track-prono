@@ -84,10 +84,6 @@ review_of() { # $1 diff id
     | if .s == "pending" and (now - (.at | fromdate)) > 10800 then .s = "silent" else . end'
 }
 
-# The reviewer's text (on stdin), quoted: without mentions nor hidden markers, which would be read
-# as the chain's own. A space takes their place, or « <!-@- » would become a marker.
-quoted() { jq -Rrs 'gsub("@|<!--|-->"; " ") | .[0:20000] | rtrimstr("\n") | split("\n") | map("> " + .) | join("\n")'; }
-
 # The defects outside security of a reviewer's comment (on stdin, #2869): the lines between
 # « OTHER-DEFECTS: » and the end of the review. Empty without that block, or when it says « aucun ».
 other_defects() {

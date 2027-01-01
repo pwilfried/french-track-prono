@@ -47,6 +47,13 @@ remove_label() { as_bot gh api -X DELETE "repos/$repo/issues/$1/labels/$2" >/dev
 comment() { local who=$1 n=$2 body=$3; "$who" gh api "repos/$repo/issues/$n/comments" -f "body=$body" >/dev/null; }
 comments_of() { as_bot gh api --paginate "repos/$repo/issues/$1/comments" --jq '.[].body'; }
 
+# An agent's text (on stdin), quoted: without mentions nor hidden markers, which would be read
+# as the chain's own. A space takes their place, or « <!-@- » would become a marker.
+quoted() { jq -Rrs 'gsub("@|<!--|-->"; " ") | .[0:20000] | rtrimstr("\n") | split("\n") | map("> " + .) | join("\n")'; }
+
+# A text (on stdin) without GitHub tokens nor Anthropic keys: the repository is public.
+without_tokens() { sed -E 's/(gh[pousr]_|github_pat_|sk-ant-)[A-Za-z0-9_.-]{11,}/[REDACTED]/g'; }
+
 # The Claude model for an issue or PR from its labels (comma-separated), to spare the weekly
 # usage (#1012): Opus where a mistake costs (p1, p2, database, scoring, a milestone plan, the
 # adversarial break-check, or the owner's model:opus), Sonnet for the rest (p3, refactor-check,
