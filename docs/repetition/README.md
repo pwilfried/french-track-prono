@@ -14,6 +14,7 @@ Un rejeu qui doit rester vrai devient un test de la CI ; les autres ne vivent qu
 |---|---|---|
 | [`2367.md`](2367.md) | Le joueur chaotique | `e2e/chaotic-player.spec.ts`, cas « (#2367) » de `src/infra/contract/` |
 | [`2368.md`](2368.md) | Départs et changements en pleine partie | `supabase/tests/chaotic_player.test.sql` |
+| [`2369.md`](2369.md) | Une soirée pleine : 100 puis 500 joueurs à la fois, ligue de 50, mercato | `e2e/full-league.spec.ts` |
 | [`2851.md`](2851.md) | Contrôle final de la v0.77 : écrans oubliés, scénarios croisés, étapes rejouées | |
 | [`2852.md`](2852.md) | Une soirée de Diamond League entière | |
 | [`2853.md`](2853.md) | Saison Manager, première visite, profil, back-office | |
@@ -91,7 +92,7 @@ l'ouverture du rôle.
 
 ## Ce qui a le droit d'écrire en base
 
-Un seul fichier, `rehearsal/database.ts`, et trois écritures : donner le rôle admin, charger le jeu
+Pour les cinq rôles, un seul fichier, `rehearsal/database.ts`, et trois écritures : donner le rôle admin, charger le jeu
 de démo et le catalogue, faire avancer l'heure. Tout le reste passe par les écrans ; un geste
 impossible par l'écran est une trouvaille.
 
@@ -135,6 +136,13 @@ retirerait des points à tort. La commande refuse ce saut et donne le plus long 
 
 `--late-members-ok` force le saut : le classement des ligues n'est alors plus comparable. Écris-le
 dans le journal, et n'en fais pas une anomalie.
+
+## Une soirée pleine
+
+`npm run rehearsal -- evening` (#2369) joue une soirée à 100, 500 puis 1 000 joueurs, par l'API, et s'arrête au premier palier qui
+casse : pronos et jokers jusqu'au verrou, résultats, classements, mercato. Il compare ensuite la base à ce qui a été accepté et aux
+points recalculés à part. Lance-le avant et après un changement de vitesse, sur la même machine. Détail et derniers temps :
+[`2369.md`](2369.md). Sa mise en place écrit en SQL dans `rehearsal/evening-world.ts` ; ce n'est pas un des cinq rôles.
 
 ## Le meeting inventé
 
@@ -201,7 +209,7 @@ npm run rehearsal -- points soiree.json
 }
 ```
 
-- `result` : les athlètes classés seulement. `odds` : absent si la finale n'a pas de cotes.
+- `result` : les athlètes classés seulement ; au-delà de la 3e place, rien ne compte (#2987). `odds` : absent si la finale n'a pas de cotes.
 - `predictions` : **tous** les pronos de la finale, car le coup de flair compte les joueurs.
 - `joker` : `double`, `tout ou rien`, `filet`, `espion`, `outsider`, `cocorico` (donne `french`),
   `chrono` (`jokerFor` : la marque ; donne `chronoMargin`), `sabotage` (`jokerFor` : la cible),
