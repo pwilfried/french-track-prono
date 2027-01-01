@@ -90,11 +90,11 @@ passed=false
 # The issue a failed pass files in the milestone (ci/preprod/regression-report.sh) does not count:
 # its fix closes it after that pass, which would drop the pass and run the full suite again instead
 # of only the failed tests (#1527).
-# Each line "<closed_at>|<number>|<merged_at>", merged_at for a merged PR (agents' PRs take their
-# issue's milestone, lib.sh).
+# Each line "<closed_at>|<number>|<merged_at>|<break-check>", merged_at for a merged PR (agents' PRs
+# take their issue's milestone, lib.sh), then "true" for the version's break check.
 closed_list=$(as_bot gh api --paginate "repos/$repo/issues?milestone=$number&state=closed&per_page=100" \
   --jq '.[] | select(.body // "" | contains("<!-- preprod-regression:") | not)
-    | "\(.closed_at)|\(.number)|\(.pull_request.merged_at // "")"')
+    | "\(.closed_at)|\(.number)|\(.pull_request.merged_at // "")|\(any(.labels[]?; .name == "break-check"))"')
 last_close=$(cut -d'|' -f1 <<< "$closed_list" | sort | tail -1)
 # Right after the sweep merged the version's last PR, the milestone's counters already said
 # « finished » while its list of closed issues was still empty: an empty last_close let every pass
@@ -243,12 +243,18 @@ holds_version "$sha" || exit 0
 # per PR of the version that touches the interface.
 criterion=$(as_bot gh api "repos/$repo/milestones/$number" --jq '.description // ""')
 
+# The numbers of the PRs merged between the latest tag and commit $1; fails when unreadable.
+version_prs() {
+  local titles
+  titles=$(as_bot gh api "repos/$repo/compare/$latest...$1" --jq '.commits[].commit.message | split("\n")[0]') || return 1
+  { grep -oE '\(#[0-9]+\)$' <<< "$titles" || true; } | tr -dc '0-9\n' | sort -un
+}
+
 # The PRs merged between the latest tag and commit $1 that touch a path matching $2, one Markdown
 # line each, after the bullet $3.
 prs_touching() {
   local pr files
-  for pr in $(as_bot gh api "repos/$repo/compare/$latest...$1" --jq '.commits[].commit.message | split("\n")[0]' |
-    grep -oE '\(#[0-9]+\)$' | tr -dc '0-9\n' | sort -un); do
+  for pr in $(version_prs "$1"); do
     files=$(as_bot gh api --paginate "repos/$repo/pulls/$pr/files?per_page=100" \
       --jq '.[] | .filename, .previous_filename // empty' 2>/dev/null) || continue
     if grep -qE "$2" <<< "$files"; then
@@ -257,6 +263,33 @@ prs_touching() {
   done
 }
 boxes=$(prs_touching "$sha" '^src/(app|components)/' '- [ ]')
+
+# The issues of defects seen by the security reviews of the version's PRs (security-review.sh) that
+# its break check's report does not cite, one Markdown box each: the PR that fixes a flaw of the
+# break check is reviewed after it closed, and nobody replayed those (#3206). Anyone can comment on a
+# public repository: the report is what the Claude app or an owner wrote, or the summary that
+# after-agent.sh publishes for Claude. The chain's other comments quote the issue: they are not the
+# report. Fails when unreadable.
+uncited_defects() { # $1 commit
+  local prs filed check report="" issue pr state
+  prs=$(version_prs "$1") || return 1
+  filed=$(as_bot gh api --paginate "repos/$repo/issues?state=all&labels=bug&per_page=100" \
+    --jq '.[] | select(.user.login == "github-actions[bot]") | . as $issue | .title
+      | capture("^Defects outside security seen by the review of #(?<pr>[0-9]+)")
+      | "\($issue.number)|\(.pr)|\($issue.state)"') || return 1
+  for check in $(awk -F'|' '$4 == "true" { print $2 }' <<< "$closed_list"); do
+    report+=$(as_bot gh api --paginate "repos/$repo/issues/$check/comments" | jq -r --arg owners "$OWNERS" '
+      .[] | .user.login as $who | (.body // "")
+      | select($who == "claude[bot]" or any($owners | splits(" +"); . != "" and . == $who)
+        or ($who == "github-actions[bot]" and startswith("Résumé de **Claude** (")))')$'\n' || return 1
+  done
+  while IFS='|' read -r issue pr state; do
+    [ -n "$issue" ] && grep -qx "$pr" <<< "$prs" || continue
+    grep -qE "#$issue([^0-9]|\$)" <<< "$report" && continue
+    [ "$state" = open ] && state=ouverte || state=fermée
+    echo "- [ ] #$issue (relecture de #$pr, $state)"
+  done <<< "$filed"
+}
 
 # Whether what the production serves changed between the latest tag and commit $1 (#2294):
 # dependencies, Next.js and Vercel config included (#2721), TypeScript config and Node version
@@ -289,6 +322,8 @@ if [ -z "$go" ]; then
   [ -n "$launch" ] && launch_note="
 ⚠️ **Avant d'ouvrir la prod aux joueurs** : $launch reste ouverte (sécurité et conformité). Ce go met la version en prod, il ne vaut pas lancement.
 "
+  defects=$(uncited_defects "$sha") ||
+    defects="- liste illisible : cherche les issues « Defects outside security » des PR de la version"
   created=$(as_bot gh issue create -R "$repo" --label needs-human --label release-go --title "Go prod $tag" \
     --body "$mention_owners $tag est prête en préprod (https://french-track-preprod.vercel.app) : suite e2e verte sur ${sha:0:7}.$partial_note
 
@@ -297,6 +332,9 @@ $criterion
 
 **Écrans à regarder en préprod** (téléphone, clair et sombre)
 ${boxes:-- aucun}
+
+**Défauts vus par les relectures, absents du bilan du \`break-check\`** (à rejouer ou à classer avant le go)
+${defects:-- aucun défaut}
 
 - **Go** : ferme cette issue (« Close as completed ») : tag $tag sur ${sha:0:7}, puis migrations et déploiement en prod.
 - **Pas maintenant** : laisse-la ouverte. Une case qui ne va pas : ouvre une issue de correction ; la version attendra.

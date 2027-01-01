@@ -82,7 +82,8 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    chaîne ouvre une issue `bug`, sans milestone, qui les cite, une seule fois par diff. La fusion
    ne l'attend pas : si GitHub refuse l'issue après 4 essais, le run le dit (`::warning::`).
    Avant le tag, le `break-check` de la version rejoue ceux que ses PR ont introduits (#3138,
-   `AGENTS.md`, « Closing a milestone »).
+   `AGENTS.md`, « Closing a milestone ») ; l'issue « Go prod » liste ceux que son bilan ne cite pas,
+   souvent vus après sa clôture (#3206).
 5. Chaque fusion dans `main` met à jour la base de préprod (`preprod.yml`), correctifs `vX.Y.Z`
    compris : migrations, seed et jeu de démo, sans la suite e2e (#743, `docs/SETUP.md`,
    « Préproduction »). Le site https://french-track-preprod.vercel.app est déployé une fois par
