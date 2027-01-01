@@ -7,8 +7,8 @@ import type { EventReader } from "./list-events";
 
 /**
  * After the result of a heat or semi-final is saved (#3169): whether athletes of this round are
- * already on the start list of the round it leads to. A correction does not change that list, so
- * the admin checks it. Never fails: the result is saved already.
+ * already on the start list of the round it leads to. Saving the result does not change that list,
+ * so the admin checks it. Never fails: the result is saved already.
  */
 export function nextListToCheck(ports: {
   competitions: Pick<CompetitionEditRepository, "nextRounds">;
