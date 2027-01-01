@@ -16,6 +16,7 @@ import type { RecordKind } from "@/domain/athlete";
 import type { EventGender } from "@/domain/event";
 import type { AthleteCondition } from "@/domain/manager-price";
 
+import { variantsOf } from "./athlete-variants";
 import { readAll } from "./read-all";
 
 type AthleteRow = { id: string; slug: string; name: string; country_code: string; gender: EventGender };
@@ -88,7 +89,7 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
         client
           .from("athletes")
           .select(
-            "id, slug, name, country_code, gender, kind, manager_price, athlete_disciplines(discipline, is_primary)",
+            "id, slug, name, country_code, gender, kind, manager_price, athlete_disciplines(discipline, is_primary), athlete_name_variants(name)",
           )
           .order("id")
           .range(from, to)
@@ -97,11 +98,16 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
               kind: "athlete" | "team";
               manager_price: number | null;
               athlete_disciplines: { discipline: string; is_primary: boolean }[];
+              athlete_name_variants: { name: string }[];
             })[]
           >(),
       );
       if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
-      return data.map((row) => ({ ...listItem(row), team: row.kind === "team" }));
+      return data.map((row) => ({
+        ...listItem(row),
+        ...variantsOf(row),
+        team: row.kind === "team",
+      }));
     },
 
     async search(input) {

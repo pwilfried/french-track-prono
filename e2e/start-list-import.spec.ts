@@ -249,3 +249,51 @@ test("a refused podium names the athlete who left and empties their step, withou
   sql(`delete from competitions where slug = '${tag}'`);
   sql(`delete from athletes where slug like '${tag}-%'`);
 });
+
+test("a known athlete under another first name is asked about once, then recognised (#2924)", async ({
+  page,
+}) => {
+  const tag = `e2e-prenom-${Date.now().toString(36)}`;
+  const { letters } = inventedNames();
+  const surname = `Zorv${letters}`;
+  const { email } = await newSignedInPlayer(page, "prenom");
+  sql(`with c as (
+      insert into competitions (slug, name, starts_on, ends_on)
+      values ('${tag}', 'Test prénom ${tag}', current_date + 5, current_date + 6) returning id
+    )
+    insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+    select id, '${tag}', '100 m', 'F', now() + interval '5 days', now() + interval '5 days' from c`);
+  sql(`insert into athletes (slug, name, country_code, gender)
+    values ('${tag}', 'Momo ${surname}', 'FRA', 'F')`);
+  try {
+    sql(
+      `update profiles set is_admin = true where id = (select id from auth.users where email = '${email}')`,
+    );
+    await passSecondFactor(page);
+    const main = mainOf(page);
+    const analyse = async () => {
+      await page.goto(`/admin/${tag}/import`);
+      await page
+        .getByLabel("Colle la liste de départ")
+        .fill(`${surname.toUpperCase()} Armandine;FRA;11.20`);
+      await page.getByRole("button", { name: "Analyser" }).click();
+    };
+
+    await analyse();
+    await expect(main.getByText("0 reconnu · 1 à confirmer · 0 nouveau")).toBeVisible();
+    // A real namesake can still be created.
+    const choice = page.getByLabel("Quel athlète ?");
+    await choice.selectOption({ label: "Non, un autre : le créer" });
+    await expect(page.getByLabel("Pays")).toHaveValue("FRA");
+    await choice.selectOption({ label: `Momo ${surname} · FRA` });
+    await page.getByRole("button", { name: "Appliquer (1 athlète)" }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/${tag}/depart\\?enregistre=1$`));
+
+    await analyse();
+    await expect(main.getByText("1 reconnu · 0 à confirmer · 0 nouveau")).toBeVisible();
+    expect(sql(`select count(*) from athletes where name ilike '%${surname}%'`)).toBe("1");
+  } finally {
+    sql(`delete from competitions where slug = '${tag}'`);
+    sql(`delete from athletes where slug = '${tag}'`);
+  }
+});

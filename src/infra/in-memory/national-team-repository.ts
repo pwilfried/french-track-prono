@@ -36,6 +36,8 @@ export function createInMemoryNationalTeamStore(fixture: {
   const { competitions, athletes } = fixture;
   /** Picks by « player competition ». */
   const picks = new Map<string, PickableAthlete[]>();
+  /** The other spellings kept, by athlete. */
+  const variants = new Map<string, string[]>();
   const selections = new Map<string, PublishedSelection & AnnouncementPoints>();
   /** The French athletes in the finals of a competition, as its results are now. */
   const finals = new Map<string, FrenchFinalist[]>();
@@ -184,7 +186,10 @@ export function createInMemoryNationalTeamStore(fixture: {
             },
             players: teams.length,
             counts: passed(game.rules.lockAt) ? counts : null,
-            french: athletes.map((a): FrenchAthlete => ({ ...a, variants: [] })),
+            french: athletes.map((a): FrenchAthlete => ({
+              ...a,
+              variants: [...(variants.get(a.athleteId) ?? [])],
+            })),
             published: real
               ? {
                   announcedOn: real.announcedOn,
@@ -220,6 +225,12 @@ export function createInMemoryNationalTeamStore(fixture: {
             athletes: known,
             publishedAt: new Date().toISOString(),
           });
+        },
+        async keepNames(names) {
+          check();
+          for (const { athleteId, name } of names) {
+            variants.set(athleteId, [...new Set([...(variants.get(athleteId) ?? []), name])]);
+          }
         },
         async createAthletes(created) {
           check();

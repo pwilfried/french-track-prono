@@ -10,6 +10,9 @@ import {
   nameKey,
   plain,
   readTable,
+  sameSurname,
+  spellingDistance,
+  spellingKeys,
 } from "./start-list-import";
 
 /** Most athletes in one paste: the database creates them in one transaction. */
@@ -49,7 +52,16 @@ type AthleteImportProblem =
   | "DISCIPLINE_UNKNOWN"
   | "MARK_INVALID";
 
-type Known = { athleteId: string; slug: string; name: string; countryCode: string };
+type Known = {
+  athleteId: string;
+  slug: string;
+  name: string;
+  countryCode: string;
+  /** The other spellings kept for the athlete. */
+  variants?: string[];
+  gender?: EventGender;
+  team?: boolean;
+};
 
 /**
  * One line of the report: invalid, already known (not created), to confirm (created only if the
@@ -199,28 +211,33 @@ function draftOf(
 /**
  * The report of a pasted list, before anything is created. A name within MAX_DISTANCE edits of an
  * athlete of the same country (accents, case and word order aside) is already known; close to an
- * athlete of another country, or to an earlier line of the paste, it is to confirm.
+ * athlete of another country, or to an earlier line of the paste, it is to confirm; so is the same
+ * surname, country and sex under another first name (#2924).
  */
 export function athleteImportReport(
   rows: AthleteImportRow[],
   known: Known[],
   disciplines: Discipline[],
 ): AthleteImportLine[] {
-  const keyed = known.map((athlete) => ({ athlete, key: nameKey(athlete.name) }));
+  const keyed = known.map((athlete) => ({ athlete, keys: spellingKeys(athlete) }));
   const earlier: string[] = [];
   return rows.map((row): AthleteImportLine => {
     const draft = draftOf(row, disciplines);
     if (typeof draft === "string") return { row, status: "invalid", problem: draft };
     const key = nameKey(draft.name);
     const close = keyed
-      .map((k) => ({ ...k, distance: levenshtein(key, k.key) }))
+      .map((k) => ({ ...k, distance: spellingDistance(key, k.keys) }))
       .filter((k) => k.distance <= MAX_DISTANCE)
       .sort((a, b) => a.distance - b.distance);
     const repeated = earlier.some((k) => levenshtein(key, k) <= MAX_DISTANCE);
     earlier.push(key);
     const sameCountry = close.find((k) => k.athlete.countryCode.trim() === draft.countryCode);
-    if (sameCountry) return { row, status: "known", athlete: sameCountry.athlete };
-    if (close.length > 0) return { row, status: "to_confirm", athlete: close[0]!.athlete, draft };
+    const namesake = sameSurname(draft, draft.gender, known)[0];
+    if (sameCountry && (sameCountry.distance === 0 || !namesake)) {
+      return { row, status: "known", athlete: sameCountry.athlete };
+    }
+    const near = sameCountry?.athlete ?? namesake ?? close[0]?.athlete;
+    if (near) return { row, status: "to_confirm", athlete: near, draft };
     if (repeated) return { row, status: "to_confirm", athlete: null, draft };
     return { row, status: "new", draft };
   });

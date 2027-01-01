@@ -255,14 +255,19 @@ athlète du catalogue, inconnu (à lier à la main, à laisser de côté ou à c
 « Tout créer » ; 100 au plus, pays et catégorie lus dans le fichier) ou en doublon (plusieurs lignes
 comptées une fois). Règle du nom presque reconnu : un inconnu dont le pays est le même qu'un
 athlète du catalogue, au nom proche (trois lettres de différence au plus, mots dans le désordre
-compris) et à l'année de naissance compatible, n'est pas créé d'office : une carte demande « C'est
+compris) ou de même nom de famille et de même sexe sous un autre prénom (#2924 : « DUPLANTIS Armand »
+et « Mondo Duplantis »), et à l'année de naissance compatible, n'est pas créé d'office : une carte demande « C'est
 lui ? ». « Oui » le lie à l'athlète connu et garde le nom lu comme variante ; « Non » le remet parmi
 les inconnus. « Tout créer » ne crée pas un nom resté sans réponse. Le fichier est relu à
 l'enregistrement : le serveur ne croit rien de l'aperçu.
 
 Liste de départ collée (`/admin/<compétition>/import`) : même lecture de tableau que « Coller des
 athlètes » (virgule, point-virgule ou tabulation ; en-tête facultatif). Chaque nom est lié à un
-athlète connu, à choisir parmi des proches, ou créé avec son pays.
+athlète connu, à choisir parmi des proches, ou créé avec son pays. Même nom de famille, même pays et
+même sexe sous un autre prénom (#2924) : toujours une question (« À confirmer », ou « Nom presque
+reconnu » pour le PDF du programme), jamais un lien ni une création en silence. Si l'admin relie le
+nom, l'écriture lue est gardée (`athlete_name_variants`) et le prochain import la reconnaît ;
+« Tout annuler » d'un programme retire celles que cet import avait ajoutées.
 
 ### Choisir la compétition affichée
 

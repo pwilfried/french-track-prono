@@ -170,6 +170,28 @@ describe("athleteImportReport", () => {
     expect(repeated).toMatchObject({ status: "to_confirm", athlete: null });
   });
 
+  it("asks to confirm the same surname, country and sex under another first name (#2924)", () => {
+    const mondo = {
+      athleteId: "3",
+      slug: "mondo-inventis",
+      name: "Mondo Inventis",
+      countryCode: "SWE",
+      gender: "M" as const,
+    };
+    const line = (gender: string, variants?: string[]) =>
+      athleteImportReport(
+        [row({ name: "INVENTIS Armandus", countryCode: "SWE", gender })],
+        [{ ...mondo, variants }],
+        disciplines,
+      )[0];
+
+    expect(line("M")).toMatchObject({ status: "to_confirm", athlete: { athleteId: "3" } });
+    expect(line("F")).toMatchObject({ status: "new" });
+    // A first name one letter away may be a sibling.
+    expect(line("M", ["Armandas Inventis"])).toMatchObject({ status: "to_confirm" });
+    expect(line("M", ["Armandus Inventis"])).toMatchObject({ status: "known" });
+  });
+
   it("explains each invalid line", () => {
     const report = athleteImportReport(
       [

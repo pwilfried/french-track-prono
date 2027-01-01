@@ -39,6 +39,11 @@ export function firstLast(name: string): string {
   return [...parts.before, ...parts.after, ...surname].join(" ");
 }
 
+/** The surname a name prints in capitals, particles included; null when its order is unknown. */
+export function printedSurname(name: string): string | null {
+  return isOrderUnknown(name) ? null : (cut(name)?.surname.join(" ") ?? null);
+}
+
 /** All in capitals: nothing tells the first name from the surname, the admin looks at it. */
 export function isOrderUnknown(name: string): boolean {
   const parts = cut(name);

@@ -1,11 +1,18 @@
 import { firstLast } from "./athlete-name";
 import { formatMark, parseMark, type Discipline } from "./discipline";
 import { isInRange } from "./mark-range";
+import { isNationCode } from "./nation";
 import { isParaEvent, titleKey } from "./para-event";
 import { eventDiscipline, isWalk } from "./race-history";
 import type { PdfAthlete, PdfFinal } from "./program-pdf";
 import { relayCountryCode, relayTeamName } from "./relay-country";
-import { importReport, nameKey, plain, type ImportLine } from "./start-list-import";
+import {
+  importReport,
+  newSpelling,
+  plain,
+  type ImportLine,
+  type ImportRow,
+} from "./start-list-import";
 import { isYouthEvent } from "./youth-event";
 
 /** How the marks of a discipline read; without it, no mark of the PDF is kept. */
@@ -14,6 +21,8 @@ type KnownDiscipline = { id: string; name: string; marks?: MarkRules };
 export type KnownAthlete = {
   athleteId: string;
   name: string;
+  /** The other spellings kept for the athlete. */
+  variants?: string[];
   countryCode: string;
   /** A relay team (kind "team"); only these match a relay line. */
   team?: boolean;
@@ -97,16 +106,34 @@ export function matchProgram(
       discipline,
       athletes: final.relay
         ? matchRelayTeams(final, athletes, index, countries)
-        : importReport(
-            final.athletes.map((a) => ({
-              name: firstLast(a.name),
-              countryCode: a.countryCode,
-              ...readMarks(a, discipline?.marks),
-            })),
-            athletes,
-          ),
+        : matchAthletes(final, discipline?.marks, athletes),
     };
   });
+}
+
+/**
+ * The lines of an individual final, matched on the names as printed: their capitals tell the
+ * surname. A code that is no country (#3082) says nothing of the athlete's.
+ */
+function matchAthletes(
+  final: PdfFinal,
+  rules: MarkRules | undefined,
+  athletes: KnownAthlete[],
+): ImportLine[] {
+  const rows = final.athletes.map((a): ImportRow => ({
+    name: firstLast(a.name),
+    countryCode: a.countryCode,
+    ...readMarks(a, rules),
+  }));
+  const printed = final.athletes.map((a, i) => ({
+    ...rows[i]!,
+    name: a.name,
+    countryCode: a.countryCode && isNationCode(a.countryCode) ? a.countryCode : null,
+  }));
+  return importReport(printed, athletes, final.gender).map((line, i) => ({
+    ...line,
+    row: rows[i]!,
+  }));
 }
 
 /** The events once the admin chose countries: the relay lines matched again, as the server does. */
@@ -156,10 +183,11 @@ function matchRelayTeams(
 }
 
 /**
- * A line the admin confirms before anything is created: several known athletes are close, or the
- * one found is spelt differently ("Ines Valadie" for "Inès Valadier"), never linked silently.
+ * A line the admin confirms before anything is created: several known athletes are close, one has
+ * the same surname under another first name, or the one found is spelt differently ("Ines Valadie"
+ * for "Inès Valadier"), never linked silently.
  */
 export function isNearName(line: ImportLine): boolean {
   if (line.status === "ambiguous") return true;
-  return line.status === "matched" && nameKey(line.athlete.name) !== nameKey(line.row.name);
+  return line.status === "matched" && newSpelling(line.row.name, line.athlete) !== null;
 }

@@ -9,14 +9,19 @@ import {
   type StartListResult,
 } from "./set-start-list";
 
-/** One line the admin confirmed: a known athlete, or one to add. */
+/** One line the admin confirmed: a known athlete (`variant`: the name read they linked), or one to add. */
 export type ImportEntry =
-  | { athleteId: string; seasonBest: string | null }
+  | { athleteId: string; seasonBest: string | null; variant?: string }
   | { newAthlete: { name: string; countryCode: string }; seasonBest: string | null };
 
 /** A line of the start list sent to the database: a known athlete, or the new athlete `index`. */
 export type StartListImportLine =
-  | { athleteId: string; seasonBest: string | null }
+  | {
+      athleteId: string;
+      seasonBest: string | null;
+      /** The name read, kept with the athlete: recognised at the next import (#2924). */
+      variant?: string;
+    }
   | { newIndex: number; seasonBest: string | null };
 
 /** An athlete the import creates; it takes the gender of the event. */
@@ -28,8 +33,8 @@ export type StartListNewAthlete = {
 };
 
 /**
- * "invalid": a new athlete is out of bounds (name, country, slug, more than 100) or a line is
- * malformed; "duplicate": a new athlete is already in the catalogue, or twice in the paste.
+ * "invalid": a new athlete is out of bounds (name, country, slug, more than 100), a line is
+ * malformed or a spelling to keep is out of bounds; "duplicate": a new athlete is already in the catalogue, or twice in the paste.
  */
 export type StartListImportOutcome = StartListOutcome | "invalid" | "duplicate";
 
@@ -84,7 +89,10 @@ export function importStartList(ports: {
       const athletes: StartListNewAthlete[] = [];
       const lines = input.entries.map((entry): StartListImportLine => {
         const seasonBest = entry.seasonBest?.trim() || null;
-        if ("athleteId" in entry) return { athleteId: entry.athleteId, seasonBest };
+        if ("athleteId" in entry) {
+          const { athleteId, variant } = entry;
+          return { athleteId, seasonBest, ...(variant && { variant }) };
+        }
         const name = entry.newAthlete.name.replace(/\s+/g, " ").trim();
         const countryCode = entry.newAthlete.countryCode.trim().toUpperCase();
         if (!/^[A-Z]{3}$/.test(countryCode) || !name) {

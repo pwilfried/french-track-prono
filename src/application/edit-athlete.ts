@@ -27,6 +27,8 @@ export type AthleteListItem = AthleteSummary & {
   disciplines: string[];
   mainDiscipline: string | null;
   managerPrice: number | null;
+  /** The other spellings an admin linked to the athlete; left out when there is none (#2924). */
+  variants?: string[];
   /** A relay team (kind "team"); set by the real list, which the program import reads. */
   team?: boolean;
 };

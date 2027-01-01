@@ -11,7 +11,7 @@ import {
   type NameAnswer,
   type PickCounts,
 } from "@/domain/national-selection";
-import { athleteSlug } from "@/domain/start-list-import";
+import { athleteSlug, newSpelling } from "@/domain/start-list-import";
 
 import { UseCaseError } from "./errors";
 
@@ -50,6 +50,8 @@ export interface NationalSelectionRepository {
   find(competitionSlug: string): Promise<NationalSelectionSheet | null>;
   /** Replaces the whole selection with its points; the same one again changes nothing. */
   publish(competitionSlug: string, selection: SelectionDates & AnnouncementPoints): Promise<void>;
+  /** Keeps names read as other spellings of known athletes: recognised next time (#2924). */
+  keepNames(names: { athleteId: string; name: string }[]): Promise<void>;
   /** Creates French athletes, all or none; a name the app already has is refused. */
   createAthletes(athletes: (NewSelectedAthlete & { slug: string })[]): Promise<void>;
 }
@@ -154,6 +156,12 @@ export function publishNationalSelection(ports: Ports) {
         nextOn,
         ...announce(sheet.rules, { players: sheet.players, counts: sheet.counts }, selected),
       });
+      const names = lines.flatMap((line) =>
+        line.status === "recognised" && newSpelling(line.name, line.athlete)
+          ? [{ athleteId: line.athlete.athleteId, name: line.name }]
+          : [],
+      );
+      if (names.length > 0) await ports.selections.keepNames(names);
     },
   };
 }

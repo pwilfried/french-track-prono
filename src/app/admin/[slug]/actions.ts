@@ -210,6 +210,7 @@ function importOf(data: FormData): ImportEntry[] {
     return parsed.map(
       (e: {
         athleteId?: unknown;
+        variant?: unknown;
         newAthlete?: { name?: unknown; countryCode?: unknown };
         seasonBest?: unknown;
       }) => {
@@ -222,7 +223,11 @@ function importOf(data: FormData): ImportEntry[] {
               },
               seasonBest,
             }
-          : { athleteId: String(e.athleteId ?? ""), seasonBest };
+          : {
+              athleteId: String(e.athleteId ?? ""),
+              seasonBest,
+              ...(typeof e.variant === "string" && { variant: e.variant }),
+            };
       },
     );
   } catch {

@@ -10,8 +10,9 @@ test("the admin enters the real selection, then the player sees who goes and the
   const tag = `${Date.now() % 1000000}`;
   const slug = `e2e-real-team-${tag}`;
   // A family name of letters only: a name holds no digit. The first names are far from each other,
-  // a close one would be asked about.
+  // a close one would be asked about; so would an unknown one of the same family (#2924).
   const family = `Z${[...tag].map((n) => "abcdefghij"[Number(n)]).join("")}`;
+  const missing = `Inventée Q${family.slice(1)}`;
   const [ada, bea, tom] = [`Adalberta ${family}`, `Béatrix ${family}`, `Tom ${family}`];
   sql(`insert into athletes (slug, name, country_code, gender)
     values ('${slug}-ada', '${ada}', 'FRA', 'F'), ('${slug}-bea', '${bea}', 'FRA', 'F'),
@@ -49,7 +50,6 @@ test("the admin enters the real selection, then the player sees who goes and the
 
     // One name recognised, one almost, one the app does not know.
     const names = page.getByLabel("Colle les noms annoncés, un par ligne");
-    const missing = `Inventée ${family}`;
     await names.fill(`${ada}\nBéatrice ${family}\n${missing}`);
     await expect(page.getByRole("button", { name: "Encore 1 nom à vérifier" })).toBeDisabled();
     await page.getByRole("button", { name: `Oui, Béatrice ${family} est ${bea}` }).click();
@@ -92,6 +92,6 @@ test("the admin enters the real selection, then the player sees who goes and the
     await expect(line).toContainText(`1 athlète en moins : ${missing}`);
   } finally {
     sql(`delete from competitions where slug = '${slug}'`);
-    sql(`delete from athletes where slug like '${slug}-%' or name = 'Inventée ${family}'`);
+    sql(`delete from athletes where slug like '${slug}-%' or name = '${missing}'`);
   }
 });

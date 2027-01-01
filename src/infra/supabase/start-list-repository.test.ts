@@ -38,6 +38,7 @@ describe("Supabase start list repository candidates", () => {
       name: `Athlete ${i}`,
       country_code: "FRA",
       athlete_disciplines: i === 2400 ? [{ discipline: "400 m haies", is_primary: true }] : [],
+      athlete_name_variants: [],
     }));
     const requests: string[] = [];
     const repository = createSupabaseStartListRepository(

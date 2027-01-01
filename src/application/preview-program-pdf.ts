@@ -37,7 +37,7 @@ type Ports = {
   athletes: {
     list(): Promise<
       (Pick<AthleteListItem, "athleteId" | "name" | "countryCode"> &
-        Partial<Pick<AthleteListItem, "gender" | "team">>)[]
+        Partial<Pick<AthleteListItem, "gender" | "team" | "variants">>)[]
     >;
   };
   programs: {

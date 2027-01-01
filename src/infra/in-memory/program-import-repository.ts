@@ -2,12 +2,15 @@ import type { ProgramImportRepository } from "@/application/import-program-pdf";
 import type { EventGender } from "@/domain/event";
 import { isSameAthlete, type CatalogueMarks, type ExistingFinal } from "@/domain/program-plan";
 
+import { isValidSpelling, keepSpelling } from "./new-athlete";
+
 type Athlete = {
   athleteId: string;
   name: string;
   countryCode: string;
   gender?: EventGender;
   team?: boolean;
+  variants?: string[];
 };
 type Final = {
   slug: string;
@@ -23,13 +26,14 @@ type Line = {
   added: { slug: string; athleteId: string }[];
   before: Final[];
   athletes: string[];
+  spellings: { athleteId: string; name: string }[];
   marks: CatalogueMarks[];
   undone: boolean;
 };
 
 /** Test double of the ProgramImportRepository port: one store, a session per player. */
 export function createInMemoryProgramImportStore(known: Athlete[]) {
-  const catalogue = [...known];
+  const catalogue = known.map((a) => ({ ...a }));
   const programs = new Map<string, Final[]>();
   const podiums = new Map<string, number>();
   const lines: Line[] = [];
@@ -80,6 +84,10 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
           const finals = programs.get(competition);
           if (!finals) return "unknown";
           if (plan.events.length === 0 || plan.events.length > 100) return "invalid";
+          const spellings = plan.events
+            .flatMap((e) => e.entries)
+            .flatMap((x) => ("variant" in x && x.variant !== undefined ? [x.variant] : []));
+          if (!spellings.every(isValidSpelling)) return "invalid";
           const before = structuredClone(finals);
           const twice = plan.athletes.some((a, i) =>
             [...catalogue, ...plan.athletes.slice(0, i)].some((known) => isSameAthlete(a, known)),
@@ -113,6 +121,7 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
             added: [],
             before,
             athletes: made,
+            spellings: [],
             marks: structuredClone(files),
             undone: false,
           };
@@ -143,6 +152,10 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
             for (const entry of e.entries) {
               const id = "new" in entry ? made[entry.new] : entry.athleteId;
               if (!id) return "invalid";
+              if ("variant" in entry && entry.variant !== undefined) {
+                const spelling = { athleteId: id, name: entry.variant };
+                if (keepSpelling(catalogue, id, entry.variant)) line.spellings.push(spelling);
+              }
               for (const { kind, mark } of entry.marks ?? []) {
                 let file = files.find((f) => f.athleteId === id && f.discipline === e.discipline);
                 if (!file) {
@@ -173,6 +186,10 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
           if (predicted) return "changed";
           programs.set(competition, line.before);
           files = line.marks;
+          for (const { athleteId, name } of line.spellings) {
+            const athlete = catalogue.find((a) => a.athleteId === athleteId);
+            if (athlete) athlete.variants = athlete.variants?.filter((v) => v !== name);
+          }
           const used = new Set([...programs.values()].flat().flatMap((f) => f.entrants));
           for (const id of line.athletes) {
             const at = catalogue.findIndex((a) => a.athleteId === id);

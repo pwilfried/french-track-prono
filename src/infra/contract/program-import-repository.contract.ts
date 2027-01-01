@@ -9,6 +9,8 @@ export type ProgramImportWorld = {
   player: ProgramImportRepository;
   competition: string;
   athleteId: string;
+  /** The other spellings kept for an athlete. */
+  spellings: (athleteId: string) => Promise<string[]>;
   /** A player names the athlete in their podium of the final (other entrants complete it). */
   predict: (slug: string, athleteId: string) => Promise<void>;
 };
@@ -101,6 +103,22 @@ export function programImportRepositoryContract(
 
       expect(await w.admin.undo(w.competition)).toBe("undone");
       expect(await w.admin.marks([athleteId], ["800 m"])).toEqual([]);
+    });
+
+    it("keeps the spelling linked to a known athlete, whole or not at all (#2924)", async () => {
+      const w = await world();
+      const spelt = (variant: string) => {
+        const wanted = plan(w, newName());
+        wanted.events[0]!.entries = [{ athleteId: w.athleteId, variant }];
+        wanted.athletes = [];
+        return wanted;
+      };
+      const spelling = newName();
+      expect(await w.admin.import(w.competition, spelt("<b>"))).toBe("invalid");
+      expect(await w.admin.import(w.competition, spelt(spelling))).toMatchObject({ entries: 1 });
+      expect(await w.spellings(w.athleteId)).toContain(spelling);
+      expect(await w.admin.undo(w.competition)).toBe("undone");
+      expect(await w.spellings(w.athleteId)).not.toContain(spelling);
     });
 
     it("creates a country's relay teams one sex at a time, and never the same one twice", async () => {

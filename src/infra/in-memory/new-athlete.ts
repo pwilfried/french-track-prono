@@ -26,3 +26,19 @@ export function isValidNewAthlete(a: { name: string; countryCode: string; slug: 
     a.slug.length <= 120
   );
 }
+
+/** Whether a spelling passes the bounds of private.keep_name_variant. */
+export const isValidSpelling = (name: string) =>
+  name.trim().length >= 2 && name.length <= 120 && !/[<>\u0000-\u001f\u007f]/.test(name);
+
+/** Keeps another spelling of a known athlete, as private.keep_name_variant; true when it is new. */
+export function keepSpelling(
+  athletes: { athleteId: string; variants?: string[] }[],
+  athleteId: string,
+  name: string,
+): boolean {
+  const athlete = athletes.find((a) => a.athleteId === athleteId);
+  if (!athlete || athlete.variants?.includes(name)) return false;
+  athlete.variants = [...(athlete.variants ?? []), name];
+  return true;
+}

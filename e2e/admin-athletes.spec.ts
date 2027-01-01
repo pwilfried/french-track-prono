@@ -256,7 +256,7 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
   // Pre-production is shared and never reset (#819): the test only touches the athletes carrying
   // its own tag, so another run cannot delete them under it, and it cannot delete another run's.
   const tag = `${Date.now() % 1000000}${Math.floor(Math.random() * 1000)}`;
-  const kept = { name: `E2E Collée Gardée ${tag}`, slug: `e2e-collee-gardee-${tag}` };
+  const kept = { name: `E2e Collée Gardée ${tag}`, slug: `e2e-collee-gardee-${tag}` };
   sql(`insert into athletes (slug, name, country_code, gender)
     values ('${kept.slug}', '${kept.name}', 'FRA', 'F')`);
   const player = newPlayer("paste");
@@ -279,8 +279,8 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
       [
         "Nom;Pays;Sexe;Discipline;PB",
         `${kept.name};FRA;F;100 m;11.20`,
-        `E2E Collée Doublon ${tag};FRA;F;100 m;11.30`,
-        `E2E Collée Seule ${tag};FRA;F;100 m;`,
+        `E2e Collée Doublon ${tag};FRA;F;100 m;11.30`,
+        `E2e Collée Seule ${tag};FRA;F;100 m;`,
       ].join("\n"),
     );
   await page.getByRole("button", { name: "Analyser" }).click();
@@ -299,7 +299,7 @@ test("an admin pastes athletes, merges a duplicate into the athlete kept and del
   await page.getByRole("link", { name: `Garder ${kept.name}, FRA, Femmes` }).click();
   await expect(
     page.getByText(
-      `Fusionner E2E Collée Doublon ${tag} · FRA · Femmes dans ${kept.name} · FRA · Femmes ?`,
+      `Fusionner E2e Collée Doublon ${tag} · FRA · Femmes dans ${kept.name} · FRA · Femmes ?`,
     ),
   ).toBeVisible();
   await page.getByRole("button", { name: "Fusionner", exact: true }).click();

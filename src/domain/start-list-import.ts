@@ -1,3 +1,6 @@
+import { printedSurname } from "./athlete-name";
+import type { EventGender } from "./event";
+
 /** One line of a pasted start list. */
 export type ImportRow = {
   name: string;
@@ -9,7 +12,17 @@ export type ImportRow = {
 
 export type ImportParse = { rows: ImportRow[] } | { error: "CSV_EMPTY" | "CSV_NO_NAME" };
 
-type Candidate = { athleteId: string; name: string; countryCode: string };
+/** An athlete of the catalogue, as the imports compare names with them. */
+type KnownName = {
+  name: string;
+  /** The other spellings an admin linked to them: as good as the name. */
+  variants?: string[];
+  countryCode: string;
+  gender?: EventGender;
+  /** A relay team: no first name, no surname. */
+  team?: boolean;
+};
+type Candidate = KnownName & { athleteId: string };
 
 /** One line of the pre-import report. */
 export type ImportLine =
@@ -147,26 +160,104 @@ export const nameKey = (name: string) =>
     .sort()
     .join(" ");
 
+/** The keys of an athlete's name and of the other spellings kept for them. */
+export const spellingKeys = ({ name, variants = [] }: Pick<KnownName, "name" | "variants">) =>
+  [name, ...variants].map(nameKey);
+
+/** The edits between a name's key and the closest spelling of an athlete. */
+export const spellingDistance = (key: string, spellings: string[]) =>
+  Math.min(...spellings.map((spelling) => levenshtein(key, spelling)));
+
+/** A text compared word by word, in its order. */
+const wordsKey = (text: string) =>
+  plain(text)
+    .split(/[^a-z]+/)
+    .filter(Boolean)
+    .join(" ");
+
+/** The key of the surname in capitals; null for two letters, which may be initials (« CJ Ujah »). */
+const surnameKey = (name: string) => {
+  const key = wordsKey(printedSurname(name) ?? "");
+  return key.length > 2 ? key : null;
+};
+
+/** What may be the surname of a « First Last » name: its last words, however many. */
+const lastWords = (name: string) => {
+  const words = name.trim().split(/\s+/);
+  return words.slice(1).map((_, i) => wordsKey(words.slice(i + 1).join(" ")));
+};
+
 /**
- * Matches each pasted name with the known athletes. An exact name (word order and accents aside)
- * matches; otherwise the athletes within MAX_DISTANCE edits are the possibilities: one is a match,
- * several are a choice for the admin (closest first), none means a new athlete.
+ * The known athletes of the same surname, country and sex, whatever the first name (#2924):
+ * « DUPLANTIS Armand » may be « Mondo Duplantis ». A question for the admin, never a link. The
+ * capitals tell the surname of the name read; without them, its first or last words may be it. A
+ * country or a sex unknown on one side excludes nobody.
  */
-export function importReport(rows: ImportRow[], candidates: Candidate[]): ImportLine[] {
-  const keyed = candidates.map((athlete) => ({ athlete, key: nameKey(athlete.name) }));
+export function sameSurname<T extends KnownName>(
+  read: { name: string; countryCode: string | null },
+  gender: EventGender | null,
+  known: T[],
+): T[] {
+  const printed = surnameKey(read.name);
+  const words = read.name.trim().split(/\s+/);
+  const surnames = new Set(
+    (printed
+      ? [printed]
+      : [
+          ...lastWords(read.name),
+          ...words.slice(1).map((_, i) => wordsKey(words.slice(0, i + 1).join(" "))),
+        ]
+    ).filter(Boolean),
+  );
+  const sexed = gender === "F" || gender === "M";
+  return known.filter((athlete) => {
+    if (athlete.team) return false;
+    if (read.countryCode && athlete.countryCode.trim() !== read.countryCode) return false;
+    if (sexed && athlete.gender && athlete.gender !== gender) return false;
+    return [...lastWords(athlete.name), surnameKey(athlete.name) ?? ""].some((s) =>
+      surnames.has(s),
+    );
+  });
+}
+
+/**
+ * Matches each pasted name with the known athletes. An exact name (word order and accents aside),
+ * or another spelling kept for the athlete, matches; otherwise the athletes within MAX_DISTANCE
+ * edits are the possibilities, then those of the same surname, country and sex (`gender`: the one
+ * of the event). One close name is a match (a misspelt surname); several, or the same surname under
+ * another first name however close, are a choice for the admin (closest first); none means a new
+ * athlete.
+ */
+export function importReport(
+  rows: ImportRow[],
+  candidates: Candidate[],
+  gender: EventGender | null = null,
+): ImportLine[] {
+  const keyed = candidates.map((athlete) => ({ athlete, keys: spellingKeys(athlete) }));
   return rows.map((row): ImportLine => {
     const wanted = nameKey(row.name);
     const close = keyed
-      .map((c) => ({ athlete: c.athlete, distance: levenshtein(wanted, c.key) }))
+      .map((c) => ({ athlete: c.athlete, distance: spellingDistance(wanted, c.keys) }))
       .filter((c) => c.distance <= MAX_DISTANCE)
       .sort((a, b) => a.distance - b.distance);
     const exact = close.filter((c) => c.distance === 0);
     if (exact.length === 1) return { row, status: "matched", athlete: exact[0]!.athlete };
-    if (close.length === 1) return { row, status: "matched", athlete: close[0]!.athlete };
-    if (close.length > 1) return { row, status: "ambiguous", choices: close.map((c) => c.athlete) };
-    return { row, status: "new" };
+    const namesakes = sameSurname(row, gender, candidates);
+    const choices = [...new Set([...close.map((c) => c.athlete), ...namesakes])];
+    if (choices.length === 0) return { row, status: "new" };
+    if (choices.length === 1 && namesakes.length === 0) {
+      return { row, status: "matched", athlete: choices[0]! };
+    }
+    return { row, status: "ambiguous", choices };
   });
 }
+
+/**
+ * The name read, when an admin linked it to this athlete and no spelling known for them says it:
+ * kept with the athlete, it is recognised at the next import (#2924). Null when there is nothing to keep.
+ */
+export const newSpelling = (read: string, athlete: Pick<KnownName, "name" | "variants">) =>
+  spellingKeys(athlete).includes(nameKey(read)) ? null : read;
 
 /** The address of a new athlete: "Gémima Joseph" → "gemima-joseph". */
 export function athleteSlug(name: string): string {
