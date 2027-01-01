@@ -2,7 +2,7 @@
 -- added later is held to the same rule (docs/architecture.md, « Fonctions SQL »).
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(7);
+select plan(6);
 
 -- Our functions: those of public and private, not those of an extension (pgTAP, pgcrypto…).
 create view pg_temp.our_functions as
@@ -43,10 +43,6 @@ begin
 exception when others then
   return case when sqlstate = 'FT999' then 'none' else sqlstate end;
 end $$;
-
-insert into auth.users (id, email) values ('f1f10000-0000-0000-0000-000000000001', 'player@example.test');
-insert into profiles (id, pseudo, age_confirmed_at, is_admin)
-  values ('f1f10000-0000-0000-0000-000000000001', 'Joueur Lambda', now(), false);
 
 select is_empty(
   $$select signature from pg_temp.our_functions
@@ -91,14 +87,8 @@ select set_eq(
   ],
   'anon executes only the functions of the list');
 
-select is_empty(
-  $$select signature || ' → ' || pg_temp.error_code('authenticated', 'f1f10000-0000-0000-0000-000000000001',
-                                                    pg_temp.call_with_nulls(oid))
-    from pg_temp.our_functions
-    where schema = 'public' and name like 'admin\_%'
-      and pg_temp.error_code('authenticated', 'f1f10000-0000-0000-0000-000000000001',
-                             pg_temp.call_with_nulls(oid)) <> '42501'$$,
-  'every admin_ function refuses a player who is not an admin (42501)');
+-- The admin functions, against a player and an admin without the second factor:
+-- intruder_back_office_writes.test.sql.
 
 select is_empty(
   $$select signature || ' → ' || pg_temp.error_code('authenticated', null, pg_temp.call_with_nulls(oid))

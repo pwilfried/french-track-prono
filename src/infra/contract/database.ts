@@ -9,7 +9,8 @@ import { pathToFileURL } from "node:url";
 // one inside the Supabase database container; the pre-production database when E2E_BASE_URL is set.
 const url =
   process.env.SUPABASE_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
-const container = "supabase_db_french-track-prono";
+/** The container of the local database. */
+export const DATABASE_CONTAINER = "supabase_db_french-track-prono";
 
 function hasPsql(): boolean {
   try {
@@ -98,7 +99,7 @@ function sqlOnLocal(statement: string): string {
   const args = ["-tA", "-v", "ON_ERROR_STOP=1", "-c", statement];
   return hasPsql()
     ? execFileSync("psql", [url, ...args], { encoding: "utf8" })
-    : execFileSync("docker", ["exec", container, "psql", "-U", "postgres", ...args], {
+    : execFileSync("docker", ["exec", DATABASE_CONTAINER, "psql", "-U", "postgres", ...args], {
         encoding: "utf8",
       });
 }
@@ -214,10 +215,14 @@ export function sqlScript(script: string): string {
   const args = ["-tA", "-q", "-v", "ON_ERROR_STOP=1", "-f", "-"];
   return hasPsql()
     ? execFileSync("psql", [url, ...args], { encoding: "utf8", input: script })
-    : execFileSync("docker", ["exec", "-i", container, "psql", "-U", "postgres", ...args], {
-        encoding: "utf8",
-        input: script,
-      });
+    : execFileSync(
+        "docker",
+        ["exec", "-i", DATABASE_CONTAINER, "psql", "-U", "postgres", ...args],
+        {
+          encoding: "utf8",
+          input: script,
+        },
+      );
 }
 
 /**

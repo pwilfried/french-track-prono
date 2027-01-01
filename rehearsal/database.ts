@@ -1,5 +1,5 @@
-// The only file of the rehearsals that writes in the database, and only on the local one
-// (rehearsal/local-only.ts). Prince's rule (#2928): everything else goes through the screens. The
+// The only file of the five roles that writes in the database, and only on the local one
+// (rehearsal/local-only.ts); the full evening has its own, evening-world.ts. Prince's rule (#2928): everything else goes through the screens. The
 // three writes allowed, and nothing more:
 //   1. makeAdmin     gives the admin role, which no screen gives (docs/SETUP.md);
 //   2. loadDemoSet   loads the demo set and the catalogue known before the meeting;
