@@ -317,6 +317,14 @@ export function nationalTeamRepositoryContract(
       });
     });
 
+    it("keeps another spelling of a name for the next announcement (#2924)", async () => {
+      const w = await start();
+      await w.admin.keepNames([{ athleteId: w.id("Fb"), name: `Surnom ${w.tag}` }]);
+      expect(
+        (await w.admin.find(w.openSlug))?.french.find((a) => a.athleteId === w.id("Fb")),
+      ).toMatchObject({ variants: [`Surnom ${w.tag}`] });
+    });
+
     it("keeps the real selection to the admins", async () => {
       const w = await start();
       const notAdmin = { code: "NOT_ADMIN" };
@@ -328,6 +336,9 @@ export function nationalTeamRepositoryContract(
           selected: [],
           greatAbsent: null,
         }),
+      ).rejects.toMatchObject(notAdmin);
+      await expect(
+        w.notAdmin.keepNames([{ athleteId: w.id("Fb"), name: "Un surnom" }]),
       ).rejects.toMatchObject(notAdmin);
       await expect(
         w.notAdmin.createAthletes([{ name: "Lina Neuve", gender: "F", slug: "lina-neuve" }]),

@@ -6,16 +6,29 @@ import type { ImportEntry } from "@/application/import-start-list";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ConfirmWithdrawals } from "@/components/admin/confirm-withdrawals";
-import { importReport, parseStartListCsv, type ImportLine } from "@/domain/start-list-import";
+import {
+  importReport,
+  newSpelling,
+  parseStartListCsv,
+  type ImportLine,
+} from "@/domain/start-list-import";
 
 import { importStartListAction, type StartListActionState } from "../actions";
 
-type Athlete = { athleteId: string; name: string; countryCode: string };
+type Athlete = {
+  athleteId: string;
+  name: string;
+  countryCode: string;
+  /** The other spellings kept for them (#2924). */
+  variants?: string[];
+};
 /** What the admin decided for one line: an athlete, a new athlete (with country), or skip. */
 type Decision =
   { kind: "athlete"; athleteId: string } | { kind: "new"; countryCode: string } | { kind: "skip" };
 
 const SKIP = "";
+/** « Non, un autre »: a real namesake, to create. */
+const OTHER = "new";
 const field = "min-h-11 w-full rounded-xl border-2 border-border bg-background px-2.5 text-base";
 
 function initialDecision(line: ImportLine): Decision {
@@ -59,8 +72,20 @@ export function ImportForm({
   const entries = (lines ?? []).flatMap((line, i): ImportEntry[] => {
     const d = decisions[i];
     if (!d || d.kind === "skip") return [];
+    // The name of an athlete the admin chose is kept: recognised at the next import (#2924).
+    const chosen =
+      line.status === "ambiguous" && d.kind === "athlete"
+        ? line.choices.find((c) => c.athleteId === d.athleteId)
+        : undefined;
+    const variant = chosen && newSpelling(line.row.name, chosen);
     return d.kind === "athlete"
-      ? [{ athleteId: d.athleteId, seasonBest: line.row.seasonBest }]
+      ? [
+          {
+            athleteId: d.athleteId,
+            seasonBest: line.row.seasonBest,
+            ...(variant && { variant }),
+          },
+        ]
       : [
           {
             newAthlete: { name: line.row.name, countryCode: d.countryCode },
@@ -70,6 +95,18 @@ export function ImportForm({
   });
   const count = (status: ImportLine["status"]) =>
     (lines ?? []).filter((l) => l.status === status).length;
+
+  const countryField = (index: number, decision: Extract<Decision, { kind: "new" }>) => (
+    <label className="flex w-24 flex-col gap-1 text-xs font-semibold">
+      {messages.import.country}
+      <input
+        value={decision.countryCode}
+        onChange={(e) => decide(index, { kind: "new", countryCode: e.target.value.toUpperCase() })}
+        maxLength={3}
+        className={`${field} font-mono uppercase`}
+      />
+    </label>
+  );
 
   return (
     <div className="flex flex-col gap-4 px-4">
@@ -134,13 +171,15 @@ export function ImportForm({
                     <label className="flex flex-col gap-1 text-sm font-semibold">
                       {messages.import.choose}
                       <select
-                        value={d.kind === "athlete" ? d.athleteId : SKIP}
+                        value={d.kind === "athlete" ? d.athleteId : d.kind === "new" ? OTHER : SKIP}
                         onChange={(e) =>
                           decide(
                             i,
                             e.target.value === SKIP
                               ? { kind: "skip" }
-                              : { kind: "athlete", athleteId: e.target.value },
+                              : e.target.value === OTHER
+                                ? { kind: "new", countryCode: line.row.countryCode ?? "" }
+                                : { kind: "athlete", athleteId: e.target.value },
                           )
                         }
                         className={field}
@@ -151,9 +190,11 @@ export function ImportForm({
                             {c.name} · {c.countryCode}
                           </option>
                         ))}
+                        <option value={OTHER}>{messages.import.other}</option>
                       </select>
                     </label>
                   )}
+                  {line.status === "ambiguous" && d.kind === "new" && countryField(i, d)}
                   {line.status === "new" && (
                     <div className="flex items-end gap-2">
                       <label className="flex min-h-11 flex-1 items-center gap-2 text-sm font-semibold">
@@ -172,19 +213,7 @@ export function ImportForm({
                         />
                         {messages.import.create}
                       </label>
-                      {d.kind === "new" && (
-                        <label className="flex w-24 flex-col gap-1 text-xs font-semibold">
-                          {messages.import.country}
-                          <input
-                            value={d.countryCode}
-                            onChange={(e) =>
-                              decide(i, { kind: "new", countryCode: e.target.value.toUpperCase() })
-                            }
-                            maxLength={3}
-                            className={`${field} font-mono uppercase`}
-                          />
-                        </label>
-                      )}
+                      {d.kind === "new" && countryField(i, d)}
                     </div>
                   )}
                 </li>

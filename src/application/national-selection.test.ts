@@ -28,6 +28,7 @@ const athlete = (athleteId: string, name: string): FrenchAthlete => ({
 function fake(change: Partial<NationalSelectionSheet> = {}) {
   const published: (SelectionDates & AnnouncementPoints)[] = [];
   const created: unknown[] = [];
+  const kept: unknown[] = [];
   const sheet: NationalSelectionSheet = {
     lockAt,
     rules: NATIONAL_TEAM_DEFAULTS,
@@ -48,9 +49,10 @@ function fake(change: Partial<NationalSelectionSheet> = {}) {
   const selections: NationalSelectionRepository = {
     find: async () => sheet,
     publish: async (_, selection) => void published.push(selection),
+    keepNames: async (names) => void kept.push(...names),
     createAthletes: async (athletes) => void created.push(...athletes),
   };
-  return { selections, published, created };
+  return { selections, published, created, kept };
 }
 
 const input = {
@@ -100,6 +102,12 @@ describe("publishNationalSelection", () => {
       publishNationalSelection(ports).execute({ ...input, ...change }),
     ).rejects.toMatchObject({ code });
     expect(ports.published).toEqual([]);
+  });
+
+  it("keeps the other spelling the admin confirmed, recognised next time (#2924)", async () => {
+    const { selections, kept } = fake();
+    await publishNationalSelection({ selections }).execute(input);
+    expect(kept).toEqual([{ athleteId: "elsa", name: "Elsa Garnié" }]);
   });
 
   it("publishes nothing while the players can still pick", async () => {

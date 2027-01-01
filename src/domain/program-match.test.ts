@@ -259,6 +259,36 @@ describe("the lines of a final (#2921)", () => {
 });
 
 describe("isNearName", () => {
+  it("asks about a known athlete under another first name, of the same sex only (#2924)", () => {
+    const known = [
+      { athleteId: "m", name: "Mondo Inventis", countryCode: "FRA", gender: "M" as const },
+      { athleteId: "f", name: "Ada Inventis", countryCode: "FRA", gender: "F" as const },
+    ];
+    const [m] = matchProgram([final("800m", ["INVENTIS Armandus"])], disciplines, known);
+    const [line] = m!.athletes;
+    expect(line).toMatchObject({
+      status: "ambiguous",
+      row: { name: "Armandus Inventis", countryCode: "FRA" },
+      choices: [{ athleteId: "m" }],
+    });
+    expect(isNearName(line!)).toBe(true);
+  });
+
+  it("asks too when the code printed is no country, and keeps the code as printed (#2924)", () => {
+    const printed = {
+      ...final("800m", []),
+      athletes: [{ name: "DUPONT Marc", countryCode: "QQQ" }],
+    };
+    const [m] = matchProgram([printed], disciplines, athletes);
+    expect(m!.athletes[0]).toMatchObject({ status: "ambiguous", row: { countryCode: "QQQ" } });
+  });
+
+  it("no longer asks about a spelling kept for the athlete (#2924)", () => {
+    const known = [{ ...athletes[0]!, variants: ["Jeannot Dupont"] }];
+    const [m] = matchProgram([final("800m", ["DUPONT Jeannot"])], disciplines, known);
+    expect(m!.athletes.map((l) => [l.status, isNearName(l)])).toEqual([["matched", false]]);
+  });
+
   it("asks the admin about a name close to a known one, never about the same name", () => {
     const [m] = matchProgram(
       [final("800m", ["DUPONT Jean", "DUPONTE Jean", "NOUVEAU Paul"])],

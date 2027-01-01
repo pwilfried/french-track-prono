@@ -6,6 +6,7 @@ import type {
   RaceHistoryRepository,
   RecordProposal,
 } from "@/application/race-history";
+import type { EventGender } from "@/domain/event";
 import type { CountedLevel, MeetingKind, RaceLevel } from "@/domain/race-history";
 
 import { readAll } from "./read-all";
@@ -49,7 +50,7 @@ export function createSupabaseRaceHistoryRepository(client: SupabaseClient): Rac
       const { data, error } = await readAll((from, to) =>
         client
           .from("admin_athletes")
-          .select("id, slug, name, country_code, birth_date")
+          .select("id, slug, name, country_code, birth_date, gender")
           .order("id")
           .range(from, to)
           .returns<
@@ -59,6 +60,7 @@ export function createSupabaseRaceHistoryRepository(client: SupabaseClient): Rac
               name: string;
               country_code: string;
               birth_date: string | null;
+              gender: EventGender;
             }[]
           >(),
       );
@@ -79,6 +81,7 @@ export function createSupabaseRaceHistoryRepository(client: SupabaseClient): Rac
         name: a.name,
         countryCode: a.country_code,
         birthDate: a.birth_date,
+        gender: a.gender,
       }));
       const byId = new Map(athletes.map((a) => [a.athleteId, a]));
       // A variant is one more name of the same athlete: the link finds them by it.

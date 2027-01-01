@@ -6,6 +6,7 @@ import {
   isCountedLevel,
   isRaceLevel,
   linkMeetingRows,
+  matchKey,
   MAX_CREATED_ATHLETES,
   nearMatchOf,
   newAthleteOf,
@@ -292,6 +293,15 @@ export function saveRaceMeeting(ports: ImportPorts) {
           return mark ? [{ ...who, discipline, kind, mark }] : [];
         });
       });
+      // Another spelling the admin linked, by the card or by hand, is recognised next time.
+      const variants = kept.flatMap(({ line, who }) => {
+        if (line.status === "linked" || !("athleteId" in who)) return [];
+        const { athleteId } = who;
+        const same = line.suggestions.some(
+          (a) => a.athleteId === athleteId && matchKey(a.name) === matchKey(line.name),
+        );
+        return same ? [] : [{ athleteId, name: line.name }];
+      });
       // One write: the athletes, the variants and the meeting are kept together or not at all.
       const saved = await ports.races.saveMeeting({
         meetingId: input.meetingId,
@@ -299,10 +309,8 @@ export function saveRaceMeeting(ports: ImportPorts) {
         entries,
         records,
         create: toCreate,
-        variants: [...nearLinked].map(([index, a]) => ({
-          athleteId: a.athleteId,
-          name: lines[index]!.name,
-        })),
+        // 100 at most per call; the others are asked about again.
+        variants: variants.slice(0, 100),
       });
       if (saved === "not_admin") throw new UseCaseError("NOT_ADMIN");
       if (saved === "unknown") throw new UseCaseError("MEETING_NOT_FOUND");

@@ -9,6 +9,8 @@ import type {
   StartListRepository,
 } from "@/application/set-start-list";
 
+import { variantsOf } from "./athlete-variants";
+
 /** Rows read per request, under the PostgREST cap. */
 const PAGE = 1000;
 
@@ -43,7 +45,7 @@ export function createSupabaseStartListRepository(
       for (let from = 0; ; from += PAGE) {
         const { data, error } = await client
           .from("athletes")
-          .select("id, name, country_code, athlete_disciplines(discipline, is_primary)")
+          .select("id, name, country_code, athlete_disciplines(discipline, is_primary), athlete_name_variants(name)")
           .eq("gender", gender)
           .order("id")
           .range(from, from + PAGE - 1)
@@ -53,6 +55,7 @@ export function createSupabaseStartListRepository(
               name: string;
               country_code: string;
               athlete_disciplines: { discipline: string; is_primary: boolean }[];
+              athlete_name_variants: { name: string }[];
             }[]
           >();
         if (error) throw new UseCaseError("START_LIST_UNAVAILABLE");
@@ -62,6 +65,7 @@ export function createSupabaseStartListRepository(
             athleteId: row.id,
             name: row.name,
             countryCode: row.country_code,
+            ...variantsOf(row),
             fit: !runs ? "other" : runs.is_primary ? "primary" : "discipline",
             entered: ids.has(row.id),
           });
@@ -130,7 +134,11 @@ export function createSupabaseStartListRepository(
         p_entries: lines.map((l) =>
           "newIndex" in l
             ? { new: l.newIndex, season_best: l.seasonBest }
-            : { athlete_id: l.athleteId, season_best: l.seasonBest },
+            : {
+                athlete_id: l.athleteId,
+                season_best: l.seasonBest,
+                ...(l.variant && { variant: l.variant }),
+              },
         ),
         p_athletes: athletes.map((a) => ({
           index: a.index,
@@ -145,7 +153,7 @@ export function createSupabaseStartListRepository(
       if (error.code === "42501") return "not_admin";
       if (error.code === "23503") return "athlete_in_use";
       if (error.code === "FT141") return "to_confirm";
-      // 23505: a new athlete is already in the catalogue or twice; 22023: out of bounds.
+      // 23505: a new athlete is already in the catalogue or twice; 22023: out of bounds (or a spelling to keep).
       if (error.code === "23505") return "duplicate";
       if (error.code === "22023") return "invalid";
       throw new UseCaseError("START_LIST_UNAVAILABLE");

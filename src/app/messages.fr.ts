@@ -4872,6 +4872,7 @@ export const messages = {
     status: { matched: "Reconnu", ambiguous: "À confirmer", new: "Nouveau" },
     choose: "Quel athlète ?",
     skip: "Ne pas importer",
+    other: "Non, un autre : le créer",
     create: "Créer cet athlète",
     country: "Pays",
     /** The marks read from the paste; only the SB is written, after the admin applies. */
@@ -6544,7 +6545,7 @@ export const messages = {
       incomplete: "Pays ou sexe absent de la liste : ajoute-le à la main.",
     },
     nearTitle: (name: string, match: string) => `${name} ressemble à ${match}`,
-    nearWhy: "Même pays et même année de naissance.",
+    nearWhy: "Même pays, nom proche ou même nom de famille.",
     nearYes: "Oui, la relier",
     nearYesLine: (name: string) => `Oui, relier ${name}`,
     nearNo: "Non, un autre",

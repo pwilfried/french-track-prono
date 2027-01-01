@@ -93,6 +93,17 @@ export function createSupabaseNationalSelectionRepository(
       });
       if (error) refuse(error);
     },
+    async keepNames(names) {
+      // 100 at most per call.
+      for (let from = 0; from < names.length; from += 100) {
+        const { error } = await client.rpc("admin_add_athlete_name_variants", {
+          p_variants: names
+            .slice(from, from + 100)
+            .map(({ athleteId, name }) => ({ athlete: athleteId, name })),
+        });
+        if (error) refuse(error);
+      }
+    },
     async createAthletes(athletes) {
       const { error } = await client.rpc("admin_create_athletes", {
         p_athletes: athletes.map((a, index) => ({ index, country: "FRA", ...a })),

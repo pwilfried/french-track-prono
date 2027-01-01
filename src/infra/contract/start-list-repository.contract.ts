@@ -171,6 +171,22 @@ export function startListRepositoryContract(name: string, world: () => Promise<S
       expect(list).toContainEqual({ athleteId: w.athleteIds[0]!, seasonBest: "10.80" });
     });
 
+    it("keeps the spelling linked to a known athlete for the next import (#2924)", async () => {
+      const w = await world();
+      const athleteId = w.candidateId;
+      const spelling = newAthlete(0, "Contrat Surnom").name;
+      const paste = (variant: string) =>
+        w.admin.importList(w.eventId, [{ athleteId, seasonBest: null, variant }], [], []);
+      const spellings = async () =>
+        (await w.admin.candidates(w.gender, w.discipline, w.eventId)).find(
+          (c) => c.athleteId === athleteId,
+        )?.variants ?? [];
+
+      expect(await paste("<b>")).toBe("invalid");
+      expect(await paste(spelling)).toBe("saved");
+      expect(await spellings()).toContain(spelling);
+    });
+
     it("refuses an import by a player, a twin in the paste or an athlete in use, and keeps the start list", async () => {
       const w = await world();
       const before = (await w.admin.find(w.eventId)).sort(byId);

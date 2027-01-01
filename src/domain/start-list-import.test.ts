@@ -120,6 +120,67 @@ describe("importReport", () => {
   });
 });
 
+describe("the same surname under another first name (#2924)", () => {
+  const catalogue = [
+    { athleteId: "mondo", name: "Mondo Inventis", countryCode: "SWE", gender: "M" as const },
+    { athleteId: "jo", name: "Jo van Fictif", countryCode: "NED", gender: "M" as const },
+    { athleteId: "lia", name: "Lia Test-Exemple", countryCode: "FRA", gender: "F" as const },
+    { athleteId: "sam", name: "Sam De La Faux", countryCode: "ITA", gender: "F" as const },
+    { athleteId: "team", name: "Nouvelle Inventis", countryCode: "SWE", team: true },
+  ];
+  const ask = (
+    name: string,
+    countryCode: string | null,
+    gender: "F" | "M" | "X" = "M",
+    known: Parameters<typeof importReport>[1] = catalogue,
+  ) => {
+    const row = { name, countryCode, seasonBest: null, personalBest: null };
+    const [line] = importReport([row], known, gender);
+    return line!.status === "ambiguous" ? line!.choices.map((c) => c.athleteId) : line!.status;
+  };
+
+  it.each([
+    ["INVENTIS Armandus", "SWE", "M", "mondo"],
+    ["Armandus Inventis", "SWE", "M", "mondo"],
+    ["Inventis Armandus", "SWE", "M", "mondo"],
+    ["van FICTIF Johannes", "NED", "M", "jo"],
+    ["VAN FICTIF Johannes", "NED", "M", "jo"],
+    ["Johannes van Fictif", "NED", "M", "jo"],
+    ["TEST-EXEMPLE Amelia", "FRA", "F", "lia"],
+    ["DE LA FAUX Samantha Rose", "ITA", "F", "sam"],
+  ] as const)("asks about « %s » (%s), never creates them in silence", (name, country, sex, id) => {
+    expect(ask(name, country, sex)).toEqual([id]);
+  });
+
+  it("asks too when the list gives no country", () => {
+    expect(ask("INVENTIS Armandus", null)).toEqual(["mondo"]);
+  });
+
+  it.each([
+    ["INVENTIS Armandus", "NOR", "M"],
+    ["INVENTIS Armanda", "SWE", "F"],
+    ["EXEMPLE Amelia", "BEL", "F"],
+    ["MONDO Armandus", "SWE", "M"],
+  ] as const)("creates « %s » (%s, %s): another country, sex or surname", (name, country, sex) => {
+    expect(ask(name, country, sex)).toBe("new");
+  });
+
+  it("offers the namesake next to a close name, the closest first", () => {
+    const close = { athleteId: "close", name: "Armandu Invents", countryCode: "NOR" };
+    expect(ask("INVENTIS Armandus", "SWE", "M", [...catalogue, close])).toEqual(["close", "mondo"]);
+  });
+
+  it("recognises the other spelling kept for an athlete, without asking again", () => {
+    const known = [{ ...catalogue[0]!, variants: ["Armandus Inventis"] }];
+    expect(ask("INVENTIS Armandus", "SWE", "M", known)).toBe("matched");
+  });
+
+  it("still links the exact name when a namesake exists", () => {
+    const twin = { athleteId: "twin", name: "Armandus Inventis", countryCode: "SWE" };
+    expect(ask("INVENTIS Armandus", "SWE", "M", [...catalogue, twin])).toBe("matched");
+  });
+});
+
 describe("athleteSlug", () => {
   it("turns a name into a slug without accents", () => {
     expect(athleteSlug("Gémima Joseph")).toBe("gemima-joseph");

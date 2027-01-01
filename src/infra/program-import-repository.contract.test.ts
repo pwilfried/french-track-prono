@@ -3,7 +3,11 @@ import { describe, it } from "vitest";
 import { programImportRepositoryContract } from "./contract/program-import-repository.contract";
 import { sql } from "./contract/database";
 import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
-import { createInMemoryProgramImportStore, createSupabaseProgramImportRepository } from "./index";
+import {
+  createInMemoryProgramImportStore,
+  createSupabaseAthleteAdminRepository,
+  createSupabaseProgramImportRepository,
+} from "./index";
 
 programImportRepositoryContract("in-memory fake", async () => {
   const store = createInMemoryProgramImportStore([
@@ -16,6 +20,7 @@ programImportRepositoryContract("in-memory fake", async () => {
     player: store.session({ isAdmin: false }),
     competition,
     athleteId: "a1",
+    spellings: async (id) => store.catalogue().find((a) => a.athleteId === id)?.variants ?? [],
     predict: async (slug, athleteId) => store.predict(slug, athleteId),
   };
 });
@@ -37,6 +42,10 @@ if (url && key) {
       player: createSupabaseProgramImportRepository(player.client),
       competition,
       athleteId,
+      spellings: async (id) => {
+        const athletes = await createSupabaseAthleteAdminRepository(admin.client).list();
+        return athletes.find((a) => a.athleteId === id)?.variants ?? [];
+      },
       // The podium is written directly: the lock rules of a prediction are not what is tested.
       predict: async (slug, athleteId) =>
         void sql(`begin;

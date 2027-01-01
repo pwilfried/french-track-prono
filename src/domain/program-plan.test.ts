@@ -180,7 +180,7 @@ describe("programPlan", () => {
     expect(openPoints(events, at, [], settled({ names: { "0:0": "a2" } }))).toHaveLength(1);
     const plan = programPlan("c", events, at, [], settled({ names: { "0:0": "a1" } }));
     if ("error" in plan) throw new Error(plan.error);
-    expect(plan.events[0]!.entries).toEqual([{ athleteId: "a1" }]);
+    expect(plan.events[0]!.entries).toEqual([{ athleteId: "a1", variant: "Jen Dupont" }]);
   });
 });
 
@@ -225,6 +225,25 @@ describe("a new version of the PDF", () => {
       move: false,
       entries: [{ athleteId: "a1" }, { athleteId: "a2" }],
       remove: [],
+    });
+  });
+
+  it("keeps the other spelling of an athlete the admin linked, not of one recognised (#2924)", () => {
+    const { events, schedule } = setUp([final("800m", ["DUPONT Jeannot-Marie", "MARTIN Paul"])]);
+    const plan = (answer: string) =>
+      programPlan("c", events, schedule("Europe/Paris"), [], settled({ names: { "0:0": answer } }));
+    expect(plan("a1")).toMatchObject({
+      athletes: [],
+      events: [
+        { entries: [{ athleteId: "a1", variant: "Jeannot-Marie Dupont" }, { athleteId: "a2" }] },
+      ],
+    });
+    const linked = plan("a1");
+    expect("events" in linked && linked.events[0]!.entries[1]).toEqual({ athleteId: "a2" });
+    // A real namesake: created, nothing kept.
+    expect(plan("new")).toMatchObject({
+      athletes: [{ name: "Jeannot-Marie Dupont" }],
+      events: [{ entries: [{ new: 0 }, { athleteId: "a2" }] }],
     });
   });
 

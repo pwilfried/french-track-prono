@@ -4,8 +4,9 @@
 // pasted text); the competitions of the game count for the current season. Pure rules: reading the
 // lines of a file, linking the names to the catalogue, adding up the counts.
 
+import type { EventGender } from "./event";
 import { isParaEvent, isParaHeading } from "./para-event";
-import { levenshtein, MAX_DISTANCE, NAME_HEADERS, plain } from "./start-list-import";
+import { levenshtein, MAX_DISTANCE, NAME_HEADERS, plain, sameSurname } from "./start-list-import";
 import { nameKey } from "./wikidata-match";
 
 /** The race level of a competition or a meeting; « other » does not count. */
@@ -320,6 +321,7 @@ export type CatalogueAthlete = {
   name: string;
   countryCode: string;
   birthDate: string | null;
+  gender?: EventGender;
 };
 
 /** The words of a name in any order, without accents nor case: « NOM Prénom » = « Prénom NOM ». */
@@ -386,27 +388,40 @@ export function linkMeetingRows(rows: MeetingRow[], catalogue: CatalogueAthlete[
       personKey,
       found.length === 1
         ? { ...base, status: "linked", athlete: found[0]! }
-        : { ...base, status: "unknown", suggestions: suggestionsFor(key, sameName, catalogue) },
+        : { ...base, status: "unknown", suggestions: suggestionsFor(row, sameName, catalogue) },
     );
   }
   return [...people.values()];
 }
 
-/** The athletes of the same name, or else up to 5 close names, closest first. */
+/**
+ * The athletes of the same name, or else up to 5: the close names, closest first, then the same
+ * surname, country and sex under another first name (#2924), unless born another year.
+ */
 function suggestionsFor(
-  key: string,
+  row: MeetingRow,
   sameName: CatalogueAthlete[],
   catalogue: CatalogueAthlete[],
 ): CatalogueAthlete[] {
   if (sameName.length > 0) return sameName;
-  return catalogue
+  const key = matchKey(row.name);
+  const close = catalogue
     .map((athlete) => ({ athlete, distance: levenshtein(key, matchKey(athlete.name)) }))
     .filter(({ distance }) => distance <= MAX_DISTANCE)
     .sort((a, b) => a.distance - b.distance || a.athlete.name.localeCompare(b.athlete.name))
-    .map(({ athlete }) => athlete)
+    .map(({ athlete }) => athlete);
+  const read = { name: row.name, countryCode: row.countryCode ?? null };
+  const namesakes = sameSurname(read, eventGender(row.event), catalogue).filter((a) =>
+    sameBirthYear(a.birthDate, row.birthDate),
+  );
+  return [...close, ...namesakes]
     .filter((a, i, all) => all.findIndex((o) => o.athleteId === a.athleteId) === i)
     .slice(0, 5);
 }
+
+/** False only when both dates are known and of two years. */
+const sameBirthYear = (a: string | null, b: string | null) =>
+  !a || !b || a.slice(0, 4) === b.slice(0, 4);
 
 /** A race walk: « 1 Mile Walk » is not the mile, nor « 5000m Walk » the 5000 m (#2944). */
 export const isWalk = (title: string): boolean => /\b(?:walk|marche)\b/i.test(title);
@@ -519,8 +534,8 @@ export function newAthleteOf(line: MeetingLine): NewAthlete | "duplicate" | "inc
 }
 
 /**
- * The athlete an unknown line looks like (#1914): a close name of the catalogue, not the same
- * name, of the same country and, when both dates of birth are known, the same year. The admin
+ * The athlete an unknown line looks like (#1914): a close name of the catalogue, or the same surname
+ * under another first name (#2924), not the same name, of the same country and, when both dates of birth are known, the same year. The admin
  * confirms it with a tap; it is never linked without. Null when none fits.
  */
 export function nearMatchOf(line: MeetingLine): CatalogueAthlete | null {
@@ -531,7 +546,7 @@ export function nearMatchOf(line: MeetingLine): CatalogueAthlete | null {
       (a) =>
         matchKey(a.name) !== key &&
         a.countryCode === line.countryCode &&
-        (!a.birthDate || !line.birthDate || a.birthDate.slice(0, 4) === line.birthDate.slice(0, 4)),
+        sameBirthYear(a.birthDate, line.birthDate),
     ) ?? null
   );
 }

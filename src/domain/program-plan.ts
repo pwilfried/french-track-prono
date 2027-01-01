@@ -5,7 +5,7 @@ import { isNationCode } from "./nation";
 import { disciplineKey, isBetter, isNearName, type MatchedFinal } from "./program-match";
 import type { ScheduledEvent } from "./program-time";
 import { COUNTRY_SKIP, relayTeamName } from "./relay-country";
-import { athleteSlug, nameKey, type ImportLine } from "./start-list-import";
+import { athleteSlug, nameKey, newSpelling, type ImportLine } from "./start-list-import";
 
 /** A final already in the competition, compared with a new version of the PDF. */
 export type ExistingFinal = {
@@ -60,10 +60,14 @@ export type MarkUpdate = {
 export const nameChoiceKey = (event: number, line: number) => `${event}:${line}`;
 export const absentKey = (slug: string, athleteId: string) => `${slug}:${athleteId}`;
 
+/** The known athletes a line may name. */
+const choicesOf = (line: ImportLine) =>
+  line.status === "ambiguous" ? line.choices : line.status === "matched" ? [line.athlete] : [];
+
 /** The athlete a line names once the admin answered, "new" to create, null while not answered. */
 export function lineAthlete(line: ImportLine, chosen: string | undefined): string | null {
   if (line.status === "new" || chosen === "new") return "new";
-  const choices = line.status === "ambiguous" ? line.choices : [line.athlete];
+  const choices = choicesOf(line);
   if (chosen !== undefined) return choices.some((c) => c.athleteId === chosen) ? chosen : null;
   return isNearName(line) ? null : (choices[0]?.athleteId ?? null);
 }
@@ -237,9 +241,7 @@ export function markUpdates(
         : personalBest && !(sb && beats(sb, personalBest))
           ? personalBest
           : null;
-      const known =
-        line.status === "ambiguous" ? line.choices : "athlete" in line ? [line.athlete] : [];
-      const name = known.find((k) => k.athleteId === athleteId)?.name ?? line.row.name;
+      const name = choicesOf(line).find((k) => k.athleteId === athleteId)?.name ?? line.row.name;
       return [
         ...(newPr ? [{ index, athleteId, name, kind: "pr" as const, from: pr, to: newPr }] : []),
         ...(newSb ? [{ index, athleteId, name, kind: "sb" as const, from: sb, to: newSb }] : []),
@@ -337,7 +339,14 @@ export function openPoints(
 
 /** A PB or SB written on the file of an entrant, in the discipline of the final. */
 export type PlannedMark = { kind: "pr" | "sb"; mark: string };
-export type PlannedEntry = ({ athleteId: string } | { new: number }) & { marks?: PlannedMark[] };
+export type PlannedEntry = (
+  | {
+      athleteId: string;
+      /** The name of the PDF the admin linked to this athlete: recognised at the next import (#2924). */
+      variant?: string;
+    }
+  | { new: number }
+) & { marks?: PlannedMark[] };
 
 /** One final to create, or to update when `slug` names one already created. */
 export type PlannedEvent = {
@@ -446,7 +455,16 @@ export function programPlan(
           const marks = taken
             .filter((m) => m.index === index && m.athleteId === read.athleteId)
             .map(({ kind, to }): PlannedMark => ({ kind, mark: to }));
-          return [{ athleteId: read.athleteId, ...(marks.length > 0 && { marks }) }];
+          const line = event.athletes[j]!;
+          const athlete = choicesOf(line).find((c) => c.athleteId === read.athleteId);
+          const variant = athlete && newSpelling(line.row.name, athlete);
+          return [
+            {
+              athleteId: read.athleteId,
+              ...(variant && { variant }),
+              ...(marks.length > 0 && { marks }),
+            },
+          ];
         }
         if (read.status !== "new") return [];
         const { personalBest, seasonBest } = event.athletes[j]!.row;

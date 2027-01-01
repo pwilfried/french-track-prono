@@ -142,6 +142,10 @@ describe("readAnnouncedNames", () => {
     expect(summary("Elsa Garnié", answer(false))).toEqual([["Elsa Garnié", "missing", null]]);
   });
 
+  it("asks about a known athlete under another first name (#2924)", () => {
+    expect(summary("MOREAU Agnès-Marie")).toEqual([["MOREAU Agnès-Marie", "toCheck", "ines"]]);
+  });
+
   it("asks which one of two athletes of the same name, one after the other", () => {
     expect(summary("Lou Petit")).toEqual([["Lou Petit", "toCheck", "lou-1"]]);
     const no = { name: "Lou Petit", athleteId: "lou-1", same: false };

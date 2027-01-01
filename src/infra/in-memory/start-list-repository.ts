@@ -7,7 +7,13 @@ import type {
 } from "@/application/set-start-list";
 import type { EventGender } from "@/domain/event";
 
-import { isValidNewAthlete, MAX_NEW_ATHLETES, nameKey } from "./new-athlete";
+import {
+  isValidNewAthlete,
+  isValidSpelling,
+  keepSpelling,
+  MAX_NEW_ATHLETES,
+  nameKey,
+} from "./new-athlete";
 
 /** An athlete the fake knows: gender and disciplines (the first is the main one). */
 export type StartListAthleteFixture = Omit<Candidate, "fit" | "entered"> & {
@@ -94,10 +100,11 @@ export function createInMemoryStartListStore(fixtures: StartListAthleteFixture[]
           const only = entered.get(eventId) ?? [];
           return athletes
             .filter((a) => a.gender === gender)
-            .map(({ athleteId, name, countryCode, disciplines = [] }) => ({
+            .map(({ athleteId, name, countryCode, variants, disciplines = [] }) => ({
               athleteId,
               name,
               countryCode,
+              ...(variants && { variants: [...variants] }),
               fit:
                 disciplines[0] === discipline
                   ? ("primary" as const)
@@ -167,14 +174,20 @@ export function createInMemoryStartListStore(fixtures: StartListAthleteFixture[]
             ids.set(a.index, athleteId);
           }
           const entries: StartListEntry[] = [];
+          const spellings: { athleteId: string; name: string }[] = [];
           for (const line of lines) {
             const athleteId = "newIndex" in line ? ids.get(line.newIndex) : line.athleteId;
             if (!athleteId) return "invalid";
             entries.push({ athleteId, seasonBest: line.seasonBest });
+            if ("variant" in line && line.variant !== undefined) {
+              if (!isValidSpelling(line.variant)) return "invalid";
+              spellings.push({ athleteId, name: line.variant });
+            }
           }
           const refused = refusal(eventId, entries, confirmed);
           if (refused) return refused;
           athletes.push(...staged);
+          for (const s of spellings) keepSpelling(athletes, s.athleteId, s.name);
           return replace(eventId, entries, confirmed);
         },
       };

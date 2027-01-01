@@ -138,6 +138,29 @@ describe("importProgramPdf", () => {
     expect(store.catalogue().some((a) => a.name.includes("SIGMA"))).toBe(false);
   });
 
+  it("asks about a usual first name once, then recognises the other spelling (#2924)", async () => {
+    const { store, ports } = setUp();
+    const source = { kind: "text" as const, text: text.replace("ALPHA Bruno", "ALPHA Brunelin") };
+    const run = (names: Record<string, string>) =>
+      importProgramPdf(ports).execute({
+        competition: "meeting-2099",
+        source,
+        choices: readChoices(settled({ names })),
+      });
+    await expect(run({})).rejects.toMatchObject({ code: "PROGRAM_NOT_SETTLED" });
+    expect(store.catalogue()).toHaveLength(1);
+    expect(await run({ "0:0": "a1" })).toMatchObject({ athletes: 1 });
+
+    const preview = () => previewProgramPdf(ports).execute({ competition: "meeting-2099", source });
+    expect((await preview()).events[0]!.athletes[0]).toMatchObject({
+      status: "matched",
+      athlete: { athleteId: "a1" },
+    });
+    // Undone: linked by mistake, the question comes back.
+    await undoProgramImport({ programs: ports.programs }).execute({ competition: "meeting-2099" });
+    expect((await preview()).events[0]!.athletes[0]).toMatchObject({ status: "ambiguous" });
+  });
+
   const relayText = [
     "Meeting Exemple League",
     "4x100m Relay Women",

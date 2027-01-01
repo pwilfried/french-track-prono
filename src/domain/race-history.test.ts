@@ -4,6 +4,7 @@ import {
   eventDiscipline,
   htmlLines,
   linkMeetingRows,
+  nearMatchOf,
   racesBySeason,
   readMeetingLines,
   readPastedMeeting,
@@ -193,6 +194,29 @@ describe("linkMeetingRows", () => {
     const [line] = linkMeetingRows([row("SEVILANE Oblique")], catalogue);
 
     expect(line!.status === "unknown" && line!.suggestions.map((a) => a.athleteId)).toEqual(["a1"]);
+  });
+
+  it("suggests the same surname of the same country and sex under another first name (#2924)", () => {
+    const known = [
+      {
+        athleteId: "mondo",
+        slug: "mondo-inventis",
+        name: "Mondo Inventis",
+        countryCode: "SWE",
+        birthDate: "1999-11-10",
+        gender: "M" as const,
+      },
+    ];
+    const near = (event: string, countryCode: string, birthDate: string | null = null) => {
+      const read = { ...row("INVENTIS Armandus", event, birthDate), countryCode };
+      return nearMatchOf(linkMeetingRows([read], known)[0]!)?.athleteId ?? null;
+    };
+
+    expect(near("100m Men", "SWE")).toBe("mondo");
+    expect(near("100m Men", "SWE", "1999-11-10")).toBe("mondo");
+    expect(near("100m Women", "SWE")).toBeNull();
+    expect(near("100m Men", "NOR")).toBeNull();
+    expect(near("100m Men", "SWE", "2004-01-01")).toBeNull();
   });
 
   it("counts an athlete of several events once, with each event", () => {

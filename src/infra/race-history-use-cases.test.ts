@@ -100,6 +100,15 @@ describe("importing a meeting of the past", () => {
     expect((await races("a1"))[0]?.total).toBe(1);
   });
 
+  it("recognises next time a name linked by hand (#2924)", async () => {
+    const { ports, save } = given();
+    const source = text("SEVILANE Obliqu;200 m");
+    await save(source, { links: { 0: "a1" } });
+
+    const [line] = await previewRaceMeeting(ports).execute({ source });
+    expect(line).toMatchObject({ status: "linked", athlete: { athleteId: "a1" } });
+  });
+
   it("does not link a name to an athlete outside its suggestions", async () => {
     const { save } = given();
 

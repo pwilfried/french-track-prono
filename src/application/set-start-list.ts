@@ -11,6 +11,8 @@ export type Candidate = {
   athleteId: string;
   name: string;
   countryCode: string;
+  /** The other spellings an admin linked to the athlete; left out when there is none (#2924). */
+  variants?: string[];
   /** Whether the athlete runs the event's discipline, as their main one or not. */
   fit: DisciplineFit;
   /** Whether the athlete is entered in the event's competition. */

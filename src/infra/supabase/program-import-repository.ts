@@ -116,7 +116,7 @@ export function createSupabaseProgramImportRepository(
           move: e.move,
           remove: e.remove,
           entries: e.entries.map((x) => ({
-            ...("new" in x ? { new: x.new } : { athlete_id: x.athleteId }),
+            ...("new" in x ? { new: x.new } : { athlete_id: x.athleteId, ...(x.variant && { variant: x.variant }) }),
             ...(x.marks && { marks: x.marks }),
           })),
         })),
