@@ -172,8 +172,10 @@ $$;
 create temp table t_season as
 select pg_temp.cutover((now() at time zone 'Europe/Paris')::date + 1) as season,
        pg_temp.state() as state;
-select isnt(pg_temp.cutover((now() at time zone 'Europe/Paris')::date), (select season from t_season),
-  'the season of the app changes while the mercato is open');
+select case when to_char(now() at time zone 'Europe/Paris', 'MM-DD') = '12-31'
+  then skip('no season starts after a 31 December of the same year', 1)
+  else isnt(pg_temp.cutover((now() at time zone 'Europe/Paris')::date), (select season from t_season),
+            'the season of the app changes while the mercato is open') end;
 select is(pg_temp.state(), (select state from t_season),
   'the bids, the rules, the round, the cards and the prices do not move');
 set local role authenticated;

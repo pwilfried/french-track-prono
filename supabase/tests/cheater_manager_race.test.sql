@@ -169,8 +169,10 @@ begin
   perform * from dblink('a', p_first) t(x text);
   perform dblink_send_query('b', p_second);
   for i in 1..400 loop
-    v_waited := (select p.pid from pids p where c = 'a')
-                = any (pg_blocking_pids((select p.pid from pids p where c = 'b')));
+    -- Directly, or behind the job `manager-rounds`, itself waiting for `a` on the same row.
+    v_waited := exists (
+      select 1 from unnest(pg_blocking_pids((select p.pid from pids p where c = 'b'))) x
+      where (select p.pid from pids p where c = 'a') = any (x || pg_blocking_pids(x)));
     exit when v_waited or dblink_is_busy('b') = 0;
     perform pg_sleep(0.025);
   end loop;
@@ -254,7 +256,8 @@ select is(pg_temp.accounts(), 'sound', 'the credits and the athletes add up afte
 select is(pg_temp.race(1, pg_temp.call('play_manager_joker', 2, pg_temp.c(1) || ', ''captain''' || pg_temp.a(1)),
                        1, pg_temp.call('play_manager_joker', 2, pg_temp.c(2) || ', ''captain''' || pg_temp.a(1))),
   'waited, 23505', 'the same card put down on two matchdays at once goes down once');
-select is((select count(*)::int from manager_joker_plays), 1, 'one card is down');
+select is((select count(*)::int from manager_joker_plays
+           where league_id = 'c2365000-0000-0000-00ff-000000000002'), 1, 'one card is down');
 select is(pg_temp.race(1, pg_temp.call('sign_manager_express_transfer', 2, pg_temp.a(1) || pg_temp.a(5)),
                        1, pg_temp.call('sign_manager_express_transfer', 2, pg_temp.a(2) || pg_temp.a(6))),
   'waited, FT045', 'two transfers signed at once from two tabs: one goes through');
@@ -268,8 +271,8 @@ select is(pg_temp.accounts(), 'sound', 'the credits and the athletes add up afte
 select is(pg_temp.race(1, pg_temp.express(1), 1, pg_temp.express(2)), 'waited, ok',
   'two express teams sent at once follow each other');
 select is((select spent || ':' || (select string_agg(right(athlete_id::text, 1), ' ' order by event_id)
-                                   from express_picks)
-           from express_teams), '12:2 3 3', 'one team is left, the last one, with its own credits');
+                                   from express_picks p where p.evening_id = t.evening_id)
+           from express_teams t where evening_id = 'c2365000-0000-0000-00ef-000000000001'), '12:2 3 3', 'one team is left, the last one, with its own credits');
 select * from finish();
 select pg_temp.act_as('a', 0);
 select pg_temp.clean();

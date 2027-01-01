@@ -4,7 +4,7 @@
 -- connections commit: the test deletes what it created.
 begin;
 create extension if not exists dblink with schema extensions;
-select plan(11);
+select plan(13);
 
 create function pg_temp.id(p_kind text, p_n int) returns uuid language sql immutable as $$
   select ('c2784000-0000-0000-000' || p_kind || '-00000000000' || p_n)::uuid
@@ -58,7 +58,8 @@ select dblink_exec('a', format($sql$
   update league_memberships set joined_at = now() - interval '2 days' where league_id = %2$L;
   insert into league_competitions (league_id, competition_id, added_at)
   values (%2$L, %1$L, now() - interval '2 days');
-  insert into league_jokers (league_id, kind) values (%2$L, 'sabotage') on conflict do nothing;
+  insert into league_jokers (league_id, kind) values (%2$L, 'sabotage'), (%2$L, 'chrono')
+  on conflict do nothing;
   insert into predictions (user_id, event_id, competition_id, p1, p2, p3)
   select ('c2784000-0000-0000-0000-00000000000' || u)::uuid, e.id, %1$L,
          'c2784000-0000-0000-0003-000000000001', 'c2784000-0000-0000-0003-000000000002',
@@ -128,7 +129,7 @@ begin
   return case when v_waited then 'waited, ' else 'did not wait, ' end || v_outcome;
 end $$;
 
--- The finals where the sabotage of a player is down.
+-- The finals where a card of a player is down.
 create function pg_temp.down(p_n int) returns text language sql as $$
   select coalesce(string_agg(right(event_id::text, 1), ',' order by event_id), 'none')
   from league_joker_plays
@@ -159,6 +160,15 @@ select is(pg_temp.down(3), '5', '…and the card goes down again on the first on
 select is(pg_temp.race(4, pg_temp.play(7), 4, pg_temp.play(8)), 'waited, FT045',
   'the same card played from two tabs waits, then is no longer in the hand');
 select is(pg_temp.down(4), '7', '…it is down once');
+
+-- « Chrono » can come back to the hand too: no unique index holds it, only this turn (#2785).
+create function pg_temp.chrono(p_event int) returns text language sql as $$
+  select format('select play_league_joker(%L, %L, ''chrono'', null, 11.0)',
+                pg_temp.id('4', 1), pg_temp.id('2', p_event))
+$$;
+select is(pg_temp.race(5, pg_temp.chrono(7), 5, pg_temp.chrono(8)), 'waited, FT045',
+  'so does a chrono');
+select is(pg_temp.down(5), '7', '…it is down once');
 
 -- Two players of a league never wait for each other (every card back in the hands first).
 select dblink_exec('a', 'reset role');
