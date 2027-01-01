@@ -175,6 +175,12 @@ const wordsKey = (text: string) =>
     .filter(Boolean)
     .join(" ");
 
+/** The key of the surname in capitals; null for two letters, which may be initials (« CJ Ujah »). */
+const surnameKey = (name: string) => {
+  const key = wordsKey(printedSurname(name) ?? "");
+  return key.length > 2 ? key : null;
+};
+
 /** What may be the surname of a « First Last » name: its last words, however many. */
 const lastWords = (name: string) => {
   const words = name.trim().split(/\s+/);
@@ -192,11 +198,11 @@ export function sameSurname<T extends KnownName>(
   gender: EventGender | null,
   known: T[],
 ): T[] {
-  const printed = printedSurname(read.name);
+  const printed = surnameKey(read.name);
   const words = read.name.trim().split(/\s+/);
   const surnames = new Set(
     (printed
-      ? [wordsKey(printed)]
+      ? [printed]
       : [
           ...lastWords(read.name),
           ...words.slice(1).map((_, i) => wordsKey(words.slice(0, i + 1).join(" "))),
@@ -208,8 +214,7 @@ export function sameSurname<T extends KnownName>(
     if (athlete.team) return false;
     if (read.countryCode && athlete.countryCode.trim() !== read.countryCode) return false;
     if (sexed && athlete.gender && athlete.gender !== gender) return false;
-    const own = printedSurname(athlete.name);
-    return [...lastWords(athlete.name), ...(own ? [wordsKey(own)] : [])].some((s) =>
+    return [...lastWords(athlete.name), surnameKey(athlete.name) ?? ""].some((s) =>
       surnames.has(s),
     );
   });
@@ -219,8 +224,9 @@ export function sameSurname<T extends KnownName>(
  * Matches each pasted name with the known athletes. An exact name (word order and accents aside),
  * or another spelling kept for the athlete, matches; otherwise the athletes within MAX_DISTANCE
  * edits are the possibilities, then those of the same surname, country and sex (`gender`: the one
- * of the event). One close name is a match; several, or a mere namesake, are a choice for the admin
- * (closest first); none means a new athlete.
+ * of the event). One close name is a match (a misspelt surname); several, or the same surname under
+ * another first name however close, are a choice for the admin (closest first); none means a new
+ * athlete.
  */
 export function importReport(
   rows: ImportRow[],
@@ -236,11 +242,10 @@ export function importReport(
       .sort((a, b) => a.distance - b.distance);
     const exact = close.filter((c) => c.distance === 0);
     if (exact.length === 1) return { row, status: "matched", athlete: exact[0]!.athlete };
-    const choices = [
-      ...new Set([...close.map((c) => c.athlete), ...sameSurname(row, gender, candidates)]),
-    ];
+    const namesakes = sameSurname(row, gender, candidates);
+    const choices = [...new Set([...close.map((c) => c.athlete), ...namesakes])];
     if (choices.length === 0) return { row, status: "new" };
-    if (choices.length === 1 && close.length === 1) {
+    if (choices.length === 1 && namesakes.length === 0) {
       return { row, status: "matched", athlete: choices[0]! };
     }
     return { row, status: "ambiguous", choices };

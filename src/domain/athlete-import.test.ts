@@ -187,6 +187,8 @@ describe("athleteImportReport", () => {
 
     expect(line("M")).toMatchObject({ status: "to_confirm", athlete: { athleteId: "3" } });
     expect(line("F")).toMatchObject({ status: "new" });
+    // A first name one letter away may be a sibling.
+    expect(line("M", ["Armandas Inventis"])).toMatchObject({ status: "to_confirm" });
     expect(line("M", ["Armandus Inventis"])).toMatchObject({ status: "known" });
   });
 

@@ -84,7 +84,7 @@ describe("importReport", () => {
   ];
   const row = (name: string) => ({ name, countryCode: null, seasonBest: null, personalBest: null });
 
-  it("matches seven fuzzy names out of eight and asks about the eighth", () => {
+  it("matches misspelt names and asks about another first name or several athletes", () => {
     const report = importReport(
       [
         row("RICHARDSON Sha'carri"),
@@ -105,8 +105,8 @@ describe("importReport", () => {
       "matched",
       "matched",
       "matched",
-      "matched",
-      "matched",
+      "ambiguous",
+      "ambiguous",
       "ambiguous",
     ]);
     expect(report[0]).toMatchObject({ status: "matched", athlete: { athleteId: "1" } });
@@ -126,6 +126,7 @@ describe("the same surname under another first name (#2924)", () => {
     { athleteId: "jo", name: "Jo van Fictif", countryCode: "NED", gender: "M" as const },
     { athleteId: "lia", name: "Lia Test-Exemple", countryCode: "FRA", gender: "F" as const },
     { athleteId: "sam", name: "Sam De La Faux", countryCode: "ITA", gender: "F" as const },
+    { athleteId: "cj", name: "CJ Fictus", countryCode: "GBR", gender: "M" as const },
     { athleteId: "team", name: "Nouvelle Inventis", countryCode: "SWE", team: true },
   ];
   const ask = (
@@ -148,6 +149,8 @@ describe("the same surname under another first name (#2924)", () => {
     ["Johannes van Fictif", "NED", "M", "jo"],
     ["TEST-EXEMPLE Amelia", "FRA", "F", "lia"],
     ["DE LA FAUX Samantha Rose", "ITA", "F", "sam"],
+    ["FICTUS Chijin", "GBR", "M", "cj"],
+    ["DJ Fictus", "GBR", "M", "cj"],
   ] as const)("asks about « %s » (%s), never creates them in silence", (name, country, sex, id) => {
     expect(ask(name, country, sex)).toEqual([id]);
   });
@@ -161,6 +164,7 @@ describe("the same surname under another first name (#2924)", () => {
     ["INVENTIS Armanda", "SWE", "F"],
     ["EXEMPLE Amelia", "BEL", "F"],
     ["MONDO Armandus", "SWE", "M"],
+    ["CJ Autrenom", "GBR", "M"],
   ] as const)("creates « %s » (%s, %s): another country, sex or surname", (name, country, sex) => {
     expect(ask(name, country, sex)).toBe("new");
   });

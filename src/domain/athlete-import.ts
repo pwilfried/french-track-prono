@@ -232,8 +232,11 @@ export function athleteImportReport(
     const repeated = earlier.some((k) => levenshtein(key, k) <= MAX_DISTANCE);
     earlier.push(key);
     const sameCountry = close.find((k) => k.athlete.countryCode.trim() === draft.countryCode);
-    if (sameCountry) return { row, status: "known", athlete: sameCountry.athlete };
-    const near = sameSurname(draft, draft.gender, known)[0] ?? close[0]?.athlete;
+    const namesake = sameSurname(draft, draft.gender, known)[0];
+    if (sameCountry && (sameCountry.distance === 0 || !namesake)) {
+      return { row, status: "known", athlete: sameCountry.athlete };
+    }
+    const near = sameCountry?.athlete ?? namesake ?? close[0]?.athlete;
     if (near) return { row, status: "to_confirm", athlete: near, draft };
     if (repeated) return { row, status: "to_confirm", athlete: null, draft };
     return { row, status: "new", draft };
