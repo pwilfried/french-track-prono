@@ -58,6 +58,7 @@ describe("wantedName", () => {
   });
 
   it.each([
+    ["60m Hurdles", "60 m haies"],
     ["100m F 20:15", "100 m"],
     ["Shot Put U20 F", "Lancer du poids"],
     ["100m Parade Women", "100 m"],

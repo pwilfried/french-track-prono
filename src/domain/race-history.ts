@@ -432,7 +432,7 @@ export function eventDiscipline(title: string): string | null {
   if (!metres) return null;
   const distance = Number(metres[1]);
   const hurdles = /hurdles|haies|\bh\b/.test(t);
-  if (hurdles) return [100, 110, 400].includes(distance) ? `${distance} m haies` : null;
+  if (hurdles) return [60, 100, 110, 400].includes(distance) ? `${distance} m haies` : null;
   return distance >= 10_000 ? "10 000 m" : `${distance} m`;
 }
 

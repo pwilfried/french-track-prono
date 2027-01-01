@@ -224,6 +224,7 @@ describe("eventDiscipline", () => {
   it("names the discipline of the app an event title reads", () => {
     expect(eventDiscipline("100m Women")).toBe("100 m");
     expect(eventDiscipline("Women's 100 Metres Hurdles")).toBe("100 m haies");
+    expect(eventDiscipline("60m Hurdles Women")).toBe("60 m haies");
     expect(eventDiscipline("10,000 Metres Men")).toBe("10 000 m");
     expect(eventDiscipline("3000m Steeplechase")).toBe("3000 m steeple");
     expect(eventDiscipline("Pole Vault Men")).toBe("Saut à la perche");
