@@ -34,6 +34,31 @@ it("names a failed Playwright test once, without its line, retry or duration", (
   ).toEqual(["e2e/leagues.spec.ts › ranking › shows the season"]);
 });
 
+// Copied from the log of PR #3133 (run 53052617316), as `gh run view --log-failed` prints it.
+const realLog = [
+  "2026-12-31T23:11:26.4311864Z   ✓  87 e2e/event-checklist.spec.ts:7:1 › an admin prepares a final from its checklist, then its settings lock at the lock time (3.5s)",
+  "2026-12-31T23:11:34.2845776Z   ✘  88 e2e/events-my-leagues.spec.ts:6:1 › the competitions sheet offers the competitions of my leagues first (7.3s)",
+  "2026-12-31T23:11:40.4020066Z   ✓  89 e2e/family-ranking.spec.ts:7:1 › a player who agrees appears in the ranking of their family, one who does not never does (5.3s)",
+  "2026-12-31T23:12:01.5250442Z   1) e2e/events-my-leagues.spec.ts:6:1 › the competitions sheet offers the competitions of my leagues first ",
+  "2026-12-31T23:12:01.5250891Z ",
+  "2026-12-31T23:12:01.5251064Z     Error: expect(locator).toBeVisible() failed",
+  "2026-12-31T23:12:01.5261745Z   1 failed",
+  "2026-12-31T23:12:01.5262141Z     e2e/events-my-leagues.spec.ts:6:1 › the competitions sheet offers the competitions of my leagues first ",
+  "2026-12-31T23:12:01.5262463Z   92 passed (5.8m)",
+].map((line) => `End-to-end shard 1\tUNKNOWN STEP\t${line}`);
+const realFailure =
+  "e2e/events-my-leagues.spec.ts › the competitions sheet offers the competitions of my leagues first";
+
+it("names only the failed test of a real Playwright log, not the ones that passed (#3157)", () => {
+  expect(failedTests(realLog.join("\n"))).toEqual([realFailure]);
+});
+
+it.each(["✘", "1)"])("reads a Playwright failure from its « %s » line alone (#3157)", (mark) => {
+  const log = realLog.filter((line) => line.includes(`  ${mark} `));
+  expect(log).toHaveLength(1);
+  expect(failedTests(log[0])).toEqual([realFailure]);
+});
+
 it("names a failed pgTAP test by its description", () => {
   expect(failedTests("not ok 7 - R3: a player cannot read another league")).toEqual([
     "pgTAP › R3: a player cannot read another league",
