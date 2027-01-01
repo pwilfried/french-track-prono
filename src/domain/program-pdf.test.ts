@@ -213,6 +213,53 @@ describe("a para event whose category follows the sex", () => {
   );
 });
 
+describe("the days and the city a start list prints (#3056, #2984)", () => {
+  const read = (text: string) => {
+    const result = parseProgramPdf(text);
+    if ("error" in result) throw new Error(result.error);
+    return result;
+  };
+
+  it("reads the day and the city of the heading, never a birth date or the print date", () => {
+    const { heading, finals } = read(REAL);
+    expect(heading).toEqual({
+      days: [{ from: "2027-06-28", to: "2027-06-28" }],
+      city: "Ville",
+    });
+    expect(finals.every((f) => f.day === "2027-06-28")).toBe(true);
+  });
+
+  it("gives each final the day printed last above it", () => {
+    const { heading, finals } = read(`Championnats Exemple
+7-8 January 2027
+Thursday 7 January 2027
+Men's 800m Final
+Start Time: 20:50
+1 SIGMA Tom KEN 12 DEC 1999 1:43.90
+Friday 8 January 2027
+4x100m Relay Women
+Start Time: 19:20
+1 FRA France
+1 - ALPHA A 2 - BETA B
+LERNER N (21 DEC 2005)
+100m Women
+Start Time: 20:00
+1 DUPONT Alice FRA 03 JAN 1999 10.95`);
+    expect(finals.map((f) => f.day)).toEqual(["2027-01-07", "2027-01-08", "2027-01-08"]);
+    expect(heading.days).toEqual([
+      { from: "2027-01-07", to: "2027-01-08" },
+      { from: "2027-01-07", to: "2027-01-07" },
+      { from: "2027-01-08", to: "2027-01-08" },
+    ]);
+  });
+
+  it("gives no day to a final when the PDF prints none", () => {
+    const { heading, finals } = read(PDF);
+    expect(heading).toEqual({ days: [], city: null });
+    expect(finals[0]!.day).toBeUndefined();
+  });
+});
+
 describe("a title with words after the sex (#2927, #2982)", () => {
   const read = (title: string, start = "Start Time: 19:00") => {
     const parsed = parseProgramPdf(
