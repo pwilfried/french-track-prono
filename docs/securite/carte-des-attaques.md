@@ -56,7 +56,7 @@ Ce que la carte montre :
 | Issue | À prendre en premier |
 |---|---|
 | #2362, lire ce qui est caché | fait, attaque par attaque : voir « Lire ce qui est caché » ci-dessous ; suivies : #3252, #3255, #3257, #3258, #3259, #3260 |
-| #2363, compte et back-office | toutes les actions du back-office appelées directement, sans être admin puis sans second facteur ; les lignes « pas de test à l'écran » ; les annulations ; le texte libre affiché côté joueur, back-office, notification et image |
+| #2363, compte et back-office | fait, attaque par attaque : voir « Prendre un compte ou entrer dans le back-office » ci-dessous ; repoussées, aucune faille ouverte. Reste `taille réelle` (#2369) et les replays « après coup » d'actions annulées |
 | #2364, pronos et points | les cartes de ligue à la correction d'un résultat et au changement de saison ; quitter puis revenir dans une ligue ; `savePredictionLeaguesAction` et `playLeagueJokerAction` après le verrou ; pentathlon et « Ma sélection » au changement de saison |
 | #2365, Manager | un mercato encore ouvert au changement de saison ; enchères et fin de tour au même instant ; les cartes jamais jouées dans une journée comptée ; une saison entière recalculée ; les mêmes attaques en express |
 | #2366, plusieurs comptes | ce que rapporte une ligue de complices ; sondages, réactions, signalements ; ce que `admin_podium_flags` voit et ne voit pas ; trophées et badges d'une ligue de faux comptes |
@@ -86,6 +86,22 @@ un refus.
 | Retrouver un e-mail | aucune table ne le donne à un joueur ; faille suivie #3260 |
 | Retrouver un compte bloqué | colonne fermée (`profile_columns`) ; faille suivie #3259 |
 | Retrouver un joueur supprimé | repoussée : plus de profil, de podium ni de points (`delete_account`) |
+
+## Prendre un compte ou entrer dans le back-office
+
+Résultat de chaque attaque de #2363 : base locale, appel direct à l'API ou à la base, jamais par l'écran. Aucune faille :
+toutes repoussées.
+
+| Attaque | Résultat |
+|---|---|
+| Ouvrir une action ou une lecture du back-office sans être admin | repoussée : la base refuse chaque fonction réservée à l'admin (42501), la liste tirée de `pg_proc` (`intruder_back_office_writes`, `function_rights`) ; la couche `adminOnly()` renvoie 404 (joué à la main sur chaque action du manifeste) |
+| La même en admin sans second facteur (session `aal1`, ou jeton sans `aal`) | repoussée : `is_admin()` reste faux hors `aal2`, même refus qu'un joueur (`intruder_back_office_writes`, `admin_role`) ; l'écran renvoie vers `/admin/securite` |
+| Se donner les droits d'admin (`is_admin`, `is_owner`) par l'API | repoussée : `protect_admin_flag` (« is_admin can only be set from SQL »), RLS sur `is_owner` (`admin_role`, `profile_columns`) |
+| Agir avec l'identifiant d'un autre joueur (en-tête de session forgé, écrire sa ligne) | repoussée : l'en-tête `x-ftp-session` est retiré sur un POST (`proxy.test.ts`) ; la RLS refuse d'écrire le profil d'un autre |
+| Rejouer un lien de connexion déjà utilisé, ou après 10 min, ou après un nouveau | repoussée : `e2e/install-attacks` (« works once… », « no longer works after 10 minutes ») |
+| Rejouer un jeton d'une session fermée sur une écriture | suppression du compte, changement d'adresse et notifications fermés tout de suite (`admin_sign_out_player`) ; le reste, fenêtre d'une heure au plus, risque accepté par Prince (voir « Croisements ») |
+| Détourner la redirection après connexion vers un autre site | repoussée : `safeRedirectPath` (`redirect.test.ts`), `e2e/next-address-attacks`, `e2e/install-attacks`, `/auth/callback` |
+| Glisser du code dans un texte libre (pseudo, nom de ligue, suggestion), vu côté joueur, back-office, notification, image partagée | repoussée par construction : React échappe tout le JSX ; les cartes à partager tracent le pseudo en texte satori (des glyphes, jamais exécuté) ; les notifications sont du texte remis à l'OS ; aucun `dangerouslySetInnerHTML` ne porte un texte de joueur (code lu) ; déjà joué : `e2e/story-attacks`, caractères invisibles et sosies #1762, #2975 |
 
 ## Croisements
 
@@ -159,7 +175,7 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 | Début de saison déplacé et classements, trophées | `season`, `chaotic_player` | rien de connu |
 | Finale de brouillon et classements, records, FrenchTrack | `draft_competition_rankings`, `draft_competition_results`, `draft_frenchtrack_consensus` | rien de connu |
 | Limite de trois notifications par jour et envoi du back-office | `push_daily_cap`, `break_check_v061` | faille suivie #1974 |
-| Session fermée par l'admin et jeton encore valable | `admin_sign_out_player` | rejouer un jeton sur chaque écriture (#2363) |
+| Session fermée par l'admin et jeton encore valable | `admin_sign_out_player` | risque accepté (#2363) : seules suppression du compte, changement d'adresse et notifications ferment tout de suite (`require_live_session`, testé) ; les autres écritures acceptent la fenêtre d'une heure au plus, dite dans la confirmation (`docs/decisions/profils.md`) |
 
 ## Hors de la carte
 
@@ -346,9 +362,13 @@ Les endroits où deux fonctions se rencontrent. « Testé » cite le test qui jo
 ## Actions serveur
 
 Chaque action de `src/app/admin/` passe par `adminOnly()` (vérifié par lecture du code le 1er janvier 2027), sauf les deux
-de `admin/securite/actions.ts`, ouvertes à un admin qui n'a pas encore son second facteur. Mais **aucun test n'appelle
-une action du back-office directement, sans passer par l'écran** : c'est un manque de toutes ces lignes, rangé dans #2363
-et pas répété ci-dessous. La base refuse de son côté : voir les fonctions `admin_*`.
+de `admin/securite/actions.ts`, ouvertes à un admin qui n'a pas encore son second facteur. Aucun test ne déclenche une
+action du back-office depuis son écran (d'où les « pas de test à l'écran » ci-dessous) ; mais la double barrière d'un
+appel direct est désormais jouée, pas un échantillon (#2363, voir « Prendre un compte » ci-dessous) : la base refuse
+chaque fonction réservée à l'admin pour un joueur **et** pour un admin dont la session n'a pas passé le second facteur
+(`intruder_back_office_writes`, la liste tirée de `pg_proc`), et la couche `adminOnly()` renvoie 404 à un visiteur ou à un
+joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel direct de chaque action du manifeste). L'en-tête
+`x-ftp-session` forgé est retiré sur un POST (`proxy.test.ts`).
 
 ### `connexion/actions.ts`
 
