@@ -1,7 +1,7 @@
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import type { NextRound } from "@/application/edit-competition";
-import { competitionDay, TIME_ZONE } from "@/domain/competition";
+import { TIME_ZONE } from "@/domain/competition";
 import { numberRounds } from "@/domain/rounds";
 
 const text = messages.rounds;
@@ -14,15 +14,14 @@ const day = new Intl.DateTimeFormat("fr-FR", {
   weekday: "short",
   day: "numeric",
   month: "short",
-  timeZone: "UTC",
+  timeZone: TIME_ZONE,
 });
 
-/** « Demi-finale 2, mer. 10 juin 20:35 »: the evening of the competition, as on the event page. */
-const nameOf = (round: NextRound & { number: number }) =>
-  text.at(
-    text.label(round.round, round.number),
-    `${day.format(new Date(`${competitionDay(round.startsAt)}T12:00:00Z`))} ${hour.format(new Date(round.startsAt))}`,
-  );
+/** « Demi-finale 2, mer. 10 juin 20:35 »: the true Paris date, at night too (#3054). */
+const nameOf = (round: NextRound & { number: number }) => {
+  const at = new Date(round.startsAt);
+  return text.at(text.label(round.round, round.number), `${day.format(at)} ${hour.format(at)}`);
+};
 
 /**
  * Where a heat or a semi-final leads (#3048): said when its race has a single next round, chosen by
