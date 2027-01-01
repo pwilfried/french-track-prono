@@ -5,7 +5,7 @@ import { relayCountryCode, relayTeamName } from "./relay-country";
 import { importReport, nameKey, plain, type ImportLine } from "./start-list-import";
 
 type KnownDiscipline = { id: string; name: string };
-type KnownAthlete = {
+export type KnownAthlete = {
   athleteId: string;
   name: string;
   countryCode: string;
@@ -74,6 +74,19 @@ export function matchProgram(
   }));
 }
 
+/** The events once the admin chose countries: the relay lines matched again, as the server does. */
+export function withCountries(
+  events: MatchedFinal[],
+  athletes: KnownAthlete[],
+  countries: Record<string, string>,
+): MatchedFinal[] {
+  return events.map((event, index) =>
+    event.final.relay
+      ? { ...event, athletes: matchRelayTeams(event.final, athletes, index, countries) }
+      : event,
+  );
+}
+
 /**
  * A relay line is linked to the team of the base by country code and sex, never by the name written
  * in the PDF (English there, French in the base). A team really absent is created under its French
@@ -114,18 +127,4 @@ function matchRelayTeams(
 export function isNearName(line: ImportLine): boolean {
   if (line.status === "ambiguous") return true;
   return line.status === "matched" && nameKey(line.athlete.name) !== nameKey(line.row.name);
-}
-
-/**
- * How many entries the program creates for these lines: the plan enters a known athlete (or a new
- * name and country) once, so two lines linked to the same relay team count one.
- */
-export function enteredCount(lines: ImportLine[]): number {
-  return new Set(
-    lines.map((l) =>
-      l.status === "matched"
-        ? `id:${l.athlete.athleteId}`
-        : `new:${nameKey(l.row.name)}|${l.row.countryCode ?? ""}`,
-    ),
-  ).size;
 }
