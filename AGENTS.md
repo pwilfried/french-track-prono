@@ -557,7 +557,8 @@ Disponibles : `npm run dev`, `npm run build`, `npm run start`, `npm run lint`,
 `npm run test:db` (base locale remise à zéro, puis pgTAP, contrôle SQL et adaptateurs),
 `npm run test:e2e:local -- e2e/x.spec.ts` (base locale remise à zéro, build, puis ce fichier e2e),
 `npm run rehearsal -- <rôle>` (répétition générale : cinq rôles sur la base locale, jamais en CI,
-`docs/repetition/README.md`), `npm run rehearsal:test` (tests de ces outils),
+`docs/repetition/README.md`), `npm run rehearsal -- evening` (soirée pleine, 100 à 1 000 joueurs à la
+fois, #2369), `npm run rehearsal:test` (tests de ces outils),
 `npm run db:open-events`, `npm run db:demo-players`, `npm run db:test-points`,
 `npm run db:load-euro`, `npm run db:euro-results` et `npm run db:demo-full` (données de test
 locales, voir `docs/SETUP.md`).

@@ -77,7 +77,10 @@ export type Score = {
 
 const whole = (points: number) => Math.round(points + 1e-9);
 
-const lineOf = (final: Final, athlete: string) => final.result.find((l) => l.athlete === athlete);
+/** Only the podium counts, marks included (#2987): a 4th place is as far as a 12th. */
+const podiumOf = (final: Final) => final.result.filter((l) => l.place <= 3);
+const lineOf = (final: Final, athlete: string) =>
+  podiumOf(final).find((l) => l.athlete === athlete);
 
 /** What one step of the podium earns, by reason. */
 function stepPoints(final: Final, prediction: Prediction, step: number, rules: Rules) {
@@ -88,13 +91,15 @@ function stepPoints(final: Final, prediction: Prediction, step: number, rules: R
   if (picked === OTHER) {
     // Stands for whoever was not offered: the closest of their places (docs/architecture.md, « Cotes
     // et perfs »: « Autre athlète » pays one or two places off too).
-    const places = final.result.filter((l) => !offered(l.athlete)).map((l) => l.place);
+    const places = podiumOf(final)
+      .filter((l) => !offered(l.athlete))
+      .map((l) => l.place);
     const off = (p: number) => Math.abs(p - wanted);
     place = places.sort((a, b) => off(a) - off(b))[0] ?? null;
   } else {
     place = lineOf(final, picked)?.place ?? null;
   }
-  const onPodium = place !== null && place <= 3;
+  const onPodium = place !== null;
   const gap = onPodium ? Math.abs(place! - wanted) : null;
   const odds = final.odds?.[picked];
   return {
