@@ -31,7 +31,11 @@ test("a player shares the season card: native share on mobile, a download otherw
   const card = await page.request.get("/profil/carte");
   expect(card.status()).toBe(200);
   expect(card.headers()["content-type"]).toBe("image/png");
+  // No shared cache keeps it, and an address naming another player still gives one's own (#2362).
+  expect(card.headers()["cache-control"]).toBe("private, no-store");
   const png = await card.body();
+  const named = await page.request.get("/profil/carte?user=someone-else&pseudo=someone-else");
+  expect(png.equals(await named.body())).toBe(true);
   expect(png.byteLength).toBeGreaterThan(10_000);
   // Story-sized: 1080 × 1920, read from the PNG header.
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
