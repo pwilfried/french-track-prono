@@ -15,6 +15,21 @@ describe("isNight", () => {
   });
 });
 
+describe("a night the clocks change (#3087)", () => {
+  // UTC instants: Paris goes from 2 am to 3 am on 28 March 2027, from 3 am to 2 am on 31 October.
+  it.each([
+    ["5:59 am in March", "2027-03-28T03:59:00Z", true, "2027-03-28"],
+    ["6 am in March", "2027-03-28T04:00:00Z", false, "2027-03-28"],
+    ["the first 2:30 am in October", "2027-10-31T00:30:00Z", true, "2027-10-31"],
+    ["the second 2:30 am in October", "2027-10-31T01:30:00Z", true, "2027-10-31"],
+    ["5:59 am in October", "2027-10-31T04:59:00Z", true, "2027-10-31"],
+    ["6 am in October", "2027-10-31T05:00:00Z", false, "2027-10-31"],
+  ])("dates a final at %s", (_, startsAt, night, day) => {
+    expect(isNight(startsAt)).toBe(night);
+    expect(eveningDates([{ startsAt }])).toEqual({ first: day, last: day });
+  });
+});
+
 describe("eveningDates", () => {
   it("gives the true Paris dates of the events, whatever their order", () => {
     expect(eveningDates([at("2027-01-07T01:00"), at("2027-01-06T22:00")])).toEqual({
