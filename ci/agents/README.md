@@ -12,7 +12,7 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    retire un label qui la retenait — `after-ui`, `agent:blocked`, `needs-human`… —, et toutes les
    heures) prend les issues ouvertes du milestone en cours, deux à la fois, et leur met
    `agent:claude`. Ordre : `milestone-plan`, puis les features (`p1` d'abord) une fois
-   `milestone-plan` fermée, puis `refactor-check`, puis `break-check` (répétition courte, puis contrôle adversarial),
+   `milestone-plan` fermée, puis `refactor-check`, puis `break-check` (répétition courte, défauts des relectures, puis contrôle adversarial),
    puis `docs-check`. Le milestone
    en cours est le plus petit `vX.Y` qui a encore une issue sans PR ouverte : une version dont
    toutes les issues attendent leur fusion ne bloque pas la suivante. Mais la chaîne ne travaille
@@ -81,6 +81,8 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    la fin de son commentaire, et n'ouvre pas d'issue lui-même. Au verdict (« OK » ou « FLAW »), la
    chaîne ouvre une issue `bug`, sans milestone, qui les cite, une seule fois par diff. La fusion
    ne l'attend pas : si GitHub refuse l'issue après 4 essais, le run le dit (`::warning::`).
+   Avant le tag, le `break-check` de la version rejoue ceux que ses PR ont introduits (#3138,
+   `AGENTS.md`, « Closing a milestone »).
 5. Chaque fusion dans `main` met à jour la base de préprod (`preprod.yml`), correctifs `vX.Y.Z`
    compris : migrations, seed et jeu de démo, sans la suite e2e (#743, `docs/SETUP.md`,
    « Préproduction »). Le site https://french-track-preprod.vercel.app est déployé une fois par
