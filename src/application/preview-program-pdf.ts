@@ -1,5 +1,5 @@
 import type { Discipline } from "@/domain/discipline";
-import { matchProgram, type MatchedFinal } from "@/domain/program-match";
+import { matchProgram, type KnownAthlete, type MatchedFinal } from "@/domain/program-match";
 import { parseProgramPdf, type PdfSkipped } from "@/domain/program-pdf";
 import type { PrintedHeading } from "@/domain/program-heading";
 import type { ExistingFinal } from "@/domain/program-plan";
@@ -24,6 +24,8 @@ export type ProgramPreview = {
   heading: PrintedHeading;
   /** The finals already created: a new version of the PDF is compared with them. */
   existing: ExistingFinal[];
+  /** The relay teams of the catalogue: a country chosen on the preview may name one of them. */
+  teams: KnownAthlete[];
 };
 
 type Ports = {
@@ -44,7 +46,7 @@ async function readText(source: ProgramSource, reader: DocumentReader): Promise<
   if (source.bytes.length > MAX_FILE_BYTES) throw new UseCaseError("PROGRAM_PDF_TOO_LONG");
   const read = await reader.pdfLines(source.bytes, MAX_PDF_PAGES);
   if (read === "too_long") throw new UseCaseError("PROGRAM_PDF_TOO_LONG");
-  if (read === "unreadable") throw new UseCaseError("MEETING_FILE_UNREADABLE");
+  if (read === "unreadable") throw new UseCaseError("PROGRAM_PDF_UNREADABLE");
   return read.map((cells) => cells.join(" ")).join("\n");
 }
 
@@ -84,6 +86,9 @@ export function previewProgramPdf(ports: Ports) {
         skipped: parsed.skipped,
         heading: parsed.heading,
         existing,
+        teams: athletes.flatMap(({ athleteId, name, countryCode, gender, team }) =>
+          team ? [{ athleteId, name, countryCode, gender, team }] : [],
+        ),
       };
     },
   };

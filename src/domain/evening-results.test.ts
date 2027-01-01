@@ -36,6 +36,16 @@ describe("evening results", () => {
     expect(skipped.map((s) => s.reason)).toEqual(["NOT_A_FINAL", "NOT_A_FINAL"]);
   });
 
+  it("reads a round written after the sex, and never gives a youth final to the senior event", () => {
+    const { finals, skipped } = splitEveningDocument(
+      "100m Men Heat 1\n1 Martin DUPONT FRA 10.20\n100m Men U18 Final\n1 Alex EXEMPLE FRA 9.85",
+    );
+    expect(skipped.map((s) => [s.discipline, s.round])).toEqual([["100m", "Heat 1"]]);
+    expect(finals.map((f) => [f.discipline, f.rows.length])).toEqual([["100m U18", 1]]);
+    const [item] = matchEvening(finals, [ev("e1", "100 m", "M", ["Alex EXEMPLE"])]);
+    expect(item!.problems).toEqual(["EVENT_UNKNOWN"]);
+  });
+
   it("never attaches heat rows to the final of the same discipline", () => {
     const { finals } = splitEveningDocument(DOC);
     const hundred = finals.find((f) => f.discipline === "100m")!;

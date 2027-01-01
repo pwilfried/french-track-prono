@@ -495,7 +495,8 @@ milestone, que ferais-je ? ». Pour chaque écran, route ou fonction SQL ajouté
    volume) ; voir les données d'une ligue ou d'un joueur auquel on n'a pas droit.
 2. **Les tester pour de vrai**, jamais contre la prod ni sur des données réelles : un test qui
    rejoue l'attaque au plus bas niveau possible (pgTAP pour la RLS et les droits, Vitest pour le
-   domaine et les cas d'usage, `e2e/` pour un parcours). Une attaque repoussée garde son test.
+   domaine et les cas d'usage, `e2e/` pour un parcours). Une attaque repoussée garde son test, écrit
+   selon « Test d'attaque » (« Tests de bout en bout robustes »).
    Ce test n'attend aucune valeur que la correction d'une faille ouverte changerait, même une
    faille que tu viens de consigner : un cas qui en dépend va dans l'issue de la faille, avec la
    suite à rejouer (le fichier de test et ses étapes). En v0.70.1, `break_check_v0701.test.sql`
@@ -699,6 +700,24 @@ Quand le code testé compare à la date de Paris, la date du jour d'un test (pgT
 veille entre minuit et 1 h à Paris (2 h en été). En v0.71.1, #2690 a été renvoyée à Claude pour
 cela : `player_sanctions.test.sql` finissait une compétition à `current_date`, déjà passée à Paris
 (REX v0.71.1, #2698).
+Un test pgTAP ou Vitest passe aussi n'importe quel jour de l'année : 31 décembre, 29 février, bascule
+de saison (1er octobre par défaut). « + 1 an », « + 365 jours » ou « demain » ne changent pas toujours
+de saison, ou en changent sans le vouloir : pars de dates fixes ou calculées depuis la bascule. En
+v0.78.0, trois tests auraient rougi à date fixe, sans changement de code (#3269, #3277).
+Un pgTAP qui valide ses données (`commit`, `dblink`) suit les mêmes règles que les e2e et les tests de
+contrat ci-dessus : tâche `pg_cron` en pause puis réactivée, lectures limitées aux lignes qu'il a
+créées ; il supprime ces lignes au début et à la fin (#3277).
+
+Test d'attaque (tout test qui conclut qu'un accès ou une triche est refusé, REX v0.78.0, #3307) :
+
+- « repoussée » seulement si l'attaque est rejouée dans les conditions qui la rendent possible. Quand
+  le résultat dépend du volume (statistiques, estimations, limite de lignes) : 1 000 joueurs fictifs
+  au moins, statistiques à jour (`analyze`), selon « Beaucoup de joueurs fictifs » ci-dessous. #3253
+  classait « repoussée » une vraie fuite, faute de données (#3255). Sinon, écris « pas rejoué » ;
+- une attente de refus (« 0 ligne », « faux », rien de visible) a son contrôle positif dans le même
+  fichier : la même lecture ou écriture réussit pour celui qui y a droit (modèle :
+  `supabase/tests/intruder_hidden_reads.test.sql`). Sans lui, le test reste vert quand plus rien ne
+  répond à personne (#3254), ou quand la ligne cachée n'a jamais existé (#3262).
 
 Beaucoup de joueurs fictifs (REX v0.61.0, #2189) : un test (pgTAP, contrat, e2e) qui crée plus de
 100 joueurs fictifs les crée une fois par fichier, pas à chaque test, et les supprime à la fin par

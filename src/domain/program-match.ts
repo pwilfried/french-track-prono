@@ -1,11 +1,12 @@
-import { isParaEvent } from "./para-event";
-import { eventDiscipline } from "./race-history";
+import { isParaEvent, titleKey } from "./para-event";
+import { eventDiscipline, isWalk } from "./race-history";
 import type { PdfFinal } from "./program-pdf";
 import { relayCountryCode, relayTeamName } from "./relay-country";
 import { importReport, nameKey, plain, type ImportLine } from "./start-list-import";
+import { isYouthEvent } from "./youth-event";
 
 type KnownDiscipline = { id: string; name: string };
-type KnownAthlete = {
+export type KnownAthlete = {
   athleteId: string;
   name: string;
   countryCode: string;
@@ -17,17 +18,17 @@ type KnownAthlete = {
 /**
  * The name of the base a final's discipline should have. Reuses `eventDiscipline` (English titles to
  * French names) and completes it for relays and the mile. A title the app does not know (a para
- * event: never the ordinary discipline) stays as written: known only once the admin added it.
+ * or youth event, a walk: never the ordinary discipline) stays as written: known only once the admin added it.
  */
 export function wantedName(final: Pick<PdfFinal, "discipline" | "gender" | "relay">): string {
   const title = final.discipline;
-  if (isParaEvent(title)) return title;
+  if (isParaEvent(title) || isYouthEvent(title) || isWalk(title)) return title;
   if (final.relay) {
     const relay = plain(title).match(/\b4 ?x ?(100|400)(?!\d)/);
     if (!relay) return title;
     return final.gender === "X" ? `Relais mixte 4x${relay[1]} m` : `Relais 4x${relay[1]} m`;
   }
-  if (/^(?:(?:1|one)[ -]?)?mile\b/i.test(plain(title))) return "Mile";
+  if (/^(?:(?:1|one)[ -]?)?mile\b/.test(titleKey(title))) return "Mile";
   return eventDiscipline(title) ?? title;
 }
 
@@ -74,6 +75,19 @@ export function matchProgram(
   }));
 }
 
+/** The events once the admin chose countries: the relay lines matched again, as the server does. */
+export function withCountries(
+  events: MatchedFinal[],
+  athletes: KnownAthlete[],
+  countries: Record<string, string>,
+): MatchedFinal[] {
+  return events.map((event, index) =>
+    event.final.relay
+      ? { ...event, athletes: matchRelayTeams(event.final, athletes, index, countries) }
+      : event,
+  );
+}
+
 /**
  * A relay line is linked to the team of the base by country code and sex, never by the name written
  * in the PDF (English there, French in the base). A team really absent is created under its French
@@ -114,18 +128,4 @@ function matchRelayTeams(
 export function isNearName(line: ImportLine): boolean {
   if (line.status === "ambiguous") return true;
   return line.status === "matched" && nameKey(line.athlete.name) !== nameKey(line.row.name);
-}
-
-/**
- * How many entries the program creates for these lines: the plan enters a known athlete (or a new
- * name and country) once, so two lines linked to the same relay team count one.
- */
-export function enteredCount(lines: ImportLine[]): number {
-  return new Set(
-    lines.map((l) =>
-      l.status === "matched"
-        ? `id:${l.athlete.athleteId}`
-        : `new:${nameKey(l.row.name)}|${l.row.countryCode ?? ""}`,
-    ),
-  ).size;
 }

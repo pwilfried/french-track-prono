@@ -198,7 +198,10 @@ test("a wheelchair race is never the 1500 m, and a repeated final is a choice (#
   const create = page.getByRole("button", { name: "Créer le programme" });
   await expect(page.getByRole("heading", { name: "Discipline inconnue" })).toBeVisible();
   await expect(page.getByText(/1500m Wheelchair.*absente du catalogue/)).toBeVisible();
-  await page.getByRole("button", { name: "Ignorer l'épreuve" }).click();
+  await page
+    .getByRole("region", { name: "À régler" })
+    .getByRole("button", { name: "Ignorer l'épreuve" })
+    .click();
 
   await expect(page.getByRole("heading", { name: "Même épreuve plusieurs fois" })).toBeVisible();
   await expect(create).toBeDisabled();
@@ -270,6 +273,120 @@ Start Time: 19:20
   await expect(page.getByRole("heading", { name: /change de jour/ })).toHaveCount(0);
   await page.getByRole("button", { name: "C'est bon" }).click();
   await expect(submit).toBeEnabled();
+
+  deleteCompetition(slug);
+});
+
+test("a new version names the finals it would add back, and the admin leaves one out (#2983)", async ({
+  page,
+}) => {
+  const slug = comingCompetition(`e2e-program-again-${Date.now() % 1000000}`);
+  const tag = runTag();
+  // One athlete runs both finals: created once, counted once (#2995).
+  const list = `Meeting Exemple League
+Start lists
+800m Men
+Start Time: 18:45
+1 E2E WOLVRIC${tag} Brunel FRA
+1500m Men
+Start Time: 19:10
+1 E2E WOLVRIC${tag} Brunel FRA
+2 E2E MARNOX${tag} Eloi FRA`;
+  const admin = newPlayer("programagain");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${admin.email}')`,
+  );
+  await passSecondFactor(page);
+
+  const giveList = async () => {
+    await page.goto(`/admin/competitions/${slug}`);
+    await page.getByText("Donner le PDF des listes de départ").click();
+    await page.getByRole("button", { name: "Coller le texte des listes" }).click();
+    await page.getByLabel("Texte des listes de départ").fill(list);
+    await page.getByRole("button", { name: "Lire le texte" }).click();
+    await page.getByLabel("Heure du PDF").selectOption({ label: "Paris" });
+    await page.getByRole("button", { name: "Oui, heure de Paris" }).click();
+    await page.getByRole("button", { name: "C'est bon" }).click();
+  };
+
+  await giveList();
+  await expect(page.getByText("2 athlètes à créer", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Créer le programme" }).click();
+  await expect(
+    page.getByText(/2 épreuves créées, 3 engagés ajoutés, 2 athlètes créés/),
+  ).toBeVisible();
+
+  const finals = () =>
+    sql(`select count(*) from events e join competitions c on c.id = e.competition_id
+    where c.slug = '${slug}' and e.discipline = '1500 m'`);
+  sql(`delete from events e using competitions c
+    where c.id = e.competition_id and c.slug = '${slug}' and e.discipline = '1500 m'`);
+  expect(finals()).toBe("0");
+
+  await giveList();
+  const update = page.getByRole("region", { name: "Nouvelle version" });
+  await expect(update.getByText("finale nouvelle", { exact: true })).toBeVisible();
+  await update.getByRole("button", { name: /^Ne pas créer 1500 m/ }).click();
+  await expect(update.getByRole("button", { name: /^1500 m.*ne sera pas créée/ })).toBeVisible();
+  await page.getByRole("button", { name: "Mettre à jour le programme" }).click();
+  await expect(page.getByText(/0 épreuve créée, 1 mise à jour/)).toBeVisible();
+  expect(finals()).toBe("0");
+
+  deleteCompetition(slug);
+});
+
+const YOUTH_LIST = `Meeting Exemple League
+Start lists
+800m Men
+Start Time: 17:30
+1 WOLVRIC Brunel FRA
+4x100m Relay U18 Mixed
+Start Time: 17:41
+Lane Nat Nation Sport Class NR SB
+2 FRA France U18
+3 GBR Great Britain U18
+1500m Men
+Start Time: 19:10
+1 MARNOX Eloi FRA`;
+
+test("a youth relay is a point to settle, and any event can be left out (#2982)", async ({
+  page,
+}) => {
+  const slug = comingCompetition(`e2e-program-youth-${Date.now() % 1000000}`);
+  const admin = newPlayer("programyouth");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${admin.email}')`,
+  );
+  await passSecondFactor(page);
+
+  await page.goto(`/admin/competitions/${slug}`);
+  await page.getByText("Donner le PDF des listes de départ").click();
+  await page.getByRole("button", { name: "Coller le texte des listes" }).click();
+  await page.getByLabel("Texte des listes de départ").fill(YOUTH_LIST);
+  await page.getByRole("button", { name: "Lire le texte" }).click();
+
+  const settle = page.getByRole("region", { name: "À régler" });
+  await expect(settle.getByText(/4x100m Relay U18.*absente du catalogue/)).toBeVisible();
+  await settle.getByRole("button", { name: "Ignorer l'épreuve" }).click();
+  await expect(settle.getByText(/4x100m Relay U18.*épreuve ignorée/)).toBeVisible();
+
+  // A known event is left out from the list, then taken back.
+  const program = page.getByRole("region", { name: "Le programme" });
+  const race = program.getByRole("listitem").filter({ hasText: /1500\sm/ });
+  await race.getByText(/1500\sm/).click();
+  await race.getByRole("button", { name: "Ignorer l'épreuve" }).click();
+  await expect(race).toHaveCount(0);
+  const ignored = program.getByText(/1500\sm.*épreuve ignorée/);
+  await expect(ignored).toBeVisible();
+  await program.getByRole("button", { name: "Reprendre" }).click();
+  await expect(ignored).toHaveCount(0);
+  await expect(race).toHaveCount(1);
 
   deleteCompetition(slug);
 });
