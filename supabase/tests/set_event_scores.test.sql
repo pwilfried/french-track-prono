@@ -1,7 +1,7 @@
 -- pgTAP: set_event_scores replaces the prediction points of an event, for an admin only (S12).
 -- Run with `supabase test db`. Everything is rolled back at the end.
 begin;
-select plan(5);
+select plan(7);
 
 insert into auth.users (id, email) values
   ('eeeeeeee-1111-0000-0000-000000000001', 'player@example.test'),
@@ -43,6 +43,20 @@ select throws_ok(
 select is(
   (select points from score_events where event_id = (select event_id from fixture) and source = 'prediction'),
   12, 'the points are unchanged after a refused attempt');
+
+-- An account deleted between the reading of the predictions and the writing of the points (#2970).
+select set_config('request.jwt.claims',
+  '{"sub":"eeeeeeee-1111-0000-0000-000000000002","role":"authenticated","aal":"aal2"}', true);
+select lives_ok(
+  $$select set_event_scores((select event_id from fixture), jsonb_build_array(
+      jsonb_build_object('user_id', 'eeeeeeee-1111-0000-0000-000000000009', 'points', 20),
+      jsonb_build_object('user_id', 'eeeeeeee-1111-0000-0000-000000000001', 'points', 15)))$$,
+  'the line of a deleted account does not refuse the points');
+select results_eq(
+  $$select user_id, points from score_events
+    where event_id = (select event_id from fixture) and source = 'prediction'$$,
+  $$values ('eeeeeeee-1111-0000-0000-000000000001'::uuid, 15)$$,
+  'the others have their points, the deleted account has none');
 
 select * from finish();
 rollback;
