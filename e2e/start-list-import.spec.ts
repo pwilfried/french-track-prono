@@ -67,7 +67,7 @@ test("an admin takes a finalist players picked off the start list, once confirme
     String.fromCharCode(97 + Math.floor(Math.random() * 26)),
   ).join("");
   const names = ["Alba", "Berthe", "Carla", "Dora", "Elsa"].map((n) => `Inventée ${n}${letters}`);
-  const [gone, , , , fresh] = names as [string, string, string, string, string];
+  const [gone, , , fourth, fresh] = names as [string, string, string, string, string];
   const { email } = await newSignedInPlayer(page, "forfait");
   sql(`with c as (
       insert into competitions (slug, name, starts_on, ends_on, odds_enabled)
@@ -140,12 +140,12 @@ test("an admin takes a finalist players picked off the start list, once confirme
   await expect(page.locator("main")).not.toContainText("Podium enregistré");
 
   // Replaced: nothing left to say.
-  await page.getByRole("button", { name: new RegExp(`^${fresh}`) }).click();
+  await page.getByRole("button", { name: new RegExp(`^${fourth}`) }).click();
   await page.getByRole("button", { name: "Enregistrer mon podium" }).click();
   await expect(page.locator("main")).toContainText("Podium enregistré");
   await expect(page.locator("main")).not.toContainText(why);
   await page.goto("/mes-pronos?puce=poses");
-  await expect(page.locator("main")).toContainText(fresh);
+  await expect(page.locator("main")).toContainText(fourth);
 
   sql(`delete from competitions where slug = '${tag}'`);
   sql(`delete from athletes where slug like '${tag}-%'`);

@@ -1034,6 +1034,7 @@ function podiumGapOf(p, tag) {
       variants: [
         text(title`Ton podium est à refaire`, body`${e} : 3 forfaits ou non qualifiés. Verrou ${d}`),
         text(title`Trois marches vides`, body`${e} : 3 forfaits ou non qualifiés. Refais-le avant ${d}`),
+        text(title`Podium vide : ${e}`, body`3 forfaits ou non qualifiés. Refais-le avant ${d}`),
       ],
     };
   if (b) {
@@ -1044,6 +1045,7 @@ function podiumGapOf(p, tag) {
       variants: [
         text(title`Deux marches vides : ${e}`, body`${who}. Remplace-les`),
         text(title`Podium incomplet : ${e}`, body`${who} : choisis-en deux autres`),
+        text(title`À compléter : ${e}`, body`${who}. Choisis deux autres noms`),
       ],
     };
   }
