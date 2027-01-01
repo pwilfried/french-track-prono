@@ -7604,9 +7604,13 @@ export const messages = {
         title: "Pays inconnu",
         text: (name: string, event: string) =>
           `« ${name} », ${event} : l'app ne reconnaît pas ce pays. Choisis-le, ou laisse l'équipe de côté.`,
+        athleteText: (name: string, code: string, event: string) =>
+          `« ${name} », pays « ${code} », ${event} : l'app ne reconnaît pas ce pays. Vérifie le nom, puis choisis le pays, ou laisse l'athlète de côté.`,
         label: "Pays de l'équipe",
+        athleteLabel: "Pays de l'athlète",
         choose: "Choisir un pays",
         skip: "Laisser l'équipe de côté",
+        athleteSkip: "Laisser l'athlète de côté",
         chosen: (name: string, country: string) => `« ${name} » : ${country}.`,
         skipped: (name: string) => `« ${name} » laissée de côté.`,
         change: "Changer",

@@ -7,10 +7,12 @@ import type { ErrorCode } from "@/application/errors";
 import type { ProgramPreview } from "@/application/preview-program-pdf";
 import { buttonVariants } from "@/components/ui/button";
 import { TIME_ZONE } from "@/domain/competition";
+import { ALL_NATIONS, nationName } from "@/domain/nation";
 import { enteredCount, isNearName, type MatchedFinal } from "@/domain/program-match";
 import {
   absentKey,
   nameChoiceKey,
+  needsCountry,
   openPoints,
   programUpdates,
   repeatedFinals,
@@ -128,7 +130,7 @@ export function ProgramPdfForm({
   const [ignored, setIgnored] = useState<number[]>([]);
   // Near names: "eventIndex:lineIndex" to the athlete linked, or "new" to create one.
   const [names, setNames] = useState<Record<string, string>>({});
-  // Relay teams without a known country: "eventIndex:lineIndex" to a country code, or "skip".
+  // Teams and athletes without a known country: "eventIndex:lineIndex" to a country code, or "skip".
   const [countries, setCountries] = useState<Record<string, string>>({});
   const days = competitionDays(startsOn, endsOn);
 
@@ -220,17 +222,10 @@ export function ProgramPdfForm({
   const willCreate = (i: number, j: number, line: ImportLine) =>
     line.status === "new" || names[key(i, j)] === "new";
   const toCreate = kept.flatMap(({ e, i }) =>
-    e.athletes.flatMap((line, j) => (willCreate(i, j, line) ? [{ line, e }] : [])),
+    e.athletes.flatMap((line, j) => (willCreate(i, j, line) ? [{ line, e, i, j }] : [])),
   );
   const nearOpen = kept.flatMap(({ e, i }) =>
     e.athletes.flatMap((line, j) => (isNearName(line) ? [{ e, i, j, line }] : [])),
-  );
-  const countryLines = kept.flatMap(({ e, i }) =>
-    e.final.relay
-      ? e.athletes.flatMap((line, j) =>
-          line.status === "new" && !line.row.countryCode ? [{ e, i, j, line }] : [],
-        )
-      : [],
   );
   const unknown = events.flatMap((e, i) => (e.discipline ? [] : [{ e, i }]));
   const noTime = kept.filter(({ e }) => e.discipline && !e.final.time);
@@ -244,6 +239,23 @@ export function ProgramPdfForm({
   };
   const updates = programUpdates(events, schedule, existing, choices);
   const open = openPoints(events, schedule, existing, choices).filter((p) => p.kind !== "zone");
+  // Settled or still open; none for a locked final or a near name not answered yet.
+  const countryLines = kept.flatMap(({ e, i }) =>
+    e.athletes.flatMap((line, j) =>
+      needsCountry(e, line, names[key(i, j)]) &&
+      (countries[key(i, j)] ||
+        open.some((p) => p.kind === "country" && p.index === i && p.line === j))
+        ? [{ e, i, j, line }]
+        : [],
+    ),
+  );
+  /** The country of a line: the one the admin chose, else as the PDF writes it. */
+  const countryOf = (i: number, j: number, line: ImportLine) => {
+    const answer = countries[key(i, j)];
+    return answer && answer !== COUNTRY_SKIP && needsCountry(events[i]!, line, names[key(i, j)])
+      ? answer
+      : line.row.countryCode;
+  };
   const points = (zoneDone && zone ? 0 : 1) + (daysDone ? 0 : 1) + open.length;
   const live = updates.filter((u) => !u.final.locked);
   const moved = live.filter((u) => u.newStart);
@@ -608,10 +620,7 @@ export function ProgramPdfForm({
               >
                 {answer === COUNTRY_SKIP
                   ? text.country.skipped(line.row.name)
-                  : text.country.chosen(
-                      line.row.name,
-                      RELAY_COUNTRY_CHOICES.find((c) => c.code === answer)?.name ?? answer,
-                    )}
+                  : text.country.chosen(line.row.name, nationName(answer))}
                 <button
                   type="button"
                   onClick={() =>
@@ -631,9 +640,17 @@ export function ProgramPdfForm({
           return (
             <div key={key(i, j)} className={card}>
               <h5 className="text-base font-bold">{text.country.title}</h5>
-              <p>{text.country.text(line.row.name, eventName(e))}</p>
+              <p>
+                {e.final.relay
+                  ? text.country.text(line.row.name, eventName(e))
+                  : text.country.athleteText(
+                      line.row.name,
+                      line.row.countryCode ?? "",
+                      eventName(e),
+                    )}
+              </p>
               <label className="flex flex-col gap-1.5 font-semibold">
-                {text.country.label}
+                {e.final.relay ? text.country.label : text.country.athleteLabel}
                 <select
                   value=""
                   onChange={(ev) => {
@@ -643,7 +660,7 @@ export function ProgramPdfForm({
                   className={field}
                 >
                   <option value="">{text.country.choose}</option>
-                  {RELAY_COUNTRY_CHOICES.map((c) => (
+                  {(e.final.relay ? RELAY_COUNTRY_CHOICES : ALL_NATIONS).map((c) => (
                     <option key={c.code} value={c.code}>
                       {c.name}
                     </option>
@@ -655,7 +672,7 @@ export function ProgramPdfForm({
                 onClick={() => setCountries({ ...countries, [key(i, j)]: COUNTRY_SKIP })}
                 className={outline}
               >
-                {text.country.skip}
+                {e.final.relay ? text.country.skip : text.country.athleteSkip}
               </button>
             </div>
           );
@@ -833,7 +850,7 @@ export function ProgramPdfForm({
                           {e.athletes.map((line, j) => (
                             <li key={j} className="flex justify-between gap-2">
                               <span>
-                                {line.row.name} ({line.row.countryCode})
+                                {line.row.name} ({countryOf(i, j, line)})
                               </span>
                               <span className="text-muted-foreground">
                                 {willCreate(i, j, line)
@@ -861,9 +878,9 @@ export function ProgramPdfForm({
                 <span className="text-sm text-muted-foreground">{text.toCreateHint}</span>
               </summary>
               <ul className="mt-2 flex flex-col gap-1 text-sm">
-                {toCreate.map(({ line, e }, k) => (
+                {toCreate.map(({ line, e, i, j }, k) => (
                   <li key={k}>
-                    {line.row.name} ({line.row.countryCode}), {eventName(e)}
+                    {line.row.name} ({countryOf(i, j, line)}), {eventName(e)}
                   </li>
                 ))}
               </ul>

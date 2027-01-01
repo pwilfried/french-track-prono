@@ -1,4 +1,5 @@
 import type { EventGender } from "./event";
+import { isNationCode } from "./nation";
 import { isParaLabel } from "./para-event";
 
 /** One athlete line of a start list read from a PDF. */
@@ -54,13 +55,32 @@ const ROUND_WORD = /\b(?:round|rd)\b/i;
 const FINAL = /\bfinals?\b/i;
 const TIME = /^(?:start\s*time:?\s*)?(\d{1,2})[:h](\d{2})$/i;
 const PACER = /\((?:PM|PACE|PACER|PACEMAKER)\)/i;
-// A lane or order number ("4", "8-1"), a name, then a three-letter country code, then whatever
+// A lane or order number ("4", "8-1"), then a name, a three-letter country code and whatever
 // follows (birth date, marks). The number keeps "printed at SAT 27 JUN" out.
-const ATHLETE = /^\d+(?:-\d+)?\s+(?:\d+-\d+\s+)?(.+?)\s+([A-Z]{3})(?:\s|$)/;
+const ATHLETE = /^\d+(?:-\d+)?\s+(?:\d+-\d+\s+)?(.+)$/;
 // A relay team: lane, country code, nation as written.
 const TEAM = /^\d+\s+([A-Z]{3})\s+(.+)$/;
 // A relayer of a team: "1 - DUPONT V (2004) 2 - EXEMPLE L".
 const RELAYER = /^\d+\s+-\s/;
+
+/**
+ * The name and the country of an athlete line. A surname may hold three capitals (« VAN DER WEKEN
+ * Patrizia LUX », « Ali BEN AHMED TUN »): the country is the first code of a nation that no other
+ * word of a name follows, else the first code of a nation. With none, the three capitals that end
+ * the name are kept as written: the admin settles them. The month of a birth date never counts.
+ */
+function readAthlete(line: string): PdfAthlete | null {
+  const words = line.match(ATHLETE)?.[1]!.split(/\s+/) ?? [];
+  const places = words.flatMap((word, i) =>
+    i > 0 && /^[A-Z]{3}$/.test(word) && !/^\d{1,2}$/.test(words[i - 1]!) ? [i] : [],
+  );
+  const known = places.filter((i) => isNationCode(words[i]!));
+  const endsName = (i: number) => !/^\p{L}/u.test(words[i + 1] ?? "") || known.includes(i + 1);
+  const place = known.find(endsName) ?? known[0] ?? places.find(endsName) ?? places[0];
+  if (place === undefined) return null;
+  const name = words.slice(0, place).join(" ").replace(PACER, "").replace(/\s+/g, " ").trim();
+  return name ? { name, countryCode: words[place]! } : null;
+}
 
 /** A title written twice on one line ("800m Men 800m Men") is read once. */
 function readOnce(line: string): string {
@@ -235,13 +255,8 @@ export function parseProgramPdf(text: string): ProgramPdfParse {
       block.athletes.push({ name: team[2]!.trim(), countryCode: team[1]! });
       continue;
     }
-    const athlete = line.match(ATHLETE);
-    if (!athlete) continue;
-    const entry = {
-      name: athlete[1]!.replace(PACER, "").replace(/\s+/g, " ").trim(),
-      countryCode: athlete[2]!,
-    };
-    if (!entry.name) continue;
+    const entry = readAthlete(line);
+    if (!entry) continue;
     (PACER.test(line) ? block.pacers : block.athletes).push(entry);
   }
   if (pending) open(pending.discipline, pending.gender, null, null);

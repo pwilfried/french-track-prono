@@ -212,3 +212,32 @@ describe("a para event whose category follows the sex", () => {
     },
   );
 });
+
+describe("the country of an athlete line (#3082)", () => {
+  const athleteOf = (line: string) => {
+    const read = parseProgramPdf(`Meeting Exemple League\n100m Women\nStart Time: 18:45\n${line}`);
+    if ("error" in read) throw new Error(read.error);
+    return read.finals[0]!.athletes[0];
+  };
+
+  it.each([
+    ["4 VAN DER TESTEN Lise LUX 11.05", "VAN DER TESTEN Lise", "LUX"],
+    ["2 ABCI ALI Zed NED 13:15.00", "ABCI ALI Zed", "NED"],
+    ["4 VAN DER TESTEN LISE LUX", "VAN DER TESTEN LISE", "LUX"],
+    // A word of the surname that is a country code too (Benin, Morocco).
+    ["3 Zed BEN TESTER TUN 3:31.20", "Zed BEN TESTER", "TUN"],
+    ["3 EL MAR Zed ESP 12 MAR 1999 3:31.20", "EL MAR Zed", "ESP"],
+  ])("reads « %s » whole", (line, name, countryCode) => {
+    expect(athleteOf(line)).toEqual({ name, countryCode });
+  });
+
+  it.each([
+    ["1 TESTER Lise FRA MAR 11 1999 11.05", "FRA"],
+    ["1 TESTER Lise FRA Q DNS", "FRA"],
+    // Not a country we know: kept as written, a point to settle, never Morocco.
+    ["1 TESTER Lise QQQ 12 MAR 1999 11.05", "QQQ"],
+    ["1 VAN DER TESTEN Lise QQQ 11.05", "QQQ"],
+  ])("never takes a word after the country of « %s » for it", (line, countryCode) => {
+    expect(athleteOf(line)?.countryCode).toBe(countryCode);
+  });
+});

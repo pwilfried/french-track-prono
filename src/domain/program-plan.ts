@@ -1,5 +1,6 @@
 import { eventSlug } from "./competition";
 import type { EventGender } from "./event";
+import { isNationCode } from "./nation";
 import { disciplineKey, isNearName, type MatchedFinal } from "./program-match";
 import type { ScheduledEvent } from "./program-time";
 import { COUNTRY_SKIP, relayTeamName } from "./relay-country";
@@ -31,15 +32,11 @@ export type ProgramChoices = {
   times: Record<string, "keep" | "take">;
   /** Absents of the new PDF to take off the start list, "slug:athleteId" (none by default). */
   removed: string[];
-  /** A relay line without a known country, "event:line" → a country code, or "skip" to leave it out. */
+  /** A line without a known country, "event:line" → a country code, or "skip" to leave it out. */
   countries: Record<string, string>;
 };
 
 export const nameChoiceKey = (event: number, line: number) => `${event}:${line}`;
-/** A country answer counts when it leaves the team out or names a country of the list. */
-const countrySettled = (answer: string | undefined) =>
-  answer === COUNTRY_SKIP || (answer !== undefined && relayTeamName(answer) !== null);
-
 export const absentKey = (slug: string, athleteId: string) => `${slug}:${athleteId}`;
 
 /** The athlete a line names once the admin answered, "new" to create, null while not answered. */
@@ -49,6 +46,26 @@ export function lineAthlete(line: ImportLine, chosen: string | undefined): strin
   if (chosen !== undefined) return choices.some((c) => c.athleteId === chosen) ? chosen : null;
   return isNearName(line) ? null : (choices[0]?.athleteId ?? null);
 }
+
+/**
+ * A relay team or an athlete to create whose country is unknown (#3082: « DER », « ALI » may be a
+ * piece of a name). A line linked to the catalogue needs none.
+ */
+export function needsCountry(
+  event: MatchedFinal,
+  line: ImportLine,
+  chosenName: string | undefined,
+): boolean {
+  if (lineAthlete(line, chosenName) !== "new") return false;
+  const code = line.row.countryCode ?? "";
+  return event.final.relay ? !code : !isNationCode(code);
+}
+
+/** A country answer counts when it leaves the line out or names a country of the list. */
+const countrySettled = (event: MatchedFinal, answer: string | undefined) =>
+  answer === COUNTRY_SKIP ||
+  (answer !== undefined &&
+    (event.final.relay ? relayTeamName(answer) !== null : isNationCode(answer)));
 
 /** The final of the competition an event of the PDF updates, if any. */
 export function existingFinalOf(
@@ -125,7 +142,7 @@ export type OpenPoint =
   /** Several finals are the same event: one is kept, the others left out. */
   | { kind: "repeated"; indexes: number[] }
   | { kind: "name"; index: number; line: number }
-  /** A relay team whose country is unknown: never created in silence. */
+  /** A relay team or an athlete whose country is unknown: never created in silence. */
   | { kind: "country"; index: number; line: number }
   | { kind: "moved"; index: number; slug: string };
 
@@ -156,16 +173,14 @@ export function openPoints(
     const update = updates.get(index);
     if (update?.final.locked) return;
     event.athletes.forEach((line, j) => {
-      if (
-        event.final.relay &&
-        line.status === "new" &&
-        !line.row.countryCode &&
-        !countrySettled(choices.countries[nameChoiceKey(index, j)])
-      ) {
-        return void points.push({ kind: "country", index, line: j });
-      }
-      if (lineAthlete(line, choices.names[nameChoiceKey(index, j)]) === null) {
+      const key = nameChoiceKey(index, j);
+      if (lineAthlete(line, choices.names[key]) === null) {
         points.push({ kind: "name", index, line: j });
+      } else if (
+        needsCountry(event, line, choices.names[key]) &&
+        !countrySettled(event, choices.countries[key])
+      ) {
+        points.push({ kind: "country", index, line: j });
       }
     });
     if (update?.newStart && !choices.times[update.final.slug]) {
@@ -233,15 +248,19 @@ export function programPlan(
     const { gender } = event.final;
     const entries: PlannedEntry[] = [];
     event.athletes.forEach((line, j) => {
-      if (choices.countries[nameChoiceKey(index, j)] === COUNTRY_SKIP) return;
-      const id = lineAthlete(line, choices.names[nameChoiceKey(index, j)]);
+      const choiceKey = nameChoiceKey(index, j);
+      const id = lineAthlete(line, choices.names[choiceKey]);
       if (id && id !== "new") {
         if (!entries.some((e) => "athleteId" in e && e.athleteId === id)) {
           entries.push({ athleteId: id });
         }
         return;
       }
-      const countryCode = line.row.countryCode ?? "";
+      const answer = needsCountry(event, line, choices.names[choiceKey])
+        ? choices.countries[choiceKey]
+        : undefined;
+      if (answer === COUNTRY_SKIP) return;
+      const countryCode = answer ?? line.row.countryCode ?? "";
       const key = `${nameKey(line.row.name)}|${countryCode}|${gender}`;
       let n = created.get(key);
       if (n === undefined) {
