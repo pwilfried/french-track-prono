@@ -5,9 +5,6 @@ import { catalogueKey } from "@/domain/same-athlete";
  * (duplicates: `isSameAthlete`).
  */
 
-/** Most athletes one batch creates (a program PDF: `MAX_PROGRAM_ATHLETES`). */
-export const MAX_NEW_ATHLETES = 100;
-
 const FORBIDDEN = /[<>\u0000-\u001f\u007f]/;
 
 /** Whether a new athlete passes the bounds of the database (duplicates apart). */

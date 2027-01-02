@@ -1,4 +1,4 @@
-import type { StartListImportRepository } from "@/application/import-start-list";
+import { MAX_NEW_ATHLETES, type StartListImportRepository } from "@/application/import-start-list";
 import type {
   Candidate,
   StartListEntry,
@@ -8,7 +8,7 @@ import type {
 import type { EventGender } from "@/domain/event";
 import { isSameAthlete } from "@/domain/same-athlete";
 
-import { isValidNewAthlete, isValidSpelling, keepSpelling, MAX_NEW_ATHLETES } from "./new-athlete";
+import { isValidNewAthlete, isValidSpelling, keepSpelling } from "./new-athlete";
 
 /** An athlete the fake knows: gender and disciplines (the first is the main one). */
 export type StartListAthleteFixture = Omit<Candidate, "fit" | "entered"> & {

@@ -6,6 +6,7 @@ import { disciplineKey, isBetter, isNearName, type MatchedFinal } from "./progra
 import type { ScheduledEvent } from "./program-time";
 import { COUNTRY_SKIP, relayTeamName } from "./relay-country";
 import { isSameAthlete, type ComparedAthlete } from "./same-athlete";
+import { MAX_START_LIST } from "./start-list";
 import { athleteSlug, nameKey, newSpelling, type ImportLine } from "./start-list-import";
 
 /** A final already in the competition, compared with a new version of the PDF. */
@@ -376,9 +377,8 @@ export type ProgramPlan = { events: PlannedEvent[]; athletes: NewAthlete[] };
 
 /** Most new athletes one import creates: the limit of admin_create_athletes for a program (#3081). */
 export const MAX_PROGRAM_ATHLETES = 1000;
-/** Most finals of one import, and most entrants of one final: the limits of admin_import_program. */
+/** Most finals of one import: the limit of admin_import_program. */
 export const MAX_PROGRAM_FINALS = 100;
-export const MAX_FINAL_ENTRANTS = 200;
 
 /** A limit of the database the program goes past, with what the import would send. */
 export type ProgramLimit =
@@ -457,7 +457,7 @@ export function programLimits(
       : []),
     ...written.flatMap((index) => {
       const count = enteredCount(readEntries(events[index]!, index, choices));
-      return count > MAX_FINAL_ENTRANTS ? [{ kind: "entrants" as const, index, count }] : [];
+      return count > MAX_START_LIST ? [{ kind: "entrants" as const, index, count }] : [];
     }),
     ...(athletes > MAX_PROGRAM_ATHLETES ? [{ kind: "athletes" as const, count: athletes }] : []),
   ];
