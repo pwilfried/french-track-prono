@@ -28,6 +28,7 @@ import { adminOnly } from "../../guard";
 import {
   editAthleteAction,
   editDisciplineAction,
+  removeVariantAction,
   setManagerProfileAction,
   setPriceAction,
   setRecordAction,
@@ -191,6 +192,8 @@ export default async function AdminAthletePage({
                 {messages.disciplines.save}
               </button>
             </form>
+
+            <NameVariants slug={slug} file={loaded.file} />
 
             <section
               aria-labelledby="wikidata-title"
@@ -503,6 +506,49 @@ export default async function AdminAthletePage({
         )}
       </div>
     </main>
+  );
+}
+
+/** The other spellings the imports recognise, each with « Retirer » (#3344); nothing without one. */
+function NameVariants({
+  slug,
+  file,
+}: {
+  slug: string;
+  file: Pick<AthleteFile, "athleteId" | "variants">;
+}) {
+  const text = messages.adminAthletes.variants;
+  if (!file.variants) return null;
+  return (
+    <section
+      aria-labelledby="variants-title"
+      className="flex flex-col gap-3 rounded-card border border-border bg-card p-3.5"
+    >
+      <h2 id="variants-title" className="font-bold">
+        {text.title}
+      </h2>
+      <p className="text-sm text-muted-foreground">{text.hint}</p>
+      <ul className="flex flex-col gap-2">
+        {file.variants.map((name) => (
+          <li key={name}>
+            <form action={removeVariantAction} className="flex items-center justify-between gap-3">
+              <input type="hidden" name="slug" value={slug} />
+              <input type="hidden" name="athleteId" value={file.athleteId} />
+              <input type="hidden" name="variant" value={name} />
+              <span className="min-w-0 wrap-anywhere font-semibold">{name}</span>
+              <SubmitButton
+                variant="outline"
+                pendingLabel={text.removing}
+                ariaLabel={text.removeLabel(name)}
+                className="min-h-11 shrink-0"
+              >
+                {text.remove}
+              </SubmitButton>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

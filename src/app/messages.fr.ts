@@ -6865,6 +6865,14 @@ export const messages = {
     wikidataToReviewHint: "Choisis l'élément dans la liste « À relier » des athlètes.",
     unlink: "Défaire le lien",
     unlinking: "Suppression du lien…",
+    /** The spellings the imports link to the athlete without a question (#3344). */
+    variants: {
+      title: "Autres écritures du nom",
+      hint: "Les imports les reconnaissent sans question. Une écriture est à quelqu'un d'autre ? Retire-la : le prochain import reposera la question.",
+      remove: "Retirer",
+      removeLabel: (name: string) => `Retirer l'écriture ${name}`,
+      removing: "Retrait en cours…",
+    },
     worldAthletics: {
       title: "World Athletics",
       toLink: "À relier à World Athletics",
@@ -6929,7 +6937,7 @@ export const messages = {
     },
     merge: {
       title: "Fusionner avec…",
-      hint: "Cette fiche est un doublon ? Cherche l'athlète à garder : engagés, résultats, cotes, pronos, défis, Manager, records et lien Wikidata passent sur lui, puis cette fiche disparaît.",
+      hint: "Cette fiche est un doublon ? Cherche l'athlète à garder : engagés, résultats, cotes, pronos, défis, Manager, records, autres écritures du nom et lien Wikidata passent sur lui, puis cette fiche disparaît.",
       search: "Nom de l'athlète à garder",
       searchSubmit: "Chercher",
       noMatch: "Aucun autre athlète ne correspond.",

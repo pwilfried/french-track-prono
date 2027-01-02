@@ -18,6 +18,8 @@ import { filterAthletes, searchAthletes } from "@/domain/start-list";
 import type { RaceLevel } from "@/domain/race-history";
 import { nameKey } from "@/domain/wikidata-match";
 
+import { keepSpelling } from "./new-athlete";
+
 /** Test double of the AthleteAdminRepository port: one store, a session per player. */
 export function createInMemoryAthleteAdminStore(
   athletes: AthleteFile[],
@@ -143,6 +145,10 @@ export function createInMemoryAthleteAdminStore(
     proposeWorldAthleticsPage(athleteId: string, page: WorldAthleticsCandidate) {
       byId(athleteId).worldAthleticsStatus = "to_review";
       (pages[athleteId] ??= []).push({ ...page });
+    },
+    /** What an import leaves: another spelling the admin linked to the athlete (#2924). */
+    keepVariant(athleteId: string, name: string) {
+      keepSpelling(stored, athleteId, name);
     },
     addRace(athleteId: string, level: RaceLevel) {
       races.push({ athleteId, level });
@@ -307,7 +313,9 @@ export function createInMemoryAthleteAdminStore(
         },
         async find(slug) {
           const found = stored.find((a) => a.slug === slug);
-          return found ? structuredClone(found) : null;
+          if (!found) return null;
+          const { variants = [], ...file } = structuredClone(found);
+          return { ...file, ...(variants.length > 0 && { variants: variants.sort() }) };
         },
         async pricingFiles() {
           // As the admin_athletes view: empty for a player.
@@ -457,6 +465,10 @@ export function createInMemoryAthleteAdminStore(
             Object.assign(byId(id), { worldAthleticsStatus: "absent", worldAthleticsId: null });
             delete pages[id];
           }),
+        removeVariant: (id, name) =>
+          guard(() => {
+            byId(id).variants = byId(id).variants?.filter((v) => v !== name);
+          }),
         async importMany(drafts) {
           if (!options.isAdmin) return "not_admin";
           for (const draft of drafts) {
@@ -534,6 +546,9 @@ export function createInMemoryAthleteAdminStore(
             });
           }
           into.managerPrice ??= from.managerPrice;
+          for (const name of from.variants ?? []) {
+            if (name !== into.name) keepSpelling(stored, intoId, name);
+          }
           used[intoId] = {
             uses: [...new Set([...(used[intoId]?.uses ?? []), ...(used[fromId]?.uses ?? [])])],
             places: [...placesOf(intoId), ...placesOf(fromId)],

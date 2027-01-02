@@ -250,7 +250,7 @@ test("a refused podium names the athlete who left and empties their step, withou
   sql(`delete from athletes where slug like '${tag}-%'`);
 });
 
-test("a known athlete under another first name is asked about once, then recognised (#2924)", async ({
+test("a known athlete under another first name is asked about once, then recognised until the admin removes the spelling (#2924, #3344)", async ({
   page,
 }) => {
   const tag = `e2e-prenom-${Date.now().toString(36)}`;
@@ -292,6 +292,17 @@ test("a known athlete under another first name is asked about once, then recogni
     await analyse();
     await expect(main.getByText("1 reconnu · 0 à confirmer · 0 nouveau")).toBeVisible();
     expect(sql(`select count(*) from athletes where name ilike '%${surname}%'`)).toBe("1");
+
+    // Linked by mistake: removed on the athlete's page, the question comes back.
+    await page.goto(`/admin/athletes/${tag}`);
+    const spellings = page.getByRole("region", { name: "Autres écritures du nom" });
+    await expect(spellings.getByRole("listitem")).toHaveCount(1);
+    await spellings.getByRole("button", { name: /^Retirer l'écriture/ }).click();
+    await expect(main.getByRole("status").filter({ hasText: "Enregistré." })).toBeVisible();
+    await expect(spellings).toHaveCount(0);
+
+    await analyse();
+    await expect(main.getByText("0 reconnu · 1 à confirmer · 0 nouveau")).toBeVisible();
   } finally {
     sql(`delete from competitions where slug = '${tag}'`);
     sql(`delete from athletes where slug = '${tag}'`);

@@ -267,7 +267,9 @@ athlète connu, à choisir parmi des proches, ou créé avec son pays. Même nom
 même sexe sous un autre prénom (#2924) : toujours une question (« À confirmer », ou « Nom presque
 reconnu » pour le PDF du programme), jamais un lien ni une création en silence. Si l'admin relie le
 nom, l'écriture lue est gardée (`athlete_name_variants`) et le prochain import la reconnaît ;
-« Tout annuler » d'un programme retire celles que cet import avait ajoutées.
+« Tout annuler » d'un programme retire celles que cet import avait ajoutées. Une écriture reliée au
+mauvais athlète se retire sur sa fiche (`/admin/athletes/<athlète>`, « Autres écritures du nom ») :
+l'import suivant repose la question. Une fusion donne les écritures du doublon à l'athlète gardé.
 
 ### Choisir la compétition affichée
 

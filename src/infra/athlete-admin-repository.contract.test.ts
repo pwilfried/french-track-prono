@@ -43,6 +43,7 @@ athleteAdminRepositoryContract("in-memory fake", async () => {
     addRace: async (level) => store.addRace("a1", level),
     proposeWorldAthleticsPage: async (page) =>
       store.proposeWorldAthleticsPage("a1", { ...page, countryCode: "USA" }),
+    keepVariant: async (athleteId, name) => store.keepVariant(athleteId, name),
   };
 });
 
@@ -78,6 +79,9 @@ if (url && key) {
         sql(`update athletes set world_athletics_status = 'to_review' where id = '${athleteId}'`);
         sql(`insert into athlete_world_athletics_candidates (athlete_id, world_athletics_id, name, country_code)
           values ('${athleteId}', '${page.worldAthleticsId}', '${page.name}', 'USA')`);
+      },
+      keepVariant: async (id, name) => {
+        sql(`insert into athlete_name_variants (athlete_id, name) values ('${id}', '${name}')`);
       },
     };
   });
