@@ -43,6 +43,7 @@ import {
 } from "@/domain/program-time";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
 import { COUNTRY_SKIP } from "@/domain/relay-country";
+import { oppositeSex } from "@/domain/same-athlete";
 import type { ImportLine } from "@/domain/start-list-import";
 
 import { importProgramPdfAction, previewProgramPdfAction } from "./program-pdf-actions";
@@ -106,6 +107,7 @@ const refusal = (error: ErrorCode, duplicate: ProgramDuplicate | null) => {
   if (duplicate.kind === "final") {
     return text.duplicate.final(messages.events.name(duplicate.discipline, duplicate.gender));
   }
+  if (duplicate.kind === "twice") return text.duplicate.twice(duplicate.name);
   return duplicate.kind === "team"
     ? text.duplicate.team(
         messages.events.name(duplicate.name, duplicate.gender),
@@ -782,7 +784,7 @@ export function ProgramPdfForm({
                     onClick={() => setNames({ ...names, [key(i, j)]: c.athleteId })}
                     className={primary}
                   >
-                    {text.near.link(`${c.name} (${c.countryCode})`)}
+                    {text.near.link(c.name, c.countryCode, oppositeSex(c.gender, e.final.gender))}
                   </button>
                 ))}
               </div>

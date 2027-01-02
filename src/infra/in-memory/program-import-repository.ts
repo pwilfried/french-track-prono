@@ -1,6 +1,7 @@
 import type { ProgramImportRepository } from "@/application/import-program-pdf";
 import type { EventGender } from "@/domain/event";
-import { isSameAthlete, type CatalogueMarks, type ExistingFinal } from "@/domain/program-plan";
+import type { CatalogueMarks, ExistingFinal } from "@/domain/program-plan";
+import { isSameAthlete } from "@/domain/same-athlete";
 
 import { isValidSpelling, keepSpelling } from "./new-athlete";
 

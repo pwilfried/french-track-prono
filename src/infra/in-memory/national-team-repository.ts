@@ -9,9 +9,10 @@ import type { AnnouncementPoints, FrenchAthlete } from "@/domain/national-select
 import { nationalTeamScore, type FrenchFinalist } from "@/domain/national-team-finals";
 import { applyPick, teamStanding, type PickableAthlete } from "@/domain/national-team-picks";
 import { DEFAULT_OUTFIT, type Outfit } from "@/domain/outfit";
+import { isSameAthlete } from "@/domain/same-athlete";
 
 import { rankTotals } from "./championship-ranking";
-import { isValidNewAthlete, nameKey } from "./new-athlete";
+import { isValidNewAthlete } from "./new-athlete";
 
 /**
  * Test double of the NationalTeamRepository port, with the rules of the database: nothing before
@@ -237,8 +238,9 @@ export function createInMemoryNationalTeamStore(fixture: {
           if (created.some((a) => !isValidNewAthlete({ ...a, countryCode: "FRA" }))) {
             throw new UseCaseError("NATIONAL_SELECTION_ATHLETE_INVALID");
           }
-          const names = [...athletes, ...created].map((a) => nameKey(a.name));
-          if (created.some((a) => names.filter((n) => n === nameKey(a.name)).length > 1)) {
+          const isKnown = (a: (typeof created)[number], i: number) =>
+            [...athletes, ...created.slice(0, i)].some((o) => isSameAthlete(o, a));
+          if (created.some(isKnown)) {
             throw new UseCaseError("NATIONAL_SELECTION_ATHLETE_EXISTS");
           }
           athletes.push(

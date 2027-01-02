@@ -389,8 +389,19 @@ describe("planDuplicate", () => {
     });
   });
 
-  it("names a team repeated in the plan, and an athlete with the name of a team", () => {
-    expect(planDuplicate(planOf("F", "F"), [], [])).toMatchObject({ kind: "team", gender: "F" });
+  it("never says « in the catalogue » for a name the PDF gives twice (#2945)", () => {
+    const twice = { kind: "twice", name: "Grande-Bretagne" };
+    expect(planDuplicate(planOf("F", "F"), [], [])).toEqual(twice);
+    const { events, athletes } = planOf("M", "M");
+    const one = { ...athletes[0]!, name: "Ines O'Fictif", team: false };
+    const other = { ...one, index: 1, name: "Inès OFictif", countryCode: "BEL" };
+    expect(planDuplicate({ events, athletes: [one, other] }, [], [])).toEqual({
+      kind: "twice",
+      name: "Inès OFictif",
+    });
+  });
+
+  it("names an athlete with the name of a team", () => {
     const { events, athletes } = planOf("M");
     const plan = { events, athletes: [{ ...athletes[0]!, team: false }] };
     expect(planDuplicate(plan, [relayFinal], [team("X")])).toMatchObject({ kind: "athlete" });
@@ -401,6 +412,49 @@ describe("planDuplicate", () => {
     const plan = planOf("M");
     const update = { ...plan, events: [{ ...plan.events[0]!, slug: "c-m-relais-4x100-m" }] };
     expect(planDuplicate(update, [relayFinal], [])).toBeNull();
+  });
+});
+
+describe("a man and a woman of the same name (#2945)", () => {
+  const events = (catalogue: Parameters<typeof matchProgram>[2]) =>
+    matchProgram(
+      [final("800 m", ["Camille Homonyme"]), final("800 m", ["Camille Homonyme"], "19:10", "F")],
+      disciplines,
+      catalogue,
+    );
+  const schedule = scheduleProgram(["19:00", "19:10"], ["2099-06-28"], [], "Europe/London");
+  const woman = {
+    athleteId: "f",
+    name: "Camille Homonyme",
+    countryCode: "FRA",
+    gender: "F" as const,
+  };
+
+  it("are two athletes to create, and no duplicate", () => {
+    const plan = programPlan("c", events([]), schedule, [], settled());
+    if ("error" in plan) throw new Error(plan.error);
+    expect(plan.athletes.map((a) => a.gender)).toEqual(["M", "F"]);
+    expect(planDuplicate(plan, [], [])).toBeNull();
+  });
+
+  it("asks before the woman of the catalogue enters the men's final", () => {
+    const read = events([woman]);
+    expect(openPoints(read, schedule, [], settled())).toEqual([
+      { kind: "name", index: 0, line: 0 },
+    ]);
+    const plan = programPlan("c", read, schedule, [], settled({ names: { "0:0": "new" } }));
+    expect(plan).toMatchObject({
+      athletes: [{ gender: "M" }],
+      events: [{ entries: [{ new: 0 }] }, { entries: [{ athleteId: "f" }] }],
+    });
+  });
+
+  it("links each to their own final once both are in the catalogue", () => {
+    const read = events([woman, { ...woman, athleteId: "m", gender: "M" }]);
+    expect(programPlan("c", read, schedule, [], settled())).toMatchObject({
+      athletes: [],
+      events: [{ entries: [{ athleteId: "m" }] }, { entries: [{ athleteId: "f" }] }],
+    });
   });
 });
 

@@ -179,6 +179,22 @@ describe("the same surname under another first name (#2924)", () => {
     expect(ask("INVENTIS Armandus", "SWE", "M", known)).toBe("matched");
   });
 
+  it.each(["Sørensen Fictif", "O'Brien Fictif"])(
+    "recognises « %s » written in plain letters, as the database does (#2945)",
+    (name) => {
+      const plain = { athleteId: "p", name: name.replace("ø", "o").replace("'", "") };
+      expect(ask(name, "NOR", "M", [{ ...plain, countryCode: "NOR" }])).toBe("matched");
+      const kept = { athleteId: "p", name: "Autre Nom", variants: [plain.name] };
+      expect(ask(name, "NOR", "M", [{ ...kept, countryCode: "NOR" }])).toBe("matched");
+    },
+  );
+
+  it("asks when the only athlete of that name, or of a close one, is of the other sex (#2945)", () => {
+    expect(ask("Lia Test-Exemple", "FRA", "M")).toEqual(["lia"]);
+    expect(ask("Lio Test-Exemple", "FRA", "M")).toEqual(["lia"]);
+    expect(ask("Lia Test-Exemple", "FRA", "X")).toBe("matched");
+  });
+
   it("still links the exact name when a namesake exists", () => {
     const twin = { athleteId: "twin", name: "Armandus Inventis", countryCode: "SWE" };
     expect(ask("INVENTIS Armandus", "SWE", "M", [...catalogue, twin])).toBe("matched");

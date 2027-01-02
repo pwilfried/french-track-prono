@@ -13,8 +13,9 @@ import type {
   RaceLevel,
 } from "@/domain/race-history";
 import { DEFAULT_CUTOVER, seasonOf } from "@/domain/season";
+import { isSameAthlete } from "@/domain/same-athlete";
 
-import { isValidNewAthlete, MAX_NEW_ATHLETES, nameKey } from "./new-athlete";
+import { isValidNewAthlete, MAX_NEW_ATHLETES } from "./new-athlete";
 
 export type RaceHistoryFixture = {
   admins?: string[];
@@ -101,12 +102,7 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
     if (list.length > MAX_NEW_ATHLETES) return "invalid";
     for (const a of list) {
       if (!isValidNewAthlete(a)) return "invalid";
-      const twin = [...athletes, ...staged].some(
-        (o) =>
-          nameKey(o.name) === nameKey(a.name) &&
-          (!o.birthDate || !a.birthDate || o.birthDate === a.birthDate),
-      );
-      if (twin) return "duplicate";
+      if ([...athletes, ...staged].some((o) => isSameAthlete(o, a))) return "duplicate";
       let slug = a.slug;
       for (let n = 2; [...athletes, ...staged].some((o) => o.slug === slug); n++) {
         slug = `${a.slug}-${n}`;
@@ -118,6 +114,7 @@ export function createInMemoryRaceHistoryStore(fixture: RaceHistoryFixture = {})
         name: a.name,
         countryCode: a.countryCode,
         birthDate: a.birthDate,
+        gender: a.gender,
       });
       ids.set(a.index, athleteId);
     }

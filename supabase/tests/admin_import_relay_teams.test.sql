@@ -1,7 +1,8 @@
 -- pgTAP (#2919): the men's, women's and mixed relay teams of a country share its name; two teams
--- of the same country and sex, or two athletes of the same name, are still refused.
+-- of the same country and sex, or two athletes of the same name and sex, are still refused (#2945:
+-- a man and a woman of the same name are two athletes).
 begin;
-select plan(14);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('d2919000-0000-0000-0000-000000000001', 'player@example.test'),
@@ -78,8 +79,22 @@ select throws_ok($$select admin_create_athletes(pg_temp.one('PAYS invente', 'QQC
   '23505', null, 'a second team of the same name and sex is refused under another country');
 select throws_ok($$select admin_create_athletes(pg_temp.teams('Troisième Pays Inventé', 'QQD', 'M'))$$,
   '23505', null, 'two teams of the same country and sex in one batch are refused');
-select throws_ok($$select admin_create_athletes(pg_temp.one('Homonyme Inventée', 'BEL', 'M', false))$$,
-  '23505', null, 'an athlete of the same name is refused, whatever the sex');
+select throws_ok($$select admin_create_athletes(pg_temp.one('Homonyme Inventée', 'BEL', 'F', false))$$,
+  '23505', null, 'an athlete of the same name and sex is refused, whatever the country');
+select throws_ok($$select admin_create_athletes(pg_temp.one('Homonyme Inventée', 'FRA', 'X', false))$$,
+  '23505', null, 'an athlete of the same name is refused when the sex is not known (mixed event)');
+select lives_ok($$select admin_create_athletes(pg_temp.one('Homonyme Inventée', 'FRA', 'M', false))$$,
+  'a man with the name of a woman is another athlete (#2945)');
+select throws_ok($$select admin_create_athletes(pg_temp.one('homonyme INVENTEE', 'FRA', 'M', false))$$,
+  '23505', null, 'a second man of that name is refused');
+select lives_ok($$select admin_import_program('relay-meet-2100',
+    (select jsonb_agg(jsonb_set(e, '{discipline}', '"800 m"')) from jsonb_array_elements(pg_temp.relays()) e),
+    (select jsonb_agg(a || '{"team": false}') from jsonb_array_elements(pg_temp.teams('Camille Inventé', 'FRA')) a))$$,
+  'a program with a man and a woman of the same name is created (#2945)');
+select is((select array_agg(e.gender || ':' || a.gender order by e.gender) from entries en
+           join events e on e.id = en.event_id join athletes a on a.id = en.athlete_id
+           where a.name = 'Camille Inventé'),
+  array['F:F', 'M:M'], 'each is entered in the final of their sex');
 select throws_ok($$select admin_create_athletes(pg_temp.one('Homonyme Inventée', 'FRA', 'M', true))$$,
   '23505', null, 'a team with the name of an athlete is refused');
 select throws_ok($$select admin_create_athletes(pg_temp.one('Pays Inventé', 'QQA', 'M', false))$$,
