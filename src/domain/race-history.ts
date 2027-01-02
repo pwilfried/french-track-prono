@@ -5,10 +5,11 @@
 // lines of a file, linking the names to the catalogue, adding up the counts.
 
 import type { EventGender } from "./event";
-import { isParaEvent, isParaHeading } from "./para-event";
+import { isParaEvent, isParaHeading, titleKey } from "./para-event";
 import { oppositeSex } from "./same-athlete";
 import { levenshtein, MAX_DISTANCE, NAME_HEADERS, plain, sameSurname } from "./start-list-import";
 import { nameKey } from "./wikidata-match";
+import { isMastersEvent } from "./youth-event";
 
 /** The race level of a competition or a meeting; « other » does not count. */
 export const RACE_LEVELS = [
@@ -256,9 +257,9 @@ function nameInWords(words: string[]): string | null {
 }
 
 const EVENT_WORDS =
-  /(\b\d{2,5} ?m\b|\bmetres?\b|\bmile\b|hurdles|haies|steeple|high jump|pole vault|long jump|triple jump|shot put|discus|hammer|javelin|hauteur|perche|longueur|triple saut|\bpoids\b|disque|marteau|javelot|d[ée]cathlon|heptathlon|pentathlon|relay|relais|\b4 ?x ?\d|wheelchair|fauteuil)/i;
+  /(\b\d{2,5} ?m\b|\bmet(?:re|er)s?\b|\bmile\b|hurdles|haies|steeple|high jump|pole vault|long jump|triple jump|shot put|discus|hammer|javelin|hauteur|perche|longueur|triple saut|\bpoids\b|disque|marteau|javelot|d[ée]cathlon|heptathlon|pentathlon|relay|relais|\b4 ?x ?\d|wheelchair|fauteuil)/i;
 /** An event by its discipline, or a para heading that gives none (« T54 Women », #2927). */
-const isEventTitle = (line: string) => EVENT_WORDS.test(line) || isParaHeading(line);
+export const isEventTitle = (line: string) => EVENT_WORDS.test(line) || isParaHeading(line);
 const RELAY = /relay|relais|\b4 ?x ?\d/i;
 const MARK = /^\d{1,2}(?:[:.]\d{2}){1,2}$|^\d{1,2}[.,]\d{1,2}$/;
 
@@ -442,14 +443,39 @@ const sameBirthYear = (a: string | null, b: string | null) =>
 /** A race walk: « 1 Mile Walk » is not the mile, nor « 5000m Walk » the 5000 m (#2944). */
 export const isWalk = (title: string): boolean => /\b(?:walk|marche)\b/i.test(title);
 
+const COMBINED =
+  /\b(?:(?:pent|hept|dec|oct|tetr)athlons?|combined(?: events?)?|combinee?s?|multi[ -]?events?)\b/g;
+
+/** One event of a combined one (« Pentathlon Shot Put », « Heptathlon 60m »), not the whole (#3341). */
+function isCombinedStep(title: string): boolean {
+  const rest = title.replace(COMBINED, " ");
+  return rest !== title && (EVENT_WORDS.test(rest) || /\d ?m?h\b/.test(rest));
+}
+
+/**
+ * The thousands of a distance joined (« 10,000m », « 10 000 m »). After a space, only the round
+ * ones and 1 500: in « 12 100m », 12 is the number of the event.
+ */
+const joinThousands = (title: string): string =>
+  title
+    .replace(/\b(\d{1,2})(?:[,.'’](\d{3})| (000))(?!\d)/g, "$1$2$3")
+    .replace(/\b1 500(?!\d)/g, "1500");
+
+const STEEPLE_DISTANCE = /\b(\d{3,5}) ?(?:m(?:et(?:re|er)s?)?\b|steeple)/;
+
 /**
  * The discipline of the app an event title names (« 100m Women » is « 100 m »), to propose a PB
- * or SB; null for a relay, a para event, a walk or an event the app does not know.
+ * or SB; null for a relay, a para or masters event, a walk, one event of a combined one or an event
+ * the app does not know. A youth title keeps its discipline here: a program reads `wantedName`.
  */
 export function eventDiscipline(title: string): string | null {
-  const t = plain(title).replace(/(\d)[ ,.](\d{3})\b/g, "$1$2");
-  if (RELAY.test(t) || isParaEvent(t) || isWalk(t)) return null;
-  if (/steeple/.test(t)) return "3000 m steeple";
+  const t = joinThousands(titleKey(title));
+  if (RELAY.test(t) || isParaEvent(t) || isMastersEvent(t) || isWalk(t) || isCombinedStep(t)) {
+    return null;
+  }
+  if (/steeple/.test(t)) {
+    return Number(t.match(STEEPLE_DISTANCE)?.[1] ?? 3000) === 3000 ? "3000 m steeple" : null;
+  }
   const field: [RegExp, string][] = [
     [/high jump|hauteur/, "Saut en hauteur"],
     [/pole vault|perche/, "Saut à la perche"],
@@ -464,12 +490,12 @@ export function eventDiscipline(title: string): string | null {
   ];
   const named = field.find(([pattern]) => pattern.test(t));
   if (named) return named[1];
-  const metres = t.match(/\b(\d{2,5}) ?m(?:etres)?\b/);
+  const metres = t.match(/\b(\d{2,5}) ?m(?:et(?:re|er)s)?\b/);
   if (!metres) return null;
   const distance = Number(metres[1]);
   const hurdles = /hurdles|haies|\bh\b/.test(t);
   if (hurdles) return [60, 100, 110, 400].includes(distance) ? `${distance} m haies` : null;
-  return distance >= 10_000 ? "10 000 m" : `${distance} m`;
+  return distance === 10_000 ? "10 000 m" : `${distance} m`;
 }
 
 /** What the database counts for an athlete in a season and a level. */
