@@ -376,6 +376,21 @@ export type ProgramPlan = { events: PlannedEvent[]; athletes: NewAthlete[] };
 
 /** Most new athletes one import creates: the limit of admin_create_athletes for a program (#3081). */
 export const MAX_PROGRAM_ATHLETES = 1000;
+/** Most finals of one import, and most entrants of one final: the limits of admin_import_program. */
+export const MAX_PROGRAM_FINALS = 100;
+export const MAX_FINAL_ENTRANTS = 200;
+
+/** A limit of the database the program goes past, with what the import would send. */
+export type ProgramLimit =
+  | { kind: "finals"; count: number }
+  | { kind: "entrants"; index: number; count: number }
+  | { kind: "athletes"; count: number };
+
+const LIMIT_ERRORS = {
+  finals: "PROGRAM_TOO_MANY_FINALS",
+  entrants: "PROGRAM_TOO_MANY_ENTRANTS",
+  athletes: "PROGRAM_TOO_MANY_ATHLETES",
+} as const;
 
 /** An athlete to create, with its key and the first final and line that name it. */
 type CreatedAthlete = { key: string; event: number; line: number; athlete: NewAthlete };
@@ -409,6 +424,45 @@ export function athletesToCreate(
   return [...created.values()];
 }
 
+/** The finals the import writes, as indexes: neither left out, nor unknown, nor locked. */
+function writtenFinals(
+  events: MatchedFinal[],
+  existing: ExistingFinal[],
+  choices: Pick<ProgramChoices, "ignored">,
+): number[] {
+  return events.flatMap((event, index) =>
+    event.discipline &&
+    event.final.time &&
+    !choices.ignored.includes(index) &&
+    !existingFinalOf(event, existing)?.locked
+      ? [index]
+      : [],
+  );
+}
+
+/**
+ * The limits of the database the program goes past: the preview says each one before the admin
+ * confirms, and the import refuses with the first one (#3346).
+ */
+export function programLimits(
+  events: MatchedFinal[],
+  existing: ExistingFinal[],
+  choices: Pick<ProgramChoices, "ignored" | "names" | "countries">,
+): ProgramLimit[] {
+  const written = writtenFinals(events, existing, choices);
+  const athletes = athletesToCreate(events, written, choices).length;
+  return [
+    ...(written.length > MAX_PROGRAM_FINALS
+      ? [{ kind: "finals" as const, count: written.length }]
+      : []),
+    ...written.flatMap((index) => {
+      const count = enteredCount(readEntries(events[index]!, index, choices));
+      return count > MAX_FINAL_ENTRANTS ? [{ kind: "entrants" as const, index, count }] : [];
+    }),
+    ...(athletes > MAX_PROGRAM_ATHLETES ? [{ kind: "athletes" as const, count: athletes }] : []),
+  ];
+}
+
 /**
  * What the import writes, built from the preview and the admin's answers; refused while a point
  * is open. A locked final is left as it is; an athlete in several finals is created once.
@@ -420,19 +474,21 @@ export function programPlan(
   existing: ExistingFinal[],
   choices: ProgramChoices,
   catalogue: CatalogueMarks[] = [],
-): ProgramPlan | { error: "PROGRAM_NOT_SETTLED" | "PROGRAM_TOO_MANY_ATHLETES" } {
+): ProgramPlan | { error: "PROGRAM_NOT_SETTLED" | (typeof LIMIT_ERRORS)[ProgramLimit["kind"]] } {
   if (openPoints(events, schedule, existing, choices, catalogue).length > 0) {
     return { error: "PROGRAM_NOT_SETTLED" };
   }
+  const [limit] = programLimits(events, existing, choices);
+  if (limit) return { error: LIMIT_ERRORS[limit.kind] };
   const taken = choices.marks === "take" ? markUpdates(events, existing, choices, catalogue) : [];
   const updates = new Map(
     programUpdates(events, schedule, existing, choices).map((u) => [u.index, u]),
   );
-  const planned = events.flatMap((event, index) => {
+  const planned = writtenFinals(events, existing, choices).flatMap((index) => {
+    const event = events[index]!;
     const { startsAt, locksAt } = schedule[index] ?? {};
-    if (choices.ignored.includes(index) || !event.discipline || !startsAt || !locksAt) return [];
+    if (!event.discipline || !startsAt || !locksAt) return [];
     const update = updates.get(index);
-    if (update?.final.locked) return [];
     return [{ index, event, discipline: event.discipline.name, startsAt, locksAt, update }];
   });
   const created = athletesToCreate(
@@ -440,7 +496,6 @@ export function programPlan(
     planned.map((p) => p.index),
     choices,
   );
-  if (created.length > MAX_PROGRAM_ATHLETES) return { error: "PROGRAM_TOO_MANY_ATHLETES" };
   const indexOf = new Map(created.map((c) => [c.key, c.athlete.index]));
   return {
     athletes: created.map((c) => c.athlete),

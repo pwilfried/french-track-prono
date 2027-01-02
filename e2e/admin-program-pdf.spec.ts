@@ -591,9 +591,12 @@ test("the preview says when a program creates too many athletes, before the admi
   await page.getByRole("button", { name: "C'est bon" }).click();
 
   const tooMany = page.getByRole("heading", { name: "Trop d'athlètes nouveaux" });
+  const bigFinal = page.getByRole("heading", { name: "Trop d'engagés dans une épreuve" });
   const create = page.getByRole("button", { name: "Créer le programme" });
   await expect(tooMany).toBeVisible();
   await expect(page.getByText(/au plus par import, ce PDF en crée 1\s002/)).toBeVisible();
+  await expect(bigFinal).toBeVisible();
+  await expect(page.getByText(/1\s001 engagés, 200 au plus par épreuve/)).toBeVisible();
   await expect(create).toBeDisabled();
 
   // The event left aside, the rest can be created.
@@ -603,6 +606,7 @@ test("the preview says when a program creates too many athletes, before the admi
   await event.locator("summary").click();
   await event.getByRole("button", { name: "Ignorer l'épreuve" }).click();
   await expect(tooMany).toHaveCount(0);
+  await expect(bigFinal).toHaveCount(0);
   await expect(create).toBeEnabled();
 
   deleteCompetition(slug);

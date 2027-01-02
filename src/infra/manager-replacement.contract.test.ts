@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
 
-import { managerSeasonCompetitions, sql } from "./contract/database";
+import { managerSeasonCompetitions, seedAthletes, sql } from "./contract/database";
 import { managerReplacementContract } from "./contract/manager-replacement.contract";
 import { signedInPlayer, TEST_OUTFIT } from "./contract/test-player";
 import {
@@ -81,7 +81,7 @@ if (url && key) {
         sql(`insert into manager_rounds (league_id, round, ends_at)
              values ('${leagueId}', 1, now()) on conflict do nothing`);
         sql(`insert into manager_awards (league_id, athlete_id, user_id, amount, round)
-             select '${leagueId}', id, '${userId}', 10, 1 from athletes order by id limit 1`);
+             select '${leagueId}', id, '${userId}', 10, 1 from (${seedAthletes} limit 1) a`);
       },
       leaving: createSupabaseManagerReplacementRepository(leaving.client),
       creator: createSupabaseManagerReplacementRepository(creator.client),
