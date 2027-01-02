@@ -43,6 +43,7 @@ import {
 } from "@/domain/program-time";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
 import { COUNTRY_SKIP } from "@/domain/relay-country";
+import { oppositeSex } from "@/domain/same-athlete";
 import type { ImportLine } from "@/domain/start-list-import";
 
 import { importProgramPdfAction, previewProgramPdfAction } from "./program-pdf-actions";
@@ -783,7 +784,7 @@ export function ProgramPdfForm({
                     onClick={() => setNames({ ...names, [key(i, j)]: c.athleteId })}
                     className={primary}
                   >
-                    {text.near.link(`${c.name} (${c.countryCode})`)}
+                    {text.near.link(c.name, c.countryCode, oppositeSex(c.gender, e.final.gender))}
                   </button>
                 ))}
               </div>

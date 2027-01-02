@@ -1,6 +1,6 @@
 import { printedSurname } from "./athlete-name";
 import type { EventGender } from "./event";
-import { areOppositeSexes, catalogueKey } from "./same-athlete";
+import { catalogueKey, oppositeSex } from "./same-athlete";
 
 /** One line of a pasted start list. */
 export type ImportRow = {
@@ -241,7 +241,7 @@ export function importReport(
     written: [athlete.name, ...(athlete.variants ?? [])].map(catalogueKey),
   }));
   const otherSex = (athlete: Candidate) =>
-    !athlete.team && areOppositeSexes(athlete.gender, gender);
+    !athlete.team && oppositeSex(athlete.gender, gender) !== null;
   return rows.map((row): ImportLine => {
     const wanted = nameKey(row.name);
     const close = keyed

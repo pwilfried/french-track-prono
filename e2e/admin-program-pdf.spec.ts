@@ -132,12 +132,16 @@ test("the admin creates the program of a start list, then undoes it all (#2057)"
   // Every athlete of the list is created: « E2e- » gives them a slug the clean-up knows.
   const newName = `E2e-Quillan Zorvex${tag}`;
   const list = START_LIST.replace(/^(\d+(?:-\d+)? \w+) /gm, `$1${tag.toUpperCase()} E2e-`);
+  // A woman with the name of a man of the list (#2945).
   // A surname with words of three capitals, and a country no one knows (#3082).
   const longName = `E2e-Aliska Van Der Merwin${tag}`;
   const lostName = `E2e-Ivaro Nordex${tag}`;
   const fullList = `${list}
 5 VAN DER MERWIN${tag.toUpperCase()} E2e-Aliska LUX 1:59.05
-6 NORDEX${tag.toUpperCase()} E2e-Ivaro QQQ 1:59.10`;
+6 NORDEX${tag.toUpperCase()} E2e-Ivaro QQQ 1:59.10
+800m Women
+Start Time: 19:30
+1 ZORVEX${tag.toUpperCase()} E2e-Quillan FRA`;
   const admin = newPlayer("programnew");
   await page.goto("/profil");
   await signUp(page, admin);
@@ -168,11 +172,16 @@ test("the admin creates the program of a start list, then undoes it all (#2057)"
   await create.click();
 
   await expect(page.getByRole("heading", { name: "Programme créé" })).toBeVisible();
-  await expect(page.getByText(/2 épreuves créées/)).toBeVisible();
+  await expect(page.getByText(/3 épreuves créées/)).toBeVisible();
   const events = () =>
     sql(`select count(*) from events e join competitions c on c.id = e.competition_id
     where c.slug = '${slug}'`);
-  expect(events()).toBe("3");
+  expect(events()).toBe("4");
+  expect(
+    sql(`select string_agg(e.gender || a.gender, ',' order by e.gender) from athletes a
+      join entries n on n.athlete_id = a.id join events e on e.id = n.event_id
+      where a.name = '${newName}'`),
+  ).toBe("FF,MM");
   // « First Last », with the PB and SB of the PDF on their file (#2921).
   expect(
     sql(`select string_agg(r.kind || ' ' || r.mark, ', ' order by r.kind) from athlete_records r

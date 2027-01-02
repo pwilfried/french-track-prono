@@ -33,9 +33,9 @@ export const catalogueKey = (name: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, (c) => LETTERS[c] ?? "");
 
-/** A man and a woman: an unknown or mixed sex is the opposite of none. */
-export const areOppositeSexes = (a: EventGender | null = null, b: EventGender | null = null) =>
-  (a === "F" && b === "M") || (a === "M" && b === "F");
+/** The sex `a` when it is the opposite of `b`; an unknown or mixed sex is the opposite of none. */
+export const oppositeSex = (a: EventGender | undefined, b: EventGender | null | undefined) =>
+  (a === "F" && b === "M") || (a === "M" && b === "F") ? a : null;
 
 /**
  * The rule of admin_create_athletes, checked against it by program-import-repository.contract.ts.
@@ -48,6 +48,6 @@ export function isSameAthlete(a: ComparedAthlete, b: ComparedAthlete): boolean {
   if (a.team && b.team) {
     return a.gender === b.gender && (sameName || a.countryCode === b.countryCode);
   }
-  if (!a.team && !b.team && areOppositeSexes(a.gender, b.gender)) return false;
+  if (!a.team && !b.team && oppositeSex(a.gender, b.gender)) return false;
   return sameName && (!a.birthDate || !b.birthDate || a.birthDate === b.birthDate);
 }

@@ -7639,7 +7639,8 @@ export const messages = {
         title: "Nom presque reconnu",
         text: (name: string, country: string, event: string) =>
           `« ${name} », ${country}, ${event}, ressemble à :`,
-        link: (name: string) => `Oui, ${name}`,
+        link: (name: string, country: string, otherSex: "F" | "M" | null) =>
+          `Oui, ${name} (${country}${otherSex ? `, ${otherSex === "F" ? "une femme" : "un homme"}` : ""})`,
         other: "Non, un autre",
         linked: (name: string, to: string) => `« ${name} » relié à ${to}.`,
         created: (name: string) => `« ${name} » sera créé.`,
