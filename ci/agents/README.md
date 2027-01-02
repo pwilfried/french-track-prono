@@ -51,8 +51,9 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    Un conflit avec `main` repart à Claude même quand la PR n'a pas de CI (GitHub n'en lance pas
    sur une branche en conflit) ou que sa CI tourne encore (#713).
    `main` rouge (#1515) : une PR rouge dont tous les tests en échec échouent aussi sur la
-   dernière CI de `main` (Vitest, Playwright, pgTAP, lus dans les logs : `failed_tests`,
-   `lib.sh`) ne repart pas à Claude ; elle reçoit un commentaire qui nomme les tests et le run de
+   dernière CI de `main` (Vitest, y compris une suite qui échoue hors test (#3359), Playwright,
+   pgTAP, lus dans les logs : `failed_tests`, `lib.sh`) ne repart pas à Claude ; elle reçoit un
+   commentaire qui nomme les tests et le run de
    `main`, puis attend. Quand `main` repasse au vert, `main` est fusionnée dans sa branche et sa CI
    repart, sans Claude. Seule la prochaine PR à fusionner est mise à jour avec `main` : les autres
    attendent leur tour au lieu de refaire leur CI après chaque fusion. Elle garde son tour tant que
@@ -117,7 +118,10 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    essai à la vérification suivante (au plus une heure). « Échoué » couvre tout le run
    « Pre-production » : migrations, déploiement, test de fumée, ou la suite e2e d'avant tag. Une
    suite rouge n'est pas relancée : le correctif fusionné fait un nouveau commit, donc un nouveau
-   passage. Même chose si la CI de `main` est rouge.
+   passage. Même chose si la CI de `main` est rouge : une issue `needs-human` « main rouge sur … : vX.Y.Z
+   attend » (hors milestone, une seule par commit, #3360) donne alors les runs et les tests en échec.
+   Rien n'est relancé : « Re-run failed jobs » à la main, ou un correctif. Elle se ferme seule quand
+   `main` repasse au vert, ou comme dépassée si un commit plus récent est rouge à son tour.
 
 ### Parcours e2e critiques contre la préprod avant le tag (#636, #743, #1591)
 

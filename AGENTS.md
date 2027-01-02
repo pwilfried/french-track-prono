@@ -268,6 +268,8 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   `public/`, `next.config.ts`, `package.json`, `package-lock.json`, `tsconfig.json`, `vercel.json` ni `.nvmrc` depuis le dernier tag (#2721, #2737) ; pour une version qui change l'app, le propriétaire, et lui seul,
   écrit « Go prod : donné par le propriétaire », #2294) ; release GitHub qui liste les PR, milestone fermé (`ci/agents/release.sh`). Un déploiement
   préprod en échec sur ce commit fait attendre le tag jusqu'au passage suivant.
+  Si `main` est rouge, une issue `needs-human` « main rouge sur … : vX.Y.Z attend » le dit au
+  propriétaire, une seule fois par commit, et se ferme seule au retour au vert ; rien n'est relancé (#3360).
 
 Quand tu pilotes la chaîne (session locale ou coordinateur, REX v0.43) :
 
