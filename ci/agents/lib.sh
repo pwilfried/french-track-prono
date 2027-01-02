@@ -227,12 +227,15 @@ pr_title() {
 }
 
 # The tests a CI log (on stdin) names as failed, one per line, sorted (#1515): Vitest
-# (« file > title »), Playwright (« e2e/file › title », without its line, retry nor duration) and
-# pgTAP (« pgTAP › description »). The same test reads the same on a PR and on main. Playwright's
-# list also prints the tests that passed: only its « ✘ 88 » and « 1) » lines are failures (#3157).
+# (« file > title », or « file » alone for a suite that fails outside any test, printed
+# « file [ file ] », #3359), Playwright (« e2e/file › title », without its line, retry nor
+# duration) and pgTAP (« pgTAP › description »). The same test reads the same on a PR and on main.
+# Playwright's list also prints the tests that passed: only its « ✘ 88 » and « 1) » lines are
+# failures (#3157). Colours go first: gh prints their escape character raw or as « ^[ » (#3359).
 failed_tests() {
-  sed -E $'s/\x1b\\[[0-9;]*m//g' | sed -nE \
+  sed -E $'s/(\x1b|\\^\\[)\\[[0-9;]*m//g' | sed -nE \
     -e 's/.*FAIL +([^ ]+\.(test|spec)\.[cm]?[jt]sx?)( > .*)?$/\1\3/; te' \
+    -e 's/.*FAIL +([^ ]+\.(test|spec)\.[cm]?[jt]sx?) \[ .* \]$/\1/; te' \
     -e 's/.* (✘ +[0-9]+|[0-9]+\)) (\[[^]]+\] › )?(e2e\/[^ :]+\.spec\.ts)(:[0-9]+:[0-9]+)? › (.*)$/\3 › \5/; te' \
     -e 's/.*not ok [0-9]+ - (.*)$/pgTAP › \1/; te' \
     -e 'd' \

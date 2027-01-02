@@ -21,6 +21,22 @@ it("names a failed Vitest test by its file and title", () => {
   ).toEqual(["src/domain/scoring.test.ts > scores a podium"]);
 });
 
+// Copied from the log of main on 5d458e8 (run 53250334397), as `gh run view --log-failed` prints it:
+// gh 2.108 writes the escape character of the colours as « ^[ ».
+it("names the file of a Vitest suite that fails outside any test (#3359)", () => {
+  const file = "src/infra/national-team-admin-repository.contract.test.ts";
+  const log = `Database (Supabase local, pgTAP, adapters)\tUNKNOWN STEP\t2027-01-02T04:57:21.0580759Z ^[[41m^[[1m FAIL ^[[22m^[[49m ${file}^[[2m [ ${file} ]^[[22m`;
+  expect(failedTests(log)).toEqual([file]);
+});
+
+it("names a failed Vitest test when gh writes its colours as « ^[ » (#3359)", () => {
+  expect(
+    failedTests(
+      "Tests\tUNKNOWN STEP\t2027-01-02T04:57:21.0580759Z ^[[41m^[[1m FAIL ^[[22m^[[49m src/domain/scoring.test.ts^[[2m > ^[[22mscores a podium",
+    ),
+  ).toEqual(["src/domain/scoring.test.ts > scores a podium"]);
+});
+
 it("names a failed Playwright test once, without its line, retry or duration", () => {
   expect(
     failedTests(

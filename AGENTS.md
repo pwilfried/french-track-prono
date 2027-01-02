@@ -268,6 +268,8 @@ Claude Code tourne sur les issues et les PR depuis GitHub Actions (`agents.yml`,
   `public/`, `next.config.ts`, `package.json`, `package-lock.json`, `tsconfig.json`, `vercel.json` ni `.nvmrc` depuis le dernier tag (#2721, #2737) ; pour une version qui change l'app, le propriétaire, et lui seul,
   écrit « Go prod : donné par le propriétaire », #2294) ; release GitHub qui liste les PR, milestone fermé (`ci/agents/release.sh`). Un déploiement
   préprod en échec sur ce commit fait attendre le tag jusqu'au passage suivant.
+  Si `main` est rouge, une issue `needs-human` « main rouge sur … : vX.Y.Z attend » le dit au
+  propriétaire, une seule fois par commit, et se ferme seule au retour au vert ; rien n'est relancé (#3360).
 
 Quand tu pilotes la chaîne (session locale ou coordinateur, REX v0.43) :
 
@@ -440,6 +442,15 @@ construit d'abord le plus petit parcours bout en bout, puis on enrichit. Le plan
 le propriétaire : tant que l'issue `milestone-plan` est ouverte, la chaîne ne prend aucune
 feature du milestone. Avant de découper, il lit les actions du dernier REX (`docs/rex/`) et en
 tient compte (priorités, modèle, ordre des refontes d'écran).
+
+Deux issues d'un même milestone qui modifient le même écran ou les mêmes fichiers se suivent : la
+seconde porte une ligne `Blocked by #n` dans son corps (une ligne par issue, sans autre numéro dessus :
+`next.sh` lit chaque `#n` de la ligne comme un blocage). Un fichier que presque toutes les PR touchent
+(`messages.fr.ts`, `carte-des-attaques.md`) ne suffit pas. `milestone-plan` écrit ces lignes ; dans un
+milestone créé sans elle (corrections, actions d'un REX), c'est celui qui crée le milestone ou y range
+l'issue, et pour un milestone « À planifier », au plus tard quand il reçoit son numéro de version. En
+v0.79.0, sept PR sur l'import du PDF étaient ouvertes ensemble sur les mêmes fichiers : 10 renvois à
+Claude pour conflit, et une CI rouge après une fusion sans conflit de texte (#3308) (REX v0.79.0, #3361).
 
 Un critère que seul le propriétaire peut remplir (réglage, texte à coller, vérification sur un vrai
 appareil) ne va pas dans une issue que la PR ferme : `milestone-plan` lui ouvre sa propre issue
@@ -675,6 +686,10 @@ autres fichiers de test y écrivent en même temps. Il compte ce que sa propre t
 (`pg_stat_xact_user_tables`, modèle : `rowsWritten` dans `src/infra/preprod-demo.test.ts`). En
 v0.71.1, #2692 a été renvoyée à Claude pour cela : ce test comparait la taille des tables avant et
 après un second chargement (REX v0.71.1, #2698).
+Un test n'écrit jamais sur une ligne qu'il n'a ni créée ni prise dans le seed : un athlète emprunté
+vient de `seedAthletes` (`src/infra/contract/database.ts`), jamais de toute la table `athletes`, où
+se trouvent aussi les athlètes temporaires des autres fichiers de test, supprimés en parallèle. En
+v0.79.0, trois tests de contrat l'ont fait et `main` a rougi (#3350, REX v0.79.0, #3361).
 
 Base de données : toute nouvelle fonction SQL commence par `revoke execute … from public, anon`
 (et `authenticated` si elle est réservée au serveur), avec son test pgTAP de droits dans la même
@@ -704,6 +719,10 @@ Un test pgTAP ou Vitest passe aussi n'importe quel jour de l'année : 31 décemb
 de saison (1er octobre par défaut). « + 1 an », « + 365 jours » ou « demain » ne changent pas toujours
 de saison, ou en changent sans le vouloir : pars de dates fixes ou calculées depuis la bascule. En
 v0.78.0, trois tests auraient rougi à date fixe, sans changement de code (#3269, #3277).
+Tout test, e2e compris, passe aussi à toute heure de Paris : minuit, 6 h (la nuit jusqu'à 6 h compte
+pour la veille), changement d'heure. Il ne suppose pas qu'une heure du jour est déjà passée ou encore à
+venir : il part de l'heure lue en base et recule d'un jour s'il le faut. En v0.79.0,
+`e2e/photo-finish.spec.ts` supposait 6 h 02 déjà passé et a échoué à 6 h 00 (#3349, REX v0.79.0, #3361).
 Un pgTAP qui valide ses données (`commit`, `dblink`) suit les mêmes règles que les e2e et les tests de
 contrat ci-dessus : tâche `pg_cron` en pause puis réactivée, lectures limitées aux lignes qu'il a
 créées ; il supprime ces lignes au début et à la fin (#3277).
