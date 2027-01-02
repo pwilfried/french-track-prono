@@ -386,4 +386,20 @@ describe("two known athletes whose names mirror each other (#3372)", () => {
       expect(lines(name)[0]).toMatchObject({ status: "ambiguous" });
     },
   );
+
+  it("asks when two athletes bear the very name read, and never takes one of the other sex", () => {
+    const report = (athletes: object[]) =>
+      matchProgram(
+        [{ ...final("800m", []), athletes: [{ name: "LI Wei", countryCode: "CHN" }] }],
+        disciplines,
+        athletes as typeof known,
+      )[0]!.athletes[0];
+    expect(report([...known, { ...known[1]!, athleteId: "a3" }])).toMatchObject({
+      status: "ambiguous",
+    });
+    expect(report([known[0]!, { ...known[1]!, gender: "F" }])).toMatchObject({
+      status: "matched",
+      athlete: { athleteId: "a1" },
+    });
+  });
 });
