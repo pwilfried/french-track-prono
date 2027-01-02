@@ -1296,7 +1296,7 @@ passent par la table ou la fonction qui l'appelle.
 | `promote_to_next_round(uuid,integer)` | connecté | admin | `break_check_v0775`, `break_check_v0772`, `import_withdrawn` | s. o. | oui : `break_check_v0775` | déroulé des séries hors jeu |
 | `admin_import_program(text,jsonb,jsonb)` | connecté | admin | `program_import_undo_locked`, `break_check_v0762`, `admin_import_program`, `program_pdf_marks`, `import_name_variants`, `program_import_size` | oui : `program_import_size` | oui : `program_import_undo_locked` | rien de connu |
 | `admin_program_finals(text)` | connecté | admin | `admin_import_program`, `program-import-repository.contract` | oui : `program-import-repository.contract` | non | après coup : non joué |
-| `admin_undo_program_import(text)` | connecté | admin | `program_import_undo_race`, `program_import_undo_locked`, `program_import_undo_merged`, `admin_import_program`, `program_import_size` | oui : `program_import_size` | oui : `program_import_undo_race`, `program_import_undo_locked` | rien de connu |
+| `admin_undo_program_import(text)` | connecté | admin | `program_import_undo_race`, `program_import_undo_locked`, `program_import_undo_merged`, `break_check_v0793`, `admin_import_program`, `program_import_size` | oui : `program_import_size` | oui : `program_import_undo_race`, `program_import_undo_locked` | faille suivie #3393 |
 | `admin_import_start_list(uuid,jsonb,jsonb,uuid[])` | connecté | admin | `break_check_v0772`, `withdrawn_athlete`, `break_check_v061_1`, `import_name_variants` | non | oui : `break_check_v0772`, `withdrawn_athlete` | taille réelle : non joué |
 | `set_start_list(uuid,jsonb,uuid[])` | connecté | admin | `break_check_v0772`, `withdrawn_athlete`, `set_start_list` | non | oui : `break_check_v0772`, `withdrawn_athlete` | taille réelle : non joué |
 | `admin_start_list_picks(uuid)` | connecté | admin | `withdrawn_athlete` | non | s. o. | taille réelle : non joué |
@@ -1473,7 +1473,7 @@ passent par la table ou la fonction qui l'appelle.
 | `admin_apply_deduced_disciplines(jsonb)` | connecté | admin | `deduced_disciplines`, `athletes_v057_attacks` | non | s. o. | taille réelle : non joué |
 | `admin_undo_deduced_disciplines(uuid)` | connecté | admin | `deduced_disciplines`, `athletes_v057_attacks` | non | s. o. | taille réelle : non joué |
 | `admin_discipline_evidence(integer)` | connecté | admin | `deduced_disciplines`, `athletes_v057_attacks` | non | s. o. | taille réelle : non joué |
-| `admin_set_athlete_record(uuid,text,text,text,numeric,date)` | connecté | admin | `break_check_v0731`, `break_check_v0733`, `admin_athletes`, `combined_attacks_league` | s. o. | oui : `combined_attacks_league` | rien de connu |
+| `admin_set_athlete_record(uuid,text,text,text,numeric,date)` | connecté | admin | `break_check_v0731`, `break_check_v0733`, `admin_athletes`, `combined_attacks_league`, `break_check_v0793` | s. o. | oui : `combined_attacks_league` | rien de connu |
 | `admin_settle_record_gap(uuid,text,text,text)` | connecté | admin | `record_gap_reopened`, `athlete_record_gaps`, `break_check_v0731` | s. o. | oui : `record_gap_reopened` | rien de connu |
 | `admin_dismiss_record_proposal(uuid,text,text)` | connecté | admin | `athlete_race_counts` | s. o. | s. o. | rien de connu |
 | `admin_link_athlete_wikidata(uuid,text)` | connecté | admin | `athletes_wikidata`, `athlete_record_gaps`, `forgotten_waiting_marks` | s. o. | s. o. | rien de connu |
