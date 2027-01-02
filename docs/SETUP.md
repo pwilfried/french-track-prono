@@ -270,6 +270,9 @@ nom, l'écriture lue est gardée (`athlete_name_variants`) et le prochain import
 « Tout annuler » d'un programme retire celles que cet import avait ajoutées. Une écriture reliée au
 mauvais athlète se retire sur sa fiche (`/admin/athletes/<athlète>`, « Autres écritures du nom ») :
 l'import suivant repose la question. Une fusion donne les écritures du doublon à l'athlète gardé.
+« Tout annuler » suit cette fusion : il retire aussi à l'athlète gardé les écritures et les marques que
+l'import avait données au doublon, sauf celles que l'athlète gardé avait déjà (#3371 ; fusions faites
+avant cette version : à retirer à la main).
 
 ### Choisir la compétition affichée
 
