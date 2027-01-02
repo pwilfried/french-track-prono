@@ -7591,6 +7591,13 @@ export const messages = {
         "America/New_York": "New York",
         "America/Jamaica": "Kingston",
         "America/Los_Angeles": "Eugene",
+        // Not offered first: only their French name differs from the zone's (#3345).
+        "Europe/Brussels": "Bruxelles",
+        "Europe/Copenhagen": "Copenhague",
+        "Europe/Moscow": "Moscou",
+        "Europe/Vienna": "Vienne",
+        "Europe/Warsaw": "Varsovie",
+        "Asia/Singapore": "Singapour",
       } as Record<string, string>,
       day: {
         title: "Quel jour ?",
