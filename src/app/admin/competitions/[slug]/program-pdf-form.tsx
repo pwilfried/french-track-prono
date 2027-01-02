@@ -15,6 +15,7 @@ import {
   athletesToCreate,
   enteredCount,
   markUpdates,
+  MAX_PROGRAM_ATHLETES,
   nameChoiceKey,
   needsCountry,
   newFinals,
@@ -368,7 +369,15 @@ export function ProgramPdfForm({
       : line.row.countryCode;
   };
   const elsewhere = printedElsewhere(preview.heading, { startsOn, endsOn, city });
+  const locked = updates.filter((u) => u.final.locked).map((u) => u.index);
+  const toCreate = athletesToCreate(
+    events,
+    kept.map(({ i }) => i).filter((i) => !locked.includes(i)),
+    choices,
+  );
+  const tooMany = toCreate.length > MAX_PROGRAM_ATHLETES;
   const points =
+    (tooMany ? 1 : 0) +
     (elsewhere && !pdfConfirmed ? 1 : 0) +
     (zoneDone && zone ? 0 : 1) +
     (daysDone ? 0 : 1) +
@@ -380,12 +389,6 @@ export function ProgramPdfForm({
     days,
   ).source;
   const live = updates.filter((u) => !u.final.locked);
-  const locked = updates.filter((u) => u.final.locked).map((u) => u.index);
-  const toCreate = athletesToCreate(
-    events,
-    kept.map(({ i }) => i).filter((i) => !locked.includes(i)),
-    choices,
-  );
   const added = newFinals(events, existing, { ignored });
   const addedCount = added.filter((i) => !declined.includes(i)).length;
   const moved = live.filter((u) => u.newStart);
@@ -470,6 +473,13 @@ export function ProgramPdfForm({
           </h4>
           <span className="text-sm text-muted-foreground">{text.left(points)}</span>
         </div>
+
+        {tooMany && (
+          <div className={card}>
+            <h5 className="text-base font-bold">{text.tooMany.title}</h5>
+            <p>{text.tooMany.text(toCreate.length, MAX_PROGRAM_ATHLETES)}</p>
+          </div>
+        )}
 
         {elsewhere &&
           (pdfConfirmed ? (

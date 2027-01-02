@@ -609,6 +609,22 @@ describe("athletesToCreate", () => {
     expect(named([0])).toEqual([["Zed Nouveau", 0]]);
   });
 
+  it("plans 1,000 new athletes, and refuses one more with its reason (#3081)", () => {
+    // Letters only, all different: « Zabc Nouveau ».
+    const letters = (n: number): string =>
+      (n >= 26 ? letters(Math.floor(n / 26) - 1) : "") + String.fromCharCode(97 + (n % 26));
+    const plan = (count: number) => {
+      const names = Array.from({ length: count }, (_, i) => `NOUVEAU Z${letters(i)}`);
+      const { events, schedule } = setUp([final("800m", names)]);
+      return programPlan("c", events, schedule("Europe/London"), [], settled());
+    };
+    const most = plan(1000);
+    if ("error" in most) throw new Error(most.error);
+    expect(most.athletes).toHaveLength(1000);
+    const over = plan(1001);
+    expect("error" in over && over.error).toBe("PROGRAM_TOO_MANY_ATHLETES");
+  });
+
   it("waits for the answer on a near name, then creates or links it", () => {
     const { events } = setUp([final("800m", ["DUPONT Jen"])]);
     const read = (names: Record<string, string>) => readEntries(events[0]!, 0, settled({ names }));
