@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { wantedName } from "./program-match";
 import { parseProgramPdf, readEventTitle } from "./program-pdf";
 import type { PdfCell } from "./start-list-marks";
 
@@ -441,6 +442,11 @@ Start Time: 20:00
     ]);
   });
 
+  it("never takes the date of a line about one sex for the day of the program", () => {
+    const { heading } = read(`${PDF}\nWomen's entries closed on 01 JAN 2027`);
+    expect(heading.days).toEqual([]);
+  });
+
   it("gives no day to a final when the PDF prints none", () => {
     const { heading, finals } = read(PDF);
     expect(heading).toEqual({ days: [], city: null });
@@ -475,6 +481,57 @@ describe("a title with words after the sex (#2927, #2982)", () => {
       finals: [above, [discipline, "19:00", ["BETA Zed"]]],
       skipped: [],
     });
+  });
+
+  // The athletes of these races joined the final above, silently (#3341).
+  it.each([
+    ["Boys' 1500m Final", "1500m Boys"],
+    ["Boys’ 1500m Final", "1500m Boys"],
+    ["Girls 1500m", "1500m Girls"],
+    ["1500m Boys", "1500m Boys"],
+    ["1500m Girls Final", "1500m Girls"],
+    ["1500m Girls U18", "1500m Girls U18"],
+    ["U18 Girls 1500m", "1500m U18 Girls"],
+    ["U20 Men's 1500m Final", "1500m U20"],
+    ["Junior Women 1500m", "1500m Junior"],
+    ["Masters Men 1500m", "1500m Masters"],
+    ["100m U.20 Men", "100m U.20"],
+    ["100m Men U.20", "100m U.20"],
+  ])("opens the block of an age category for « %s »", (title, discipline) => {
+    const { finals, skipped } = read(title);
+    expect(skipped).toEqual([]);
+    expect(finals).toEqual([above, [discipline, "19:00", ["BETA Zed"]]]);
+    expect(wantedName({ discipline: finals[1]![0] as string, gender: "M", relay: false })).toBe(
+      discipline,
+    );
+  });
+
+  it.each([
+    ["Pentathlon Women - 800m", "Pentathlon", "- 800m"],
+    ["Heptathlon Men - 60m Hurdles Heat 1", "Heptathlon", "- 60m Hurdles Heat 1"],
+    ["1500m Boys Club Connect", "1500m Boys", "Club Connect"],
+  ])("names « %s » among the events left out", (title, discipline, round) => {
+    expect(read(title)).toEqual({ finals: [above], skipped: [[discipline, round]] });
+  });
+
+  it.each(["Girls and boys are welcome", "Under 18 girls enter free", "Beach Boys"])(
+    "does not take « %s » for a title",
+    (line) => {
+      expect(read(line)).toEqual({
+        finals: [["800m", "18:45", ["ALPHA Bruno", "BETA Zed"]]],
+        skipped: [],
+      });
+    },
+  );
+
+  it("reads the same title in the results of an evening", () => {
+    expect(readEventTitle("Boys' 1500m Final")).toEqual({
+      discipline: "1500m Boys",
+      gender: "M",
+      round: "Final",
+      roundPending: false,
+    });
+    expect(readEventTitle("U18 Girls 1500m")).toMatchObject({ gender: "F" });
   });
 
   it("leaves out a heat written after the category, with its athletes", () => {
