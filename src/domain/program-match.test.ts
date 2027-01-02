@@ -387,6 +387,42 @@ describe("two known athletes whose names mirror each other (#3372)", () => {
     },
   );
 
+  const abroad = [{ ...known[0]!, countryCode: "SGP" }, known[1]!];
+  const readFrom = (countryCode: string, athletes = abroad) =>
+    matchProgram(
+      [{ ...final("800m", []), athletes: [{ name: "LI Wei", countryCode }] }],
+      disciplines,
+      athletes,
+    )[0]!.athletes[0];
+
+  it.each(["SGP", "USA"])(
+    "asks when the athlete the capitals tell is not of the country read, %s (#3392)",
+    (countryCode) => {
+      expect(readFrom(countryCode)).toMatchObject({
+        status: "ambiguous",
+        choices: [{ athleteId: "a1" }, { athleteId: "a2" }],
+      });
+    },
+  );
+
+  // "" is a line without a country, QQQ a code that is none.
+  it.each(["CHN", "", "QQQ"])(
+    "follows the capitals when the country read is theirs or unknown: « %s » (#3392)",
+    (countryCode) => {
+      expect(readFrom(countryCode)).toMatchObject({
+        status: "matched",
+        athlete: { athleteId: "a2" },
+      });
+    },
+  );
+
+  it("links the only athlete of the name read, whatever their country (#3392)", () => {
+    expect(readFrom("USA", [known[1]!])).toMatchObject({
+      status: "matched",
+      athlete: { athleteId: "a2" },
+    });
+  });
+
   it("asks when two athletes bear the very name read, and never takes one of the other sex", () => {
     const report = (athletes: object[]) =>
       matchProgram(
