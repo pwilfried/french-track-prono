@@ -42,7 +42,8 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    `main` : sinon elle repart à Claude pour les renuméroter, avant même d'y fusionner `main`
    (2 essais, puis le propriétaire, #1654). Dans la CI de la PR, `tools/migrations.test.ts`
    refuse aussi deux migrations au même numéro.
-   CI rouge : si les logs montrent une panne de l'outil (GitHub en 5xx, réseau npm, runner perdu),
+   CI rouge : si les logs montrent une panne de l'outil (GitHub en 5xx, réseau npm, runner perdu,
+   ou 504 du serveur d'authentification Supabase local, cherché dans tout le log, #3380),
    les jobs en échec sont relancés une fois, sans Claude ; sinon la PR repart à Claude avec les
    logs (2 essais, puis le propriétaire, #1012). Conflit : la PR repart à Claude (3 essais).
    Un check annulé (`CANCELLED`, sans log d'échec) n'est jamais envoyé à Claude : ses jobs sont

@@ -261,6 +261,48 @@ it("reruns a check whose runner had a port already in use once, without Claude (
   expect(out).not.toContain("agents:fix");
 });
 
+/** A failed e2e job whose log holds `line` far more than 60 lines before its end. */
+const longBefore = (line: string) =>
+  [
+    line,
+    ...Array.from(
+      { length: 160 },
+      (_, i) => `  ✓  ${i} [chromium] › e2e/a.spec.ts:${i}:1 › passes`,
+    ),
+    "##[error]Process completed with exit code 1.",
+  ]
+    .map((l) => `End-to-end shard 1\tUNKNOWN STEP\t2027-01-02T07:50:18.1536910Z ${l}`)
+    .join("\n");
+const authTimeout = longBefore("[WebServer] supabase request failed: 504 /auth/v1/factors");
+
+it("reruns a check whose local auth server answered 504 once, without Claude, wherever the log says it (#3380)", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", authTimeout);
+  expect(out).toContain("gh run rerun 4321 --failed");
+  expect(out).toContain("agents:rerun sha=abcdef1");
+  expect(out).not.toContain("@claude");
+});
+
+it("sends a second 504 of the local auth server on the same commit to Claude (#3380)", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", authTimeout, {
+    comments: "Jobs relancés <!-- agents:rerun sha=abcdef1 -->",
+  });
+  expect(out).toContain("agents:fix sha=abcdef1");
+  expect(out).not.toContain("gh run rerun");
+});
+
+it.each([
+  [
+    "a 504 of another Supabase address",
+    "[WebServer] supabase request failed: 504 /rest/v1/rpc/save",
+  ],
+  ["another error of the auth server", "[WebServer] supabase request failed: 500 /auth/v1/factors"],
+  ["any other outage message", "The requested URL returned error: 503"],
+])("sends %s, far before the end of the log, to Claude (#3380)", (_, line) => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", longBefore(line));
+  expect(out).toContain("agents:fix sha=abcdef1");
+  expect(out).not.toContain("gh run rerun");
+});
+
 it("sends a check that failed on the code back to Claude (#1012)", () => {
   const out = sweep("MERGEABLE", [red], "workflow_run", "AssertionError: expected 2 to be 3");
   expect(out).toContain("agents:fix sha=abcdef1");
