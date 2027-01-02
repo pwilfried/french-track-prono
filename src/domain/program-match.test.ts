@@ -359,3 +359,31 @@ describe("isNearName", () => {
     expect(m!.athletes.map(isNearName)).toEqual([false, true, false]);
   });
 });
+
+describe("two known athletes whose names mirror each other (#3372)", () => {
+  const known = [
+    { athleteId: "a1", name: "Li Wei", countryCode: "CHN", gender: "M" as const },
+    { athleteId: "a2", name: "Wei Li", countryCode: "CHN", gender: "M" as const },
+  ];
+  const lines = (...names: string[]) =>
+    matchProgram(
+      [{ ...final("800m", []), athletes: names.map((name) => ({ name, countryCode: "CHN" })) }],
+      disciplines,
+      known,
+    )[0]!.athletes;
+
+  it("matches two athletes whose names mirror each other, as the program created them", () => {
+    expect(lines("LI Wei", "WEI Li")).toMatchObject([
+      { status: "matched", athlete: { athleteId: "a2" } },
+      { status: "matched", athlete: { athleteId: "a1" } },
+    ]);
+    expect(lines("LI Wei", "WEI Li").map(isNearName)).toEqual([false, false]);
+  });
+
+  it.each(["Li Wei", "Wei Li", "LI WEI"])(
+    "asks about « %s »: no capitals tell the surname",
+    (name) => {
+      expect(lines(name)[0]).toMatchObject({ status: "ambiguous" });
+    },
+  );
+});
