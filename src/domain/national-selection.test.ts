@@ -4,6 +4,7 @@ import {
   announce,
   announcementResult,
   readAnnouncedNames,
+  sexToSay,
   selectionChanges,
   type FrenchAthlete,
   type NameAnswer,
@@ -163,6 +164,44 @@ describe("readAnnouncedNames", () => {
     expect(summary("Lina Caron")).toEqual([["Lina Caron", "missing", null]]);
     expect(read("Inès Moreau\n400 m : <b>\nLina Caron").unreadable).toEqual(["400 m : <b>"]);
     expect(read("  \n")).toEqual({ lines: [], unreadable: [] });
+  });
+});
+
+describe("a French man and a French woman of the same name (#3343)", () => {
+  const woman = french("w", "Camille Homo");
+  const man: FrenchAthlete = { ...french("m", "Camille Homo"), gender: "M" };
+  const lines = (text: string, known: FrenchAthlete[], answers: NameAnswer[] = []) =>
+    readAnnouncedNames(text, known, answers).lines.map((l) => [
+      l.status,
+      l.status === "missing" ? null : l.athlete.athleteId,
+    ]);
+
+  it("are both recognised when the lines say the sex", () => {
+    expect(lines("Camille Homo, femmes\nHOMO Camille, 100 m hommes", [woman, man])).toEqual([
+      ["recognised", "w"],
+      ["recognised", "m"],
+    ]);
+  });
+
+  it("are asked about without it, one after the other", () => {
+    expect(lines("Camille Homo", [woman, man])).toEqual([["toCheck", "w"]]);
+    const no = { name: "Camille Homo", athleteId: "w", same: false };
+    expect(lines("Camille Homo", [woman, man], [no])).toEqual([["toCheck", "m"]]);
+  });
+
+  it("are never taken one for the other", () => {
+    expect(lines("Camille Homo, hommes", [woman])).toEqual([["toCheck", "w"]]);
+  });
+
+  it("are one name to create at a time", () => {
+    expect(lines("Camille Homo, femmes\nCamille Homo, hommes", [])).toEqual([["missing", null]]);
+  });
+
+  it("says the sex when the name alone does not tell who is offered", () => {
+    expect(sexToSay("Camille Homo", man, [woman, man])).toBe("M");
+    expect(sexToSay("Camille Homa", man, [woman, man])).toBe("M");
+    expect(sexToSay("Camille Homo", woman, [woman])).toBe("F");
+    expect(sexToSay("Camille Homa", woman, [woman])).toBeNull();
   });
 });
 

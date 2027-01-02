@@ -1,6 +1,8 @@
+import type { EventGender } from "@/domain/event";
 import { MAX_START_LIST } from "@/domain/start-list";
 import { athleteSlug } from "@/domain/start-list-import";
 
+import type { AthleteListItem } from "./edit-athlete";
 import { UseCaseError } from "./errors";
 import {
   picksLeaving,
@@ -51,6 +53,33 @@ export interface StartListImportRepository {
     athletes: StartListNewAthlete[],
     confirmed: string[],
   ): Promise<StartListImportOutcome>;
+}
+
+/** An athlete the pasted names are compared with. */
+export type ImportCandidate = Pick<
+  AthleteListItem,
+  "athleteId" | "name" | "countryCode" | "gender" | "team" | "variants"
+>;
+
+/**
+ * Who the names of a pasted start list may be: the athletes of both sexes (a file of the other one
+ * may be a mistake: a question, not a second file in silence, #3343) and the teams of the event's.
+ */
+export function listImportCandidates(ports: { athletes: { list(): Promise<ImportCandidate[]> } }) {
+  return {
+    async execute(input: { gender: EventGender }): Promise<ImportCandidate[]> {
+      return (await ports.athletes.list())
+        .filter((a) => !a.team || a.gender === input.gender)
+        .map(({ athleteId, name, countryCode, gender, team, variants }) => ({
+          athleteId,
+          name,
+          countryCode,
+          gender,
+          ...(team && { team }),
+          ...(variants && { variants }),
+        }));
+    },
+  };
 }
 
 /** The bounds of a new athlete's name, as admin_create_athletes checks them. */

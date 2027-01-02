@@ -894,7 +894,8 @@ verrou, la page se lit seulement et une sélection incomplète compte telle quel
 Une fois le verrou passé, la même page du back-office devient « La vraie sélection »
 (`src/components/national-team/real-selection-form.tsx`). Les noms collés sont liés aux Français de
 l'app comme dans les autres imports (`linkMeetingRows`) : un nom exact est reconnu ; un nom proche,
-ou porté par deux athlètes, se confirme ; un absent se crée (femme ou homme à choisir), sinon la
+ou porté par deux athlètes, se confirme (un homme et une femme du même nom se distinguent par « Nom, femmes » et
+« Nom, hommes », #3343) ; un absent se crée (femme ou homme à choisir), sinon la
 publication l'ignore. Tant qu'un nom est à vérifier, rien ne se publie, à l'écran comme sur le
 serveur. Une vague de plus ou une correction, c'est la liste entière publiée à nouveau : elle est
 déjà dans le champ, et les noms retirés sont annoncés avant l'envoi.
@@ -1139,8 +1140,8 @@ rien dire des pronos avant le verrou. Une seule règle décide qui y entre (`pri
 liste de départ comme pour le PDF du programme ; annuler un import rend les retraits qu'il avait effacés et
 lève ceux qu'il avait faits (#3191).
 
-Lecture du PDF du programme (v0.79, `src/domain/program-pdf.ts`) : un titre jeune, para ou de marche n'est
-jamais l'épreuve ordinaire (#2982) ; une épreuve connue suivie de mots inconnus est laissée de côté et signalée.
+Lecture du PDF du programme (v0.79, `src/domain/program-pdf.ts`) : un titre jeune, masters, para ou de marche,
+ou l'épreuve d'un combiné (« Pentathlon Shot Put »), n'est jamais l'épreuve ordinaire (#2982, #3341) ; une épreuve connue suivie de mots inconnus est laissée de côté et signalée.
 Le pays d'un athlète est le premier code d'une nation que ne suit aucun autre mot du nom (#3082) ; sans code
 connu, l'admin choisit le pays ou laisse la ligne de côté, comme pour une équipe de relais. Les jours imprimés
 dans le PDF placent les épreuves quand ils sont tous des jours de la compétition, dans l'ordre ; sinon l'app coupe
@@ -1466,10 +1467,15 @@ vérifie toutes les lignes (200 au plus) puis ajoute les épreuves avec le même
 et une ligne invalide n'ajoute rien (`EVENT_INVALID`). Équipes de relais (#2919) : un pays a une équipe hommes,
 une femmes et une mixte, du même nom ; `admin_create_athletes` refuse une deuxième équipe du même sexe
 pour ce pays ou ce nom. Un import de programme crée 1 000 athlètes au plus (`MAX_PROGRAM_ATHLETES`), les autres imports 100 ;
-au-delà, l'aperçu le dit (#3081) ; l'index `athletes_name_key` trouve un nom déjà pris. Homonymes (#2945) : un homme et une femme du même nom sont deux athlètes ;
+et prend 100 finales (`MAX_PROGRAM_FINALS`) de 200 engagés (`MAX_FINAL_ENTRANTS`) au plus : au-delà,
+l'aperçu le dit avant la confirmation (`programLimits`, #3081, #3346) ; l'index `athletes_name_key` trouve un nom déjà pris. Homonymes (#2945) : un homme et une femme du même nom sont deux athlètes ;
 tout le reste (même sexe, sexe inconnu, athlète et équipe) se compare par nom, sans accents ni ponctuation, mots dans
 l'ordre (`isSameAthlete`, `src/domain/same-athlete.ts`, la même règle que la base, tenue par le test de contrat). Un nom
-relié à un seul athlète de l'autre sexe est une question pour l'admin, jamais un lien. Une seule liste de pays (`NATIONS`,
+relié à un seul athlète de l'autre sexe est une question pour l'admin, jamais un lien. Tous les imports suivent cette
+règle (#3343) : meeting (le titre de l'épreuve dit le sexe), liste de départ CSV (`listImportCandidates` donne les deux
+sexes), liste d'athlètes, sélection nationale ; le sexe est écrit à côté du nom quand il départage (`sexToTell`). Dans le
+PDF du programme, un nouveau nom d'une finale mixte est l'athlète de ce nom dans une finale femmes ou hommes, et l'ordre
+des mots compte quand les capitales disent le nom de famille (« LI Wei » n'est pas « WEI Li »). Une seule liste de pays (`NATIONS`,
 `src/domain/nation.ts`) sert aux relais du PDF et au pentathlon (#3080). Lectures groupées (#1210) : la page lit les
 pseudos en une requête (`ProfileRepository`) et cherche les athlètes dans la base (`search_athletes()`,
 `searchAthletesPage`, une page à la fois) au lieu de tout charger ; `listAthletes` ne sert plus qu'aux

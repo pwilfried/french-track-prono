@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 
 import { programImportRepositoryContract } from "./contract/program-import-repository.contract";
-import { sql } from "./contract/database";
+import { seedAthletes, sql } from "./contract/database";
 import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import {
   createInMemoryProgramImportStore,
@@ -36,7 +36,8 @@ if (url && key) {
     const competition = `pdf-${crypto.randomUUID().slice(0, 8)}`;
     sql(`insert into competitions (slug, name, starts_on, ends_on, is_draft)
          values ('${competition}', 'Test ${competition}', '2099-06-28', '2099-06-28', true)`);
-    const athleteId = sql("select id from athletes where gender = 'M' order by id limit 1");
+    const athleteId = sql(`select id from athletes
+      where gender = 'M' and id in (${seedAthletes}) order by id limit 1`);
     return {
       admin: createSupabaseProgramImportRepository(admin.client),
       player: createSupabaseProgramImportRepository(player.client),

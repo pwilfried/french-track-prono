@@ -5,11 +5,13 @@ import { useRef } from "react";
 import { messages } from "@/app/messages.fr";
 import { buttonVariants } from "@/components/ui/button";
 import {
+  lineGender,
   MAX_CREATED_ATHLETES,
   nearMatchOf,
   newAthleteOf,
   type MeetingLine,
 } from "@/domain/race-history";
+import { sexToTell } from "@/domain/same-athlete";
 
 const text = messages.adminRaces;
 
@@ -188,10 +190,11 @@ export function NearMatchCard({
 }) {
   const match = nearMatchOf(line);
   if (!match) return null;
+  const sex = sexToTell(match, lineGender(line), [match]);
   return (
     <div className="flex flex-col gap-2 rounded-2xl bg-muted px-3.5 py-3">
       <p className="text-sm font-semibold">
-        {text.nearTitle(line.name, `${match.name} · ${match.countryCode}`)}
+        {text.nearTitle(line.name, messages.withSex(`${match.name} · ${match.countryCode}`, sex))}
       </p>
       <p className="text-sm text-muted-foreground">{text.nearWhy}</p>
       <div className="flex flex-col gap-2">

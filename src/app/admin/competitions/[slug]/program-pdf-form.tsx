@@ -15,11 +15,14 @@ import {
   athletesToCreate,
   enteredCount,
   markUpdates,
+  MAX_FINAL_ENTRANTS,
   MAX_PROGRAM_ATHLETES,
+  MAX_PROGRAM_FINALS,
   nameChoiceKey,
   needsCountry,
   newFinals,
   openPoints,
+  programLimits,
   programUpdates,
   readEntries,
   repeatedFinals,
@@ -44,7 +47,7 @@ import {
 } from "@/domain/program-time";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
 import { COUNTRY_SKIP } from "@/domain/relay-country";
-import { oppositeSex } from "@/domain/same-athlete";
+import { sexToTell } from "@/domain/same-athlete";
 import type { ImportLine } from "@/domain/start-list-import";
 
 import { importProgramPdfAction, previewProgramPdfAction } from "./program-pdf-actions";
@@ -109,6 +112,7 @@ const refusal = (error: ErrorCode, duplicate: ProgramDuplicate | null) => {
     return text.duplicate.final(messages.events.name(duplicate.discipline, duplicate.gender));
   }
   if (duplicate.kind === "twice") return text.duplicate.twice(duplicate.name);
+  if (duplicate.kind === "mixed") return text.duplicate.mixed(duplicate.name);
   return duplicate.kind === "team"
     ? text.duplicate.team(
         messages.events.name(duplicate.name, duplicate.gender),
@@ -375,9 +379,9 @@ export function ProgramPdfForm({
     kept.map(({ i }) => i).filter((i) => !locked.includes(i)),
     choices,
   );
-  const tooMany = toCreate.length > MAX_PROGRAM_ATHLETES;
+  const limits = programLimits(events, existing, choices);
   const points =
-    (tooMany ? 1 : 0) +
+    limits.length +
     (elsewhere && !pdfConfirmed ? 1 : 0) +
     (zoneDone && zone ? 0 : 1) +
     (daysDone ? 0 : 1) +
@@ -474,11 +478,36 @@ export function ProgramPdfForm({
           <span className="text-sm text-muted-foreground">{text.left(points)}</span>
         </div>
 
-        {tooMany && (
-          <div className={card}>
-            <h5 className="text-base font-bold">{text.tooMany.title}</h5>
-            <p>{text.tooMany.text(toCreate.length, MAX_PROGRAM_ATHLETES)}</p>
-          </div>
+        {limits.map((limit) =>
+          limit.kind === "entrants" ? (
+            <div key={limit.index} className={card}>
+              <h5 className="text-base font-bold">{text.tooMany.entrants.title}</h5>
+              <p>
+                {text.tooMany.entrants.text(
+                  eventName(events[limit.index]!),
+                  limit.count,
+                  MAX_FINAL_ENTRANTS,
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => setIgnored([...ignored, limit.index])}
+                className={outline}
+              >
+                {text.unknown.ignore}
+              </button>
+            </div>
+          ) : (
+            <div key={limit.kind} className={card}>
+              <h5 className="text-base font-bold">{text.tooMany[limit.kind].title}</h5>
+              <p>
+                {text.tooMany[limit.kind].text(
+                  limit.count,
+                  limit.kind === "finals" ? MAX_PROGRAM_FINALS : MAX_PROGRAM_ATHLETES,
+                )}
+              </p>
+            </div>
+          ),
         )}
 
         {elsewhere &&
@@ -760,7 +789,12 @@ export function ProgramPdfForm({
                 key={key(i, j)}
                 className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm"
               >
-                {to ? text.near.linked(line.row.name, to.name) : text.near.created(line.row.name)}
+                {to
+                  ? text.near.linked(
+                      line.row.name,
+                      messages.withSex(to.name, sexToTell(to, e.final.gender, choices)),
+                    )
+                  : text.near.created(line.row.name)}
                 <button
                   type="button"
                   onClick={() => {
@@ -794,7 +828,7 @@ export function ProgramPdfForm({
                     onClick={() => setNames({ ...names, [key(i, j)]: c.athleteId })}
                     className={primary}
                   >
-                    {text.near.link(c.name, c.countryCode, oppositeSex(c.gender, e.final.gender))}
+                    {text.near.link(c.name, c.countryCode, sexToTell(c, e.final.gender, choices))}
                   </button>
                 ))}
               </div>
@@ -1166,8 +1200,8 @@ export function ProgramPdfForm({
                 <span className="text-sm text-muted-foreground">{text.toCreateHint}</span>
               </summary>
               <ul className="mt-2 flex flex-col gap-1 text-sm">
-                {toCreate.map(({ key: k, athlete, event, line }) => (
-                  <li key={k}>
+                {toCreate.map(({ athlete, event, line }) => (
+                  <li key={athlete.index}>
                     {athlete.name} ({athlete.countryCode}), {eventName(events[event]!)}
                     {marksOf(events[event]!.athletes[line]!) &&
                       ` : ${marksOf(events[event]!.athletes[line]!)}`}

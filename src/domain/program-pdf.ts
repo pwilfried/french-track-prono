@@ -2,9 +2,9 @@ import type { EventGender } from "./event";
 import { isNationCode } from "./nation";
 import { withoutPara } from "./para-event";
 import { printedCity, printedDays, type PrintedHeading } from "./program-heading";
-import { eventDiscipline } from "./race-history";
+import { isEventTitle } from "./race-history";
 import { marksInColumns, marksInOrder, type PdfCell, type PdfMarks } from "./start-list-marks";
-import { withoutYouth } from "./youth-event";
+import { withoutMasters, withoutYouth } from "./youth-event";
 
 /** One athlete line of a start list read from a PDF, with the PB and SB as written. */
 export type PdfAthlete = { name: string; countryCode: string } & PdfMarks;
@@ -50,14 +50,21 @@ const GENDER_WORDS: Record<string, EventGender> = {
   women: "F",
   woman: "F",
   mixed: "X",
+  boys: "M",
+  girls: "F",
 };
+/** The words that tell an age category with the sex: kept in the discipline (#3341). */
+const YOUTH_SEX = /^(?:boys|girls)$/i;
 
 // "100m Men", "4x100m Relay Mixed", "400m Men Para": the sex comes after the discipline.
-const TITLE = /^(.+?)\s+(men|women|mixed)(?:\s+(.+))?$/i;
+const TITLE = /^(.+?)\s+(men|women|mixed|boys|girls)(?:\s+(.+))?$/i;
 // The round sits left of "Start Time:" on the line after the title ("Heat 1 Start Time: 16:55").
 const START_LINE = /^(?:(.*?)\s+)?start\s*time:?\s*(\d{1,2})[:h](\d{2})$/i;
 const RELAY = /relay|relais|\b4 ?x ?\d/i;
-const HEADER = /^(men|man|women|woman|mixed)(?:['’]s)?\s+(.+)$/i;
+// "Men's 800m Final", "Boys' 1500m", "U18 Girls 1500m": the sex comes before the discipline.
+const HEADER = /^(?:(.+?)\s+)??(men|man|women|woman|mixed|boys|girls)(?:['’]s?)?\s+(.+)$/i;
+/** A line about one sex never gives the day of the program, even when it is no title. */
+const SEX_FIRST = /^(?:men|man|women|woman|mixed)(?:['’]s)?\s/i;
 const NOT_FINAL = /\b(heats?|semi-?finals?|semis?|quarter-?finals?|qualifications?|qualifying)\b/i;
 const ROUND_WORD = /\b(?:round|rd)\b/i;
 const FINAL = /\bfinals?\b/i;
@@ -116,30 +123,64 @@ const ROUND_WORDS =
 const isCategoryOrRound = (words: string): boolean =>
   !/[\p{L}\d]/u.test(withoutYouth(withoutPara(words)).replace(ROUND_WORDS, " "));
 
+/** Whether these words say nothing but a category (« U18 », « Masters »). */
+const isCategory = (words: string): boolean =>
+  !/[\p{L}\d]/u.test(withoutMasters(withoutYouth(withoutPara(words))));
+
 type Title = { discipline: string; gender: EventGender; round: string | null };
+
+const joinWords = (...words: (string | undefined)[]) => words.filter(Boolean).join(" ");
+
+/** The sex word of a title when it tells an age too (« Boys »). */
+const youthWord = (sex: string) => (YOUTH_SEX.test(sex) ? sex : undefined);
+
+/**
+ * A title whose sex comes before the discipline. Only a category may come before the sex, and then,
+ * as after « Boys », a known kind of event must follow: « Girls are welcome » is a sentence.
+ */
+function readHeader(line: string): Title | null {
+  const header = line.match(HEADER);
+  if (!header) return null;
+  const [, category, sex, rest] = header as [string, string | undefined, string, string];
+  // A title has no country code; an athlete line starts with a number, never with "Men".
+  if (/\s[A-Z]{3}(?:\s|$)/.test(rest)) return null;
+  const youth = youthWord(sex);
+  if ((category || youth) && !(isCategory(category ?? "") && isEventTitle(rest))) return null;
+  const { discipline, round } = splitTitle(rest.trim());
+  return {
+    discipline: joinWords(discipline, category, youth),
+    gender: GENDER_WORDS[sex.toLowerCase()]!,
+    round,
+  };
+}
 
 /** A title whose sex comes after the discipline; only a category and a round may follow the sex. */
 function readTitle(line: string): Title | null {
   const title = line.match(TITLE);
   if (!title || (title[3] && !isCategoryOrRound(title[3]))) return null;
+  const youth = youthWord(title[2]!);
+  if (youth && !isEventTitle(title[1]!)) return null;
   // The space before lets a round that stands alone (« 800m Men Final ») be cut too.
   const after = splitTitle(` ${title[3] ?? ""}`);
   return {
-    discipline: `${stripWeight(title[1]!)} ${after.discipline}`.trim(),
+    discipline: joinWords(stripWeight(title[1]!), youth, after.discipline),
     gender: GENDER_WORDS[title[2]!.toLowerCase()]!,
     round: after.round,
   };
 }
 
 const MAX_UNKNOWN_WORDS = 3;
+/** « Heptathlon Men - 60m Hurdles Heat 1 »: the event and its round follow the sex. */
+const COMBINED_TITLE = /^\p{L}+athlon$/iu;
 
 /** A title of a known event followed by words that are neither a category nor a round. */
 function readUnknownTitle(line: string): Omit<PdfSkipped, "reason"> | null {
   const title = line.match(TITLE);
   // More words are a sentence: it must not cut the event being read.
-  if (!title?.[3] || title[3].split(/\s+/).length > MAX_UNKNOWN_WORDS) return null;
-  const discipline = stripWeight(title[1]!);
-  if (!RELAY.test(discipline) && eventDiscipline(discipline) === null) return null;
+  if (!title?.[3] || !isEventTitle(title[1]!)) return null;
+  const isStep = COMBINED_TITLE.test(title[1]!) && isEventTitle(title[3]);
+  if (!isStep && title[3].split(/\s+/).length > MAX_UNKNOWN_WORDS) return null;
+  const discipline = joinWords(stripWeight(title[1]!), youthWord(title[2]!));
   return { discipline, gender: GENDER_WORDS[title[2]!.toLowerCase()]!, round: title[3] };
 }
 
@@ -260,7 +301,8 @@ export function parseProgramPdf(source: string | PdfCell[][]): ProgramPdfParse {
 
   for (const { line, cells } of rows) {
     if (!pending && finals.length === 0 && skipped.length === 0) heading.city ??= printedCity(line);
-    const printed = HEADER.test(line) ? null : printedDays(line);
+    const named = readHeader(line);
+    const printed = named || SEX_FIRST.test(line) ? null : printedDays(line);
     if (printed && yearOf(line) >= oldest) {
       // A page heading, repeated on every page: kept once.
       if (!heading.days.some((d) => d.from === printed.from && d.to === printed.to)) {
@@ -292,12 +334,8 @@ export function parseProgramPdf(source: string | PdfCell[][]): ProgramPdfParse {
       if (open) open.time ??= formatTime(start[2]!, start[3]!);
       continue;
     }
-    const named = line.match(HEADER);
-    // A title has no country code; an athlete line starts with a number, never with "Men".
-    if (named && !/\s[A-Z]{3}(?:\s|$)/.test(named[2]!)) {
-      const gender = GENDER_WORDS[named[1]!.toLowerCase()]!;
-      const { discipline, round } = splitTitle(named[2]!.trim());
-      open(discipline, gender, round, null);
+    if (named) {
+      open(named.discipline, named.gender, named.round, null);
       continue;
     }
     const title = readTitle(line);
@@ -370,16 +408,8 @@ export type EventTitle = {
 /** The title a line holds, or null for an athlete line, a header or anything else. */
 export function readEventTitle(raw: string): EventTitle | null {
   const line = readOnce(raw.trim());
-  const header = line.match(HEADER);
-  if (header && !/\s[A-Z]{3}(?:\s|$)/.test(header[2]!)) {
-    const { discipline, round } = splitTitle(header[2]!.trim());
-    return {
-      discipline,
-      gender: GENDER_WORDS[header[1]!.toLowerCase()]!,
-      round,
-      roundPending: false,
-    };
-  }
+  const header = readHeader(line);
+  if (header) return { ...header, roundPending: false };
   const title = readTitle(line);
   return title && { ...title, roundPending: title.round === null };
 }

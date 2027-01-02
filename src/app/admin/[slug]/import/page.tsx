@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 
 import { UseCaseError } from "@/application/errors";
 import { getEvent } from "@/application/get-event";
-import { listStartListCandidates } from "@/application/list-start-list-candidates";
+import { listImportCandidates } from "@/application/import-start-list";
 import { ErrorNotice } from "@/components/error-notice";
-import { createSupabaseEventReader, createSupabaseStartListRepository } from "@/infra";
+import { createSupabaseAthleteAdminRepository, createSupabaseEventReader } from "@/infra";
 
 import { messages } from "../../../messages.fr";
 import { AdminShell } from "../../competitions/admin-shell";
@@ -16,9 +16,9 @@ async function load(slug: string, client: Awaited<ReturnType<typeof adminOnly>>[
     const event = await getEvent({
       events: createSupabaseEventReader(client),
     }).execute({ competitionSlug: null, eventSlug: slug });
-    const candidates = await listStartListCandidates({
-      startLists: createSupabaseStartListRepository(client),
-    }).execute({ gender: event.gender, discipline: event.discipline, eventId: event.id });
+    const candidates = await listImportCandidates({
+      athletes: createSupabaseAthleteAdminRepository(client),
+    }).execute({ gender: event.gender });
     return { event, candidates };
   } catch (error) {
     if (error instanceof UseCaseError) {
@@ -52,7 +52,12 @@ export default async function ImportPage({ params }: { params: Promise<{ slug: s
         />
       ) : (
         <div className="-mx-4 pb-5">
-          <ImportForm eventId={loaded.event.id} slug={slug} candidates={loaded.candidates} />
+          <ImportForm
+            eventId={loaded.event.id}
+            slug={slug}
+            gender={loaded.event.gender}
+            candidates={loaded.candidates}
+          />
         </div>
       )}
     </AdminShell>

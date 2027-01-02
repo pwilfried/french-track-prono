@@ -6,6 +6,7 @@ import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
 import { buttonVariants } from "@/components/ui/button";
 import type { AthleteImportLine } from "@/domain/athlete-import";
+import { oppositeSex } from "@/domain/same-athlete";
 
 import { importAthletesAction, previewAthletesAction } from "./actions";
 
@@ -135,7 +136,13 @@ export function PasteAthletes() {
                 {line.status === "to_confirm" && (
                   <span className="text-sm">
                     {line.athlete
-                      ? text.closeTo(line.athlete.name, line.athlete.countryCode)
+                      ? text.closeTo(
+                          line.athlete.name,
+                          line.athlete.countryCode,
+                          line.athlete.team
+                            ? null
+                            : oppositeSex(line.athlete.gender, line.draft.gender),
+                        )
                       : text.repeated}
                   </span>
                 )}
