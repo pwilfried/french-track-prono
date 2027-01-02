@@ -458,6 +458,75 @@ describe("a man and a woman of the same name (#2945)", () => {
   });
 });
 
+describe("a new athlete of a mixed final (#3343)", () => {
+  const plan = (...finals: [PdfFinal["gender"], string[]][]) => {
+    const read = finals.map(([gender, names], i) =>
+      final(i === 0 ? "800 m" : "100 m", names, "19:00", gender),
+    );
+    const { events, schedule } = setUp(read);
+    const result = programPlan("c", events, schedule("Europe/London"), [], settled());
+    if ("error" in result) throw new Error(result.error);
+    return result;
+  };
+
+  it.each([
+    ["F", "X"],
+    ["X", "F"],
+  ] as const)("is the same as in the final of their sex (%s then %s)", (first, second) => {
+    const result = plan([first, ["HOMO Camille"]], [second, ["HOMO Camille"]]);
+    expect(result.athletes).toMatchObject([{ name: "Camille Homo", gender: "F" }]);
+    expect(result.events.map((e) => e.entries)).toEqual([[{ new: 0 }], [{ new: 0 }]]);
+    expect(planDuplicate(result, [], [])).toBeNull();
+  });
+
+  it("names the cause when a man and a woman of that name are to create too", () => {
+    const events = matchProgram(
+      [
+        final("800 m", ["HOMO Camille"], "19:00", "F"),
+        final("800 m", ["HOMO Camille"], "19:10", "M"),
+        final("100 m", ["HOMO Camille"], "19:20", "X"),
+      ],
+      disciplines,
+      [],
+    );
+    const schedule = scheduleProgram(
+      ["19:00", "19:10", "19:20"],
+      ["2099-06-28"],
+      [],
+      "Europe/London",
+    );
+    const result = programPlan("c", events, schedule, [], settled());
+    if ("error" in result) throw new Error(result.error);
+    expect(planDuplicate(result, [], [])).toEqual({ kind: "mixed", name: "Camille Homo" });
+  });
+});
+
+describe("two new athletes whose names hold the same words (#3343)", () => {
+  it("are two entries: « LI Wei » is not « WEI Li »", () => {
+    const { events, schedule } = setUp([
+      final("800 m", ["LI Wei", "WEI Li"]),
+      final("100 m", ["Wei LI"]),
+    ]);
+    const plan = programPlan("c", events, schedule("Europe/London"), [], settled());
+    expect(plan).toMatchObject({
+      athletes: [{ name: "Wei Li" }, { name: "Li Wei" }],
+      events: [{ entries: [{ new: 0 }, { new: 1 }] }, { entries: [{ new: 0 }] }],
+    });
+  });
+});
+
+describe("a name printed with and without capitals", () => {
+  it.each([
+    [["NOUVEAU Zed"], ["Nouveau Zed"]],
+    [["Nouveau Zed"], ["NOUVEAU Zed"]],
+  ])("is one athlete to create (%s then %s)", (first, second) => {
+    const { events, schedule } = setUp([final("800 m", first), final("100 m", second)]);
+    const plan = programPlan("c", events, schedule("Europe/London"), [], settled());
+    expect(plan).toMatchObject({ athletes: [{ name: "Zed Nouveau" }] });
+    expect("athletes" in plan && plan.athletes).toHaveLength(1);
+  });
+});
+
 describe("relay teams written in English", () => {
   const teams = [
     { athleteId: "t1", name: "États-Unis", countryCode: "USA", gender: "M" as const, team: true },

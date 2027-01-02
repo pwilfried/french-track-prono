@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isSameAthlete } from "./same-athlete";
+import { isSameAthlete, sexToTell } from "./same-athlete";
 
 const athlete = (name: string, over: Partial<Parameters<typeof isSameAthlete>[0]> = {}) => ({
   name,
@@ -33,5 +33,26 @@ describe("isSameAthlete", () => {
     const one = athlete("Camille Homonyme", { birthDate: "2000-01-01" });
     expect(isSameAthlete(one, { ...one, birthDate: "2001-01-01" })).toBe(false);
     expect(isSameAthlete(one, { ...one, birthDate: null })).toBe(true);
+  });
+});
+
+describe("sexToTell", () => {
+  const man = athlete("Camille Homo", { gender: "M" });
+  const woman = athlete("Camille Homo", { gender: "F" });
+
+  it("tells the sex of an athlete who is not of the sex of the event", () => {
+    expect(sexToTell(woman, "M", [woman])).toBe("F");
+    expect(sexToTell(man, "M", [man, woman])).toBeNull();
+  });
+
+  it("tells both in a mixed event, or one whose sex is not known, when both are offered (#3343)", () => {
+    for (const sex of ["X", null] as const) {
+      expect([man, woman].map((a) => sexToTell(a, sex, [man, woman]))).toEqual(["M", "F"]);
+      expect(sexToTell(man, sex, [man])).toBeNull();
+    }
+  });
+
+  it("says nothing of a team", () => {
+    expect(sexToTell({ ...man, team: true }, "F", [woman])).toBeNull();
   });
 });

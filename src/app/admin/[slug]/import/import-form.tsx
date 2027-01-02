@@ -2,10 +2,12 @@
 
 import { useActionState, useState } from "react";
 
-import type { ImportEntry } from "@/application/import-start-list";
+import type { ImportCandidate, ImportEntry } from "@/application/import-start-list";
 import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ConfirmWithdrawals } from "@/components/admin/confirm-withdrawals";
+import type { EventGender } from "@/domain/event";
+import { sexToTell } from "@/domain/same-athlete";
 import {
   importReport,
   newSpelling,
@@ -15,13 +17,6 @@ import {
 
 import { importStartListAction, type StartListActionState } from "../actions";
 
-type Athlete = {
-  athleteId: string;
-  name: string;
-  countryCode: string;
-  /** The other spellings kept for them (#2924). */
-  variants?: string[];
-};
 /** What the admin decided for one line: an athlete, a new athlete (with country), or skip. */
 type Decision =
   { kind: "athlete"; athleteId: string } | { kind: "new"; countryCode: string } | { kind: "skip" };
@@ -41,11 +36,14 @@ function initialDecision(line: ImportLine): Decision {
 export function ImportForm({
   eventId,
   slug,
+  gender,
   candidates,
 }: {
   eventId: string;
   slug: string;
-  candidates: Athlete[];
+  /** The sex of the event: an athlete of the other one is asked about, never linked (#3343). */
+  gender: EventGender;
+  candidates: ImportCandidate[];
 }) {
   const [state, action] = useActionState<StartListActionState, FormData>(importStartListAction, {});
   const [text, setText] = useState("");
@@ -60,7 +58,7 @@ export function ImportForm({
       setLines(null);
       return;
     }
-    const report = importReport(parsed.rows, candidates);
+    const report = importReport(parsed.rows, candidates, gender);
     setParseError(null);
     setLines(report);
     setDecisions(report.map(initialDecision));
@@ -187,7 +185,10 @@ export function ImportForm({
                         <option value={SKIP}>{messages.import.skip}</option>
                         {line.choices.map((c) => (
                           <option key={c.athleteId} value={c.athleteId}>
-                            {c.name} · {c.countryCode}
+                            {messages.withSex(
+                              `${c.name} · ${c.countryCode}`,
+                              sexToTell(c, gender, line.choices),
+                            )}
                           </option>
                         ))}
                         <option value={OTHER}>{messages.import.other}</option>

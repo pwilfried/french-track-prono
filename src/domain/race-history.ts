@@ -6,6 +6,7 @@
 
 import type { EventGender } from "./event";
 import { isParaEvent, isParaHeading } from "./para-event";
+import { oppositeSex } from "./same-athlete";
 import { levenshtein, MAX_DISTANCE, NAME_HEADERS, plain, sameSurname } from "./start-list-import";
 import { nameKey } from "./wikidata-match";
 
@@ -347,6 +348,8 @@ export type MeetingLine = {
  * in any word order; two athletes of the same name are told apart by the date of birth when both
  * are known. A name left over is unknown, with the close names of the catalogue as suggestions.
  * A person named on several lines (several events) is one line here: one race at the meeting.
+ * A man and a woman of the same name are two people, told apart by their events (#3343); an event
+ * that gives no sex is the one of the others of that name, when they agree.
  */
 export function linkMeetingRows(rows: MeetingRow[], catalogue: CatalogueAthlete[]): MeetingLine[] {
   const byKey = new Map<string, CatalogueAthlete[]>();
@@ -354,18 +357,26 @@ export function linkMeetingRows(rows: MeetingRow[], catalogue: CatalogueAthlete[
     const key = matchKey(athlete.name);
     byKey.set(key, [...(byKey.get(key) ?? []), athlete]);
   }
+  const nameOf = (row: MeetingRow) => `${matchKey(row.name)}|${row.birthDate ?? ""}`;
+  const sexes = new Map<string, Set<"F" | "M">>();
+  for (const row of rows) {
+    const sex = eventGender(row.event);
+    if (sex) sexes.set(nameOf(row), (sexes.get(nameOf(row)) ?? new Set()).add(sex));
+  }
   const people = new Map<string, MeetingLine>();
   for (const row of rows) {
     const key = matchKey(row.name);
     if (!key) continue;
-    const sameName = byKey.get(key) ?? [];
+    const named = [...(sexes.get(nameOf(row)) ?? [])];
+    const sex = eventGender(row.event) ?? (named.length === 1 ? named[0]! : null);
+    const sameName = (byKey.get(key) ?? []).filter((a) => !oppositeSex(a.gender, sex));
     const born = row.birthDate
       ? sameName.filter((a) => !a.birthDate || a.birthDate === row.birthDate)
       : sameName;
     const exact = row.birthDate ? born.filter((a) => a.birthDate === row.birthDate) : [];
     const found = exact.length === 1 ? exact : born;
     const personKey =
-      found.length === 1 ? `#${found[0]!.athleteId}` : `${key}|${row.birthDate ?? ""}`;
+      found.length === 1 ? `#${found[0]!.athleteId}` : `${nameOf(row)}|${sex ?? ""}`;
     const known = people.get(personKey);
     if (known) {
       if (row.event && !known.events.includes(row.event)) known.events.push(row.event);
@@ -388,18 +399,23 @@ export function linkMeetingRows(rows: MeetingRow[], catalogue: CatalogueAthlete[
       personKey,
       found.length === 1
         ? { ...base, status: "linked", athlete: found[0]! }
-        : { ...base, status: "unknown", suggestions: suggestionsFor(row, sameName, catalogue) },
+        : {
+            ...base,
+            status: "unknown",
+            suggestions: suggestionsFor(row, sex, sameName, catalogue),
+          },
     );
   }
   return [...people.values()];
 }
 
 /**
- * The athletes of the same name, or else up to 5: the close names, closest first, then the same
- * surname, country and sex under another first name (#2924), unless born another year.
+ * The athletes of the same name, or else up to 5: the close names, closest first (the same name of
+ * the other sex before all), then the same surname, country and sex under another first name (#2924), unless born another year.
  */
 function suggestionsFor(
   row: MeetingRow,
+  sex: "F" | "M" | null,
   sameName: CatalogueAthlete[],
   catalogue: CatalogueAthlete[],
 ): CatalogueAthlete[] {
@@ -411,7 +427,7 @@ function suggestionsFor(
     .sort((a, b) => a.distance - b.distance || a.athlete.name.localeCompare(b.athlete.name))
     .map(({ athlete }) => athlete);
   const read = { name: row.name, countryCode: row.countryCode ?? null };
-  const namesakes = sameSurname(read, eventGender(row.event), catalogue).filter((a) =>
+  const namesakes = sameSurname(read, sex, catalogue).filter((a) =>
     sameBirthYear(a.birthDate, row.birthDate),
   );
   return [...close, ...namesakes]
@@ -505,6 +521,10 @@ export function eventGender(event: string): "F" | "M" | null {
   return null;
 }
 
+/** The sex of an unknown line, as its events say it; null when none does. */
+export const lineGender = (line: MeetingLine): "F" | "M" | null =>
+  line.events.map(eventGender).find(Boolean) ?? null;
+
 /** What creating an unknown line takes from the file: null when something is missing. */
 export type NewAthlete = {
   name: string;
@@ -515,15 +535,17 @@ export type NewAthlete = {
 
 /**
  * The athlete an unknown line would create, or why not: « duplicate » when the catalogue already
- * holds the same name (same rule as the link, so a doubt is never made into a second athlete),
+ * holds the same name (same rule as the link, so a doubt is never made into a second athlete; a man
+ * and a woman are two),
  * « incomplete » when the file gives no country or no gender (the events say Women or Men).
  */
 export function newAthleteOf(line: MeetingLine): NewAthlete | "duplicate" | "incomplete" {
   if (line.status !== "unknown") return "duplicate";
+  const gender = lineGender(line);
   const key = matchKey(line.name);
-  if (line.suggestions.some((a) => matchKey(a.name) === key)) return "duplicate";
-  const genders = new Set(line.events.map(eventGender));
-  const gender = genders.size === 1 ? [...genders][0] : null;
+  if (line.suggestions.some((a) => matchKey(a.name) === key && !oppositeSex(a.gender, gender))) {
+    return "duplicate";
+  }
   if (!line.countryCode || !gender) return "incomplete";
   return {
     name: line.name,
@@ -535,16 +557,18 @@ export function newAthleteOf(line: MeetingLine): NewAthlete | "duplicate" | "inc
 
 /**
  * The athlete an unknown line looks like (#1914): a close name of the catalogue, or the same surname
- * under another first name (#2924), not the same name, of the same country and, when both dates of birth are known, the same year. The admin
+ * under another first name (#2924), or the same name on a file of the other sex (maybe a mistake on
+ * it, #3343), of the same country and, when both dates of birth are known, the same year. The admin
  * confirms it with a tap; it is never linked without. Null when none fits.
  */
 export function nearMatchOf(line: MeetingLine): CatalogueAthlete | null {
   if (line.status !== "unknown" || !line.countryCode) return null;
   const key = matchKey(line.name);
+  const gender = lineGender(line);
   return (
     line.suggestions.find(
       (a) =>
-        matchKey(a.name) !== key &&
+        (matchKey(a.name) !== key || oppositeSex(a.gender, gender)) &&
         a.countryCode === line.countryCode &&
         sameBirthYear(a.birthDate, line.birthDate),
     ) ?? null

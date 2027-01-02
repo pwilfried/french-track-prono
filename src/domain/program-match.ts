@@ -1,4 +1,4 @@
-import { firstLast } from "./athlete-name";
+import { firstLast, printedSurname } from "./athlete-name";
 import { formatMark, parseMark, type Discipline } from "./discipline";
 import { isInRange } from "./mark-range";
 import { isNationCode } from "./nation";
@@ -6,8 +6,10 @@ import { isParaEvent, titleKey } from "./para-event";
 import { eventDiscipline, isWalk } from "./race-history";
 import type { PdfAthlete, PdfFinal } from "./program-pdf";
 import { relayCountryCode, relayTeamName } from "./relay-country";
+import { catalogueKey } from "./same-athlete";
 import {
   importReport,
+  nameKey,
   newSpelling,
   plain,
   type ImportLine,
@@ -98,6 +100,7 @@ export function matchProgram(
   athletes: KnownAthlete[],
   countries: Record<string, string> = {},
 ): MatchedFinal[] {
+  const nameOf = programNames(finals);
   const byKey = new Map(disciplines.map((d) => [disciplineKey(d.name), d]));
   return finals.map((final, index) => {
     const discipline = byKey.get(disciplineKey(wantedName(final))) ?? null;
@@ -106,9 +109,31 @@ export function matchProgram(
       discipline,
       athletes: final.relay
         ? matchRelayTeams(final, athletes, index, countries)
-        : matchAthletes(final, discipline?.marks, athletes),
+        : matchAthletes(final, discipline?.marks, athletes, nameOf),
     };
   });
+}
+
+/**
+ * The name of each line, « First Last ». Without capitals to tell the surname, it is the one the
+ * program prints elsewhere with the same words and country: « Nouveau Zed » is « NOUVEAU Zed ». Two
+ * names whose capitals say another order are two athletes (« LI Wei », « WEI Li », #3343).
+ */
+function programNames(finals: PdfFinal[]): (line: PdfAthlete) => string {
+  const words = (a: PdfAthlete) => `${nameKey(a.name)}|${a.countryCode ?? ""}`;
+  const lines = finals.filter((f) => !f.relay).flatMap((f) => f.athletes);
+  const sure = Map.groupBy(
+    lines.filter((a) => printedSurname(a.name) !== null),
+    words,
+  );
+  const all = Map.groupBy(lines, words);
+  return (line) => {
+    const name = firstLast(line.name);
+    if (printedSurname(line.name) !== null || nameKey(line.name) === "") return name;
+    const same = sure.get(words(line)) ?? all.get(words(line))!.slice(0, 1);
+    const names = same.map((a) => firstLast(a.name));
+    return names.some((n) => catalogueKey(n) === catalogueKey(name)) ? name : names[0]!;
+  };
 }
 
 /**
@@ -119,9 +144,10 @@ function matchAthletes(
   final: PdfFinal,
   rules: MarkRules | undefined,
   athletes: KnownAthlete[],
+  nameOf: (line: PdfAthlete) => string,
 ): ImportLine[] {
   const rows = final.athletes.map((a): ImportRow => ({
-    name: firstLast(a.name),
+    name: nameOf(a),
     countryCode: a.countryCode,
     ...readMarks(a, rules),
   }));

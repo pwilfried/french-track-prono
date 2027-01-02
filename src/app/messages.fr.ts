@@ -25,6 +25,9 @@ const NOBODY_RANKED_HINT = "Aucun classé ? Annule plutôt l'épreuve.";
 /** « A », « A et B », « A, B et C ». */
 const namesFr = (names: string[]) =>
   names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} et ${names.at(-1)}`;
+/** « Camille Exemple, une femme »: the sex only when it teaches something (#3343). */
+const withSex = (name: string, sex: "F" | "M" | null) =>
+  sex ? `${name}, ${sex === "F" ? "une femme" : "un homme"}` : name;
 /** When the last evening with points was, for « Toi et tes potes » (#1451). */
 const EVENING = { tonight: "ce soir", yesterday: "hier soir", earlier: "à la dernière soirée" };
 /**
@@ -295,6 +298,7 @@ const shortLeagueNames = (names: string[]) => {
 const inSentence = (name: string) => name.charAt(0).toLocaleLowerCase("fr") + name.slice(1);
 
 export const messages = {
+  withSex,
   /** The only way to write points (#706). */
   format: { pts, ptsUnit, gain, points },
   /** Name and place of each competition the app can show (see src/app/competition.ts). */
@@ -4508,6 +4512,11 @@ export const messages = {
     toCheck: "à vérifier",
     missing: (n: number) => (n <= 1 ? "absent de l'app" : "absents de l'app"),
     isIt: (name: string, event: string | null) => `C'est ${name}${event ? `, ${event}` : ""} ?`,
+    /** What tells a man from a woman of the same name in the list: « Camille Exemple, femmes ». */
+    named: (name: string, sex: "F" | "M" | null) =>
+      sex ? `${name}, ${sex === "F" ? "femmes" : "hommes"}` : name,
+    both: (name: string) =>
+      `Un homme et une femme portent ce nom. Pour les deux, écris deux lignes : « ${name}, femmes » et « ${name}, hommes ».`,
     yes: "Oui",
     no: "Non",
     yesLabel: (read: string, name: string) => `Oui, ${read} est ${name}`,
@@ -6897,7 +6906,8 @@ export const messages = {
         invalid: "Ligne invalide",
       },
       knownAs: (name: string, country: string) => `Déjà là : ${name}, ${country}`,
-      closeTo: (name: string, country: string) => `Proche de ${name}, ${country}`,
+      closeTo: (name: string, country: string, sex: "F" | "M" | null) =>
+        `Proche de ${name}, ${withSex(country, sex)}`,
       repeated: "Proche d'une ligne plus haut dans le collage.",
       create: "Créer cet athlète",
       problems: {
@@ -7619,6 +7629,8 @@ export const messages = {
           `Création refusée : l'équipe ${team} (${country}) est déjà au catalogue. Relis le PDF.`,
         twice: (name: string) =>
           `Création refusée : ${name} est deux fois dans le PDF, avec deux pays ou deux orthographes. Avec « Coller le texte des listes », écris son nom et son pays de la même façon.`,
+        mixed: (name: string) =>
+          `Création refusée : un homme et une femme s'appellent ${name}, et le PDF ne dit pas lequel court la finale mixte. Avec « Coller le texte des listes », retire ce nom de la finale mixte, puis ajoute l'athlète à son départ à la main.`,
       },
       country: {
         title: "Pays inconnu",
@@ -7639,8 +7651,8 @@ export const messages = {
         title: "Nom presque reconnu",
         text: (name: string, country: string, event: string) =>
           `« ${name} », ${country}, ${event}, ressemble à :`,
-        link: (name: string, country: string, otherSex: "F" | "M" | null) =>
-          `Oui, ${name} (${country}${otherSex ? `, ${otherSex === "F" ? "une femme" : "un homme"}` : ""})`,
+        link: (name: string, country: string, sex: "F" | "M" | null) =>
+          `Oui, ${name} (${withSex(country, sex)})`,
         other: "Non, un autre",
         linked: (name: string, to: string) => `« ${name} » relié à ${to}.`,
         created: (name: string) => `« ${name} » sera créé.`,

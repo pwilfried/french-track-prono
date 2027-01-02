@@ -297,3 +297,38 @@ test("a known athlete under another first name is asked about once, then recogni
     sql(`delete from athletes where slug = '${tag}'`);
   }
 });
+
+test("an athlete filed under the other sex is asked about, never created in silence (#3343)", async ({
+  page,
+}) => {
+  const tag = `e2e-sexe-${Date.now().toString(36)}`;
+  const { letters } = inventedNames();
+  const name = `Camille Zorv${letters}`;
+  const { email } = await newSignedInPlayer(page, "sexe");
+  sql(`with c as (
+      insert into competitions (slug, name, starts_on, ends_on)
+      values ('${tag}', 'Test sexe ${tag}', current_date + 5, current_date + 6) returning id
+    )
+    insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+    select id, '${tag}', '100 m', 'M', now() + interval '5 days', now() + interval '5 days' from c`);
+  sql(`insert into athletes (slug, name, country_code, gender)
+    values ('${tag}', '${name}', 'FRA', 'F')`);
+  try {
+    sql(
+      `update profiles set is_admin = true where id = (select id from auth.users where email = '${email}')`,
+    );
+    await passSecondFactor(page);
+    await page.goto(`/admin/${tag}/import`);
+    await page.getByLabel("Colle la liste de départ").fill(`${name};FRA;10.20`);
+    await page.getByRole("button", { name: "Analyser" }).click();
+
+    await expect(mainOf(page).getByText("0 reconnu · 1 à confirmer · 0 nouveau")).toBeVisible();
+    await page.getByLabel("Quel athlète ?").selectOption({ label: `${name} · FRA, une femme` });
+    await page.getByRole("button", { name: "Appliquer (1 athlète)" }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/${tag}/depart\\?enregistre=1$`));
+    expect(sql(`select count(*) from athletes where name = '${name}'`)).toBe("1");
+  } finally {
+    sql(`delete from competitions where slug = '${tag}'`);
+    sql(`delete from athletes where slug = '${tag}'`);
+  }
+});
