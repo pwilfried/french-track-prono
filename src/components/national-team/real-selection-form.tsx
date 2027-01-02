@@ -10,9 +10,11 @@ import type {
 } from "@/application/national-selection";
 import { buttonVariants } from "@/components/ui/button";
 import {
+  namesakeSex,
   readAnnouncedNames,
   SELECTION_TEXT_MAX,
   selectionChanges,
+  sexToSay,
   type FrenchAthlete,
   type NameAnswer,
 } from "@/domain/national-selection";
@@ -61,7 +63,16 @@ export function RealSelectionForm({
   publish: (input: SelectionInput) => Promise<Outcome>;
   create: (athletes: NewSelectedAthlete[]) => Promise<Outcome>;
 }) {
-  const [names, setNames] = useState(() => published?.athletes.map((a) => a.name).join("\n") ?? "");
+  const byId = useMemo(() => new Map(french.map((a) => [a.athleteId, a])), [french]);
+  const [names, setNames] = useState(
+    () =>
+      published?.athletes
+        .map((a) => {
+          const athlete = byId.get(a.athleteId);
+          return text.named(a.name, athlete ? namesakeSex(athlete, french) : null);
+        })
+        .join("\n") ?? "",
+  );
   const [announcedOn, setAnnouncedOn] = useState(dates.announcedOn);
   const [nextOn, setNextOn] = useState(dates.nextOn ?? "");
   const [answers, setAnswers] = useState<NameAnswer[]>([]);
@@ -87,7 +98,9 @@ export function RealSelectionForm({
   const recognised = lines.flatMap((l) => (l.status === "recognised" ? [l.athlete] : []));
   const toCheck = lines.flatMap((l) => (l.status === "toCheck" ? [l] : []));
   const missing = lines.flatMap((l) => (l.status === "missing" ? [l.name] : []));
-  const nameOf = new Map(french.map((a) => [a.athleteId, a.name]));
+  /** The name of an athlete offered for a name read, with their sex when the name does not tell. */
+  const said = (read: string, athlete: FrenchAthlete) =>
+    messages.withSex(athlete.name, sexToSay(read, athlete, french));
   const given = answers.filter((a) => lines.some((l) => l.name === a.name));
   const removed = selectionChanges(
     published?.athletes.map((a) => a.athleteId) ?? [],
@@ -153,23 +166,26 @@ export function RealSelectionForm({
           {text.unreadable(unreadable)}
         </p>
       )}
-      {toCheck.map(({ name, athlete }) => (
+      {toCheck.map(({ name, athlete }, i) => (
         <section
-          key={`${name} ${athlete.athleteId}`}
+          key={`${name} ${athlete.athleteId} ${i}`}
           aria-label={name}
           className={cn(CARD, "border-2 border-accent-text")}
         >
           <div className="break-words">
             <b>{name}</b>
             <p className="mt-1 text-sm">
-              {text.isIt(athlete.name, athlete.disciplines[0]?.name ?? null)}
+              {text.isIt(said(name, athlete), athlete.disciplines[0]?.name ?? null)}
             </p>
+            {namesakeSex(athlete, french) && (
+              <p className="mt-1 text-sm text-muted-foreground">{text.both(athlete.name)}</p>
+            )}
           </div>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               disabled={busy}
-              aria-label={text.yesLabel(name, athlete.name)}
+              aria-label={text.yesLabel(name, said(name, athlete))}
               onClick={() => answer(name, athlete.athleteId, true)}
               className={buttonVariants({ variant: "outline" })}
             >
@@ -178,7 +194,7 @@ export function RealSelectionForm({
             <button
               type="button"
               disabled={busy}
-              aria-label={text.noLabel(name, athlete.name)}
+              aria-label={text.noLabel(name, said(name, athlete))}
               onClick={() => answer(name, athlete.athleteId, false)}
               className={buttonVariants({ variant: "outline" })}
             >
@@ -190,7 +206,8 @@ export function RealSelectionForm({
       {given.length > 0 && (
         <ul aria-label={text.answers} className="flex flex-col gap-1">
           {given.map((a) => {
-            const athlete = nameOf.get(a.athleteId) ?? "";
+            const known = byId.get(a.athleteId);
+            const athlete = known ? said(a.name, known) : "";
             return (
               <li
                 key={`${a.name} ${a.athleteId}`}
