@@ -146,6 +146,67 @@ describe("wantedName", () => {
   });
 });
 
+describe("the titles the v0.79 break check replayed (#3341)", () => {
+  it.each(["10,000m", "10.000m", "10 000m", "10\u00a0000m", "10’000m", "10000m", "10,000 Meters"])(
+    "reads « %s » as the 10 000 m",
+    (title) => {
+      expect(wantedName(final(title, []))).toBe("10 000 m");
+      expect(eventDiscipline(title)).toBe("10 000 m");
+    },
+  );
+
+  it.each([
+    ["3,000m", "3000 m"],
+    ["1 500m", "1500 m"],
+    ["3,000m Steeplechase", "3000 m steeple"],
+    ["3 000 steeple", "3000 m steeple"],
+    ["Steeplechase", "3000 m steeple"],
+    // The number of the event, printed before it, is not part of the distance.
+    ["12 100m", "100 m"],
+    ["Heptathlon", "Heptathlon"],
+    ["Decathlon 2027 Men", "Décathlon"],
+  ])("reads « %s » as %s", (title, name) => {
+    expect(wantedName(final(title, []))).toBe(name);
+    expect(eventDiscipline(title)).toBe(name);
+  });
+
+  it.each([
+    "Pentathlon Shot Put",
+    "Pentathlon High Jump",
+    "60m Hurdles Pentathlon",
+    "Pentathlon - 800m",
+    "Heptathlon 60m",
+    "Decathlon 100m",
+    "Heptathlon 100mH",
+    "Combined Events Long Jump",
+    "Masters 800m",
+    "800m Masters",
+    "800m Vétérans",
+    "800m W40",
+    "2000m Steeplechase",
+    "2000 Meters Steeplechase",
+  ])("never reads « %s » as the ordinary event", (title) => {
+    expect(wantedName(final(title, []))).toBe(title);
+    expect(eventDiscipline(title)).toBeNull();
+  });
+
+  it("never reads a longer race as the 10 000 m", () => {
+    expect(wantedName(final("20,000m", []))).toBe("20000 m");
+  });
+
+  it.each(["1 Mile Masters", "4x100m Relay Masters", "100m U.20", "100m U. 20", "1500m Girls"])(
+    "leaves the age category « %s » unknown",
+    (title) => {
+      expect(wantedName({ ...final(title, []), relay: /relay/i.test(title) })).toBe(title);
+    },
+  );
+
+  it("still gives an athlete of a youth race their discipline (the import of athletes)", () => {
+    expect(eventDiscipline("100m U.20 Men")).toBe("100 m");
+    expect(eventDiscipline("1500m Girls")).toBe("1500 m");
+  });
+});
+
 describe("matchProgram", () => {
   it("writes 800m and 800 m the same way", () => {
     expect(disciplineKey("800m")).toBe(disciplineKey("800 m"));
