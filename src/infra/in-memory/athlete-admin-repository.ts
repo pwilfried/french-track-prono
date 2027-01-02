@@ -153,6 +153,9 @@ export function createInMemoryAthleteAdminStore(
     addRace(athleteId: string, level: RaceLevel) {
       races.push({ athleteId, level });
     },
+    addRecord(athleteId: string, record: FileRecord) {
+      byId(athleteId).records.push({ ...record });
+    },
     addRecordGap(athleteId: string, gap: RecordGap) {
       gapRows.push({ athleteId, gap: { ...gap }, previous: null });
     },
@@ -638,6 +641,15 @@ export function createInMemoryAthleteAdminStore(
         setRecord: (id, record) =>
           guard(() => {
             const athlete = byId(id);
+            // As the database: a mark of a start list PDF sent back unchanged, undated, stays.
+            const unchanged = athlete.records.some(
+              (r) =>
+                r.discipline === record.discipline &&
+                r.kind === record.kind &&
+                r.source === "start_list" &&
+                r.mark === record.mark,
+            );
+            if (unchanged && !record.date) return;
             athlete.records = athlete.records.filter(
               (r) => !(r.discipline === record.discipline && r.kind === record.kind),
             );

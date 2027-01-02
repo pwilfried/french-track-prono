@@ -16,6 +16,13 @@ export type AthleteAdminWorld = {
     value: number;
     date: string;
   }): Promise<void>;
+  /** Leaves the athlete's SB of a discipline as the import of a start list PDF would (#2921). */
+  addStartListSb(record: {
+    discipline: string;
+    mark: string;
+    value: number;
+    date: string;
+  }): Promise<void>;
   /** The athlete ran a past meeting of this level (#2520). */
   addRace(level: RaceLevel): Promise<void>;
   /** Leaves a page World Athletics proposes for the athlete, as the script would (#1392). */
@@ -75,6 +82,21 @@ export function athleteAdminRepositoryContract(
 
       expect(countries).toContain("FRA");
       expect(new Set(countries).size).toBe(countries.length);
+    });
+
+    it("leaves a mark of a start list PDF as it was when it is saved unchanged without a date", async () => {
+      const w = await world();
+      const sb = { discipline: "400 m", mark: "47.10", value: 47.1 } as const;
+      await w.addStartListSb({ ...sb, date: "2026-06-01" });
+
+      expect(await w.admin.setRecord(w.athleteId, { ...sb, kind: "sb", date: null })).toBe("saved");
+
+      const file = await w.admin.find(w.slug);
+      expect(file?.records.find((r) => r.discipline === "400 m")).toMatchObject({
+        mark: "47.10",
+        date: "2026-06-01",
+        source: "start_list",
+      });
     });
 
     it("lets an admin edit the athlete, a main discipline, a PR and an SB, and remove the SB", async () => {
