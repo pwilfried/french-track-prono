@@ -118,7 +118,10 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    essai à la vérification suivante (au plus une heure). « Échoué » couvre tout le run
    « Pre-production » : migrations, déploiement, test de fumée, ou la suite e2e d'avant tag. Une
    suite rouge n'est pas relancée : le correctif fusionné fait un nouveau commit, donc un nouveau
-   passage. Même chose si la CI de `main` est rouge.
+   passage. Même chose si la CI de `main` est rouge : une issue `needs-human` « main rouge sur … : vX.Y.Z
+   attend » (hors milestone, une seule par commit, #3360) donne alors les runs et les tests en échec.
+   Rien n'est relancé : « Re-run failed jobs » à la main, ou un correctif. Elle se ferme seule quand
+   `main` repasse au vert, ou comme dépassée si un commit plus récent est rouge à son tour.
 
 ### Parcours e2e critiques contre la préprod avant le tag (#636, #743, #1591)
 
