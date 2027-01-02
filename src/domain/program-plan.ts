@@ -5,6 +5,7 @@ import { isNationCode } from "./nation";
 import { disciplineKey, isBetter, isNearName, type MatchedFinal } from "./program-match";
 import type { ScheduledEvent } from "./program-time";
 import { COUNTRY_SKIP, relayTeamName } from "./relay-country";
+import { isSameAthlete, type ComparedAthlete } from "./same-athlete";
 import { athleteSlug, nameKey, newSpelling, type ImportLine } from "./start-list-import";
 
 /** A final already in the competition, compared with a new version of the PDF. */
@@ -484,29 +485,13 @@ export function programPlan(
   };
 }
 
-/** What the database refused because it exists already: a final, or an athlete to create. */
+/** Why the database refused: it exists already, or the plan creates the same athlete twice. */
 export type ProgramDuplicate =
   | { kind: "final"; discipline: string; gender: EventGender }
   | { kind: "athlete"; name: string; countryCode: string }
-  | { kind: "team"; name: string; countryCode: string; gender: EventGender };
-
-type CatalogueAthlete = {
-  name: string;
-  countryCode: string;
-  gender?: EventGender;
-  team?: boolean;
-};
-
-/**
- * As admin_create_athletes: two teams are compared by sex, then country or name (the teams of a
- * country share its name); every other pair by name.
- */
-export function isSameAthlete(a: CatalogueAthlete, b: CatalogueAthlete): boolean {
-  const sameName = nameKey(a.name) === nameKey(b.name);
-  return a.team && b.team
-    ? a.gender === b.gender && (sameName || a.countryCode === b.countryCode)
-    : sameName;
-}
+  | { kind: "team"; name: string; countryCode: string; gender: EventGender }
+  /** Under two countries or two spellings in the PDF: in the catalogue, maybe not at all. */
+  | { kind: "twice"; name: string };
 
 /**
  * The line of a refused plan that exists already, read against the finals and the athletes as they
@@ -516,18 +501,19 @@ export function isSameAthlete(a: CatalogueAthlete, b: CatalogueAthlete): boolean
 export function planDuplicate(
   plan: ProgramPlan,
   existing: Pick<ExistingFinal, "discipline" | "gender">[],
-  athletes: CatalogueAthlete[],
+  athletes: ComparedAthlete[],
 ): ProgramDuplicate | null {
-  const known = [...athletes];
-  for (const athlete of plan.athletes) {
-    const same = known.find((k) => isSameAthlete(athlete, k));
-    if (same) {
-      const { name, countryCode, gender } = athlete;
-      return athlete.team && same.team
+  for (const [i, athlete] of plan.athletes.entries()) {
+    const { name, countryCode, gender } = athlete;
+    const known = athletes.find((k) => isSameAthlete(athlete, k));
+    if (known) {
+      return athlete.team && known.team
         ? { kind: "team", name, countryCode, gender }
         : { kind: "athlete", name, countryCode };
     }
-    known.push(athlete);
+    if (plan.athletes.slice(0, i).some((k) => isSameAthlete(athlete, k))) {
+      return { kind: "twice", name };
+    }
   }
   const key = (f: Pick<ExistingFinal, "discipline" | "gender">) =>
     `${f.gender}|${disciplineKey(f.discipline)}`;

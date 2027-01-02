@@ -1,5 +1,6 @@
 import { printedSurname } from "./athlete-name";
 import type { EventGender } from "./event";
+import { areOppositeSexes, catalogueKey } from "./same-athlete";
 
 /** One line of a pasted start list. */
 export type ImportRow = {
@@ -224,28 +225,38 @@ export function sameSurname<T extends KnownName>(
  * Matches each pasted name with the known athletes. An exact name (word order and accents aside),
  * or another spelling kept for the athlete, matches; otherwise the athletes within MAX_DISTANCE
  * edits are the possibilities, then those of the same surname, country and sex (`gender`: the one
- * of the event). One close name is a match (a misspelt surname); several, or the same surname under
- * another first name however close, are a choice for the admin (closest first); none means a new
- * athlete.
+ * of the event). One close name is a match (a misspelt surname); several, the same surname under
+ * another first name however close, or the only one of the other sex (#2945) are a choice for the
+ * admin (closest first); none means a new athlete.
  */
 export function importReport(
   rows: ImportRow[],
   candidates: Candidate[],
   gender: EventGender | null = null,
 ): ImportLine[] {
-  const keyed = candidates.map((athlete) => ({ athlete, keys: spellingKeys(athlete) }));
+  const keyed = candidates.map((athlete) => ({
+    athlete,
+    keys: spellingKeys(athlete),
+    // The same for the database, which would refuse to create them: « Sørensen », « Sorensen ».
+    written: [athlete.name, ...(athlete.variants ?? [])].map(catalogueKey),
+  }));
+  const otherSex = (athlete: Candidate) =>
+    !athlete.team && areOppositeSexes(athlete.gender, gender);
   return rows.map((row): ImportLine => {
     const wanted = nameKey(row.name);
     const close = keyed
-      .map((c) => ({ athlete: c.athlete, distance: spellingDistance(wanted, c.keys) }))
+      .map((c) => ({
+        athlete: c.athlete,
+        distance: c.written.includes(catalogueKey(row.name)) ? 0 : spellingDistance(wanted, c.keys),
+      }))
       .filter((c) => c.distance <= MAX_DISTANCE)
       .sort((a, b) => a.distance - b.distance);
-    const exact = close.filter((c) => c.distance === 0);
+    const exact = close.filter((c) => c.distance === 0 && !otherSex(c.athlete));
     if (exact.length === 1) return { row, status: "matched", athlete: exact[0]!.athlete };
     const namesakes = sameSurname(row, gender, candidates);
     const choices = [...new Set([...close.map((c) => c.athlete), ...namesakes])];
     if (choices.length === 0) return { row, status: "new" };
-    if (choices.length === 1 && namesakes.length === 0) {
+    if (choices.length === 1 && namesakes.length === 0 && !otherSex(choices[0]!)) {
       return { row, status: "matched", athlete: choices[0]! };
     }
     return { row, status: "ambiguous", choices };

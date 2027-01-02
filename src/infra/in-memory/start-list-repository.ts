@@ -6,14 +6,9 @@ import type {
   StartListRepository,
 } from "@/application/set-start-list";
 import type { EventGender } from "@/domain/event";
+import { isSameAthlete } from "@/domain/same-athlete";
 
-import {
-  isValidNewAthlete,
-  isValidSpelling,
-  keepSpelling,
-  MAX_NEW_ATHLETES,
-  nameKey,
-} from "./new-athlete";
+import { isValidNewAthlete, isValidSpelling, keepSpelling, MAX_NEW_ATHLETES } from "./new-athlete";
 
 /** An athlete the fake knows: gender and disciplines (the first is the main one). */
 export type StartListAthleteFixture = Omit<Candidate, "fit" | "entered"> & {
@@ -160,8 +155,9 @@ export function createInMemoryStartListStore(fixtures: StartListAthleteFixture[]
           // Everything is staged first: a refusal anywhere keeps nothing.
           const staged: StartListAthleteFixture[] = [];
           const ids = new Map<number, string>();
+          const gender = genders.get(eventId) ?? "F";
           for (const a of created) {
-            if ([...athletes, ...staged].some((o) => nameKey(o.name) === nameKey(a.name))) {
+            if ([...athletes, ...staged].some((o) => isSameAthlete(o, { ...a, gender }))) {
               return "duplicate";
             }
             const athleteId = `athlete-new-${athletes.length + staged.length + 1}`;
@@ -169,7 +165,7 @@ export function createInMemoryStartListStore(fixtures: StartListAthleteFixture[]
               athleteId,
               name: a.name,
               countryCode: a.countryCode,
-              gender: genders.get(eventId) ?? "F",
+              gender,
             });
             ids.set(a.index, athleteId);
           }

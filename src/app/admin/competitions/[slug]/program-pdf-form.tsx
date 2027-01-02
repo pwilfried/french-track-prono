@@ -106,6 +106,7 @@ const refusal = (error: ErrorCode, duplicate: ProgramDuplicate | null) => {
   if (duplicate.kind === "final") {
     return text.duplicate.final(messages.events.name(duplicate.discipline, duplicate.gender));
   }
+  if (duplicate.kind === "twice") return text.duplicate.twice(duplicate.name);
   return duplicate.kind === "team"
     ? text.duplicate.team(
         messages.events.name(duplicate.name, duplicate.gender),

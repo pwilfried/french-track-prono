@@ -7617,6 +7617,8 @@ export const messages = {
           `Création refusée : ${name} (${country}) est déjà au catalogue. Relis le PDF.`,
         team: (team: string, country: string) =>
           `Création refusée : l'équipe ${team} (${country}) est déjà au catalogue. Relis le PDF.`,
+        twice: (name: string) =>
+          `Création refusée : ${name} est deux fois dans le PDF, avec deux pays ou deux orthographes. Avec « Coller le texte des listes », écris son nom et son pays de la même façon.`,
       },
       country: {
         title: "Pays inconnu",

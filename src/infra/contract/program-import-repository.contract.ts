@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ProgramImportRepository } from "@/application/import-program-pdf";
 import type { ProgramPlan } from "@/domain/program-plan";
+import { isSameAthlete } from "@/domain/same-athlete";
 
 /** Two sessions, an empty competition, a known athlete, and a way to predict on a final. */
 export type ProgramImportWorld = {
@@ -148,6 +149,49 @@ export function programImportRepositoryContract(
       expect(await w.admin.import(w.competition, relay("M", 400))).toBe("duplicate");
       expect(await w.admin.undo(w.competition)).toBe("undone");
       expect(await w.admin.undo(w.competition)).toBe("undone");
+    });
+
+    it("compares the names of new athletes as isSameAthlete does (#2945)", async () => {
+      const w = await world();
+      const tag = newName();
+      const both = (a: string, b: string, genders: ["M" | "F", "M" | "F"]): ProgramPlan => {
+        const { events, athletes } = plan(w, tag);
+        return {
+          events: [
+            { ...events[0]!, entries: [{ new: 0 }] },
+            {
+              ...events[0]!,
+              newSlug: `${w.competition}-f-800-m`,
+              gender: "F",
+              entries: [{ new: 1 }],
+            },
+          ],
+          athletes: [a, b].map((name, index) => ({
+            ...athletes[0]!,
+            index,
+            name: `${name} ${tag}`,
+            gender: genders[index]!,
+          })),
+        };
+      };
+      const pairs: [string, string, ["M" | "F", "M" | "F"]][] = [
+        ["Li Wei", "Wei Li", ["M", "M"]],
+        ["Sørensen", "Sorensen", ["M", "M"]],
+        ["O'Brien", "OBrien", ["M", "M"]],
+        ["Łukasz Weiß Æøđðþħıœŋŧ", "Lukasz Weiss aeoddthhioent", ["M", "M"]],
+        ["Camille", "Camille", ["M", "M"]],
+        ["Camille", "Camille", ["M", "F"]],
+      ];
+      const outcomes = [];
+      for (const [a, b, genders] of pairs) {
+        const wanted = both(a, b, genders);
+        const outcome = await w.admin.import(w.competition, wanted);
+        const [one, other] = wanted.athletes;
+        expect(outcome === "duplicate").toBe(isSameAthlete(one!, other!));
+        outcomes.push(typeof outcome === "string" ? outcome : outcome.athletes);
+        if (typeof outcome !== "string") await w.admin.undo(w.competition);
+      }
+      expect(outcomes).toEqual([2, "duplicate", "duplicate", "duplicate", "duplicate", 2]);
     });
 
     it("refuses an unknown competition and the undo of a program someone predicted", async () => {
