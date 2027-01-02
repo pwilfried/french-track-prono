@@ -188,6 +188,10 @@ const lastWords = (name: string) => {
   return words.slice(1).map((_, i) => wordsKey(words.slice(i + 1).join(" ")));
 };
 
+/** A country was read and it is not the athlete's. */
+const otherCountry = (athlete: Pick<KnownName, "countryCode">, read: string | null) =>
+  Boolean(read) && athlete.countryCode.trim() !== read;
+
 /**
  * The known athletes of the same surname, country and sex, whatever the first name (#2924):
  * « DUPLANTIS Armand » may be « Mondo Duplantis ». A question for the admin, never a link. The
@@ -213,7 +217,7 @@ export function sameSurname<T extends KnownName>(
   const sexed = gender === "F" || gender === "M";
   return known.filter((athlete) => {
     if (athlete.team) return false;
-    if (read.countryCode && athlete.countryCode.trim() !== read.countryCode) return false;
+    if (otherCountry(athlete, read.countryCode)) return false;
     if (sexed && athlete.gender && athlete.gender !== gender) return false;
     return [...lastWords(athlete.name), surnameKey(athlete.name) ?? ""].some((s) =>
       surnames.has(s),
@@ -226,9 +230,10 @@ export function sameSurname<T extends KnownName>(
  * or another spelling kept for the athlete, matches; otherwise the athletes within MAX_DISTANCE
  * edits are the possibilities, then those of the same surname, country and sex (`gender`: the one
  * of the event). Of several holding the same words (« Li Wei », « Wei Li »), the capitals of the
- * name read tell which one it is (#3372). One close name is a match (a misspelt surname); several,
- * the same surname under another first name however close, or the only one of the other sex (#2945)
- * are a choice for the admin (closest first); none means a new athlete.
+ * name read tell which one it is (#3372), unless that one is not of the country read (#3392). One
+ * close name is a match (a misspelt surname); several, the same surname under another first name
+ * however close, or the only one of the other sex (#2945) are a choice for the admin (closest
+ * first); none means a new athlete.
  */
 export function importReport(
   rows: ImportRow[],
@@ -258,7 +263,10 @@ export function importReport(
       exact.length > 1 && printedSurname(row.name) !== null
         ? exact.filter((c) => c.written.includes(catalogueKey(firstLast(row.name))))
         : exact;
-    if (inOrder.length === 1) return { row, status: "matched", athlete: inOrder[0]!.athlete };
+    const [first, second] = inOrder;
+    // The capitals may choose among namesakes against the country read: then the admin does (#3392).
+    const doubtful = exact.length > 1 && first && otherCountry(first.athlete, row.countryCode);
+    if (first && !second && !doubtful) return { row, status: "matched", athlete: first.athlete };
     const namesakes = sameSurname(row, gender, candidates);
     const choices = [...new Set([...close.map((c) => c.athlete), ...namesakes])];
     if (choices.length === 0) return { row, status: "new" };
