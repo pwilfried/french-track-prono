@@ -94,8 +94,16 @@ to_claude() { # $1 number; true when a slot is free, taking it
   claude_free=$((claude_free - 1)) claude_sent=$((claude_sent + 1))
 }
 
-pr_failed_tests() { # $1 PR JSON
-  failed_runs "$1" | while read -r r; do as_bot gh run view "$r" -R "$repo" --log-failed 2>/dev/null || true; done | failed_tests
+whole_failed_logs() { # $1 PR JSON: the whole log of every failed job
+  failed_runs "$1" | while read -r r; do as_bot gh run view "$r" -R "$repo" --log-failed 2>/dev/null || true; done
+}
+pr_failed_tests() { whole_failed_logs "$1" | failed_tests; } # $1 PR JSON
+
+# True when the failure is the tool's (#1012). The app logs a 504 of the local auth server when it
+# happens, long before the end of the log (#3380): only that line is searched in the whole log.
+# Not grep -q there: it would stop reading early, and pipefail turn the match into a failure.
+tool_failed() { # $1 PR JSON, $2 its failed_logs
+  grep -qiE "$infra_re" <<< "$2" || whole_failed_logs "$1" | grep -E "$auth_timeout_re" >/dev/null
 }
 
 # A red PR failing only tests main fails too (#1515): not its fault, Claude is not sent. One
@@ -152,9 +160,9 @@ $cancelled"
   fi
   # The tool's fault (#1012): rerun the failed (and cancelled) jobs once, Claude has nothing to
   # fix. A second failure on the same commit goes to Claude as usual.
-  if grep -qiE "$infra_re" <<< "$logs" && ! seen "$n" "$rerun"; then
+  if ! seen "$n" "$rerun" && tool_failed "$2" "$logs"; then
     failed_runs "$2" | while read -r r; do as_owner gh run rerun "$r" --failed -R "$repo" || true; done
-    comment as_bot "$n" "Échec dû à l'outil (GitHub, réseau ou runner), pas au code : jobs relancés une fois, sans Claude. ([run]($run_url))
+    comment as_bot "$n" "Échec dû à l'outil (GitHub, réseau, runner ou Supabase local), pas au code : jobs relancés une fois, sans Claude. ([run]($run_url))
 $rerun"
     return 0
   fi

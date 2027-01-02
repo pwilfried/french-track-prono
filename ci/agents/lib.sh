@@ -74,6 +74,9 @@ review_model_for() { case ",$1," in *,p1,*) echo claude-opus-5-6 ;; *) echo clau
 # down, the network cut, the runner lost, or a port of the runner already taken when local
 # Supabase starts (#2288). Rerunning the job fixes it; Claude would not.
 infra_re='The requested URL returned error: 5[0-9][0-9]|code (ECONNRESET|ETIMEDOUT|EAI_AGAIN)|runner has received a shutdown signal|lost communication with the server|HTTP 50[234]: |Bad Gateway|Service Unavailable|failed to bind host port|address already in use'
+# The local auth server that did not answer in time during the e2e tests (#3380), as the app logs it
+# (src/infra/supabase/limited-fetch.ts). Apart from infra_re: searched in the whole log, not its end.
+auth_timeout_re='\[WebServer\] supabase request failed: 504 /auth/v1/'
 
 # The open "vX.Y …" milestones that hold issues, oldest first, one line "<title>\t<open issues>".
 # A tagged milestone is closed by release.sh: the first line is the version to tag next (#1062).
