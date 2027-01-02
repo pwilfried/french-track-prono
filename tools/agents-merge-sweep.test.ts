@@ -438,6 +438,31 @@ it("sends a red PR back to Claude when it fails a test that passes on main (#315
   expect(out).not.toContain("agents:main-red");
 });
 
+const brokenSuite = " FAIL  src/infra/teams.test.ts [ src/infra/teams.test.ts ]";
+
+it("holds a red PR that fails only the suite that fails outside any test on main (#3359)", () => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", brokenSuite, {
+    mainCi: mainRed,
+    mainLog: brokenSuite,
+  });
+  expect(out).toContain("agents:main-red sha=abcdef1");
+  expect(out).toContain("- `src/infra/teams.test.ts`");
+  expect(out).not.toContain("agents:fix");
+  expect(out).toContain("CLAUDE_SENT=0");
+});
+
+it.each([
+  ["another test", " FAIL  src/domain/scoring.test.ts > scores a podium"],
+  ["another suite", " FAIL  src/infra/clubs.test.ts [ src/infra/clubs.test.ts ]"],
+])("sends a red PR back to Claude when it fails main's suite and %s (#3359)", (_, other) => {
+  const out = sweep("MERGEABLE", [red], "workflow_run", `${brokenSuite}\n${other}`, {
+    mainCi: mainRed,
+    mainLog: brokenSuite,
+  });
+  expect(out).toContain("agents:fix sha=abcdef1");
+  expect(out).not.toContain("agents:main-red");
+});
+
 it("sends a red PR back to Claude when main is green (#1515)", () => {
   const out = sweep("MERGEABLE", [red], "workflow_run", e2eFailure, { mainCi: mainGreen });
   expect(out).toContain("agents:fix sha=abcdef1");

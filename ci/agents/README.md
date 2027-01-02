@@ -51,8 +51,9 @@ GitHub (le dépôt est public : minutes gratuites). Les règles de travail des a
    Un conflit avec `main` repart à Claude même quand la PR n'a pas de CI (GitHub n'en lance pas
    sur une branche en conflit) ou que sa CI tourne encore (#713).
    `main` rouge (#1515) : une PR rouge dont tous les tests en échec échouent aussi sur la
-   dernière CI de `main` (Vitest, Playwright, pgTAP, lus dans les logs : `failed_tests`,
-   `lib.sh`) ne repart pas à Claude ; elle reçoit un commentaire qui nomme les tests et le run de
+   dernière CI de `main` (Vitest, y compris une suite qui échoue hors test (#3359), Playwright,
+   pgTAP, lus dans les logs : `failed_tests`, `lib.sh`) ne repart pas à Claude ; elle reçoit un
+   commentaire qui nomme les tests et le run de
    `main`, puis attend. Quand `main` repasse au vert, `main` est fusionnée dans sa branche et sa CI
    repart, sans Claude. Seule la prochaine PR à fusionner est mise à jour avec `main` : les autres
    attendent leur tour au lieu de refaire leur CI après chaque fusion. Elle garde son tour tant que
