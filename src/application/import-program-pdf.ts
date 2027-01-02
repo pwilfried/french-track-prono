@@ -35,8 +35,15 @@ export type ProgramImportSummary = {
 export interface ProgramImportRepository {
   /** The finals already created, their entrants and the podiums naming each one. */
   finals(competition: string): Promise<ExistingFinal[] | "not_admin">;
-  /** The PB and SB on file (outdoor) of these athletes in these disciplines; no SB of a past year. */
-  marks(athleteIds: string[], disciplines: string[]): Promise<CatalogueMarks[]>;
+  /**
+   * The PB and SB on file of these athletes in these disciplines, on the surface of the competition
+   * (indoor or outdoor); no SB of a past year.
+   */
+  marks(
+    competition: string,
+    athleteIds: string[],
+    disciplines: string[],
+  ): Promise<CatalogueMarks[]>;
   /** Writes the plan, all or nothing; the server checks it all again. */
   import(
     competition: string,

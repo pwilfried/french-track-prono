@@ -5,7 +5,7 @@ import type {
   ProgramImportRepository,
   ProgramImportSummary,
 } from "@/application/import-program-pdf";
-import { TIME_ZONE } from "@/domain/competition";
+import { TIME_ZONE, type CompetitionVenue } from "@/domain/competition";
 import type { EventGender } from "@/domain/event";
 import type { CatalogueMarks, ExistingFinal } from "@/domain/program-plan";
 
@@ -78,7 +78,14 @@ export function createSupabaseProgramImportRepository(
       return [...finals.values()];
     },
 
-    async marks(athleteIds, disciplines) {
+    async marks(competition, athleteIds, disciplines) {
+      const place = await client
+        .from("competitions")
+        .select("venue")
+        .eq("slug", competition)
+        .maybeSingle<{ venue: CompetitionVenue }>();
+      if (place.error || !place.data) throw new UseCaseError("COMPETITIONS_UNAVAILABLE");
+      const surface = place.data.venue;
       const groups = Array.from({ length: Math.ceil(athleteIds.length / ATHLETES_AT_ONCE) }, (_, i) =>
         athleteIds.slice(i * ATHLETES_AT_ONCE, (i + 1) * ATHLETES_AT_ONCE),
       );
@@ -91,7 +98,7 @@ export function createSupabaseProgramImportRepository(
               .in("athlete_id", ids)
               .in("discipline", disciplines)
               .in("kind", ["pr", "sb"])
-              .eq("surface", "outdoor")
+              .eq("surface", surface)
               .order("athlete_id")
               .order("discipline")
               .order("kind")

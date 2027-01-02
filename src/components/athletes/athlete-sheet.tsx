@@ -84,7 +84,9 @@ function MarkTile({
             {record.mark}
           </span>
           {record.meeting && <span className="text-xs break-words">{record.meeting}</span>}
-          {record.date && <span className="text-xs text-game-ink-soft">{dayOf(record.date)}</span>}
+          {record.date && record.source !== "start_list" && (
+            <span className="text-xs text-game-ink-soft">{dayOf(record.date)}</span>
+          )}
           {record.source && (
             <span className="text-[11px] text-game-ink-soft">{text.sources[record.source]}</span>
           )}

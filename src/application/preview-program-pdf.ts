@@ -42,8 +42,12 @@ type Ports = {
   };
   programs: {
     finals(competition: string): Promise<ExistingFinal[] | "not_admin">;
-    /** The PB and SB on file (outdoor) of these athletes, in these disciplines. */
-    marks(athleteIds: string[], disciplines: string[]): Promise<CatalogueMarks[]>;
+    /** The PB and SB on file of these athletes, on the surface of the competition. */
+    marks(
+      competition: string,
+      athleteIds: string[],
+      disciplines: string[],
+    ): Promise<CatalogueMarks[]>;
   };
 };
 
@@ -120,7 +124,9 @@ export function previewProgramPdf(ports: Ports) {
         heading: parsed.heading,
         existing,
         catalogue:
-          marked.ids.length > 0 ? await ports.programs.marks(marked.ids, marked.disciplines) : [],
+          marked.ids.length > 0
+            ? await ports.programs.marks(input.competition, marked.ids, marked.disciplines)
+            : [],
         teams: athletes.flatMap(({ athleteId, name, countryCode, gender, team }) =>
           team ? [{ athleteId, name, countryCode, gender, team }] : [],
         ),

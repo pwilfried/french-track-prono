@@ -9,6 +9,12 @@ export type OddsWorld = {
   startList: string[];
   /** An athlete of the start list with a PR in the event's discipline, and that PR. */
   withPr: { athleteId: string; pr: string };
+  /** An event of an indoor competition: one athlete has marks on both surfaces, one outdoor only. */
+  indoor: {
+    eventId: string;
+    both: { athleteId: string; sb: string };
+    outdoorOnly: { athleteId: string; pr: string };
+  };
   admin: OddsRepository;
   player: OddsRepository;
 };
@@ -28,6 +34,20 @@ export function oddsRepositoryContract(name: string, world: () => Promise<OddsWo
       expect(await w.admin.marks(w.openEventId)).toContainEqual(
         expect.objectContaining({ athleteId: w.withPr.athleteId, pr: w.withPr.pr }),
       );
+    });
+
+    it("reads the indoor marks at an indoor competition, else the outdoor ones (#3342)", async () => {
+      const w = await world();
+      const { eventId, both, outdoorOnly } = w.indoor;
+
+      const marks = await w.admin.marks(eventId);
+
+      expect(marks).toContainEqual({ athleteId: both.athleteId, pr: null, sb: both.sb });
+      expect(marks).toContainEqual({
+        athleteId: outdoorOnly.athleteId,
+        pr: outdoorOnly.pr,
+        sb: null,
+      });
     });
 
     it("lets an admin set odds, favourite first, and replace them", async () => {
