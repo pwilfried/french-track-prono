@@ -138,6 +138,21 @@ describe("importStartList", () => {
     ).toBe("START_LIST_INVALID");
   });
 
+  const crowd = (count: number) =>
+    Array.from({ length: count }, (_, i) =>
+      fresh(`Inventée ${String.fromCharCode(97 + Math.floor(i / 26), 97 + (i % 26))}`),
+    );
+
+  it("creates 100 new athletes at once, and names the limit beyond (#3354)", async () => {
+    const { store, run } = world();
+
+    expect(await codeOf(run(crowd(101)))).toBe("IMPORT_TOO_MANY_NEW");
+    expect(created(store)).toEqual([]);
+
+    expect(await run(crowd(100))).toEqual({ saved: true });
+    expect(created(store)).toHaveLength(100);
+  });
+
   it("refuses a player who is not admin with NOT_ADMIN", async () => {
     const { store, run } = world(false);
 

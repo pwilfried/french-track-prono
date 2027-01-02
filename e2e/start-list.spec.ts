@@ -2,7 +2,8 @@ import { expect, mainOf, test } from "./fixtures";
 
 import { sql } from "../src/infra/contract/database";
 import { passSecondFactor } from "./admin";
-import { newPlayer, signUp } from "./players";
+import { deleteCompetition } from "./competitions";
+import { newPlayer, newSignedInPlayer, signUp } from "./players";
 
 test("an admin builds the start list of a final of eight athletes in less than a minute", async ({
   page,
@@ -53,18 +54,20 @@ test("an admin builds the start list of a final of eight athletes in less than a
   // Every other 100 m runner, from the list offered without a search (#307: only them).
   await search.fill("");
   const offered = await matches.count();
+  let total = 1;
   for (let index = 0; index < offered; index++) {
     const match = matches.nth(index);
-    if (!(await match.textContent())?.includes("Au départ")) await match.click();
+    if ((await match.textContent())?.includes("Au départ")) continue;
+    await match.click();
+    total++;
   }
-  const chosen = page.getByRole("region", { name: /Au départ/ }).getByRole("listitem");
-  await expect(chosen).toHaveCount(offered);
+  await expect(page.getByRole("region", { name: /Au départ/ })).toContainText(`${total} / 200`);
   // A man is never offered on a women's event, even when searched for.
   await search.fill("Bednarek");
   await expect(page.getByText("Aucun athlète ne correspond.")).toBeVisible();
 
   await page.getByRole("button", { name: "Enregistrer la liste de départ" }).click();
-  await expect(page.getByRole("status")).toContainText(`${offered} athlète`);
+  await expect(page.getByRole("status")).toContainText(`${total} athlète`);
   expect(Date.now() - started).toBeLessThan(60_000);
 
   // Back to a player to look at the public pages as they see them.
@@ -87,4 +90,51 @@ test("an admin builds the start list of a final of eight athletes in less than a
   ).toContainText("Sha'Carri Richardson");
 
   sql(`delete from events where slug = '${slug}'`);
+});
+
+test("an admin takes an athlete off an imported final of 90 entrants", async ({ page }) => {
+  // A final as a program PDF makes it (#3354): more entrants than one screen shows.
+  const tag = `e2e-marathon-${Date.now().toString(36)}`;
+  const { email } = await newSignedInPlayer(page, "marathon");
+  sql(`with c as (
+      insert into competitions (slug, name, starts_on, ends_on)
+      values ('${tag}', 'Test ${tag}', current_date + 60, current_date + 61) returning id
+    ), e as (
+      insert into events (competition_id, slug, discipline, gender, starts_at, lock_at)
+      select id, '${tag}', '100 m', 'F', now() + interval '60 days', now() + interval '60 days'
+      from c returning id
+    ), a as (
+      insert into athletes (slug, name, country_code, gender)
+      select '${tag}-' || n, 'Inventée ${tag} N' || lpad(n::text, 2, '0'), 'FRA', 'F'
+      from generate_series(1, 90) n
+      returning id
+    )
+    insert into entries (event_id, athlete_id) select e.id, a.id from e, a`);
+  sql(`update profiles set is_admin = true
+    where id = (select id from auth.users where email = '${email}')`);
+  await passSecondFactor(page);
+
+  await page.goto(`/admin/${tag}/depart`);
+  const chosen = page.getByRole("region", { name: /Au départ/ });
+  await expect(chosen).toContainText("90 / 200");
+  await expect(chosen.getByRole("listitem")).toHaveCount(24);
+  await chosen.getByRole("button", { name: "Voir plus (66)" }).click();
+  await expect(chosen.getByRole("listitem")).toHaveCount(48);
+
+  const gone = `Inventée ${tag} N90`;
+  const filter = chosen.getByRole("searchbox", { name: "Chercher dans la liste de départ" });
+  await filter.fill(gone);
+  await expect(chosen.getByRole("listitem")).toHaveCount(1);
+  await chosen.getByRole("button", { name: `Retirer ${gone}` }).click();
+  await expect(chosen).toContainText("89 / 200");
+  // The lines out of sight are saved too.
+  await page.getByRole("button", { name: "Enregistrer la liste de départ" }).click();
+  await expect(
+    mainOf(page).getByRole("status").filter({ hasText: "Liste de départ enregistrée" }),
+  ).toContainText("89 athlètes");
+  await filter.fill(gone);
+  await expect(chosen.getByText("Aucun athlète ne correspond.")).toBeVisible();
+
+  deleteCompetition(tag);
+  sql(`delete from athletes where slug like '${tag}-%'`);
 });

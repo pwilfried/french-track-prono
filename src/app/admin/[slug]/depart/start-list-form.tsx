@@ -7,7 +7,12 @@ import { messages } from "@/app/messages.fr";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ConfirmWithdrawals } from "@/components/admin/confirm-withdrawals";
 import { CountryFlag } from "@/components/athletes/country-flag";
-import { MAX_START_LIST, startListSuggestions, type DisciplineFit } from "@/domain/start-list";
+import {
+  MAX_START_LIST,
+  searchAthletes,
+  startListSuggestions,
+  type DisciplineFit,
+} from "@/domain/start-list";
 
 import { saveStartListAction, type StartListActionState } from "../actions";
 
@@ -17,10 +22,27 @@ type Chosen = Athlete & { seasonBest: string };
 
 /** How many matches the search shows at once: enough to pick, short enough to stay on screen. */
 const SHOWN = 8;
+/** How many lines of a long list show at once (#3354), before « Voir plus ». */
+const PAGE = 24;
+
+/** « Voir plus (66) » under a long list; nothing once it is whole. */
+function MoreButton({ left, onClick }: { left: number; onClick: () => void }) {
+  if (left <= 0) return null;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex min-h-11 items-center justify-center rounded-full border-2 border-border bg-background px-6 text-sm font-bold"
+    >
+      {messages.startList.more(left)}
+    </button>
+  );
+}
 
 /**
  * Builds a start list: search an athlete by name (accents and case ignored), add them, type their
- * season best, remove them. Adding an athlete twice shows a message and adds nothing.
+ * season best, remove them. Adding an athlete twice shows a message and adds nothing. A long list (a
+ * marathon) shows its first lines, with a search of its own.
  */
 export function StartListForm({
   eventId,
@@ -40,12 +62,19 @@ export function StartListForm({
   const [state, action] = useActionState<StartListActionState, FormData>(saveStartListAction, {});
   const [chosen, setChosen] = useState<Chosen[]>(initial);
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
+  const [chosenShown, setChosenShown] = useState(PAGE);
+  const [offeredShown, setOfferedShown] = useState(PAGE);
   const [notice, setNotice] = useState<string | null>(null);
   const runners = candidates.filter((c) => c.fit !== "other");
   const searching = query.trim() !== "";
   // Without a search: the entered runners of the discipline. A search finds any athlete of the sex (#1812).
   const suggestions = startListSuggestions(candidates, query);
-  const matches = searching ? suggestions.slice(0, SHOWN) : suggestions;
+  const matches = suggestions.slice(0, searching ? SHOWN : offeredShown);
+  const long = chosen.length > PAGE;
+  // Each line keeps its number in the whole list, searched or not.
+  const numbered = chosen.map((c, index) => ({ ...c, number: index + 1 }));
+  const listed = long ? searchAthletes(numbered, filter) : numbered;
   const full = chosen.length >= MAX_START_LIST;
 
   const add = (athlete: Athlete) => {
@@ -83,17 +112,34 @@ export function StartListForm({
             {messages.startList.count(chosen.length, MAX_START_LIST)}
           </span>
         </h2>
+        {long && (
+          <input
+            type="search"
+            aria-label={messages.startList.filter}
+            placeholder={messages.startList.filter}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            // Enter searches, it never saves the list.
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault();
+            }}
+            autoComplete="off"
+            className="min-h-12 rounded-xl border-2 border-border bg-card px-3.5 text-base"
+          />
+        )}
         {chosen.length === 0 ? (
           <p className="rounded-card bg-muted p-4 text-sm">{messages.startList.empty}</p>
+        ) : listed.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{messages.startList.noMatch}</p>
         ) : (
           <ol className="flex flex-col gap-2">
-            {chosen.map((c, index) => (
+            {listed.slice(0, chosenShown).map((c) => (
               <li
                 key={c.athleteId}
                 className="flex items-center gap-2 rounded-card border border-border bg-card p-2.5"
               >
-                <span className="w-5 shrink-0 text-center font-game tabular-nums text-sm text-muted-foreground">
-                  {index + 1}
+                <span className="w-7 shrink-0 text-center font-game tabular-nums text-sm text-muted-foreground">
+                  {c.number}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block break-words font-semibold">{c.name}</span>
@@ -126,6 +172,10 @@ export function StartListForm({
             ))}
           </ol>
         )}
+        <MoreButton
+          left={listed.length - chosenShown}
+          onClick={() => setChosenShown(chosenShown + PAGE)}
+        />
       </section>
 
       <section aria-labelledby="search-title" className="flex flex-col gap-2">
@@ -207,6 +257,12 @@ export function StartListForm({
               );
             })}
           </ul>
+        )}
+        {!searching && runners.length > 0 && (
+          <MoreButton
+            left={suggestions.length - offeredShown}
+            onClick={() => setOfferedShown(offeredShown + PAGE)}
+          />
         )}
       </section>
 

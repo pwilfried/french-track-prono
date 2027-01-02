@@ -1,13 +1,9 @@
 import type { CompetitionVenue } from "@/domain/competition";
 import type { ProgramImportRepository } from "@/application/import-program-pdf";
 import type { EventGender } from "@/domain/event";
-import {
-  MAX_FINAL_ENTRANTS,
-  MAX_PROGRAM_FINALS,
-  type CatalogueMarks,
-  type ExistingFinal,
-} from "@/domain/program-plan";
+import { MAX_PROGRAM_FINALS, type CatalogueMarks, type ExistingFinal } from "@/domain/program-plan";
 import { isSameAthlete } from "@/domain/same-athlete";
+import { MAX_START_LIST } from "@/domain/start-list";
 
 import { isValidSpelling, keepSpelling } from "./new-athlete";
 
@@ -97,7 +93,7 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
           const finals = programs.get(competition);
           if (!finals) return "unknown";
           if (plan.events.length === 0 || plan.events.length > MAX_PROGRAM_FINALS) return "invalid";
-          if (plan.events.some((e) => e.entries.length > MAX_FINAL_ENTRANTS)) return "invalid";
+          if (plan.events.some((e) => e.entries.length > MAX_START_LIST)) return "invalid";
           const spellings = plan.events
             .flatMap((e) => e.entries)
             .flatMap((x) => ("variant" in x && x.variant !== undefined ? [x.variant] : []));

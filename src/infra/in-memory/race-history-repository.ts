@@ -1,3 +1,4 @@
+import { MAX_NEW_ATHLETES } from "@/application/import-start-list";
 import type {
   AthleteRef,
   AthleteToCreate,
@@ -15,7 +16,7 @@ import type {
 import { DEFAULT_CUTOVER, seasonOf } from "@/domain/season";
 import { isSameAthlete } from "@/domain/same-athlete";
 
-import { isValidNewAthlete, MAX_NEW_ATHLETES } from "./new-athlete";
+import { isValidNewAthlete } from "./new-athlete";
 
 export type RaceHistoryFixture = {
   admins?: string[];
