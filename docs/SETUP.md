@@ -273,6 +273,8 @@ l'import suivant repose la question. Une fusion donne les écritures du doublon 
 « Tout annuler » suit cette fusion : il retire aussi à l'athlète gardé les écritures et les marques que
 l'import avait données au doublon, sauf celles que l'athlète gardé avait déjà (#3371 ; fusions faites
 avant cette version : à retirer à la main).
+Un athlète créé par l'import reste si un autre, que l'import n'avait pas créé, a été fusionné dedans
+depuis ; l'import d'un meeting, lui, ne s'annule plus après une telle fusion (#3393).
 
 ### Choisir la compétition affichée
 
