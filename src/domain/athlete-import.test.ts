@@ -192,6 +192,27 @@ describe("athleteImportReport", () => {
     expect(line("M", ["Armandus Inventis"])).toMatchObject({ status: "known" });
   });
 
+  it("tells a man from a woman of the same name (#3343)", () => {
+    const man = { ...known[0]!, name: "Camille Homo", gender: "M" as const };
+    const report = (genders: string[], catalogue = [man]) =>
+      athleteImportReport(
+        genders.map((gender) => row({ name: "Camille Homo", gender })),
+        catalogue,
+        disciplines,
+      );
+
+    // The other sex may be a mistake on the file: a question, never « already known ».
+    expect(report(["F", "M"])).toMatchObject([
+      { status: "to_confirm", athlete: { athleteId: "1" }, draft: { gender: "F" } },
+      { status: "known", athlete: { athleteId: "1" } },
+    ]);
+    expect(report(["F", "M", "F"], [])).toMatchObject([
+      { status: "new" },
+      { status: "new" },
+      { status: "to_confirm", athlete: null },
+    ]);
+  });
+
   it("explains each invalid line", () => {
     const report = athleteImportReport(
       [

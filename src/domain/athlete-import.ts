@@ -1,6 +1,7 @@
 import { parseMark, type Discipline } from "./discipline";
 import type { EventGender } from "./event";
 import { eventDiscipline, eventGender, readMeetingLines } from "./race-history";
+import { oppositeSex } from "./same-athlete";
 import {
   athleteSlug,
   COUNTRY_HEADERS,
@@ -212,7 +213,8 @@ function draftOf(
  * The report of a pasted list, before anything is created. A name within MAX_DISTANCE edits of an
  * athlete of the same country (accents, case and word order aside) is already known; close to an
  * athlete of another country, or to an earlier line of the paste, it is to confirm; so is the same
- * surname, country and sex under another first name (#2924).
+ * surname, country and sex under another first name (#2924). A man and a woman of the same name are
+ * two athletes (#3343): an athlete of the other sex is never « already known », only to confirm.
  */
 export function athleteImportReport(
   rows: AthleteImportRow[],
@@ -220,7 +222,7 @@ export function athleteImportReport(
   disciplines: Discipline[],
 ): AthleteImportLine[] {
   const keyed = known.map((athlete) => ({ athlete, keys: spellingKeys(athlete) }));
-  const earlier: string[] = [];
+  const earlier: { key: string; gender: EventGender }[] = [];
   return rows.map((row): AthleteImportLine => {
     const draft = draftOf(row, disciplines);
     if (typeof draft === "string") return { row, status: "invalid", problem: draft };
@@ -229,14 +231,19 @@ export function athleteImportReport(
       .map((k) => ({ ...k, distance: spellingDistance(key, k.keys) }))
       .filter((k) => k.distance <= MAX_DISTANCE)
       .sort((a, b) => a.distance - b.distance);
-    const repeated = earlier.some((k) => levenshtein(key, k) <= MAX_DISTANCE);
-    earlier.push(key);
-    const sameCountry = close.find((k) => k.athlete.countryCode.trim() === draft.countryCode);
+    const repeated = earlier.some(
+      (e) => !oppositeSex(e.gender, draft.gender) && levenshtein(key, e.key) <= MAX_DISTANCE,
+    );
+    earlier.push({ key, gender: draft.gender });
+    const compatriots = close.filter((k) => k.athlete.countryCode.trim() === draft.countryCode);
+    const sameCountry = compatriots.find(
+      ({ athlete }) => athlete.team || !oppositeSex(athlete.gender, draft.gender),
+    );
     const namesake = sameSurname(draft, draft.gender, known)[0];
     if (sameCountry && (sameCountry.distance === 0 || !namesake)) {
       return { row, status: "known", athlete: sameCountry.athlete };
     }
-    const near = sameCountry?.athlete ?? namesake ?? close[0]?.athlete;
+    const near = sameCountry?.athlete ?? namesake ?? (compatriots[0] ?? close[0])?.athlete;
     if (near) return { row, status: "to_confirm", athlete: near, draft };
     if (repeated) return { row, status: "to_confirm", athlete: null, draft };
     return { row, status: "new", draft };

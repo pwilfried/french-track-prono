@@ -7,6 +7,7 @@ import type { ErrorCode } from "@/application/errors";
 import { messages } from "@/app/messages.fr";
 import { buttonVariants } from "@/components/ui/button";
 import {
+  lineGender,
   MAX_MEETING_NAME,
   MAX_PASTE_CHARS,
   MEETING_KINDS,
@@ -15,6 +16,7 @@ import {
   type MeetingKind,
   type RaceLevel,
 } from "@/domain/race-history";
+import { sexToTell } from "@/domain/same-athlete";
 
 import {
   CreateAllUnknown,
@@ -316,7 +318,10 @@ export function MeetingImport({ defaults }: { defaults: MeetingDefaults }) {
                         <option value="">{text.ignore}</option>
                         {line.suggestions.map((a) => (
                           <option key={a.athleteId} value={a.athleteId}>
-                            {a.name} · {a.countryCode}
+                            {messages.withSex(
+                              `${a.name} · ${a.countryCode}`,
+                              sexToTell(a, lineGender(line), line.suggestions),
+                            )}
                             {a.birthDate ? ` · ${a.birthDate}` : ""}
                           </option>
                         ))}

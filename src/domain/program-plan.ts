@@ -5,8 +5,8 @@ import { isNationCode } from "./nation";
 import { disciplineKey, isBetter, isNearName, type MatchedFinal } from "./program-match";
 import type { ScheduledEvent } from "./program-time";
 import { COUNTRY_SKIP, relayTeamName } from "./relay-country";
-import { isSameAthlete, type ComparedAthlete } from "./same-athlete";
-import { athleteSlug, nameKey, newSpelling, type ImportLine } from "./start-list-import";
+import { catalogueKey, isSameAthlete, type ComparedAthlete } from "./same-athlete";
+import { athleteSlug, newSpelling, type ImportLine } from "./start-list-import";
 
 /** A final already in the competition, compared with a new version of the PDF. */
 export type ExistingFinal = {
@@ -105,6 +105,10 @@ export type EntryRead =
   /** Waits for the admin's answer (near name, unknown country). */
   | { status: "open" };
 
+/** The same for two lines that name one athlete to create: the words in their order, as the database. */
+const newKey = (name: string, countryCode: string, gender: EventGender) =>
+  `new:${catalogueKey(name)}|${countryCode}|${gender}`;
+
 /** Each line of a final, as the preview shows it and as the import writes it. */
 export function readEntries(
   event: MatchedFinal,
@@ -123,10 +127,7 @@ export function readEntries(
       if (answer === undefined || !countrySettled(event, answer)) return { status: "open" };
       countryCode = answer;
     }
-    const key =
-      id === "new"
-        ? `new:${nameKey(line.row.name)}|${countryCode}|${event.final.gender}`
-        : `id:${id}`;
+    const key = id === "new" ? newKey(line.row.name, countryCode, event.final.gender) : `id:${id}`;
     if (seen.has(key)) return { status: "repeated" };
     seen.add(key);
     return id === "new" ? { status: "new", key, countryCode } : { status: "known", athleteId: id };
@@ -392,34 +393,50 @@ const LIMIT_ERRORS = {
   athletes: "PROGRAM_TOO_MANY_ATHLETES",
 } as const;
 
-/** An athlete to create, with its key and the first final and line that name it. */
-type CreatedAthlete = { key: string; event: number; line: number; athlete: NewAthlete };
+/** An athlete to create, with the first final and line that name it, and the keys of all of them. */
+type CreatedAthlete = { keys: string[]; event: number; line: number; athlete: NewAthlete };
 
 /**
- * The athletes and teams the finals at `indexes` create, each once, with its key and the first
- * line that names it. The preview counts them, the import writes them: the same number.
+ * The athletes and teams the finals at `indexes` create, each once, with the first line that
+ * names it. The preview counts them, the import writes them: the same number. An athlete of a mixed
+ * final is the one of that name in a men's or a women's final (#3343), unless both have one.
  */
 export function athletesToCreate(
   events: MatchedFinal[],
   indexes: number[],
   choices: Pick<ProgramChoices, "names" | "countries">,
 ): CreatedAthlete[] {
+  const lines = indexes.flatMap((index) => {
+    const { athletes, final } = events[index]!;
+    return readEntries(events[index]!, index, choices).flatMap((read, line) =>
+      read.status === "new"
+        ? [{ ...read, event: index, line, final, row: athletes[line]!.row }]
+        : [],
+    );
+  });
+  const read = new Set(lines.map((l) => l.key));
   const created = new Map<string, CreatedAthlete>();
-  for (const index of indexes) {
-    const event = events[index]!;
-    readEntries(event, index, choices).forEach((read, j) => {
-      if (read.status !== "new" || created.has(read.key)) return;
-      const { name } = event.athletes[j]!.row;
-      const athlete = {
-        index: created.size,
-        name,
-        countryCode: read.countryCode,
-        gender: event.final.gender,
-        slug: athleteSlug(name),
-        team: event.final.relay,
-      };
-      created.set(read.key, { key: read.key, event: index, line: j, athlete });
-    });
+  for (const { key, countryCode, event, line, final, row } of lines) {
+    const sexes =
+      final.gender === "X" && !final.relay
+        ? (["F", "M"] as const).filter((sex) => read.has(newKey(row.name, countryCode, sex)))
+        : [];
+    const gender = sexes.length === 1 ? sexes[0]! : final.gender;
+    const person = newKey(row.name, countryCode, gender);
+    const known = created.get(person);
+    if (known) {
+      known.keys.push(key);
+      continue;
+    }
+    const athlete = {
+      index: created.size,
+      name: row.name,
+      countryCode,
+      gender,
+      slug: athleteSlug(row.name),
+      team: final.relay,
+    };
+    created.set(person, { keys: [key], event, line, athlete });
   }
   return [...created.values()];
 }
@@ -496,7 +513,7 @@ export function programPlan(
     planned.map((p) => p.index),
     choices,
   );
-  const indexOf = new Map(created.map((c) => [c.key, c.athlete.index]));
+  const indexOf = new Map(created.flatMap((c) => c.keys.map((k) => [k, c.athlete.index])));
   return {
     athletes: created.map((c) => c.athlete),
     events: planned.map(({ index, event, discipline, startsAt, locksAt, update }) => ({
@@ -547,7 +564,9 @@ export type ProgramDuplicate =
   | { kind: "athlete"; name: string; countryCode: string }
   | { kind: "team"; name: string; countryCode: string; gender: EventGender }
   /** Under two countries or two spellings in the PDF: in the catalogue, maybe not at all. */
-  | { kind: "twice"; name: string };
+  | { kind: "twice"; name: string }
+  /** A man and a woman to create, and a mixed final that names one of them. */
+  | { kind: "mixed"; name: string };
 
 /**
  * The line of a refused plan that exists already, read against the finals and the athletes as they
@@ -567,8 +586,10 @@ export function planDuplicate(
         ? { kind: "team", name, countryCode, gender }
         : { kind: "athlete", name, countryCode };
     }
-    if (plan.athletes.slice(0, i).some((k) => isSameAthlete(athlete, k))) {
-      return { kind: "twice", name };
+    const twin = plan.athletes.slice(0, i).find((k) => isSameAthlete(athlete, k));
+    if (twin) {
+      const mixed = twin.gender !== gender && twin.countryCode === countryCode;
+      return { kind: mixed && !athlete.team && !twin.team ? "mixed" : "twice", name };
     }
   }
   const key = (f: Pick<ExistingFinal, "discipline" | "gender">) =>
