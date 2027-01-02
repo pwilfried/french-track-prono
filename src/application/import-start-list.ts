@@ -34,7 +34,8 @@ export type StartListNewAthlete = {
 
 /**
  * "invalid": a new athlete is out of bounds (name, country, slug, more than 100), a line is
- * malformed or a spelling to keep is out of bounds; "duplicate": a new athlete is already in the catalogue, or twice in the paste.
+ * malformed or a spelling to keep is out of bounds; "duplicate": a new athlete is already in the
+ * catalogue, or twice in the paste.
  */
 export type StartListImportOutcome = StartListOutcome | "invalid" | "duplicate";
 

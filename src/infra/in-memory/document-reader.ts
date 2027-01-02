@@ -1,5 +1,7 @@
 import type { DocumentReader } from "@/application/race-history";
 
+import { readerOfCells } from "../pdf/reader-of-cells";
+
 /** The width of a column of the fake. */
 const COLUMN = 110;
 
@@ -9,36 +11,27 @@ const COLUMN = 110;
  * real reader. Each tab is a column, COLUMN wide: an empty cell keeps its place.
  */
 export function createInMemoryDocumentReader(): DocumentReader {
-  const reader: DocumentReader = {
-    async pdfLines(bytes, maxPages) {
-      const lines = await reader.pdfCells(bytes, maxPages);
-      return typeof lines === "string"
-        ? lines
-        : lines.map((cells) => cells.map((cell) => cell.text));
-    },
-    async pdfCells(bytes, maxPages) {
-      const text = new TextDecoder().decode(bytes);
-      if (!text.startsWith("%PDF")) return "unreadable";
-      const pages = text.slice(4).split("\f");
-      if (pages.length > maxPages) return "too_long";
-      return pages.flatMap((page) =>
-        page
-          .split("\n")
-          .map((line) =>
-            line
-              .split("\t")
-              .map((cell, i) => ({
-                text: cell.trim(),
-                x: i * COLUMN,
-                width: cell.trim().length * 5,
-              }))
-              .filter((cell) => cell.text !== ""),
-          )
-          .filter((cells) => cells.length > 0),
-      );
-    },
-  };
-  return reader;
+  return readerOfCells(async (bytes, maxPages) => {
+    const text = new TextDecoder().decode(bytes);
+    if (!text.startsWith("%PDF")) return "unreadable";
+    const pages = text.slice(4).split("\f");
+    if (pages.length > maxPages) return "too_long";
+    return pages.flatMap((page) =>
+      page
+        .split("\n")
+        .map((line) =>
+          line
+            .split("\t")
+            .map((cell, i) => ({
+              text: cell.trim(),
+              x: i * COLUMN,
+              width: cell.trim().length * 5,
+            }))
+            .filter((cell) => cell.text !== ""),
+        )
+        .filter((cells) => cells.length > 0),
+    );
+  });
 }
 
 /** The bytes the fake reads as a PDF of these pages (lines of tab-separated cells). */
