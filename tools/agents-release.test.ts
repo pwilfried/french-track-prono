@@ -54,6 +54,9 @@ function release({
   closing,
   defects,
   breakCheck,
+  notices,
+  ciLog,
+  mainMoves,
 }: {
   runs?: string[];
   e2e?: Pass[];
@@ -90,6 +93,12 @@ function release({
   defects?: { number: number; pr: number; state?: "open" | "closed"; by?: string }[] | null;
   /** Comments on the version's closed break check (#91); none by default: the version has none. */
   breakCheck?: { by?: string; body: string }[];
+  /** Issues already saying that a red main holds a version (#3360): none by default; null: unreadable. */
+  notices?: { number: number; sha: string; state?: "open" | "closed"; by?: string }[] | null;
+  /** The log of main's failed jobs. */
+  ciLog?: string;
+  /** Another PR is merged into main right after the script read its last commit. */
+  mainMoves?: boolean;
 } = {}) {
   const latest = patch ? "v0.17.0" : "v0.16.0";
   const tag = patch ? "v0.17.1" : "v0.17.0";
@@ -115,6 +124,12 @@ function release({
             typeof file === "string" ? { filename: file } : file,
           ),
         };
+  const noticeIssues = (notices ?? []).map(({ number, sha: red, state, by }) => ({
+    number,
+    state: state ?? "open",
+    user: { login: by ?? "github-actions[bot]" },
+    body: `main est rouge\n<!-- agents:main-red-version sha=${red} -->`,
+  }));
   const dir = mkdtempSync(join(tmpdir(), "agents-release-"));
   const api: Record<string, unknown> = {
     "repos/owner/repo/tags?per_page=100": [{ name: latest }],
@@ -129,7 +144,9 @@ function release({
     ),
     "repos/owner/repo/commits/main": { sha },
     [`repos/owner/repo/actions/runs?head_sha=${sha}&event=push&per_page=100`]: {
-      workflow_runs: (runs ?? ["CI", "Pre-production"]).map((run) => ({
+      workflow_runs: (runs ?? ["CI", "Pre-production"]).map((run, i) => ({
+        id: 800 + i,
+        html_url: `https://github.com/owner/repo/actions/runs/${800 + i}`,
         name: run.replace(/[!…]$/, ""),
         status: run.endsWith("…") ? "in_progress" : "completed",
         conclusion: run.endsWith("!") ? "failure" : run.endsWith("…") ? null : "success",
@@ -285,16 +302,27 @@ function release({
             comments ?? []
           ).map((body) => ({ body })),
         }),
+    ...(notices === null
+      ? {}
+      : {
+          "repos/owner/repo/issues?state=open&labels=needs-human&per_page=100": noticeIssues.filter(
+            ({ state }) => state === "open",
+          ),
+          "repos/owner/repo/issues?state=all&labels=needs-human&per_page=100": noticeIssues,
+        }),
     "repos/owner/repo/issues?state=open&labels=launch-checklist&per_page=100": (launch ?? []).map(
       (number) => ({ number }),
     ),
   };
   writeFileSync(join(dir, "api.json"), JSON.stringify(api));
+  writeFileSync(join(dir, "ci.log"), ciLog ?? "");
+  if (mainMoves) writeFileSync(join(dir, "moves"), "");
   writeFileSync(
     join(dir, "gh"),
     `#!/usr/bin/env bash
 # A path without a fixture fails, as a missing file does (docs/rex/<tag>.md).
 set -o pipefail
+[ "$1 $2" = "run view" ] && { cat "${dir}/ci.log"; exit; }
 [ "$1" = api ] || exit 0
 shift
 path="" jq_filter="."
@@ -306,6 +334,10 @@ while [ $# -gt 0 ]; do
     *) path=$1; shift ;;
   esac
 done
+if [ "$path" = repos/owner/repo/commits/main ] && [ -e "${dir}/moves" ]; then
+  [ -e "${dir}/moved" ] && { echo fedcba0987654321; exit; }
+  touch "${dir}/moved"
+fi
 jq -c --arg p "$path" '.[$p] // error("no fixture for " + $p)' "${dir}/api.json" | jq -r "$jq_filter"
 `,
   );
@@ -434,6 +466,92 @@ it("does not tag while main's CI is red", () => {
   const out = release({ runs: ["CI!", "Pre-production"], e2e: [] });
   expect(out).toContain("main is red");
   expect(out).not.toContain("Tagging");
+});
+
+const redMain = { runs: ["CI!", "Pre-production"], e2e: [] };
+
+it("tells the owner that a red main holds a finished version, with the run and its failed tests (#3360)", () => {
+  const out = release({
+    ...redMain,
+    ciLog:
+      "checks\tTest\t2027-01-02T05:55:00Z  FAIL  src/infra/preprod-owner.test.ts > keeps the owner\n",
+  });
+  expect(out).toContain("issue create -R owner/repo --label needs-human --title");
+  expect(out).toContain("@boss v0.17.0 est finie, mais `main` est rouge sur abcdef1");
+  expect(out).toContain("- [CI](https://github.com/owner/repo/actions/runs/800) (failure)");
+  expect(out).not.toContain("actions/runs/801)");
+  expect(out).toContain("- `src/infra/preprod-owner.test.ts > keeps the owner`");
+  expect(out).toContain("<!-- agents:main-red-version sha=abcdef1234567890 -->");
+  expect(out).not.toMatch(/rerun|dispatches|--milestone/);
+});
+
+it("still tells the owner when the log names no failed test (#3360)", () => {
+  const out = release(redMain);
+  expect(out).toContain("issue create");
+  expect(out).toContain("aucun test reconnu dans le journal");
+});
+
+it("tells the owner when main's pre-production run holds the version (#3360)", () => {
+  const out = release({ runs: ["CI", "Pre-production!"], e2e: [] });
+  expect(out).toContain("- [Pre-production](https://github.com/owner/repo/actions/runs/801)");
+});
+
+it.each(["open", "closed"] as const)(
+  "says only once per commit that main is red, the notice being %s (#3360)",
+  (state) => {
+    const out = release({ ...redMain, notices: [{ number: 95, sha, state }] });
+    expect(out).toContain("main is red");
+    expect(out).not.toContain("issue create");
+    expect(out).not.toContain("issues/95");
+  },
+);
+
+it("says it again on another red commit, and closes the older notice as outdated (#3360)", () => {
+  const out = release({ ...redMain, notices: [{ number: 95, sha: "0123456789abcdef" }] });
+  expect(out).toContain("issue create");
+  expect(out).toContain("issues/95 -f state=closed -f state_reason=not_planned");
+  expect(out).toContain("issues/95/comments -f body=Dépassé");
+});
+
+it("closes the notice once main is green again (#3360)", () => {
+  // Same commit, its failed jobs run again by hand; also while the version got a new open issue.
+  for (const more of [{}, { openIssues: [{ number: 1700 }] }]) {
+    const out = release({ e2e: [], notices: [{ number: 95, sha }], ...more });
+    expect(out).toContain("issues/95 -f state=closed -f state_reason=completed");
+    expect(out).toContain("issues/95/comments -f body=`main` est de nouveau vert");
+  }
+});
+
+it("keeps the notice while main's runs are still going, and never closes someone else's (#3360)", () => {
+  const going = release({ runs: ["CI…"], e2e: [], notices: [{ number: 95, sha }] });
+  expect(going).not.toContain("issues/95");
+  const foreign = release({ e2e: [], notices: [{ number: 95, sha, by: "someone" }] });
+  expect(foreign).not.toContain("issues/95");
+});
+
+it("says nothing of a red main that does not hold a version (#3360)", () => {
+  expect(release({ ...redMain, openIssues: [{ number: 1700 }] })).not.toContain("issue create");
+  // The green pass of an older commit is the one to tag.
+  const passed = release({ ...redMain, e2e: [{ sha: "0ld5ha0000000000" }] });
+  expect(passed).toContain("Tagging v0.17.0 on 0ld5ha0");
+  expect(passed).not.toContain("main` est rouge");
+});
+
+it("waits for all of main's runs before telling the owner, so that no failure is left out (#3360)", () => {
+  const out = release({ runs: ["CI…", "Pre-production!"], e2e: [] });
+  expect(out).not.toContain("issue create");
+});
+
+it("says nothing of a commit that main has just left: its CI is cancelled by the next one (#3360)", () => {
+  const out = release({ ...redMain, mainMoves: true });
+  expect(out).toContain("main is red");
+  expect(out).not.toContain("issue create");
+});
+
+it("waits for the next sweep to tell the owner when the notices cannot be read (#3360)", () => {
+  const out = release({ ...redMain, notices: null });
+  expect(out).toContain("main is red");
+  expect(out).not.toContain("issue create");
 });
 
 it("starts the full e2e suite against pre-production once, before the tag (#743)", () => {
