@@ -1,7 +1,8 @@
 -- pgTAP (#3081): a whole championship in one import: 1,000 new athletes at most, written within the
--- 8 s an admin's request may last, in a catalogue of 5,000 athletes, then undone.
+-- 8 s an admin's request may last, in a catalogue of 5,000 athletes, then undone. #3346: a marathon
+-- has more than 80 entrants.
 begin;
-select plan(8);
+select plan(11);
 
 insert into auth.users (id, email) values
   ('d3081000-0000-0000-0000-000000000001', 'admin@example.test');
@@ -29,6 +30,16 @@ language sql immutable as $$
     'slug', 'nouveau-3081-' || i, 'gender', 'M', 'team', false))
   from generate_series(0, p_count - 1) i
 $$;
+-- One men's marathon of that many entrants, all new.
+create function pg_temp.marathon(p_count int) returns jsonb
+language sql immutable as $$
+  select jsonb_build_array(jsonb_build_object(
+    'slug', null, 'new_slug', 'championnat-3081-marathon', 'discipline', 'Marathon', 'gender', 'M',
+    'starts_at', '2099-06-28T08:00:00Z', 'lock_at', '2099-06-28T07:55:00Z', 'move', false,
+    'remove', '[]'::jsonb,
+    'entries', (select jsonb_agg(jsonb_build_object('new', i)) from generate_series(0, p_count - 1) i)))
+$$;
+grant execute on function pg_temp.marathon(int) to authenticated;
 grant select on program to authenticated;
 grant execute on function pg_temp.newcomers(int) to authenticated;
 
@@ -59,6 +70,17 @@ select lives_ok($$select admin_undo_program_import('championnat-3081')$$,
   'the import is undone in one go');
 select is((select count(*)::int from athletes where slug like 'nouveau-3081-%'), 0,
   'and its athletes leave with it');
+
+select lives_ok(
+  $$select admin_import_program('championnat-3081', pg_temp.marathon(90), pg_temp.newcomers(90))$$,
+  'a marathon of 90 entrants is created (#3346)');
+select admin_undo_program_import('championnat-3081');
+select throws_ok(
+  $$select admin_import_program('championnat-3081', pg_temp.marathon(201), pg_temp.newcomers(201))$$,
+  '22023', 'invalid program', 'a final of more than 200 entrants is refused');
+select is(
+  admin_import_program('championnat-3081', pg_temp.marathon(200), pg_temp.newcomers(200)) -> 'entries',
+  '200'::jsonb, 'a final of 200 entrants is the most');
 
 select * from finish();
 rollback;

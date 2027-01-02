@@ -194,6 +194,48 @@ export function programImportRepositoryContract(
       expect(outcomes).toEqual([2, "duplicate", "duplicate", "duplicate", "duplicate", 2]);
     });
 
+    it("reads every entrant of a program of more than 1,000 entries (#3339)", async () => {
+      const w = await world();
+      const tag = newName();
+      const { events, athletes } = plan(w, tag);
+      const running = ["100 m", "200 m", "400 m", "800 m", "1500 m", "5000 m", "10 000 m"];
+      const finals = [...running, "Marathon", "Triple saut", "Décathlon"].flatMap((discipline, d) =>
+        (["M", "F"] as const).map((gender) => ({
+          ...events[0]!,
+          newSlug: `${w.competition}-${gender.toLowerCase()}-${d}`,
+          discipline,
+          gender,
+          entries: Array.from({ length: 55 }, (_, i) => ({ new: i })),
+        })),
+      );
+      const crowd = Array.from({ length: 55 }, (_, i) => ({
+        ...athletes[0]!,
+        index: i,
+        name: `Foule ${String.fromCharCode(97 + (i % 26), 97 + Math.floor(i / 26))} ${tag}`,
+        slug: `${athletes[0]!.slug}-${i}`,
+      }));
+      expect(await w.admin.import(w.competition, { events: finals, athletes: crowd })).toEqual({
+        created: 20,
+        updated: 0,
+        entries: 1100,
+        athletes: 55,
+      });
+      const read = await w.admin.finals(w.competition);
+      if (read === "not_admin") throw new Error("not admin");
+      expect(read.map((f) => new Set(f.entrants.map((a) => a.athleteId)).size)).toEqual(
+        Array(20).fill(55),
+      );
+      expect(await w.admin.undo(w.competition)).toBe("undone");
+    });
+
+    it("refuses a final of more than 200 entrants, as the preview says (#3346)", async () => {
+      const w = await world();
+      const { events } = plan(w, newName());
+      const entries = Array.from({ length: 201 }, () => ({ athleteId: w.athleteId }));
+      const wanted = { events: [{ ...events[0]!, entries }], athletes: [] };
+      expect(await w.admin.import(w.competition, wanted)).toBe("invalid");
+    });
+
     it("refuses an unknown competition and the undo of a program someone predicted", async () => {
       const w = await world();
       expect(await w.admin.import(`${w.competition}-none`, plan(w, newName()))).toBe("unknown");

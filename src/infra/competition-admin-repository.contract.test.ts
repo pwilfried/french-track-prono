@@ -1,7 +1,7 @@
 import { describe, it } from "vitest";
 
 import { competitionAdminRepositoryContract } from "./contract/competition-admin-repository.contract";
-import { sql } from "./contract/database";
+import { seedAthletes, sql } from "./contract/database";
 import { promoteToAdmin, signedInPlayer } from "./contract/test-player";
 import {
   createInMemoryCompetitionAdminStore,
@@ -29,7 +29,8 @@ if (url && key) {
   competitionAdminRepositoryContract("Supabase (local)", async () => {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
     await promoteToAdmin(admin);
-    const athleteId = sql("select id from athletes where gender = 'F' order by id limit 1");
+    const athleteId = sql(`select id from athletes
+      where gender = 'F' and id in (${seedAthletes}) order by id limit 1`);
     return {
       admin: createSupabaseCompetitionAdminRepository(admin.client),
       player: createSupabaseCompetitionAdminRepository(player.client),
