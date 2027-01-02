@@ -72,6 +72,20 @@ describe("setStartList", () => {
     expect(stored.size).toBe(0);
   });
 
+  it("saves a final of 90 entrants from a program PDF once an athlete is taken off (#3354)", async () => {
+    const { startLists, stored } = repository();
+    const imported = Array.from({ length: 90 }, (_, i) => ({
+      athleteId: `m${i}`,
+      seasonBest: null,
+    }));
+
+    expect(
+      await setStartList({ startLists }).execute({ eventId: "e1", entries: imported.slice(1) }),
+    ).toEqual({ saved: true });
+
+    expect(stored.get("e1")).toHaveLength(89);
+  });
+
   it("names the athletes players picked who are off the list, and saves once confirmed", async () => {
     const gone = { athleteId: "gone", name: "Forfait Inventée", players: 3 };
     const { startLists, stored } = repository("saved", [

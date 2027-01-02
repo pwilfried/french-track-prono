@@ -1,7 +1,10 @@
 import { parseMark, type MarkUnit } from "./discipline";
 
-/** The most athletes a start list can hold (a final has 8 to 12, a heat-less race up to 24). */
-export const MAX_START_LIST = 24;
+/**
+ * The most athletes a start list holds, entered by hand, pasted or read in a program PDF (#3354):
+ * the limit of admin_import_program for a final (a marathon).
+ */
+export const MAX_START_LIST = 200;
 
 /** Lower case, without accents: "Josée" and "JOSEE" compare equal. */
 function normalized(text: string): string {
