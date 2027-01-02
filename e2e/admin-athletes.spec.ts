@@ -385,6 +385,47 @@ test("an admin settles the gap between a manual PB and Wikidata: takes it, undoe
   }
 });
 
+test("correcting the PB leaves the SB of a start list PDF as it was, with no day shown (#3370)", async ({
+  page,
+}) => {
+  // A failed run leaves its athlete behind (pre-production is never reset, #819).
+  sql(`delete from athletes where slug like 'e2e-liste-%'`);
+  const tag = `${Date.now() % 1000000}${Math.floor(Math.random() * 1000)}`;
+  const slug = `e2e-liste-${tag}`;
+  sql(`insert into athletes (slug, name, country_code, gender)
+    values ('${slug}', 'Liste E2E ${tag}', 'FRA', 'F')`);
+  sql(`insert into athlete_disciplines (athlete_id, discipline, is_primary)
+    select id, '100 m', true from athletes where slug = '${slug}'`);
+  sql(`insert into athlete_records (athlete_id, discipline, kind, mark, mark_value, record_date, source)
+    select id, '100 m', 'sb', '11.40', 11.40, (now() at time zone 'Europe/Paris')::date, 'start_list'
+    from athletes where slug = '${slug}'`);
+  const sb = () =>
+    sql(`select r.source from athlete_records r join athletes a on a.id = r.athlete_id
+      where a.slug = '${slug}' and r.kind = 'sb'`).trim();
+  try {
+    await signInAsAdmin(page, "startlist");
+    await page.goto(`/admin/athletes/${slug}`);
+    const records = mainOf(page)
+      .locator("form")
+      .filter({ has: page.getByRole("button", { name: "Enregistrer PB et SB du 100 m" }) });
+    const sbDate = records.locator('input[name="sbDate"]');
+    await expect(records.getByLabel("SB au 100 m")).toHaveValue("11.40");
+    await expect(sbDate).toHaveValue("");
+
+    await records.getByLabel("PB au 100 m").fill("11.20");
+    await records.getByRole("button", { name: "Enregistrer PB et SB du 100 m" }).click();
+    await expect(mainOf(page).getByRole("status")).toHaveText("Enregistré.");
+    expect(sb()).toBe("start_list");
+
+    // A mark the admin does change is theirs.
+    await records.getByLabel("SB au 100 m").fill("11.35");
+    await records.getByRole("button", { name: "Enregistrer PB et SB du 100 m" }).click();
+    await expect.poll(sb).toBe("admin");
+  } finally {
+    sql(`delete from athletes where slug = '${slug}'`);
+  }
+});
+
 async function signInAsAdmin(page: Page, prefix: string) {
   const player = newPlayer(prefix);
   await page.goto("/epreuves/f-100m");

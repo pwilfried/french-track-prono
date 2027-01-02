@@ -8,7 +8,12 @@ import {
   getAthleteFile,
   getAthleteParticipation,
 } from "@/application/list-athletes";
-import { listRecordGaps, type AthleteFile, type RecordGap } from "@/application/edit-athlete";
+import {
+  listRecordGaps,
+  type AthleteFile,
+  type FileRecord,
+  type RecordGap,
+} from "@/application/edit-athlete";
 import { getManagerRules } from "@/application/manager-rules";
 import { SubmitButton } from "@/components/account/submit-button";
 import { ErrorNotice } from "@/components/error-notice";
@@ -445,7 +450,7 @@ export default async function AdminAthletePage({
                               <input
                                 type="date"
                                 name={`${kind}Date`}
-                                defaultValue={record(kind)?.date ?? ""}
+                                defaultValue={shownDay(record(kind))}
                                 className={field}
                               />
                             </label>
@@ -507,6 +512,14 @@ export default async function AdminAthletePage({
       </div>
     </main>
   );
+}
+
+/**
+ * The day the form shows for a record: none for a mark of a start list PDF (#3370), whose day only
+ * says when the PDF was read. Sent back empty and unchanged, the mark keeps its source and its day.
+ */
+function shownDay(record: FileRecord | undefined): string {
+  return record?.source === "start_list" ? "" : (record?.date ?? "");
 }
 
 /** The other spellings the imports recognise, each with « Retirer » (#3344); nothing without one. */

@@ -40,6 +40,16 @@ athleteAdminRepositoryContract("in-memory fake", async () => {
         readAt: "2026-12-14T03:00:00.000Z",
         settled: null,
       }),
+    addStartListSb: async ({ discipline, mark, date }) =>
+      store.addRecord("a1", {
+        discipline,
+        kind: "sb",
+        mark,
+        date,
+        meeting: null,
+        source: "start_list",
+        verified: false,
+      }),
     addRace: async (level) => store.addRace("a1", level),
     proposeWorldAthleticsPage: async (page) =>
       store.proposeWorldAthleticsPage("a1", { ...page, countryCode: "USA" }),
@@ -67,6 +77,12 @@ if (url && key) {
         sql(`insert into athlete_record_gaps
           (athlete_id, discipline, kind, source, mark, mark_value, record_date)
           values ('${athleteId}', '${gap.discipline}', 'pr', 'wikidata', '${gap.mark}', ${gap.value}, '${gap.date}')`);
+      },
+      addStartListSb: async (record) => {
+        sql(`insert into athlete_records
+          (athlete_id, discipline, kind, mark, mark_value, record_date, source)
+          values ('${athleteId}', '${record.discipline}', 'sb', '${record.mark}', ${record.value},
+                  '${record.date}', 'start_list')`);
       },
       addRace: async (level) => {
         sql(`with meeting as (
