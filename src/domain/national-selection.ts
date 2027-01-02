@@ -1,6 +1,7 @@
 import type { NationalTeamRules } from "./national-team";
 import type { PickableAthlete } from "./national-team-picks";
 import { linkMeetingRows, matchKey, readPastedMeeting } from "./race-history";
+import { sexToTell } from "./same-athlete";
 
 /**
  * The real French selection of « Ma sélection » (#2343, boards/2098 overviews 5 and 8): the names
@@ -98,7 +99,8 @@ export type AnnouncedLine =
  * The pasted names, one per line, linked to the French athletes as the other imports do
  * (`linkMeetingRows`): an exact name is recognised; a close one, or a name two athletes share, is
  * asked about one athlete at a time, until a yes or nobody is left. `selected`: the athletes
- * already published, who settle a shared name. `unreadable`: the lines that are not a name.
+ * already published, who settle a shared name. A man and a woman of the same name are told apart by
+ * the event after the comma (« Camille Homo, femmes », #3343). `unreadable`: the lines that are not a name.
  */
 export function readAnnouncedNames(
   text: string,
@@ -117,13 +119,14 @@ export function readAnnouncedNames(
       return [];
     });
   const byId = new Map(french.map((a) => [a.athleteId, a]));
-  const catalogue = french.flatMap(({ athleteId, name, variants }) =>
+  const catalogue = french.flatMap(({ athleteId, name, gender, variants }) =>
     [name, ...variants].map((known) => ({
       athleteId,
       slug: "",
       name: known,
       countryCode: "FRA",
       birthDate: null,
+      gender,
     })),
   );
   const lines = linkMeetingRows(rows, catalogue).map((line): AnnouncedLine => {
@@ -143,18 +146,36 @@ export function readAnnouncedNames(
     if (!athlete) return { name, status: "missing" };
     return { name, status: sure ? "recognised" : "toCheck", athlete };
   });
-  // Two spellings of one athlete are one line.
+  // Two spellings of one athlete are one line; a man and a woman to create, one after the other.
   const seen = new Set<string>();
   return {
     lines: lines.filter((line) => {
-      if (line.status !== "recognised") return true;
-      const again = seen.has(line.athlete.athleteId);
-      seen.add(line.athlete.athleteId);
+      if (line.status === "toCheck") return true;
+      const key = line.status === "missing" ? matchKey(line.name) : `#${line.athlete.athleteId}`;
+      const again = seen.has(key);
+      seen.add(key);
       return !again;
     }),
     unreadable,
   };
 }
+
+type Named = Pick<FrenchAthlete, "name" | "gender">;
+
+/** The sex of an athlete another French one of the other sex shares the name of, else null. */
+export const namesakeSex = (athlete: Named, french: readonly Named[]) =>
+  sexToTell(
+    athlete,
+    null,
+    french.filter((other) => matchKey(other.name) === matchKey(athlete.name)),
+  );
+
+/**
+ * The sex to say when asking whether a name read is this athlete: the exact name, asked about, does
+ * not tell who is meant; nor does any name when a man and a woman share it.
+ */
+export const sexToSay = (read: string, athlete: Named, french: readonly Named[]) =>
+  matchKey(read) === matchKey(athlete.name) ? athlete.gender : namesakeSex(athlete, french);
 
 /** Who a new publication brings in and takes out. */
 export function selectionChanges<T>(before: readonly T[], after: readonly T[]) {

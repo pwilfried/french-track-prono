@@ -46,7 +46,7 @@ import {
 } from "@/domain/program-time";
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
 import { COUNTRY_SKIP } from "@/domain/relay-country";
-import { oppositeSex } from "@/domain/same-athlete";
+import { sexToTell } from "@/domain/same-athlete";
 import { MAX_START_LIST } from "@/domain/start-list";
 import type { ImportLine } from "@/domain/start-list-import";
 
@@ -112,6 +112,7 @@ const refusal = (error: ErrorCode, duplicate: ProgramDuplicate | null) => {
     return text.duplicate.final(messages.events.name(duplicate.discipline, duplicate.gender));
   }
   if (duplicate.kind === "twice") return text.duplicate.twice(duplicate.name);
+  if (duplicate.kind === "mixed") return text.duplicate.mixed(duplicate.name);
   return duplicate.kind === "team"
     ? text.duplicate.team(
         messages.events.name(duplicate.name, duplicate.gender),
@@ -788,7 +789,12 @@ export function ProgramPdfForm({
                 key={key(i, j)}
                 className="flex items-center justify-between gap-2 rounded-card bg-muted p-3 text-sm"
               >
-                {to ? text.near.linked(line.row.name, to.name) : text.near.created(line.row.name)}
+                {to
+                  ? text.near.linked(
+                      line.row.name,
+                      messages.withSex(to.name, sexToTell(to, e.final.gender, choices)),
+                    )
+                  : text.near.created(line.row.name)}
                 <button
                   type="button"
                   onClick={() => {
@@ -822,7 +828,7 @@ export function ProgramPdfForm({
                     onClick={() => setNames({ ...names, [key(i, j)]: c.athleteId })}
                     className={primary}
                   >
-                    {text.near.link(c.name, c.countryCode, oppositeSex(c.gender, e.final.gender))}
+                    {text.near.link(c.name, c.countryCode, sexToTell(c, e.final.gender, choices))}
                   </button>
                 ))}
               </div>
@@ -1194,8 +1200,8 @@ export function ProgramPdfForm({
                 <span className="text-sm text-muted-foreground">{text.toCreateHint}</span>
               </summary>
               <ul className="mt-2 flex flex-col gap-1 text-sm">
-                {toCreate.map(({ key: k, athlete, event, line }) => (
-                  <li key={k}>
+                {toCreate.map(({ athlete, event, line }) => (
+                  <li key={athlete.index}>
                     {athlete.name} ({athlete.countryCode}), {eventName(events[event]!)}
                     {marksOf(events[event]!.athletes[line]!) &&
                       ` : ${marksOf(events[event]!.athletes[line]!)}`}

@@ -38,6 +38,23 @@ export const oppositeSex = (a: EventGender | undefined, b: EventGender | null | 
   (a === "F" && b === "M") || (a === "M" && b === "F") ? a : null;
 
 /**
+ * The sex to say next to an athlete offered for a name, null when it teaches nothing: it is not the
+ * one of the event (`sex`), or the event does not say and a namesake of the other sex is offered too.
+ */
+export function sexToTell(
+  athlete: Pick<ComparedAthlete, "gender" | "team">,
+  sex: EventGender | null | undefined,
+  offered: Pick<ComparedAthlete, "gender" | "team">[],
+): "F" | "M" | null {
+  if (athlete.team) return null;
+  if (sex === "F" || sex === "M") return oppositeSex(athlete.gender, sex);
+  return (
+    offered.map((o) => (o.team ? null : oppositeSex(athlete.gender, o.gender))).find(Boolean) ??
+    null
+  );
+}
+
+/**
  * The rule of admin_create_athletes, checked against it by program-import-repository.contract.ts.
  * Two teams are compared by sex, then country or name (the teams of a country share its name).
  * Two athletes have the same name, unless one is a man and the other a woman (#2945) or their birth

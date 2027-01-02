@@ -104,6 +104,50 @@ export const SecondWave: Story = {
   },
 };
 
+const homo = (athleteId: string, gender: "F" | "M") => ({
+  athleteId,
+  name: "Camille Homo",
+  gender,
+  disciplines: [{ name: "100 m", family: "sprint" as const }],
+  variants: [],
+});
+const withBoth = [...french, homo("w", "F"), homo("m", "M")];
+
+/** A man and a woman share a name (#3343): the question says the sex, and how to write both. */
+export const SameNameOtherSex: Story = {
+  args: { french: withBoth },
+  play: async ({ canvasElement }) => {
+    const canvas = await paste(canvasElement, "Camille Homo");
+    await expect(await canvas.findByText("C'est Camille Homo, une femme, 100 m ?")).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: /^Non, Camille Homo/ }));
+    await expect(await canvas.findByText("C'est Camille Homo, un homme, 100 m ?")).toBeVisible();
+    await expect(canvas.getByText("Camille Homo n'est pas Camille Homo, une femme")).toBeVisible();
+    await userEvent.clear(canvas.getByLabelText(/Colle les noms/));
+    await paste(canvasElement, "Camille Homo, femmes\nCamille Homo, hommes");
+    await expect(await canvas.findByRole("button", { name: "Publier la sélection" })).toBeEnabled();
+  },
+};
+
+/** Both are published: the list that comes back still tells one from the other. */
+export const SecondWaveSameName: Story = {
+  args: {
+    french: withBoth,
+    published: {
+      athletes: [
+        { athleteId: "w", name: "Camille Homo" },
+        { athleteId: "m", name: "Camille Homo" },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByLabelText(/Colle les noms/)).toHaveValue(
+      "Camille Homo, femmes\nCamille Homo, hommes",
+    );
+    await expect(canvas.getByRole("button", { name: "Publier à nouveau" })).toBeEnabled();
+  },
+};
+
 export const Refused: Story = {
   args: { publish: fn(async () => ({ error: "La vraie sélection n'a pas pu être chargée." })) },
   play: async ({ canvasElement }) => {

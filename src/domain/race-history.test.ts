@@ -5,6 +5,7 @@ import {
   htmlLines,
   linkMeetingRows,
   nearMatchOf,
+  newAthleteOf,
   racesBySeason,
   readMeetingLines,
   readPastedMeeting,
@@ -227,6 +228,76 @@ describe("linkMeetingRows", () => {
 
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ events: ["100m Women", "200m Women"], lines: 2 });
+  });
+});
+
+describe("a man and a woman of the same name in a meeting (#3343)", () => {
+  const person = (athleteId: string, gender: "F" | "M", name = "Camille Homo") => ({
+    athleteId,
+    slug: athleteId,
+    name,
+    countryCode: "FRA",
+    birthDate: null,
+    gender,
+  });
+  const read = (event: string, name = "HOMO Camille") => ({
+    ...row(name, event),
+    countryCode: "FRA",
+  });
+  const both = [read("100m Men"), read("100m Women")];
+
+  it("links each to their own race", () => {
+    const lines = linkMeetingRows(both, [person("w", "F"), person("m", "M")]);
+
+    expect(lines.map((l) => [l.status === "linked" && l.athlete.athleteId, l.events])).toEqual([
+      ["m", ["100m Men"]],
+      ["w", ["100m Women"]],
+    ]);
+  });
+
+  it("reads two people to create when the catalogue has neither", () => {
+    const lines = linkMeetingRows(both, []);
+
+    expect(lines.map(newAthleteOf)).toMatchObject([{ gender: "M" }, { gender: "F" }]);
+  });
+
+  it("asks before linking the only one of the catalogue, of the other sex, and can create", () => {
+    const [man, woman] = linkMeetingRows(both, [person("w", "F")]);
+
+    expect(woman).toMatchObject({ status: "linked", athlete: { athleteId: "w" } });
+    expect(nearMatchOf(man!)?.athleteId).toBe("w");
+    expect(newAthleteOf(man!)).toMatchObject({ gender: "M" });
+  });
+
+  it("never offers the other sex when two athletes of the right one share the name", () => {
+    const [man] = linkMeetingRows(
+      [read("100m Men")],
+      [person("m1", "M"), person("m2", "M"), person("w", "F")],
+    );
+
+    expect(man!.status === "unknown" && man!.suggestions.map((a) => a.athleteId)).toEqual([
+      "m1",
+      "m2",
+    ]);
+    expect(nearMatchOf(man!)).toBeNull();
+    expect(newAthleteOf(man!)).toBe("duplicate");
+  });
+
+  it("keeps one person for an event whose title gives no sex", () => {
+    const lines = linkMeetingRows([read("Long Jump"), read("100m Women")], []);
+
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ events: ["Long Jump", "100m Women"], lines: 2 });
+    expect(newAthleteOf(lines[0]!)).toMatchObject({ gender: "F" });
+  });
+
+  it("leaves that event to the admin when the meeting has both", () => {
+    const lines = linkMeetingRows(
+      [...both, read("Long Jump")],
+      [person("w", "F"), person("m", "M")],
+    );
+
+    expect(lines.map((l) => l.status)).toEqual(["linked", "linked", "unknown"]);
   });
 });
 
