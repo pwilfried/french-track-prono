@@ -27,6 +27,7 @@ import {
   linkAthleteToWorldAthletics,
   markAthleteAbsentFromWikidata,
   markAthleteAbsentFromWorldAthletics,
+  removeAthleteVariant,
   setAthleteManagerProfile,
   setAthletePrice,
   settleRecordGap,
@@ -91,6 +92,16 @@ export async function editDisciplineAction(data: FormData) {
       athleteId: formText(data, "athleteId"),
       discipline: formText(data, "discipline"),
       action: action === "main" || action === "remove" ? action : "add",
+    }),
+  );
+}
+
+/** Forgets another spelling of the name, linked to the wrong athlete (#3344). */
+export async function removeVariantAction(data: FormData) {
+  await change(data, (client) =>
+    removeAthleteVariant({ athletes: createSupabaseAthleteAdminRepository(client) }).execute({
+      athleteId: formText(data, "athleteId"),
+      name: formText(data, "variant"),
     }),
   );
 }

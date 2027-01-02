@@ -161,7 +161,13 @@ export function publishNationalSelection(ports: Ports) {
           ? [{ athleteId: line.athlete.athleteId, name: line.name }]
           : [],
       );
-      if (names.length > 0) await ports.selections.keepNames(names);
+      if (names.length === 0) return;
+      try {
+        await ports.selections.keepNames(names);
+      } catch (error) {
+        // The selection is published: a name not kept is only asked about again next time (#3344).
+        if (!(error instanceof UseCaseError)) throw error;
+      }
     },
   };
 }

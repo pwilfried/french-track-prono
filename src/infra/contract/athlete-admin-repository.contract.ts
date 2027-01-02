@@ -20,6 +20,8 @@ export type AthleteAdminWorld = {
   addRace(level: RaceLevel): Promise<void>;
   /** Leaves a page World Athletics proposes for the athlete, as the script would (#1392). */
   proposeWorldAthleticsPage(page: { worldAthleticsId: string; name: string }): Promise<void>;
+  /** Keeps another spelling of an athlete of this test, as an import does (#2924). */
+  keepVariant(athleteId: string, name: string): Promise<void>;
 };
 
 /** Contract of the AthleteAdminRepository port, run against the in-memory fake AND Supabase. */
@@ -340,6 +342,22 @@ export function athleteAdminRepositoryContract(
       expect(await open()).toHaveLength(1);
     });
 
+    it("lets an admin remove a spelling linked by mistake, not a player (#3344)", async () => {
+      const w = await world();
+      expect((await w.admin.find(w.slug))?.variants).toBeUndefined();
+      await w.keepVariant(w.athleteId, "Une Erreur");
+      await w.keepVariant(w.athleteId, "Inventee");
+      expect((await w.admin.find(w.slug))?.variants).toEqual(["Inventee", "Une Erreur"]);
+
+      expect(await w.player.removeVariant(w.athleteId, "Une Erreur")).toBe("not_admin");
+      expect((await w.admin.find(w.slug))?.variants).toHaveLength(2);
+      expect(await w.admin.removeVariant(w.athleteId, "Une Erreur")).toBe("saved");
+      expect((await w.admin.find(w.slug))?.variants).toEqual(["Inventee"]);
+      expect(await w.admin.removeVariant(w.athleteId, "Une Erreur")).toBe("saved");
+      expect(await w.admin.removeVariant(w.athleteId, "Inventee")).toBe("saved");
+      expect((await w.admin.find(w.slug))?.variants).toBeUndefined();
+    });
+
     it("refuses to link an item already linked to another athlete", async () => {
       const w = await world();
       const item = `Q${900000000 + Math.floor(Math.random() * 99999999)}`;
@@ -445,7 +463,7 @@ export function athleteAdminRepositoryContract(
       expect(await w.admin.remove(w.athleteId)).toBe("unknown");
     });
 
-    it("merges a duplicate into the athlete kept, with its disciplines and records", async () => {
+    it("merges a duplicate into the athlete kept, with its disciplines, records and spellings", async () => {
       const w = await world();
       const created = await w.admin.create({
         name: "Doublon Test",
@@ -462,6 +480,11 @@ export function athleteAdminRepositoryContract(
         value: 50.1,
         date: null,
       });
+      // One more spelling, one known already, and the name of the athlete kept (#3344).
+      for (const spelling of ["Doublon Tess", "Inventee", "Inventée"]) {
+        await w.keepVariant(duplicate.athleteId, spelling);
+      }
+      await w.keepVariant(w.athleteId, "Inventee");
 
       expect(await w.admin.mergeConflicts(duplicate.athleteId, w.athleteId)).toEqual([]);
       expect(await w.player.merge(duplicate.athleteId, w.athleteId)).toBe("not_admin");
@@ -471,6 +494,7 @@ export function athleteAdminRepositoryContract(
       expect(await w.admin.find(duplicate.slug)).toBeNull();
       const kept = await w.admin.find(w.slug);
       expect(kept?.disciplines.map((d) => d.discipline)).toContain("400 m");
+      expect(kept?.variants).toEqual(["Doublon Tess", "Inventee"]);
       expect(kept?.records).toContainEqual({
         discipline: "400 m",
         kind: "pr",

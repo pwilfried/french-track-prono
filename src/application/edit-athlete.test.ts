@@ -14,6 +14,7 @@ import {
   markAthleteAbsentFromWorldAthletics,
   setAthleteManagerProfile,
   setAthletePrice,
+  removeAthleteVariant,
   unlinkAthleteFromWikidata,
   type AthleteAdminRepository,
 } from "./edit-athlete";
@@ -141,6 +142,7 @@ function repository(isAdmin = true) {
       calls.push(["linkWorldAthletics", ...args]);
       return isAdmin ? ("saved" as const) : ("not_admin" as const);
     },
+    removeVariant: (...args) => write("removeVariant", ...args),
     unlinkWorldAthletics: (...args) => write("unlinkWorldAthletics", ...args),
     markAbsentFromWorldAthletics: (...args) => write("markAbsentFromWorldAthletics", ...args),
     importMany: async () => 0,
@@ -715,6 +717,23 @@ describe("changedPrices", () => {
     expect(ids("frozen")).toEqual(["kept"]);
     expect(ids("missing")).toEqual(["no-mark"]);
     expect(ids("ineligible")).toEqual(["no-race", "no-race-bought"]);
+  });
+});
+
+describe("removeAthleteVariant", () => {
+  const variant = { athleteId: "1", name: "Julienne Alfred" };
+
+  it("removes a spelling linked to the wrong athlete", async () => {
+    const { athletes, calls } = repository();
+    await removeAthleteVariant({ athletes }).execute(variant);
+    expect(calls).toEqual([["removeVariant", "1", "Julienne Alfred"]]);
+  });
+
+  it("is refused to a player", async () => {
+    const { athletes } = repository(false);
+    await expect(removeAthleteVariant({ athletes }).execute(variant)).rejects.toEqual(
+      new UseCaseError("NOT_ADMIN"),
+    );
   });
 });
 

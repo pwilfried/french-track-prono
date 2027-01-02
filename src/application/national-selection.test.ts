@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AnnouncementPoints, FrenchAthlete } from "@/domain/national-selection";
 import { NATIONAL_TEAM_DEFAULTS } from "@/domain/national-team";
 
+import { UseCaseError } from "./errors";
 import {
   createSelectedAthletes,
   getNationalSelection,
@@ -108,6 +109,15 @@ describe("publishNationalSelection", () => {
     const { selections, kept } = fake();
     await publishNationalSelection({ selections }).execute(input);
     expect(kept).toEqual([{ athleteId: "elsa", name: "Elsa Garnié" }]);
+  });
+
+  it("stays published when the other spellings cannot be kept (#3344)", async () => {
+    const { selections, published } = fake();
+    selections.keepNames = async () => {
+      throw new UseCaseError("NATIONAL_SELECTION_UNAVAILABLE");
+    };
+    await publishNationalSelection({ selections }).execute(input);
+    expect(published).toHaveLength(1);
   });
 
   it("publishes nothing while the players can still pick", async () => {

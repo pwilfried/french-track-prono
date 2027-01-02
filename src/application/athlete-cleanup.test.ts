@@ -90,6 +90,7 @@ function fakeAthletes(
     listWorldAthleticsToReview: no,
     linkWorldAthletics: no,
     unlinkWorldAthletics: no,
+    removeVariant: no,
     markAbsentFromWorldAthletics: no,
     importMany: async (drafts) => {
       if (options.isAdmin === false) return "not_admin";

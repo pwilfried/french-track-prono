@@ -106,6 +106,8 @@ export type AthleteFile = AthleteSummary & {
   worldAthleticsId: string | null;
   /** Disciplines read on Wikidata, proposed when the athlete has none yet. */
   suggestedDisciplines: string[];
+  /** The other spellings the imports recognise, by name; left out when there is none (#3344). */
+  variants?: string[];
 };
 
 /** What the back-office asks of the athlete list: filters, a name search and a page size. */
@@ -305,6 +307,8 @@ export interface AthleteAdminRepository {
   unlinkWorldAthletics(athleteId: string): Write;
   /** Says the athlete has no page: never read again. */
   markAbsentFromWorldAthletics(athleteId: string): Write;
+  /** Forgets a spelling linked by mistake: the next import asks about it again (#3344). */
+  removeVariant(athleteId: string, name: string): Write;
   /** Creates the athletes of a pasted list in one go (#1214); returns how many. */
   importMany(drafts: AthleteDraft[]): Promise<number | "not_admin">;
   /** What the athlete is used in; empty when they can be deleted. */
@@ -492,6 +496,15 @@ export function markAthleteAbsentFromWorldAthletics(ports: { athletes: AthleteAd
   return {
     async execute(input: { athleteId: string }) {
       await allowed(ports.athletes.markAbsentFromWorldAthletics(input.athleteId));
+    },
+  };
+}
+
+/** The admin removes a spelling linked to the wrong athlete (#3344). */
+export function removeAthleteVariant(ports: { athletes: AthleteAdminRepository }) {
+  return {
+    async execute(input: { athleteId: string; name: string }) {
+      await allowed(ports.athletes.removeVariant(input.athleteId, input.name));
     },
   };
 }

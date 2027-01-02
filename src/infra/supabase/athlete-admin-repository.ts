@@ -291,9 +291,10 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
       const { data, error } = await client
         .from("admin_athletes")
         .select(
-          "id, slug, name, country_code, gender, manager_price, manager_condition, wikidata_id, wikidata_status, world_athletics_id, world_athletics_status, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, source, verified)",
+          "id, slug, name, country_code, gender, manager_price, manager_condition, wikidata_id, wikidata_status, world_athletics_id, world_athletics_status, athlete_disciplines(discipline, is_primary), athlete_records(discipline, kind, mark, record_date, meeting_name, source, verified), athlete_name_variants(name)",
         )
         .eq("slug", slug)
+        .order("name", { referencedTable: "athlete_name_variants" })
         // The admin types outdoor records (indoor ones: #1968).
         .eq("athlete_records.surface", "outdoor")
         .maybeSingle<
@@ -314,6 +315,7 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
               source: RecordSource | null;
               verified: boolean;
             }[];
+            athlete_name_variants: { name: string }[];
           }
         >();
       if (error) throw new UseCaseError("ATHLETES_UNAVAILABLE");
@@ -339,6 +341,7 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
         wikidataId: data.wikidata_id,
         worldAthleticsStatus: data.world_athletics_status,
         worldAthleticsId: data.world_athletics_id,
+        ...variantsOf(data),
         // Only for an athlete with no discipline yet: the ones Wikidata gave a PB in.
         suggestedDisciplines:
           data.athlete_disciplines.length > 0
@@ -536,6 +539,9 @@ export function createSupabaseAthleteAdminRepository(client: SupabaseClient): At
     unlinkWikidata: (athleteId) => call("admin_unlink_athlete_wikidata", { p_athlete: athleteId }),
     markAbsentFromWikidata: (athleteId) =>
       call("admin_mark_athlete_absent_from_wikidata", { p_athlete: athleteId }),
+
+    removeVariant: (athleteId, name) =>
+      call("admin_remove_athlete_name_variant", { p_athlete: athleteId, p_name: name }),
 
     setPrice: (athleteId, price) =>
       call("admin_set_athlete_price", { p_athlete: athleteId, p_price: price }),

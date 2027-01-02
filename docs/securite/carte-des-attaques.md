@@ -938,6 +938,7 @@ joueur et vers `/admin/securite` un admin en `aal1` (joué à la main, appel dir
 | `createAthleteAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
 | `editAthleteAction` | admin | aucun | s. o. | s. o. | pas de test à l'écran : non joué |
 | `editDisciplineAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
+| `removeVariantAction` | admin | `start-list-import` | s. o. | s. o. | rien de connu |
 | `setPriceAction` | admin | `manager-catalogue`, `manager-price-suggestion` | s. o. | non | après coup : non joué |
 | `setManagerProfileAction` | admin | `manager-price-suggestion` | s. o. | non | après coup : non joué |
 | `setRecordAction` | admin | `admin-athletes` | s. o. | s. o. | rien de connu |
@@ -1466,6 +1467,7 @@ passent par la table ou la fonction qui l'appelle.
 | `admin_athlete_quality_counts()` | connecté | admin | `athlete_quality`, `athletes_v057_attacks` | non | s. o. | taille réelle : non joué |
 | `admin_athletes_by_quality(text,integer)` | connecté | admin | `athlete_quality`, `athletes_v057_attacks` | non | s. o. | taille réelle : non joué |
 | `admin_add_athlete_name_variants(jsonb)` | connecté | admin | `break_check_v058`, `athlete_name_variants` | s. o. | s. o. | rien de connu |
+| `admin_remove_athlete_name_variant(uuid,text)` | connecté | admin | `athlete_name_variants` | s. o. | s. o. | rien de connu |
 | `admin_set_athlete_discipline(uuid,text,boolean)` | connecté | admin | `admin_athletes` | s. o. | s. o. | rien de connu |
 | `admin_remove_athlete_discipline(uuid,text)` | connecté | admin | `admin_athletes`, `combined_attacks_league` | s. o. | oui : `combined_attacks_league` | rien de connu |
 | `admin_apply_deduced_disciplines(jsonb)` | connecté | admin | `deduced_disciplines`, `athletes_v057_attacks` | non | s. o. | taille réelle : non joué |

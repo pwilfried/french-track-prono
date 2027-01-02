@@ -1,7 +1,7 @@
 -- pgTAP: the back-office pastes athletes, merges a duplicate into the right athlete and deletes an
 -- athlete never used (#1214). Rolled back at the end.
 begin;
-select plan(34);
+select plan(35);
 
 insert into auth.users (id, email) values
   ('d1d1d1d1-0000-0000-0000-000000000001', 'merge-admin@example.test'),
@@ -25,6 +25,13 @@ insert into athlete_disciplines (athlete_id, discipline, is_primary) values
 
 update athletes set birth_date = '2001-02-03', manager_price = 7
  where id = 'd1d1d1d1-aaaa-0000-0000-00000000000d';
+
+-- The spellings kept for D: a new one, one K has too, and the very name of K (#3344).
+insert into athlete_name_variants (athlete_id, name) values
+  ('d1d1d1d1-aaaa-0000-0000-00000000000b', 'Zo Gardée'),
+  ('d1d1d1d1-aaaa-0000-0000-00000000000d', 'Zo Gardée'),
+  ('d1d1d1d1-aaaa-0000-0000-00000000000d', 'Zozo Gardée'),
+  ('d1d1d1d1-aaaa-0000-0000-00000000000d', 'Zoé Gardée');
 
 insert into competitions (id, slug, name, starts_on, ends_on) values
   ('d1d1d1d1-cccc-0000-0000-000000000001', 'merge-pgtap', 'Meeting Doublons', current_date - 1, current_date + 1);
@@ -145,6 +152,11 @@ select results_eq(
 select ok(exists (select 1 from athlete_records where athlete_id = 'd1d1d1d1-aaaa-0000-0000-00000000000b'
                   and discipline = '100 m' and kind = 'pr' and mark = '11.10'),
   'the records of D are K''s');
+select results_eq(
+  $$select name from athlete_name_variants
+    where athlete_id = 'd1d1d1d1-aaaa-0000-0000-00000000000b' order by name$$,
+  $$values ('Zo Gardée'), ('Zozo Gardée')$$,
+  'the spellings of D are K''s, each once, without the name of K');
 select results_eq(
   $$select wikidata_id, wikidata_status from athletes where id = 'd1d1d1d1-aaaa-0000-0000-00000000000b'$$,
   $$values ('Q999999991', 'linked')$$, 'K takes the Wikidata link of D');
