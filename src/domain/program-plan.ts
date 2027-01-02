@@ -377,6 +377,9 @@ export type NewAthlete = {
 
 export type ProgramPlan = { events: PlannedEvent[]; athletes: NewAthlete[] };
 
+/** Most new athletes one import creates: the limit of admin_create_athletes for a program (#3081). */
+export const MAX_PROGRAM_ATHLETES = 1000;
+
 /** An athlete to create, with its key and the first final and line that name it. */
 type CreatedAthlete = { key: string; event: number; line: number; athlete: NewAthlete };
 
@@ -420,7 +423,7 @@ export function programPlan(
   existing: ExistingFinal[],
   choices: ProgramChoices,
   catalogue: CatalogueMarks[] = [],
-): ProgramPlan | { error: "PROGRAM_NOT_SETTLED" } {
+): ProgramPlan | { error: "PROGRAM_NOT_SETTLED" | "PROGRAM_TOO_MANY_ATHLETES" } {
   if (openPoints(events, schedule, existing, choices, catalogue).length > 0) {
     return { error: "PROGRAM_NOT_SETTLED" };
   }
@@ -440,6 +443,7 @@ export function programPlan(
     planned.map((p) => p.index),
     choices,
   );
+  if (created.length > MAX_PROGRAM_ATHLETES) return { error: "PROGRAM_TOO_MANY_ATHLETES" };
   const indexOf = new Map(created.map((c) => [c.key, c.athlete.index]));
   return {
     athletes: created.map((c) => c.athlete),

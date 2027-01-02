@@ -549,3 +549,61 @@ test("an athlete known by a usual first name is a question, then recognised (#29
   deleteCompetition(slug);
   sql(`delete from athletes where slug = '${athlete}'`);
 });
+
+test("the preview says when a program creates too many athletes, before the admin confirms (#3081)", async ({
+  page,
+}) => {
+  const slug = comingCompetition(`e2e-program-big-${Date.now() % 1000000}`);
+  const admin = newPlayer("programbig");
+  await page.goto("/profil");
+  await signUp(page, admin);
+  await page.waitForURL(/\/profil$/);
+  sql(
+    `update profiles set is_admin = true where id = (select id from auth.users where email = '${admin.email}')`,
+  );
+  await passSecondFactor(page);
+
+  // 1,001 invented names, all different, in the first event: nothing is created by this test.
+  const letter = (n: number) => String.fromCharCode(97 + (n % 26));
+  const crowd = Array.from(
+    { length: 1001 },
+    (_, i) => `${i + 1} QORVEX Z${letter(i / 676)}${letter(i / 26)}${letter(i)} FRA 2004`,
+  );
+  await page.goto(`/admin/competitions/${slug}`);
+  await page.getByText("Donner le PDF des listes de départ").click();
+  await page.getByRole("button", { name: "Coller le texte des listes" }).click();
+  await page
+    .getByLabel("Texte des listes de départ")
+    .fill(
+      [
+        "Meeting Exemple League",
+        "100m Men",
+        "Start Time: 15:30",
+        ...crowd,
+        "800m Men",
+        "Start Time: 18:45",
+        "1 WOLVRIC Brunel FRA 2004",
+      ].join("\n"),
+    );
+  await page.getByRole("button", { name: "Lire le texte" }).click();
+  await page.getByLabel("Heure du PDF").selectOption({ label: "Paris" });
+  await page.getByRole("button", { name: "Oui, heure de Paris" }).click();
+  await page.getByRole("button", { name: "C'est bon" }).click();
+
+  const tooMany = page.getByRole("heading", { name: "Trop d'athlètes nouveaux" });
+  const create = page.getByRole("button", { name: "Créer le programme" });
+  await expect(tooMany).toBeVisible();
+  await expect(page.getByText(/au plus par import, ce PDF en crée 1\s002/)).toBeVisible();
+  await expect(create).toBeDisabled();
+
+  // The event left aside, the rest can be created.
+  const event = page
+    .getByRole("listitem")
+    .filter({ has: page.locator("summary", { hasText: "15:30" }) });
+  await event.locator("summary").click();
+  await event.getByRole("button", { name: "Ignorer l'épreuve" }).click();
+  await expect(tooMany).toHaveCount(0);
+  await expect(create).toBeEnabled();
+
+  deleteCompetition(slug);
+});

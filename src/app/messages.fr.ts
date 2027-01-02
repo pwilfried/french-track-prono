@@ -7690,6 +7690,11 @@ export const messages = {
       },
       toCreateList: (n: number) => `${n} athlète${n > 1 ? "s" : ""} à créer`,
       toCreateHint: "Absents de la base : créés avec le programme.",
+      tooMany: {
+        title: "Trop d'athlètes nouveaux",
+        text: (n: number, most: number) =>
+          `${bigNumber(most)} au plus par import, ce PDF en crée ${bigNumber(n)}. Laisse des épreuves de côté (dans « Le programme », plus bas), crée, puis redonne le PDF pour elles.`,
+      },
       pacers: (n: number) => `${n} meneur${n > 1 ? "s" : ""} d'allure écarté${n > 1 ? "s" : ""}`,
       pacersHint: "Notés PM ou PACE : on ne peut pas les pronostiquer.",
       skipped: (n: number) =>
@@ -10532,6 +10537,8 @@ export const messages = {
     PROGRAM_PDF_TOO_LONG:
       "Fichier trop gros ou trop long : 5 Mo, 50 pages et 5 000 lignes au plus.",
     PROGRAM_NOT_SETTLED: "Il reste un point à régler dans l'aperçu : rien n'est créé.",
+    PROGRAM_TOO_MANY_ATHLETES:
+      "1 000 athlètes nouveaux au plus par import : laisse des épreuves de côté, puis redonne le PDF pour elles.",
     PROGRAM_NOTHING_TO_DO: "Rien à créer : toutes les épreuves sont ignorées ou déjà verrouillées.",
     PROGRAM_DUPLICATE:
       "Création refusée : le programme ou le catalogue a changé entre-temps. Relis le PDF.",

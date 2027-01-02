@@ -1293,9 +1293,9 @@ passent par la table ou la fonction qui l'appelle.
 | `admin_shift_competition_events(text,integer)` | connecté | admin | `manager_express_lock_moves`, `break_check_v0694`, `shift_competition_events` | non | oui : `manager_express_lock_moves`, `break_check_v0694` | taille réelle : non joué |
 | `admin_set_next_round(text,text)` | connecté | admin | `break_check_v0772`, `link_rounds`, `break_check_v0775` | s. o. | s. o. | déroulé des séries hors jeu |
 | `promote_to_next_round(uuid,integer)` | connecté | admin | `break_check_v0775`, `break_check_v0772`, `import_withdrawn` | s. o. | oui : `break_check_v0775` | déroulé des séries hors jeu |
-| `admin_import_program(text,jsonb,jsonb)` | connecté | admin | `program_import_undo_locked`, `break_check_v0762`, `admin_import_program`, `program_pdf_marks`, `import_name_variants` | non | oui : `program_import_undo_locked` | taille réelle : non joué |
+| `admin_import_program(text,jsonb,jsonb)` | connecté | admin | `program_import_undo_locked`, `break_check_v0762`, `admin_import_program`, `program_pdf_marks`, `import_name_variants`, `program_import_size` | oui : `program_import_size` | oui : `program_import_undo_locked` | rien de connu |
 | `admin_program_finals(text)` | connecté | admin | `admin_import_program` | non | non | taille réelle : non joué ; après coup : non joué |
-| `admin_undo_program_import(text)` | connecté | admin | `program_import_undo_race`, `program_import_undo_locked`, `admin_import_program` | non | oui : `program_import_undo_race`, `program_import_undo_locked` | taille réelle : non joué |
+| `admin_undo_program_import(text)` | connecté | admin | `program_import_undo_race`, `program_import_undo_locked`, `admin_import_program`, `program_import_size` | oui : `program_import_size` | oui : `program_import_undo_race`, `program_import_undo_locked` | rien de connu |
 | `admin_import_start_list(uuid,jsonb,jsonb,uuid[])` | connecté | admin | `break_check_v0772`, `withdrawn_athlete`, `break_check_v061_1`, `import_name_variants` | non | oui : `break_check_v0772`, `withdrawn_athlete` | taille réelle : non joué |
 | `set_start_list(uuid,jsonb,uuid[])` | connecté | admin | `break_check_v0772`, `withdrawn_athlete`, `set_start_list` | non | oui : `break_check_v0772`, `withdrawn_athlete` | taille réelle : non joué |
 | `admin_start_list_picks(uuid)` | connecté | admin | `withdrawn_athlete` | non | s. o. | taille réelle : non joué |
@@ -1453,7 +1453,7 @@ passent par la table ou la fonction qui l'appelle.
 | Fonction | Ouverte à | Qui y a droit | Tests (`supabase/tests/`) | Taille réelle ? | Temps passé ? | Manque |
 |---|---|---|---|---|---|---|
 | `create_athlete(text,text,text,text)` | connecté | admin | `break_check_v061`, `create_athlete` | s. o. | s. o. | rien de connu |
-| `admin_create_athletes(jsonb,text)` | connecté | admin | `break_check_v058`, `break_check_v0761`, `admin_import_relay_teams` | non | s. o. | taille réelle : non joué |
+| `admin_create_athletes(jsonb,text)` | connecté | admin | `break_check_v058`, `break_check_v0761`, `admin_import_relay_teams`, `program_import_size` | oui : `program_import_size` | s. o. | rien de connu |
 | `admin_import_athletes(jsonb)` | connecté | admin | `athlete_merge` | non | s. o. | taille réelle : non joué |
 | `admin_update_athlete(uuid,text,text,text)` | connecté | admin | `admin_athletes` | s. o. | s. o. | rien de connu |
 | `admin_delete_athlete(uuid)` | connecté | admin | `athlete_merge`, `combined_attacks_league` | s. o. | oui : `combined_attacks_league` | rien de connu |
