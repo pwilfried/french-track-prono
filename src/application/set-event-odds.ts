@@ -9,7 +9,10 @@ export type AthleteMarks = { athleteId: string; pr: string | null; sb: string | 
 export interface OddsRepository {
   /** The odds of an event; null when not set yet. */
   find(eventId: string): Promise<EventOdds | null>;
-  /** The PR and SB in the event's discipline of the athletes on its start list. */
+  /**
+   * The PR and SB in the event's discipline of the athletes on its start list: outdoor marks, or at
+   * an indoor competition the indoor ones, and the outdoor ones of an athlete who has none (#3342).
+   */
   marks(eventId: string): Promise<AthleteMarks[]>;
   /** Replaces the odds; refused once the event is locked. */
   save(eventId: string, odds: EventOdds): Promise<"saved" | "not_admin" | "locked" | "invalid">;

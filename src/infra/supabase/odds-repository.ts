@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { UseCaseError } from "@/application/errors";
 import type { OddsRepository } from "@/application/set-event-odds";
+import type { CompetitionVenue } from "@/domain/competition";
 
 /** Odds and records are public; saving needs the admin's own session. */
 export function createSupabaseOddsRepository(client: SupabaseClient): OddsRepository {
@@ -28,24 +29,35 @@ export function createSupabaseOddsRepository(client: SupabaseClient): OddsReposi
     async marks(eventId) {
       const event = await client
         .from("events")
-        .select("discipline, entries(athlete_id)")
+        .select("discipline, competitions(venue), entries(athlete_id)")
         .eq("id", eventId)
-        .maybeSingle<{ discipline: string; entries: { athlete_id: string }[] }>();
+        .maybeSingle<{
+          discipline: string;
+          competitions: { venue: CompetitionVenue };
+          entries: { athlete_id: string }[];
+        }>();
       if (event.error) throw new UseCaseError("ODDS_UNAVAILABLE");
       if (!event.data || event.data.entries.length === 0) return [];
       const ids = event.data.entries.map((e) => e.athlete_id);
+      const surfaces: CompetitionVenue[] =
+        event.data.competitions.venue === "indoor" ? ["indoor", "outdoor"] : ["outdoor"];
       const records = await client
         .from("athlete_records")
-        .select("athlete_id, kind, mark")
+        .select("athlete_id, kind, mark, surface")
         .eq("discipline", event.data.discipline)
         .in("kind", ["pr", "sb"])
-        .eq("surface", "outdoor")
+        .in("surface", surfaces)
         .in("athlete_id", ids)
-        .returns<{ athlete_id: string; kind: "pr" | "sb"; mark: string }[]>();
+        .returns<{ athlete_id: string; kind: "pr" | "sb"; mark: string; surface: CompetitionVenue }[]>();
       if (records.error) throw new UseCaseError("ODDS_UNAVAILABLE");
-      const markOf = (id: string, kind: "pr" | "sb") =>
-        records.data.find((r) => r.athlete_id === id && r.kind === kind)?.mark ?? null;
-      return ids.map((athleteId) => ({ athleteId, pr: markOf(athleteId, "pr"), sb: markOf(athleteId, "sb") }));
+      return ids.map((athleteId) => {
+        const own = records.data.filter((r) => r.athlete_id === athleteId);
+        // The marks of one surface, never a PR of one with an SB of the other.
+        const surface = surfaces.find((s) => own.some((r) => r.surface === s));
+        const markOf = (kind: "pr" | "sb") =>
+          own.find((r) => r.surface === surface && r.kind === kind)?.mark ?? null;
+        return { athleteId, pr: markOf("pr"), sb: markOf("sb") };
+      });
     },
 
     async save(eventId, odds) {

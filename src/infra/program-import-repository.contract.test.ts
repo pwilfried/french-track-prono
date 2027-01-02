@@ -15,10 +15,12 @@ programImportRepositoryContract("in-memory fake", async () => {
   ]);
   const competition = `pdf-${crypto.randomUUID().slice(0, 8)}`;
   store.addCompetition(competition);
+  store.addCompetition(`${competition}-in`, "indoor");
   return {
     admin: store.session({ isAdmin: true }),
     player: store.session({ isAdmin: false }),
     competition,
+    indoorCompetition: `${competition}-in`,
     athleteId: "a1",
     spellings: async (id) => store.catalogue().find((a) => a.athleteId === id)?.variants ?? [],
     predict: async (slug, athleteId) => store.predict(slug, athleteId),
@@ -34,14 +36,16 @@ if (url && key) {
     const [admin, player] = await Promise.all([signedInPlayer(url, key), signedInPlayer(url, key)]);
     await promoteToAdmin(admin);
     const competition = `pdf-${crypto.randomUUID().slice(0, 8)}`;
-    sql(`insert into competitions (slug, name, starts_on, ends_on, is_draft)
-         values ('${competition}', 'Test ${competition}', '2099-06-28', '2099-06-28', true)`);
+    sql(`insert into competitions (slug, name, starts_on, ends_on, is_draft, venue) values
+         ('${competition}', 'Test ${competition}', '2099-06-28', '2099-06-28', true, 'outdoor'),
+         ('${competition}-in', 'Salle ${competition}', '2099-06-28', '2099-06-28', true, 'indoor')`);
     const athleteId = sql(`select id from athletes
       where gender = 'M' and id in (${seedAthletes}) order by id limit 1`);
     return {
       admin: createSupabaseProgramImportRepository(admin.client),
       player: createSupabaseProgramImportRepository(player.client),
       competition,
+      indoorCompetition: `${competition}-in`,
       athleteId,
       spellings: async (id) => {
         const athletes = await createSupabaseAthleteAdminRepository(admin.client).list();

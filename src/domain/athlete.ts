@@ -16,9 +16,10 @@ export type AthleteRecord = {
 export type SheetRecord = AthleteRecord & {
   /**
    * Where the mark comes from; absent or null when unknown. A « wikidata » (#1197) or
-   * « world_athletics » (#1392) mark is credited.
+   * « world_athletics » (#1392) mark is credited. The date of a « start_list » mark (#2921) only
+   * says its season: the PDF does not tell the day.
    */
-  source?: "admin" | "results" | "wikidata" | "world_athletics" | null;
+  source?: "admin" | "results" | "wikidata" | "world_athletics" | "start_list" | null;
   /** Outdoor or indoor (#1968); absent means outdoor. */
   surface?: "outdoor" | "indoor";
 };

@@ -9,6 +9,8 @@ export type ProgramImportWorld = {
   admin: ProgramImportRepository;
   player: ProgramImportRepository;
   competition: string;
+  /** An empty indoor competition. */
+  indoorCompetition: string;
   athleteId: string;
   /** The other spellings kept for an athlete. */
   spellings: (athleteId: string) => Promise<string[]>;
@@ -97,13 +99,35 @@ export function programImportRepositoryContract(
       const finals = await w.admin.finals(w.competition);
       if (finals === "not_admin") throw new Error("not admin");
       const { athleteId } = finals[0]!.entrants.find((a) => a.name === created)!;
-      expect(await w.admin.marks([athleteId], ["800 m"])).toEqual([
+      expect(await w.admin.marks(w.competition, [athleteId], ["800 m"])).toEqual([
         { athleteId, discipline: "800 m", pr: "1:42.43", sb: "1:43.83" },
       ]);
-      expect(await w.admin.marks([athleteId], ["100 m"])).toEqual([]);
+      expect(await w.admin.marks(w.competition, [athleteId], ["100 m"])).toEqual([]);
 
       expect(await w.admin.undo(w.competition)).toBe("undone");
-      expect(await w.admin.marks([athleteId], ["800 m"])).toEqual([]);
+      expect(await w.admin.marks(w.competition, [athleteId], ["800 m"])).toEqual([]);
+    });
+
+    it("keeps the marks of an indoor competition apart (#3342)", async () => {
+      const w = await world();
+      const created = newName();
+      const first = plan(w, created);
+      first.events[0]!.entries = [
+        { athleteId: w.athleteId },
+        { new: 0, marks: [{ kind: "sb", mark: "1:47.10" }] },
+      ];
+      await w.admin.import(w.indoorCompetition, first);
+
+      const finals = await w.admin.finals(w.indoorCompetition);
+      if (finals === "not_admin") throw new Error("not admin");
+      const { athleteId } = finals[0]!.entrants.find((a) => a.name === created)!;
+      expect(await w.admin.marks(w.indoorCompetition, [athleteId], ["800 m"])).toEqual([
+        { athleteId, discipline: "800 m", pr: null, sb: "1:47.10" },
+      ]);
+      expect(await w.admin.marks(w.competition, [athleteId], ["800 m"])).toEqual([]);
+
+      expect(await w.admin.undo(w.indoorCompetition)).toBe("undone");
+      expect(await w.admin.marks(w.indoorCompetition, [athleteId], ["800 m"])).toEqual([]);
     });
 
     it("keeps the spelling linked to a known athlete, whole or not at all (#2924)", async () => {
