@@ -66,7 +66,7 @@ const choicesOf = (line: ImportLine) =>
   line.status === "ambiguous" ? line.choices : line.status === "matched" ? [line.athlete] : [];
 
 /** The athlete a line names once the admin answered, "new" to create, null while not answered. */
-export function lineAthlete(line: ImportLine, chosen: string | undefined): string | null {
+function lineAthlete(line: ImportLine, chosen: string | undefined): string | null {
   if (line.status === "new" || chosen === "new") return "new";
   const choices = choicesOf(line);
   if (chosen !== undefined) return choices.some((c) => c.athleteId === chosen) ? chosen : null;
@@ -138,10 +138,7 @@ export const enteredCount = (reads: EntryRead[]): number =>
   reads.filter((r) => r.status !== "skipped" && r.status !== "repeated").length;
 
 /** The final of the competition an event of the PDF updates, if any. */
-export function existingFinalOf(
-  event: MatchedFinal,
-  existing: ExistingFinal[],
-): ExistingFinal | null {
+function existingFinalOf(event: MatchedFinal, existing: ExistingFinal[]): ExistingFinal | null {
   if (!event.discipline) return null;
   const key = disciplineKey(event.discipline.name);
   return (

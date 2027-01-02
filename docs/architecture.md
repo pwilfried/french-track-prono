@@ -1139,6 +1139,16 @@ rien dire des pronos avant le verrou. Une seule règle décide qui y entre (`pri
 liste de départ comme pour le PDF du programme ; annuler un import rend les retraits qu'il avait effacés et
 lève ceux qu'il avait faits (#3191).
 
+Lecture du PDF du programme (v0.79, `src/domain/program-pdf.ts`) : un titre jeune, para ou de marche n'est
+jamais l'épreuve ordinaire (#2982) ; une épreuve connue suivie de mots inconnus est laissée de côté et signalée.
+Le pays d'un athlète est le premier code d'une nation que ne suit aucun autre mot du nom (#3082) ; sans code
+connu, l'admin choisit le pays ou laisse la ligne de côté, comme pour une équipe de relais. Les jours imprimés
+dans le PDF placent les épreuves quand ils sont tous des jours de la compétition, dans l'ordre ; sinon l'app coupe
+là où les heures repartent en arrière (`startingCuts`, #3056). Un PDF d'un autre jour ou d'une autre ville que la
+compétition demande confirmation (`printedElsewhere`). Comparé au programme déjà créé, l'aperçu liste les
+finales à créer, que l'admin peut refuser une par une (#2983) ; les athlètes qu'il annonce à créer sont ceux que
+l'import écrit (`athletesToCreate`).
+
 Marques du PDF du programme (#2921, remplace le choix de #2057 de les laisser de côté) : le PB et le SB sont lus
 sous leur colonne (`src/domain/start-list-marks.ts` ; dans un texte collé, sans colonnes, une case vide ne se
 voit pas : la ligne reste alors sans marque). Une marque illisible, hors des bornes de la discipline, ou un SB
