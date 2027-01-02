@@ -77,33 +77,14 @@ function ownerSql(): string {
 }
 
 const owner = `(select id from auth.users where email = '${email}')`;
-// A league with an event still to predict (#1202): no competition yet, or one with an event not
-// locked (or none at all), as private.league_has_event_to_predict.
-const toPredict = (league: string) => `(not exists (select 1 from league_competitions lc
-    where lc.league_id = ${league})
-  or exists (select 1 from league_competitions lc where lc.league_id = ${league}
-    and (exists (select 1 from events e where e.competition_id = lc.competition_id and e.lock_at > now())
-         or not exists (select 1 from events e where e.competition_id = lc.competition_id))))`;
-const counts = `select json_build_object(
-  'accounts', (select count(*) from auth.users where email = '${email}'),
-  'admin', (select is_admin from profiles where id = ${owner}),
-  'owner', (select coalesce(bool_and(id = ${owner}), false) from profiles where is_owner),
-  'pseudo', (select pseudo from profiles where id = ${owner}),
-  'official', (select count(*) from leagues l join league_members m on m.league_id = l.id
-               where l.is_official and m.user_id = ${owner})
-              = (select count(*) from leagues where is_official),
-  'openLeagues', (select count(*) from leagues l where not l.is_official and ${toPredict("l.id")}),
-  'memberships', (select count(*) from league_members m join leagues l on l.id = m.league_id
-                  where not l.is_official and m.user_id = ${owner}),
-  'closedMemberships', (select count(*) from league_members m join leagues l on l.id = m.league_id
-                  where m.user_id = ${owner} and not l.is_official and not ${toPredict("l.id")}),
-  'closedManager', (select count(*) from manager_members m join manager_leagues l on l.id = m.league_id
-                    where m.user_id = ${owner} and l.mercato_opened_at is not null),
-  'overTarget', (select count(*) from manager_leagues l
-                 where (select count(*) from manager_members m where m.league_id = l.id) > l.player_target)
-)::text;`;
-
-type Counts = Record<string, number | boolean | string>;
+const player = (n: number) => `'00000000-0000-4000-9000-${String(n).padStart(12, "0")}'`;
+// Only the leagues of the demo set and of these tests are read: the other test files create, close
+// and delete leagues at the same time, between the script and the check (#2760).
+const demoLeague = (n: number) => `'00000000-0000-4000-9a00-${String(n).padStart(12, "0")}'`;
+const demoManager = (n: number) => `'00000000-0000-4000-9b00-${String(n).padStart(12, "0")}'`;
+const league = (n: number) => `'00000000-0000-4000-9781-${String(n).padStart(12, "0")}'`;
+const joined = (table: "league_members" | "manager_members", leagues: string[]) =>
+  `(select count(*) from ${table} where user_id = ${owner} and league_id in (${leagues.join(", ")}))`;
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -115,30 +96,56 @@ if (url && key) {
       // Without the pseudo « admin » taken by someone else (local data may hold one).
       const free = `update profiles set pseudo = 'was-admin-' || left(id::text, 8)
                     where private.pseudo_key(pseudo) = 'admin';`;
+      // Next to the three demo leagues, which all have an event still to predict (#1202): one without
+      // a competition yet, one whose only competition is over, one Manager league with a place left
+      // but its mercato open.
+      const leagues = `insert into leagues (id, name, owner_id)
+        values (${league(3)}, 'Sans compétition 2760', ${player(1)}),
+               (${league(4)}, 'Terminée 2760', ${player(1)});
+        insert into league_competitions (league_id, competition_id)
+        select ${league(4)}, id from competitions where slug = 'demo-meeting-rabat';
+        insert into manager_leagues (id, name, is_public, owner_id, rules, player_target,
+                                     mercato_starts_at, mercato_opened_at)
+        values (${league(5)}, 'Mercato ouvert 2760', false, ${player(1)},
+                (select rules from manager_rules), 4, now(), now());
+        insert into manager_members (league_id, user_id) values (${league(5)}, ${player(1)});`;
+      const check = `select json_build_object(
+        'accounts', (select count(*) from auth.users where email = '${email}'),
+        'admin', (select is_admin from profiles where id = ${owner}),
+        'owner', (select coalesce(bool_and(id = ${owner}), false) from profiles where is_owner),
+        'pseudo', (select pseudo from profiles where id = ${owner}),
+        'official', (select count(*) from leagues l join league_members m on m.league_id = l.id
+                     where l.is_official and m.user_id = ${owner})
+                    = (select count(*) from leagues where is_official),
+        'demo', ${joined("league_members", [demoLeague(1), demoLeague(2), demoLeague(3)])},
+        'noCompetition', ${joined("league_members", [league(3)])},
+        'over', ${joined("league_members", [league(4)])},
+        'openMercato', ${joined("manager_members", [demoManager(1), demoManager(2), demoManager(3), league(5)])}
+      )::text;`;
       const output = sqlScript(
-        `begin;\n${strip(demo)}\n${free}\n${body}\n${counts}\n${body}\n${counts}\nrollback;\n`,
+        `begin;\n${strip(demo)}\n${free}\n${leagues}\n${body}\n${check}\n${body}\n${check}\nrollback;\n`,
       );
-      const [first, second] = output
+      const runs = output
         .split("\n")
         .filter((line) => line.startsWith("{"))
-        .map((line) => JSON.parse(line) as Counts);
+        .map((line) => JSON.parse(line) as unknown);
 
-      expect(second).toEqual(first);
-      expect(first).toMatchObject({ accounts: 1, admin: true, owner: true, pseudo: "admin" });
-      expect(first).toMatchObject({
+      const expected = {
+        accounts: 1,
+        admin: true,
+        owner: true,
+        pseudo: "admin",
         official: true,
-        closedMemberships: 0,
-        closedManager: 0,
-        overTarget: 0,
-      });
-      // Every prediction league with an event still to predict (all under their cap in the demo set).
-      expect(first!.memberships).toBe(first!.openLeagues);
+        demo: 3,
+        noCompetition: 1,
+        over: 0,
+        openMercato: 0,
+      };
+      expect(runs).toEqual([expected, expected]);
     });
 
     it("joins only the Manager leagues a player could still join (#781)", () => {
       const body = ownerSql();
-      const player = (n: number) => `'00000000-0000-4000-9000-${String(n).padStart(12, "0")}'`;
-      const league = (n: number) => `'00000000-0000-4000-9781-${String(n).padStart(12, "0")}'`;
       // Next to the demo league (mercato open), one with places, one full at its target of 4.
       const leagues = `insert into manager_leagues (id, name, is_public, owner_id, rules, player_target)
         values (${league(1)}, 'Places 781', false, ${player(1)}, (select rules from manager_rules), 4),
@@ -149,7 +156,7 @@ if (url && key) {
                (${league(2)}, ${player(3)}), (${league(2)}, ${player(4)});`;
       const check = `select json_build_object(
         'demo', exists (select 1 from manager_members where user_id = ${owner}
-                        and league_id = '00000000-0000-4000-9b00-000000000001'),
+                        and league_id = ${demoManager(1)}),
         'places', exists (select 1 from manager_members where user_id = ${owner}
                           and league_id = ${league(1)}),
         'full', (select count(*) from manager_members where league_id = ${league(2)})
