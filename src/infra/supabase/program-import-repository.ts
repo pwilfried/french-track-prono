@@ -9,6 +9,8 @@ import { TIME_ZONE } from "@/domain/competition";
 import type { EventGender } from "@/domain/event";
 import type { CatalogueMarks, ExistingFinal } from "@/domain/program-plan";
 
+import { readAll } from "./read-all";
+
 type FinalRow = {
   slug: string;
   discipline: string;
@@ -29,7 +31,7 @@ type MarkRow = {
   record_date: string | null;
 };
 
-/** Athletes asked at once: the address stays short, the answer under the 1,000 rows of the API. */
+/** Athletes asked at once: the address stays short. */
 const ATHLETES_AT_ONCE = 50;
 
 const thisYear = () =>
@@ -41,13 +43,20 @@ export function createSupabaseProgramImportRepository(
 ): ProgramImportRepository {
   return {
     async finals(competition) {
-      const { data, error } = await client.rpc("admin_program_finals", {
-        p_competition: competition,
-      });
+      // One row per entrant: a championship has more than the 1,000 rows of one answer (#3339).
+      const { data, error } = await readAll<FinalRow>((from, to) =>
+        client
+          .rpc("admin_program_finals", { p_competition: competition })
+          .order("starts_at")
+          .order("slug")
+          .order("name")
+          .order("athlete_id")
+          .range(from, to),
+      );
       if (error?.code === "42501") return "not_admin";
       if (error) throw new UseCaseError("COMPETITIONS_UNAVAILABLE");
       const finals = new Map<string, ExistingFinal>();
-      for (const row of (data ?? []) as FinalRow[]) {
+      for (const row of data) {
         const final = finals.get(row.slug) ?? {
           slug: row.slug,
           discipline: row.discipline,
@@ -75,14 +84,20 @@ export function createSupabaseProgramImportRepository(
       );
       const answers = await Promise.all(
         groups.map((ids) =>
-          client
-            .from("athlete_records")
-            .select("athlete_id, discipline, kind, mark, record_date")
-            .in("athlete_id", ids)
-            .in("discipline", disciplines)
-            .in("kind", ["pr", "sb"])
-            .eq("surface", "outdoor")
-            .returns<MarkRow[]>(),
+          readAll((from, to) =>
+            client
+              .from("athlete_records")
+              .select("athlete_id, discipline, kind, mark, record_date")
+              .in("athlete_id", ids)
+              .in("discipline", disciplines)
+              .in("kind", ["pr", "sb"])
+              .eq("surface", "outdoor")
+              .order("athlete_id")
+              .order("discipline")
+              .order("kind")
+              .range(from, to)
+              .returns<MarkRow[]>(),
+          ),
         ),
       );
       const files = new Map<string, CatalogueMarks>();

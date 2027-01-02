@@ -7691,9 +7691,21 @@ export const messages = {
       toCreateList: (n: number) => `${n} athlète${n > 1 ? "s" : ""} à créer`,
       toCreateHint: "Absents de la base : créés avec le programme.",
       tooMany: {
-        title: "Trop d'athlètes nouveaux",
-        text: (n: number, most: number) =>
-          `${bigNumber(most)} au plus par import, ce PDF en crée ${bigNumber(n)}. Laisse des épreuves de côté (dans « Le programme », plus bas), crée, puis redonne le PDF pour elles.`,
+        athletes: {
+          title: "Trop d'athlètes nouveaux",
+          text: (n: number, most: number) =>
+            `${bigNumber(most)} au plus par import, ce PDF en crée ${bigNumber(n)}. Laisse des épreuves de côté (dans « Le programme », plus bas), crée, puis redonne le PDF pour elles.`,
+        },
+        finals: {
+          title: "Trop d'épreuves",
+          text: (n: number, most: number) =>
+            `${bigNumber(most)} au plus par import, ce PDF en a ${bigNumber(n)}. Laisse des épreuves de côté (dans « Le programme », plus bas), crée, puis redonne le PDF pour elles.`,
+        },
+        entrants: {
+          title: "Trop d'engagés dans une épreuve",
+          text: (event: string, n: number, most: number) =>
+            `${event} : ${bigNumber(n)} engagés, ${bigNumber(most)} au plus par épreuve. Ignore-la pour créer les autres, puis ajoute-la à la main.`,
+        },
       },
       pacers: (n: number) => `${n} meneur${n > 1 ? "s" : ""} d'allure écarté${n > 1 ? "s" : ""}`,
       pacersHint: "Notés PM ou PACE : on ne peut pas les pronostiquer.",
@@ -10539,6 +10551,10 @@ export const messages = {
     PROGRAM_NOT_SETTLED: "Il reste un point à régler dans l'aperçu : rien n'est créé.",
     PROGRAM_TOO_MANY_ATHLETES:
       "1 000 athlètes nouveaux au plus par import : laisse des épreuves de côté, puis redonne le PDF pour elles.",
+    PROGRAM_TOO_MANY_ENTRANTS:
+      "200 engagés au plus par épreuve : ignore celle qui en a plus, puis ajoute-la à la main.",
+    PROGRAM_TOO_MANY_FINALS:
+      "100 épreuves au plus par import : laisse des épreuves de côté, puis redonne le PDF pour elles.",
     PROGRAM_NOTHING_TO_DO: "Rien à créer : toutes les épreuves sont ignorées ou déjà verrouillées.",
     PROGRAM_DUPLICATE:
       "Création refusée : le programme ou le catalogue a changé entre-temps. Relis le PDF.",

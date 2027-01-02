@@ -15,11 +15,14 @@ import {
   athletesToCreate,
   enteredCount,
   markUpdates,
+  MAX_FINAL_ENTRANTS,
   MAX_PROGRAM_ATHLETES,
+  MAX_PROGRAM_FINALS,
   nameChoiceKey,
   needsCountry,
   newFinals,
   openPoints,
+  programLimits,
   programUpdates,
   readEntries,
   repeatedFinals,
@@ -375,9 +378,9 @@ export function ProgramPdfForm({
     kept.map(({ i }) => i).filter((i) => !locked.includes(i)),
     choices,
   );
-  const tooMany = toCreate.length > MAX_PROGRAM_ATHLETES;
+  const limits = programLimits(events, existing, choices);
   const points =
-    (tooMany ? 1 : 0) +
+    limits.length +
     (elsewhere && !pdfConfirmed ? 1 : 0) +
     (zoneDone && zone ? 0 : 1) +
     (daysDone ? 0 : 1) +
@@ -474,11 +477,36 @@ export function ProgramPdfForm({
           <span className="text-sm text-muted-foreground">{text.left(points)}</span>
         </div>
 
-        {tooMany && (
-          <div className={card}>
-            <h5 className="text-base font-bold">{text.tooMany.title}</h5>
-            <p>{text.tooMany.text(toCreate.length, MAX_PROGRAM_ATHLETES)}</p>
-          </div>
+        {limits.map((limit) =>
+          limit.kind === "entrants" ? (
+            <div key={limit.index} className={card}>
+              <h5 className="text-base font-bold">{text.tooMany.entrants.title}</h5>
+              <p>
+                {text.tooMany.entrants.text(
+                  eventName(events[limit.index]!),
+                  limit.count,
+                  MAX_FINAL_ENTRANTS,
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => setIgnored([...ignored, limit.index])}
+                className={outline}
+              >
+                {text.unknown.ignore}
+              </button>
+            </div>
+          ) : (
+            <div key={limit.kind} className={card}>
+              <h5 className="text-base font-bold">{text.tooMany[limit.kind].title}</h5>
+              <p>
+                {text.tooMany[limit.kind].text(
+                  limit.count,
+                  limit.kind === "finals" ? MAX_PROGRAM_FINALS : MAX_PROGRAM_ATHLETES,
+                )}
+              </p>
+            </div>
+          ),
         )}
 
         {elsewhere &&

@@ -10,6 +10,7 @@ import {
   newFinals,
   openPoints,
   planDuplicate,
+  programLimits,
   programPlan,
   programUpdates,
   readEntries,
@@ -609,28 +610,86 @@ describe("athletesToCreate", () => {
     expect(named([0])).toEqual([["Zed Nouveau", 0]]);
   });
 
-  it("plans 1,000 new athletes, and refuses one more with its reason (#3081)", () => {
-    // Letters only, all different: « Zabc Nouveau ».
-    const letters = (n: number): string =>
-      (n >= 26 ? letters(Math.floor(n / 26) - 1) : "") + String.fromCharCode(97 + (n % 26));
-    const plan = (count: number) => {
-      const names = Array.from({ length: count }, (_, i) => `NOUVEAU Z${letters(i)}`);
-      const { events, schedule } = setUp([final("800m", names)]);
-      return programPlan("c", events, schedule("Europe/London"), [], settled());
-    };
-    const most = plan(1000);
-    if ("error" in most) throw new Error(most.error);
-    expect(most.athletes).toHaveLength(1000);
-    const over = plan(1001);
-    expect("error" in over && over.error).toBe("PROGRAM_TOO_MANY_ATHLETES");
-  });
-
   it("waits for the answer on a near name, then creates or links it", () => {
     const { events } = setUp([final("800m", ["DUPONT Jen"])]);
     const read = (names: Record<string, string>) => readEntries(events[0]!, 0, settled({ names }));
     expect(read({})).toEqual([{ status: "open" }]);
     expect(read({ "0:0": "a1" })).toEqual([{ status: "known", athleteId: "a1" }]);
     expect(read({ "0:0": "new" })).toMatchObject([{ status: "new" }]);
+  });
+});
+
+describe("the limits of one import (#3081, #3346)", () => {
+  // Letters only, all different: « Zabc Nouveau ».
+  const letters = (n: number): string =>
+    (n >= 26 ? letters(Math.floor(n / 26) - 1) : "") + String.fromCharCode(97 + (n % 26));
+  const crowd = (count: number, from = 0) =>
+    Array.from({ length: count }, (_, i) => `NOUVEAU Z${letters(from + i)}`);
+  /** As many finals as sizes, each of its own discipline, all entrants new and different. */
+  const program = (sizes: number[]) => {
+    const names = sizes.map((_, i) => `Épreuve ${letters(i)}`);
+    const finals = sizes.map((size, i) => final(names[i]!, crowd(size, i * 1000)));
+    const events = matchProgram(
+      finals,
+      names.map((name) => ({ id: name, name })),
+      known,
+    );
+    const schedule = scheduleProgram(
+      finals.map((f) => f.time),
+      ["2099-06-28"],
+      [],
+      "Europe/London",
+    );
+    const plan = (choices = settled(), existing: ExistingFinal[] = []) =>
+      programPlan("c", events, schedule, existing, choices);
+    return { events, plan };
+  };
+
+  it("takes a final of 200 entrants, and names the one that has more", () => {
+    const most = program([200]);
+    expect(programLimits(most.events, [], settled())).toEqual([]);
+    expect(most.plan()).not.toHaveProperty("error");
+    const over = program([2, 201]);
+    expect(programLimits(over.events, [], settled())).toEqual([
+      { kind: "entrants", index: 1, count: 201 },
+    ]);
+    expect(over.plan()).toEqual({ error: "PROGRAM_TOO_MANY_ENTRANTS" });
+  });
+
+  it("takes 100 finals, and counts them when there are more", () => {
+    const most = program(Array(100).fill(1));
+    expect(programLimits(most.events, [], settled())).toEqual([]);
+    expect(most.plan()).not.toHaveProperty("error");
+    const over = program(Array(101).fill(1));
+    expect(programLimits(over.events, [], settled())).toEqual([{ kind: "finals", count: 101 }]);
+    expect(over.plan()).toEqual({ error: "PROGRAM_TOO_MANY_FINALS" });
+  });
+
+  it("takes 1,000 new athletes, and counts them when there are more", () => {
+    const most = program(Array(5).fill(200));
+    expect(programLimits(most.events, [], settled())).toEqual([]);
+    expect(most.plan()).not.toHaveProperty("error");
+    const over = program([...Array(5).fill(200), 1]);
+    expect(programLimits(over.events, [], settled())).toEqual([{ kind: "athletes", count: 1001 }]);
+    expect(over.plan()).toEqual({ error: "PROGRAM_TOO_MANY_ATHLETES" });
+  });
+
+  it("counts neither a final left out, nor a locked one, nor an athlete printed twice", () => {
+    const { events, plan } = program([2, 201]);
+    expect(programLimits(events, [], settled({ ignored: [1] }))).toEqual([]);
+    expect(plan(settled({ ignored: [1] }))).not.toHaveProperty("error");
+    const locked: ExistingFinal = {
+      slug: "c-big",
+      discipline: events[1]!.discipline!.name,
+      gender: "M",
+      startsAt: "2099-06-28T18:00:00.000Z",
+      locked: true,
+      entrants: [],
+    };
+    expect(programLimits(events, [locked], settled())).toEqual([]);
+    expect(plan(settled(), [locked])).not.toHaveProperty("error");
+    const twice = setUp([final("800m", [...crowd(200), ...crowd(1)])]);
+    expect(programLimits(twice.events, [], settled())).toEqual([]);
   });
 });
 
