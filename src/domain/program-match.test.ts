@@ -423,6 +423,24 @@ describe("two known athletes whose names mirror each other (#3372)", () => {
     });
   });
 
+  it("asks for each of two mirrored lines whose countries are swapped (#3394)", () => {
+    const lines = [
+      { name: "LI Wei", countryCode: "SGP" },
+      { name: "WEI Li", countryCode: "CHN" },
+    ];
+    const [event] = matchProgram([{ ...final("800m", []), athletes: lines }], disciplines, abroad);
+    expect(event!.athletes.map((a) => a.status)).toEqual(["ambiguous", "ambiguous"]);
+  });
+
+  it("asks too when the name read is another spelling of the one from abroad (#3394)", () => {
+    const spelt = [abroad[0]!, { ...abroad[1]!, name: "Willy Li", variants: ["Wei Li"] }];
+    expect(readFrom("SGP", spelt)).toMatchObject({ status: "ambiguous" });
+    expect(readFrom("CHN", spelt)).toMatchObject({
+      status: "matched",
+      athlete: { athleteId: "a2" },
+    });
+  });
+
   it("asks when two athletes bear the very name read, and never takes one of the other sex", () => {
     const report = (athletes: object[]) =>
       matchProgram(
