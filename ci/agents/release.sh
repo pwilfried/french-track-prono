@@ -28,7 +28,8 @@
 # The tag is made with AGENTS_PAT: a tag made with github.token would start no workflow.
 # Then a GitHub release lists the PRs (its notification tells the owners) and the milestone closes.
 # Vercel team paused: no tag, its production deploy would fail after the migrations.
-# main red: no tag, a warning in the run; the hourly sweep tries again.
+# main red: no tag, one `needs-human` issue per commit tells the owner (#3360), closed here once main
+# is green again. Nothing is started again (AGENTS.md); the next sweep looks again.
 # Env: BOT_TOKEN, PAT_TOKEN; DB_SLOW_COOLDOWN (seconds, 1800), RELEASE_NOW (a date, tests only).
 set -euo pipefail
 here=$(dirname "$0")
@@ -38,6 +39,78 @@ here=$(dirname "$0")
 if ! has_pat; then
   echo "No AGENTS_PAT secret: no automatic tag (it would not start the deployment)."
   exit 0
+fi
+
+# The workflow runs of main's commit $1, one line each: "<name>|<status>|<conclusion>".
+main_runs() {
+  as_bot gh api "repos/$repo/actions/runs?head_sha=$1&event=push&per_page=100" \
+    --jq '.workflow_runs[] | "\(.name)|\(.status)|\(.conclusion)"'
+}
+not_green() { grep -qv '|completed|\(success\|skipped\|neutral\)$' <<< "$1"; }
+all_finished() { ! grep -qv '|completed|' <<< "$1"; }
+
+# The notices that a red main holds a version (#3360), "<number>|<state>|<commit>" each. Only the
+# chain's own: anyone can write the marker. $1: open or all.
+red_notices() {
+  as_bot gh api --paginate "repos/$repo/issues?state=$1&labels=needs-human&per_page=100" \
+    --jq '.[] | select(.user.login == "github-actions[bot]") | . as $issue | .body // ""
+      | capture("<!-- agents:main-red-version sha=(?<sha>[0-9a-f]+) -->")
+      | "\($issue.number)|\($issue.state)|\(.sha)"'
+}
+close_notice() { # $1 number, $2 reason, $3 text
+  as_bot gh api -X PATCH "repos/$repo/issues/$1" -f state=closed -f "state_reason=$2" >/dev/null &&
+    comment as_bot "$1" "$3" || echo "::warning::Could not close the red main notice #$1."
+}
+
+# Tells the owner that main, red on commit $1, holds the finished version: once per commit, even if
+# they closed the notice. Waits until every run has finished, to name every failure. Skipped when
+# main has just moved on (its new push cancels the CI of $1) or when something cannot be read: the
+# next sweep looks again.
+tell_red_main() { # $1 commit, $2 its runs
+  local all failed tests created n state
+  all_finished "$2" || return 0
+  all=$(red_notices all) || return 0
+  ! grep -q "|$1\$" <<< "$all" || return 0
+  [ "$(as_bot gh api "repos/$repo/commits/main" --jq .sha)" = "$1" ] || return 0
+  failed=$(as_bot gh api "repos/$repo/actions/runs?head_sha=$1&event=push&per_page=100" \
+    --jq '.workflow_runs[] | select(.conclusion | IN("success", "skipped", "neutral") | not)
+      | "\(.id)|- [\(.name)](\(.html_url)) (\(.conclusion))"') || return 0
+  tests=$(cut -d'|' -f1 <<< "$failed" | while read -r n; do
+    as_bot gh run view "$n" -R "$repo" --log-failed 2>/dev/null < /dev/null || true
+  done | failed_tests | sed -n '1,50{s/^/- `/; s/$/`/; p;}')
+  created=$(as_bot gh issue create -R "$repo" --label needs-human \
+    --title "main rouge sur ${1:0:7} : $tag attend" \
+    --body "$mention_owners $tag est finie, mais \`main\` est rouge sur ${1:0:7} : ni passe e2e, ni go, ni tag tant qu'il n'est pas vert.
+
+**Runs en échec**
+$(cut -d'|' -f2- <<< "$failed")
+
+**Tests en échec** (50 au plus)
+${tests:-- aucun test reconnu dans le journal : ouvre le run}
+
+Rien n'est relancé automatiquement :
+- test instable ou panne de l'outil : ouvre le run, puis « Re-run failed jobs » ;
+- vrai défaut : il faut un correctif fusionné dans \`main\`.
+
+Cette issue se ferme seule quand \`main\` repasse au vert.
+
+<!-- agents:main-red-version sha=$1 -->") || return 0
+  n=${created##*/}
+  [[ "$n" =~ ^[0-9]+$ ]] && ring "$n" "$tag est finie, mais main est rouge sur ${1:0:7}."
+  while IFS='|' read -r n state _; do
+    [ "$state" != open ] || close_notice "$n" not_planned "Dépassé : \`main\` est maintenant rouge sur ${1:0:7}, une nouvelle issue le suit."
+  done <<< "$all"
+}
+
+# main green again: its notices close, whatever the state of the version.
+notices=$(red_notices open) || notices=""
+if [ -n "$notices" ]; then
+  green=$(as_bot gh api "repos/$repo/commits/main" --jq .sha) && runs=$(main_runs "$green") || runs=""
+  if grep -q '^CI|' <<< "$runs" && ! not_green "$runs"; then
+    while IFS='|' read -r n _; do
+      close_notice "$n" completed "\`main\` est de nouveau vert, sur ${green:0:7}."
+    done <<< "$notices"
+  fi
 fi
 
 latest=$(as_bot gh api --paginate "repos/$repo/tags?per_page=100" --jq '.[].name' |
@@ -174,8 +247,7 @@ if [ -n "$e2e" ]; then
 fi
 
 if [ "$passed" = false ]; then
-  runs=$(as_bot gh api "repos/$repo/actions/runs?head_sha=$head&event=push&per_page=100" \
-    --jq '.workflow_runs[] | "\(.name)|\(.status)|\(.conclusion)"')
+  runs=$(main_runs "$head")
   if [ -z "$runs" ] || ! grep -q '^CI|' <<< "$runs"; then
     echo "$version is finished, but main's CI has not run yet on ${head:0:7}."
     exit 0
@@ -184,11 +256,13 @@ if [ "$passed" = false ]; then
     ! grep -q '^Pre-production|completed|\(success\|skipped\|neutral\)$' <<< "$runs"; then
     echo "::warning::$version is finished, but the pre-production deploy of ${head:0:7} failed: no tag."
     echo "$runs"
+    tell_red_main "$head" "$runs"
     exit 0
   fi
-  if grep -qv '|completed|\(success\|skipped\|neutral\)$' <<< "$runs"; then
-    if grep -q '|completed|' <<< "$runs" && ! grep -qv '|completed|' <<< "$runs"; then
+  if not_green "$runs"; then
+    if all_finished "$runs"; then
       echo "::warning::$version is finished, but main is red on ${head:0:7}: no tag."
+      tell_red_main "$head" "$runs"
     else
       echo "$version is finished, main's runs are still going on ${head:0:7}."
     fi
