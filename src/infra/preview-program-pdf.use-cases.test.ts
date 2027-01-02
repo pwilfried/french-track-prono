@@ -295,7 +295,7 @@ describe("importProgramPdf", () => {
     await expect(run({})).rejects.toMatchObject({ code: "PROGRAM_NOT_SETTLED" });
     await run({ marks: "take" });
     const created = store.catalogue().find((a) => a.name === "Zed Nouveau")!.athleteId;
-    expect(await programs.marks(["a1", created], ["800 m"])).toEqual([
+    expect(await programs.marks("meeting-2099", ["a1", created], ["800 m"])).toEqual([
       { athleteId: "a1", discipline: "800 m", pr: "1:42.43", sb: null },
       { athleteId: created, discipline: "800 m", pr: null, sb: "1:45.10" },
     ]);

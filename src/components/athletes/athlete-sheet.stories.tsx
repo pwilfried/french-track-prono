@@ -241,3 +241,18 @@ export const LongText: Story = {
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth + 1);
   },
 };
+
+/** The season best of a start list PDF: its source, never the day the PDF was read (#3342). */
+export const SeasonBestOfAStartList: Story = {
+  args: {
+    sheet: {
+      ...sheet,
+      records: [{ ...record("100 m", "sb", "11.02", "2026-06-20", null), source: "start_list" }],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Source : liste de départ")).toBeVisible();
+    await expect(canvas.queryByText(/20 juin/)).toBeNull();
+  },
+};

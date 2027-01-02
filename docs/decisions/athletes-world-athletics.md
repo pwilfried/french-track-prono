@@ -70,7 +70,10 @@ Rien d'autre ne lit le site (pas de Firecrawl, pas de lecture ailleurs dans l'ap
 - **Nos résultats** : un PR de nos résultats reste s'il est meilleur que celui de la page (la page
   peut être en retard) ; une SB de nos résultats reste si elle est de la même année et meilleure.
   La marque lue n'est pas perdue : elle attend sous le nôtre, et revient s'il est corrigé (#2765).
-- **Plein air partout ailleurs** : nos résultats, la saisie de l'admin, Wikidata, la liste des
+- **Liste de départ** (PDF d'un programme) : la même règle, mais la même valeur est remplacée, car la
+  page en donne la date et le lieu (#3342).
+- **Plein air partout ailleurs** (sauf nos résultats, les listes de départ et les cotes suggérées
+  d'une compétition en salle, #3342) : la saisie de l'admin, Wikidata, la liste des
   athlètes, le catalogue, les jokers et les cotes du Manager lisent et écrivent les records plein
   air seulement, comme avant (décision de l'issue #1949). La fiche athlète affiche aussi le plein
   air ; le PB et la SB en salle y viennent avec #1968.

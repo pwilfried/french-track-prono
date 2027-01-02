@@ -1,3 +1,4 @@
+import type { CompetitionVenue } from "@/domain/competition";
 import type { ProgramImportRepository } from "@/application/import-program-pdf";
 import type { EventGender } from "@/domain/event";
 import { MAX_PROGRAM_FINALS, type CatalogueMarks, type ExistingFinal } from "@/domain/program-plan";
@@ -22,6 +23,7 @@ type Final = {
   lockAt: string;
   entrants: string[];
 };
+type FileMarks = CatalogueMarks & { surface: CompetitionVenue };
 type Line = {
   competition: string;
   created: string[];
@@ -29,7 +31,7 @@ type Line = {
   before: Final[];
   athletes: string[];
   spellings: { athleteId: string; name: string }[];
-  marks: CatalogueMarks[];
+  marks: FileMarks[];
   undone: boolean;
 };
 
@@ -39,12 +41,14 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
   const programs = new Map<string, Final[]>();
   const podiums = new Map<string, number>();
   const lines: Line[] = [];
-  let files: CatalogueMarks[] = [];
+  const venues = new Map<string, CompetitionVenue>();
+  let files: FileMarks[] = [];
   let next = 0;
   const allSlugs = () => [...programs.values()].flat().map((f) => f.slug);
   return {
     /** A competition with no event yet. */
-    addCompetition(slug: string) {
+    addCompetition(slug: string, venue: CompetitionVenue = "outdoor") {
+      venues.set(slug, venue);
       programs.set(slug, []);
     },
     /** A player names this athlete in their podium of the final. */
@@ -74,12 +78,15 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
             }),
           }));
         },
-        async marks(athleteIds, disciplines) {
-          return structuredClone(
-            files.filter(
-              (f) => athleteIds.includes(f.athleteId) && disciplines.includes(f.discipline),
-            ),
-          );
+        async marks(competition, athleteIds, disciplines) {
+          return files
+            .filter(
+              (f) =>
+                f.surface === venues.get(competition) &&
+                athleteIds.includes(f.athleteId) &&
+                disciplines.includes(f.discipline),
+            )
+            .map(({ athleteId, discipline, pr, sb }) => ({ athleteId, discipline, pr, sb }));
         },
         async import(competition, plan) {
           if (!options.isAdmin) return "not_admin";
@@ -160,10 +167,20 @@ export function createInMemoryProgramImportStore(known: Athlete[]) {
                 if (keepSpelling(catalogue, id, entry.variant)) line.spellings.push(spelling);
               }
               for (const { kind, mark } of entry.marks ?? []) {
-                let file = files.find((f) => f.athleteId === id && f.discipline === e.discipline);
+                const surface = venues.get(competition)!;
+                let file = files.find(
+                  (f) =>
+                    f.athleteId === id && f.discipline === e.discipline && f.surface === surface,
+                );
                 if (!file) {
                   files.push(
-                    (file = { athleteId: id, discipline: e.discipline, pr: null, sb: null }),
+                    (file = {
+                      athleteId: id,
+                      discipline: e.discipline,
+                      surface,
+                      pr: null,
+                      sb: null,
+                    }),
                   );
                 }
                 file[kind] = mark;

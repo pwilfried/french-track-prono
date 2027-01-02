@@ -1156,7 +1156,10 @@ voit pas : la ligne reste alors sans marque). Une marque illisible, hors des bor
 meilleur que le PB, reste vide. L'import les écrit sur la fiche de l'athlète qu'il crée ; pour un athlète connu,
 l'aperçu montre l'ancienne et la nouvelle (`markUpdates`) et l'admin répond une fois pour toutes. La base ne
 remplace une marque que par une meilleure (ou un SB d'une année passée), source `start_list` ; « Tout annuler »
-rend les fiches, sauf une marque corrigée depuis. Les noms créés s'écrivent « Prénom Nom »
+rend les fiches, sauf une marque corrigée depuis. La marque va en salle ou en plein air selon
+`competitions.venue`, comme un résultat ; un SB est daté du jour de la lecture (ou de la finale, si elle est
+passée) pour périmer avec son année, et la fiche ne montre pas ce jour (#3342). Les cotes suggérées d'une
+compétition en salle lisent les marques en salle, et celles en plein air d'un athlète qui n'en a pas. Les noms créés s'écrivent « Prénom Nom »
 (`src/domain/athlete-name.ts`) : seules les majuscules disent où est le nom, sinon l'aperçu prévient.
 
 Historique immuable (v0.40, #1299) : `admin_actions` est en ajout seul. Un déclencheur refuse
@@ -1304,7 +1307,7 @@ médailles) : étudié en v0.20 (#895), décision et découpage dans
 `null` pour une ligne d'origine inconnue, conservée). L'admin relie, défait ou marque absent (`admin_link_athlete_wikidata`,
 `admin_unlink_athlete_wikidata`, `admin_mark_athlete_absent_from_wikidata`) ; le script
 hebdomadaire écrit par les fonctions `admin_wikidata_save_*` avec la clé `service_role`. Un PB de
-Wikidata remplace un PR non vérifié (sauf un PR de nos résultats meilleur que lui), jamais un PR
+Wikidata remplace un PR non vérifié (sauf un PR de nos résultats ou d'une liste de départ meilleur que lui), jamais un PR
 vérifié. Lecture de Wikidata (#1192) : port `WikidataSource` (fake en mémoire ; adaptateur réel
 `src/infra/wikidata/` : requêtes en série, une par seconde au plus, `maxlag=5`), cas d'usage
 `findWikidataMatch`, règle de correspondance `src/domain/wikidata-match.ts` et lecture d'un
