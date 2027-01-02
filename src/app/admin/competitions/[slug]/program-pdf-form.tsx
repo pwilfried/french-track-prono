@@ -15,7 +15,6 @@ import {
   athletesToCreate,
   enteredCount,
   markUpdates,
-  MAX_FINAL_ENTRANTS,
   MAX_PROGRAM_ATHLETES,
   MAX_PROGRAM_FINALS,
   nameChoiceKey,
@@ -48,6 +47,7 @@ import {
 import { MAX_PASTE_CHARS } from "@/domain/race-history";
 import { COUNTRY_SKIP } from "@/domain/relay-country";
 import { sexToTell } from "@/domain/same-athlete";
+import { MAX_START_LIST } from "@/domain/start-list";
 import type { ImportLine } from "@/domain/start-list-import";
 
 import { importProgramPdfAction, previewProgramPdfAction } from "./program-pdf-actions";
@@ -486,7 +486,7 @@ export function ProgramPdfForm({
                 {text.tooMany.entrants.text(
                   eventName(events[limit.index]!),
                   limit.count,
-                  MAX_FINAL_ENTRANTS,
+                  MAX_START_LIST,
                 )}
               </p>
               <button

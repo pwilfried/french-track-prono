@@ -15,6 +15,7 @@ import type { ReportDecision, ReportKind } from "@/domain/report-queue";
 import type { PodiumGap } from "@/domain/podium-gap";
 import type { PseudoReportReason } from "@/domain/pseudo-report";
 import type { SuspensionLength } from "@/domain/player-suspension";
+import { MAX_START_LIST } from "@/domain/start-list";
 
 /** « 1er », « 2e »… */
 const ordinal = (rank: number) => (rank === 1 ? "1er" : `${rank}e`);
@@ -3615,6 +3616,9 @@ export const messages = {
     seasonBest: (name: string) => `Meilleure marque de la saison de ${name}`,
     seasonBestPlaceholder: "SB",
     remove: (name: string) => `Retirer ${name}`,
+    /** A long list (#3354): finding one of its athletes, and the rest of it. */
+    filter: "Chercher dans la liste de départ",
+    more: (n: number) => `Voir plus (${n})`,
     add: "Ajouter un athlète",
     search: "Rechercher un athlète",
     matches: "Athlètes trouvés",
@@ -3629,7 +3633,7 @@ export const messages = {
     addOne: "Ajouter",
     alreadyIn: "✓ Au départ",
     duplicate: (name: string) => `${name} est déjà au départ.`,
-    full: "La liste de départ est complète (24 athlètes).",
+    full: `La liste de départ est complète (${MAX_START_LIST} athlètes).`,
     save: "Enregistrer la liste de départ",
     saving: "Enregistrement…",
     saved: (n: number) =>
@@ -7723,7 +7727,7 @@ export const messages = {
         entrants: {
           title: "Trop d'engagés dans une épreuve",
           text: (event: string, n: number, most: number) =>
-            `${event} : ${bigNumber(n)} engagés, ${bigNumber(most)} au plus par épreuve. Ignore-la pour créer les autres, puis ajoute-la à la main.`,
+            `${event} : ${bigNumber(n)} engagés, ${bigNumber(most)} au plus par épreuve. Ignore-la pour créer les autres, puis ajoute-la à la main avec ${bigNumber(most)} engagés au plus.`,
         },
       },
       pacers: (n: number) => `${n} meneur${n > 1 ? "s" : ""} d'allure écarté${n > 1 ? "s" : ""}`,
@@ -10465,7 +10469,7 @@ export const messages = {
     MANAGER_TRANSFER_NOT_COMPLIANT:
       "Ton équipe ne serait plus conforme : recrute un athlète de la même famille (et du même sexe si besoin).",
     DELETION_NOT_CONFIRMED: "Coche la case pour confirmer la suppression.",
-    START_LIST_INVALID: "Choisis entre 1 et 24 athlètes, chacun une seule fois.",
+    START_LIST_INVALID: `Choisis entre 1 et ${MAX_START_LIST} athlètes, chacun une seule fois.`,
     START_LIST_IN_USE:
       "Un athlète classé reste sur la liste de départ. Une fois l'épreuve verrouillée, un athlète pronostiqué aussi.",
     START_LIST_UNAVAILABLE: "La liste de départ n'a pas pu être enregistrée. Réessaie.",
@@ -10475,6 +10479,8 @@ export const messages = {
       "Un nouvel athlète a un nom invalide : 2 à 120 caractères, en lettres latines, sans « < » ni « > ».",
     IMPORT_ATHLETE_DUPLICATE:
       "Un nouvel athlète est déjà dans le catalogue, ou deux fois dans le collage : choisis l'athlète existant.",
+    IMPORT_TOO_MANY_NEW:
+      "100 nouveaux athlètes au plus à la fois : enregistre la liste avec les 100 premiers, puis recolle la liste entière.",
     ADMIN_LOG_UNAVAILABLE: "L'historique n'a pas pu être chargé. Réessaie.",
     ATHLETE_NOT_FOUND: "Cet athlète n'existe pas.",
     TOLERANCE_INVALID:
@@ -10570,8 +10576,7 @@ export const messages = {
     PROGRAM_NOT_SETTLED: "Il reste un point à régler dans l'aperçu : rien n'est créé.",
     PROGRAM_TOO_MANY_ATHLETES:
       "1 000 athlètes nouveaux au plus par import : laisse des épreuves de côté, puis redonne le PDF pour elles.",
-    PROGRAM_TOO_MANY_ENTRANTS:
-      "200 engagés au plus par épreuve : ignore celle qui en a plus, puis ajoute-la à la main.",
+    PROGRAM_TOO_MANY_ENTRANTS: `${MAX_START_LIST} engagés au plus par épreuve : ignore celle qui en a plus, puis ajoute-la à la main avec ${MAX_START_LIST} engagés au plus.`,
     PROGRAM_TOO_MANY_FINALS:
       "100 épreuves au plus par import : laisse des épreuves de côté, puis redonne le PDF pour elles.",
     PROGRAM_NOTHING_TO_DO: "Rien à créer : toutes les épreuves sont ignorées ou déjà verrouillées.",

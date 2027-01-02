@@ -1467,7 +1467,7 @@ vérifie toutes les lignes (200 au plus) puis ajoute les épreuves avec le même
 et une ligne invalide n'ajoute rien (`EVENT_INVALID`). Équipes de relais (#2919) : un pays a une équipe hommes,
 une femmes et une mixte, du même nom ; `admin_create_athletes` refuse une deuxième équipe du même sexe
 pour ce pays ou ce nom. Un import de programme crée 1 000 athlètes au plus (`MAX_PROGRAM_ATHLETES`), les autres imports 100 ;
-et prend 100 finales (`MAX_PROGRAM_FINALS`) de 200 engagés (`MAX_FINAL_ENTRANTS`) au plus : au-delà,
+et prend 100 finales (`MAX_PROGRAM_FINALS`) de 200 engagés (`MAX_START_LIST`, la même borne que la liste de départ saisie ou collée, #3354) au plus : au-delà,
 l'aperçu le dit avant la confirmation (`programLimits`, #3081, #3346) ; l'index `athletes_name_key` trouve un nom déjà pris. Homonymes (#2945) : un homme et une femme du même nom sont deux athlètes ;
 tout le reste (même sexe, sexe inconnu, athlète et équipe) se compare par nom, sans accents ni ponctuation, mots dans
 l'ordre (`isSameAthlete`, `src/domain/same-athlete.ts`, la même règle que la base, tenue par le test de contrat). Un nom

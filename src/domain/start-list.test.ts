@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   filterAthletes,
   isValidStartList,
-  MAX_START_LIST,
   searchAthletes,
   sortByDiscipline,
   sortStartList,
@@ -40,16 +39,14 @@ describe("searchAthletes", () => {
 describe("isValidStartList", () => {
   const list = (...ids: string[]) => ids.map((athleteId) => ({ athleteId }));
 
-  it("accepts one to 24 different athletes", () => {
+  it("accepts one to 200 different athletes, as a program PDF does (#3354)", () => {
     expect(isValidStartList(list("a"))).toBe(true);
-    expect(
-      isValidStartList(list(...Array.from({ length: MAX_START_LIST }, (_, i) => `a${i}`))),
-    ).toBe(true);
+    expect(isValidStartList(list(...Array.from({ length: 200 }, (_, i) => `a${i}`)))).toBe(true);
   });
 
-  it("refuses an empty list, more than 24 athletes, a duplicate or a blank id", () => {
+  it("refuses an empty list, more than 200 athletes, a duplicate or a blank id", () => {
     expect(isValidStartList([])).toBe(false);
-    expect(isValidStartList(list(...Array.from({ length: 25 }, (_, i) => `a${i}`)))).toBe(false);
+    expect(isValidStartList(list(...Array.from({ length: 201 }, (_, i) => `a${i}`)))).toBe(false);
     expect(isValidStartList(list("a", "b", "a"))).toBe(false);
     expect(isValidStartList(list("a", ""))).toBe(false);
   });

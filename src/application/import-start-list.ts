@@ -55,6 +55,9 @@ export interface StartListImportRepository {
   ): Promise<StartListImportOutcome>;
 }
 
+/** Most new athletes one paste creates: the limit of admin_create_athletes, a program PDF apart. */
+export const MAX_NEW_ATHLETES = 100;
+
 /** An athlete the pasted names are compared with. */
 export type ImportCandidate = Pick<
   AthleteListItem,
@@ -135,6 +138,7 @@ export function importStartList(ports: {
         athletes.push({ index: athletes.length, name, countryCode, slug });
         return { newIndex: athletes.length - 1, seasonBest };
       });
+      if (athletes.length > MAX_NEW_ATHLETES) throw new UseCaseError("IMPORT_TOO_MANY_NEW");
       const outcome = await ports.startLists.importList(
         input.eventId,
         lines,
