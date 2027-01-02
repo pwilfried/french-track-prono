@@ -3,27 +3,34 @@ import { expect, test } from "./fixtures";
 import { sql } from "../src/infra/contract/database";
 import { newPlayer, signUp } from "./players";
 
-const DAY_START = `((date_trunc('day', (now() at time zone 'Europe/Paris') - interval '6 hours') + interval '6 hours') at time zone 'Europe/Paris')`;
+/**
+ * The start (06:00 in Paris) of the last competition day that is at least 3 minutes old, read once:
+ * both finals, 1 and 2 minutes after it, are then always past and on the same day, even at 06:00.
+ */
+const readDayStart = () =>
+  sql(`select (date_trunc('day', (now() at time zone 'Europe/Paris') - interval '6 hours 3 minutes')
+         + interval '6 hours') at time zone 'Europe/Paris'`);
 
 /** Two finals of the same competition day, in the past: the first settled, the last locked. */
 function evening(tag: string, competition: string) {
+  const dayStart = `'${readDayStart()}'::timestamptz`;
   const c = sql(`insert into competitions (slug, name, starts_on, ends_on)
     values ('${competition}', 'Test photo ${tag}', current_date, current_date + 1) returning id`);
   const first =
     sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at, round)
-    values ('${c}', '${competition}-800m', '800 m', 'F', ${DAY_START} + interval '1 minute', ${DAY_START} + interval '1 minute', 'final')
+    values ('${c}', '${competition}-800m', '800 m', 'F', ${dayStart} + interval '1 minute', ${dayStart} + interval '1 minute', 'final')
     returning id`);
   // Open while the podiums go in: the lock moves back once they are there.
   const last =
     sql(`insert into events (competition_id, slug, discipline, gender, starts_at, lock_at, round)
     values ('${c}', '${competition}-1500m', '1500 m', 'F', now() + interval '1 day', now() + interval '1 day', 'final')
     returning id`);
-  return { c, first, last };
+  return { c, first, last, dayStart };
 }
 
 async function setUp(page: import("@playwright/test").Page, tag: string, lastIsOpen: boolean) {
   const competition = `e2e-photo-${tag}`;
-  const { c, first, last } = evening(tag, competition);
+  const { c, first, last, dayStart } = evening(tag, competition);
   const ids = ["Alpha", "Bravo", "Charlie"].map((name, n) =>
     sql(`insert into athletes (slug, name, country_code, gender)
          values ('e2e-photo-${n}-${tag}', '${name} Photo ${tag}', 'FRA', 'F') returning id`),
@@ -59,8 +66,8 @@ async function setUp(page: import("@playwright/test").Page, tag: string, lastIsO
        ('${league}', '${friendId}', '${last}'), ('${league}', '${ownerId}', '${last}'),
        ('${league}', '${friendId}', '${first}'), ('${league}', '${ownerId}', '${first}')`);
   if (!lastIsOpen) {
-    sql(`update events set starts_at = ${DAY_START} + interval '2 minutes',
-         lock_at = ${DAY_START} + interval '2 minutes' where id = '${last}'`);
+    sql(`update events set starts_at = ${dayStart} + interval '2 minutes',
+         lock_at = ${dayStart} + interval '2 minutes' where id = '${last}'`);
   }
   // The first final is settled: the friend leads the evening by 2 points.
   sql(`insert into entries (event_id, athlete_id) select '${first}', id from athletes

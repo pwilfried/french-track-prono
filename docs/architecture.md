@@ -1139,8 +1139,8 @@ rien dire des pronos avant le verrou. Une seule règle décide qui y entre (`pri
 liste de départ comme pour le PDF du programme ; annuler un import rend les retraits qu'il avait effacés et
 lève ceux qu'il avait faits (#3191).
 
-Lecture du PDF du programme (v0.79, `src/domain/program-pdf.ts`) : un titre jeune, para ou de marche n'est
-jamais l'épreuve ordinaire (#2982) ; une épreuve connue suivie de mots inconnus est laissée de côté et signalée.
+Lecture du PDF du programme (v0.79, `src/domain/program-pdf.ts`) : un titre jeune, masters, para ou de marche,
+ou l'épreuve d'un combiné (« Pentathlon Shot Put »), n'est jamais l'épreuve ordinaire (#2982, #3341) ; une épreuve connue suivie de mots inconnus est laissée de côté et signalée.
 Le pays d'un athlète est le premier code d'une nation que ne suit aucun autre mot du nom (#3082) ; sans code
 connu, l'admin choisit le pays ou laisse la ligne de côté, comme pour une équipe de relais. Les jours imprimés
 dans le PDF placent les épreuves quand ils sont tous des jours de la compétition, dans l'ordre ; sinon l'app coupe

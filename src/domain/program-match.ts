@@ -13,7 +13,7 @@ import {
   type ImportLine,
   type ImportRow,
 } from "./start-list-import";
-import { isYouthEvent } from "./youth-event";
+import { isMastersEvent, isYouthEvent } from "./youth-event";
 
 /** How the marks of a discipline read; without it, no mark of the PDF is kept. */
 type MarkRules = Pick<Discipline, "unit" | "lowerIsBetter" | "markRange">;
@@ -31,12 +31,15 @@ export type KnownAthlete = {
 
 /**
  * The name of the base a final's discipline should have. Reuses `eventDiscipline` (English titles to
- * French names) and completes it for relays and the mile. A title the app does not know (a para
- * or youth event, a walk: never the ordinary discipline) stays as written: known only once the admin added it.
+ * French names) and completes it for relays and the mile. A title the app does not know (a para,
+ * youth or masters event, a walk, one event of a combined one: never the ordinary discipline) stays
+ * as written: known only once the admin added it.
  */
 export function wantedName(final: Pick<PdfFinal, "discipline" | "gender" | "relay">): string {
   const title = final.discipline;
-  if (isParaEvent(title) || isYouthEvent(title) || isWalk(title)) return title;
+  if (isParaEvent(title) || isYouthEvent(title) || isMastersEvent(title) || isWalk(title)) {
+    return title;
+  }
   if (final.relay) {
     const relay = plain(title).match(/\b4 ?x ?(100|400)(?!\d)/);
     if (!relay) return title;
